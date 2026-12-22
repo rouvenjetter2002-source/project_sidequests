@@ -233,7 +233,7 @@ const textaufgabe: Weg = (a) => {
       wahl('Die Rechnung', 'Zuerst kommt etwas dazu, dann geht etwas weg. Welche Rechnung passt?', [richtig, `${f(p)} − ${f(q)} + ${f(c)}`, `${f(p)} + ${f(q)} + ${f(c)}`], richtig, 'Dazukommen heisst plus, weggehen heisst minus.', richtig),
       rechenKarte('Es kommt dazu', p, '+', q),
       ...(summe[1] !== c[1] ? [kgvKarte([summe[1], c[1]])] : []),
-      frage(a, `Vom Ergebnis geht noch ${f(c)} weg. Mache zuerst die Nenner gleich.`, { zeilen: [zeile(`${f(summe)} − ${f(c)} = ?`)] }),
+      frage(a, `Vom Ergebnis geht noch ${f(c)} weg. ${summe[1] === c[1] ? 'Rechne nur mit den Zählern.' : 'Mache zuerst die Nenner gleich.'}`, { zeilen: [zeile(`${f(summe)} − ${f(c)} = ?`)] }),
     ]
   }
   if (muster === 2) {

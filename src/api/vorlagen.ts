@@ -45,6 +45,14 @@ function bildSvg(form: Form, n: number, k: number): string {
 
 const formName: Record<Form, string> = { kreis: 'Ein Kreis', streifen: 'Ein Streifen', rechteck: 'Ein Rechteck' }
 
+/** Zähler und Form: Bei 2 bis 5 Teilen kommt jede Form vor, sonst gäbe es zu wenige leichte Aufgaben */
+const mitFormen = (n: number, versatz: number): [number, Form, string][] =>
+  Array.from({ length: n - 1 }, (_, i) => i + 1).flatMap((k) => {
+    const formen = formenFuer(n)
+    const erste = formen[(n + k + versatz) % formen.length]
+    return [[k, erste, ''] as [number, Form, string], ...(n <= 5 ? formen.filter((x) => x !== erste).map((x): [number, Form, string] => [k, x, `-${x}`]) : [])]
+  })
+
 /**
  * Vorlage «Gefärbten Bruchteil benennen» (Brüche, Stufe 1, Multiple Choice).
  * n = Teile insgesamt (3 bis 12), k = gefärbte Teile (1 bis n−1).
@@ -52,16 +60,14 @@ const formName: Record<Form, string> = { kreis: 'Ein Kreis', streifen: 'Ein Stre
 export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   for (let n = 3; n <= 12; n++) {
-    for (let k = 1; k < n; k++) {
+    for (const [k, form, extra] of mitFormen(n, 0)) {
       const m = n - k // ungefärbte Teile
       const werte: [number, number][] = [[k, n], [m, n], [k, m], [n, k]]
       // Keine zwei Antworten dürfen gleich viel sein (zum Beispiel bei k = Hälfte von n)
       const doppelt = werte.some((a, i) => werte.some((b, j) => i < j && gleich(a, b)))
       if (doppelt) continue
-      const formen = formenFuer(n)
-      const form = formen[(n + k) % formen.length]
       ergebnis.push({
-        id: `bruchteil-gefaerbt-${n}-${k}`,
+        id: `bruchteil-gefaerbt-${n}-${k}${extra}`,
         vorlage: 'bruchteil-gefaerbt',
         schwierigkeit: schwierigkeitVon(n),
         themaId,
@@ -99,9 +105,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
 export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   for (let n = 3; n <= 12; n++) {
-    for (let k = 1; k < n; k++) {
-      const formen = formenFuer(n)
-      const form = formen[(n + k + 1) % formen.length]
+    for (const [k, form, extra] of mitFormen(n, 1)) {
       const richtig: [number, number] = [k, n]
       // Falsch 1: Oben und unten vertauscht gedacht (ungefärbte Teile gefärbt)
       const a: [number, number] = [n - k, n]
@@ -127,7 +131,7 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         feedback,
       })
       ergebnis.push({
-        id: `bruch-zu-bild-${n}-${k}`,
+        id: `bruch-zu-bild-${n}-${k}${extra}`,
         vorlage: 'bruch-zu-bild',
         schwierigkeit: schwierigkeitVon(n),
         themaId,
@@ -754,11 +758,9 @@ function bruchBildErklaerung(form: Form, n: number, k: number, titel = 'Zähler 
 export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   for (let n = 2; n <= 12; n++) {
-    for (let k = 1; k < n; k++) {
-      const formen = formenFuer(n)
-      const form = formen[(n + k) % formen.length]
+    for (const [k, form, extra] of mitFormen(n, 0)) {
       ergebnis.push({
-        id: `bruch-schreiben-${n}-${k}`,
+        id: `bruch-schreiben-${n}-${k}${extra}`,
         vorlage: 'bruch-schreiben',
         schwierigkeit: schwierigkeitVon(n),
         themaId,
@@ -1091,28 +1093,30 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   aussage('a7', 1, 'Der Nenner steht über dem Bruchstrich.', false, 'Der Nenner steht unter dem Strich.', ZN)
   aussage('a8', 1, 'Der Zähler sagt, in wie viele Teile das Ganze geteilt ist.', false, 'Das sagt der Nenner (unten).', ZN)
 
-  for (let n = 3; n <= 10; n++) {
-    const k = zaehlerFuer(n)
+  for (const [n, zweite] of [3, 4, 5, 6, 7, 8, 9, 10].flatMap((x): [number, boolean][] => (x >= 7 ? [[x, false], [x, true]] : [[x, false]]))) {
+    /* Zweite Runde: anderer Zähler und umgekehrte Wahrheit */
+    const k = zweite ? n - zaehlerFuer(n) + (2 * zaehlerFuer(n) === n ? 1 : 0) : zaehlerFuer(n)
+    const nr = zweite ? `${n}-2` : `${n}`
     const b = bruch(k, n)
     // B) Zahlen im Bruch: drei Muster, die Wahrheit wechselt
-    const w1 = n % 2 === 0
+    const w1 = (n % 2 === 0) !== zweite
     if (n % 4 < 2) {
-      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Nenner ${w1 ? n : k}.`, w1, `Beim Bruch ${b} ist der Nenner ${n} (unten).`, `Der Nenner ist die untere Zahl: bei ${b} die ${n}.`)
+      aussage(`b1-${nr}`, schwer(n), `Beim Bruch ${b} ist der Nenner ${w1 ? n : k}.`, w1, `Beim Bruch ${b} ist der Nenner ${n} (unten).`, `Der Nenner ist die untere Zahl: bei ${b} die ${n}.`)
     } else {
-      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Zähler ${w1 ? k : n}.`, w1, `Beim Bruch ${b} ist der Zähler ${k} (oben).`, `Der Zähler ist die obere Zahl: bei ${b} die ${k}.`)
+      aussage(`b1-${nr}`, schwer(n), `Beim Bruch ${b} ist der Zähler ${w1 ? k : n}.`, w1, `Beim Bruch ${b} ist der Zähler ${k} (oben).`, `Der Zähler ist die obere Zahl: bei ${b} die ${k}.`)
     }
-    const w2 = (n + 1) % 2 === 0
-    aussage(`b2-${n}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} Teile geteilt: Der Nenner ist ${n}.`, `Das sagt der Nenner (unten): bei ${b} die ${n}.`)
-    const w3 = (n + 2) % 2 === 0
-    aussage(`b3-${n}`, schwer(n), `Bei ${b} ${sindTeile(w3 ? k : n)} gefärbt.`, w3, `Bei ${b} ${sindTeile(k)} gefärbt: Der Zähler ist ${k}.`, `Das sagt der Zähler (oben): bei ${b} die ${k}.`)
+    const w2 = ((n + 1) % 2 === 0) !== zweite
+    aussage(`b2-${nr}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} Teile geteilt: Der Nenner ist ${n}.`, `Das sagt der Nenner (unten): bei ${b} die ${n}.`)
+    const w3 = (n % 2 === 0) !== zweite
+    aussage(`b3-${nr}`, schwer(n), `Bei ${b} ${sindTeile(w3 ? k : n)} gefärbt.`, w3, `Bei ${b} ${sindTeile(k)} gefärbt: Der Zähler ist ${k}.`, `Das sagt der Zähler (oben): bei ${b} die ${k}.`)
 
     // C) Wörter und Zeichen
     const w = wort(k, n)
-    const wahrC = Math.floor(n / 2) % 2 === 0
+    const wahrC = (Math.floor(n / 2) % 2 === 0) !== zweite
     if (n % 2 === 0) {
-      aussage(`c-${n}`, schwer(n), `«${gross(w)}» schreibt man ${wahrC ? b : bruch(n, k)}.`, wahrC, `«${gross(w)}» schreibt man ${b}: ${k} oben, ${n} unten (${BRUCHNAME[n]}).`, `Die Zahl vor dem Wort kommt oben hin (${k}). Das Wort sagt, wie viele Teile es gibt: ${BRUCHNAME[n]} = ${n}.`)
+      aussage(`c-${nr}`, schwer(n), `«${gross(w)}» schreibt man ${wahrC ? b : bruch(n, k)}.`, wahrC, `«${gross(w)}» schreibt man ${b}: ${k} oben, ${n} unten (${BRUCHNAME[n]}).`, `Die Zahl vor dem Wort kommt oben hin (${k}). Das Wort sagt, wie viele Teile es gibt: ${BRUCHNAME[n]} = ${n}.`)
     } else {
-      aussage(`c-${n}`, schwer(n), `${b} liest man «${wahrC ? w : wort(k, n + 1)}».`, wahrC, `${b} liest man «${w}»: oben ${k}, unten ${n} (${BRUCHNAME[n]}).`, `Oben steht ${k}, das ist «${ZAHLWORT[k]}». Unten steht ${n}, das Wort dazu ist ${BRUCHNAME[n]}.`)
+      aussage(`c-${nr}`, schwer(n), `${b} liest man «${wahrC ? w : wort(k, n + 1)}».`, wahrC, `${b} liest man «${w}»: oben ${k}, unten ${n} (${BRUCHNAME[n]}).`, `Oben steht ${k}, das ist «${ZAHLWORT[k]}». Unten steht ${n}, das Wort dazu ist ${BRUCHNAME[n]}.`)
     }
   }
 
@@ -1167,7 +1171,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   const feedbackFalsch = (n: number, _gewaehlt: number, richtigK: number, gross: boolean) =>
     `Vergleiche die Zähler: ${richtigK} ist ${gross ? 'grösser' : 'kleiner'} als ${_gewaehlt}. Darum ist ${bruch(richtigK, n)} ${wortGross(gross)}.`
   const schwerPaar = (n: number, diff: number): Schwierigkeit =>
-    (n <= 5 && diff >= 2) || (n <= 6 && diff >= 3) ? 1 : n >= 9 && diff === 1 ? 3 : 2
+    (n <= 5 && diff >= 1) || (n <= 6 && diff >= 2) ? 1 : n >= 9 && diff === 1 ? 3 : 2
 
   // A/B) zwei Brüche mit Bild
   let wechsel = 0
@@ -1581,7 +1585,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
   const ergebnis: Aufgabe[] = []
   const vorlage = 'zahlenstrahl-ablesen'
   const abschnitte = (x: number) => (x === 1 ? '1 Abschnitt' : `${x} Abschnitte`)
-  const schwerVon = (z: number, n: number): Schwierigkeit => (n >= 7 && (z === 1 || z === n - 1) ? 3 : n <= 6 ? 1 : n <= 8 ? 2 : 3)
+  const schwerVon = (z: number, n: number): Schwierigkeit => (n >= 8 && (z === 1 || z === n - 1) ? 3 : n <= 6 ? 1 : n <= 8 ? 2 : 3)
   const alt = (n: number, mitPunkt: boolean) => `Ein Zahlenstrahl von 0 bis 1, in ${n} gleich lange Abschnitte geteilt${mitPunkt ? ', mit einem roten Punkt' : ''}.`
   const hinweiseAblesen = (n: number): string[] => [
     'Zähle die Abschnitte zwischen 0 und 1, nicht die Striche.',
@@ -1911,13 +1915,13 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   // A) gleicher Nenner
   const alleA: { n: number; zahlen: number[] }[] = []
   for (let n = 4; n <= 10; n++) kombis(Array.from({ length: n - 1 }, (_, i) => i + 1), 3).forEach((zahlen) => alleA.push({ n, zahlen }))
-  waehle(alleA, 15, 0.3).forEach(({ n, zahlen }) => {
+  ;[...waehle(alleA.filter((x) => x.n <= 7), 16, 0.3), ...waehle(alleA.filter((x) => x.n > 7), 14, 0.3)].forEach(({ n, zahlen }) => {
     const sortiert = zahlen.map((z) => ({ z, n }))
     const grund = `Unten steht überall ${n}: Die Stücke sind gleich gross.\nMehr Stücke heisst grösserer Bruch.`
     hinzu(
       'nenner',
       sortiert,
-      n <= 6 ? 1 : 2,
+      n <= 7 ? 1 : 2,
       grund,
       ['Die Nenner sind gleich: Die Stücke sind gleich gross.', 'Vergleiche die Zähler. Der kleinste Zähler kommt zuerst.'],
       {
@@ -2099,12 +2103,12 @@ function erweiternSvg(form: Form, n: number, k: number, f: number, kuerzen = fal
  */
 export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (let n = 2; n <= 5; n++) {
+  for (let n = 2; n <= 7; n++) {
     for (let k = 1; k < n; k++) {
-      for (const f of [2, 3]) {
+      for (const f of [2, 3, 4, 5]) {
         const nn = n * f
         const kk = k * f
-        if (nn > 12) continue
+        if (nn > 15) continue
         const antworten = [
           { text: bruch(kk, nn), feedback: `${n} · ${f} = ${nn} Teile, ${k} · ${f} = ${kk} gefärbt.` },
           { text: bruch(k, nn), feedback: `Der Zähler wird auch mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
@@ -2112,12 +2116,11 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
-        const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
-        const form = formen[(n + k + f) % formen.length]
-        ergebnis.push({
-          id: `erweitern-bild-${n}-${k}-${f}`,
+        const formen: Form[] = nn <= 10 ? ['kreis', 'streifen'] : ['kreis']
+        for (const form of formen) ergebnis.push({
+          id: `erweitern-bild-${form}-${n}-${k}-${f}`,
           vorlage: 'erweitern-bild',
-          schwierigkeit: nn <= 6 ? 1 : nn <= 9 ? 2 : 3,
+          schwierigkeit: nn <= 8 ? 1 : nn <= 10 ? 2 : 3,
           themaId,
           stufe,
           frage: `Links siehst du ${bruch(k, n)}. Jedes Teil wird in ${f} gleiche Teile geteilt (rechts). Welchen Bruch siehst du dann?`,
@@ -2285,8 +2288,8 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
  */
 export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const nn of [4, 6, 8, 9, 10, 12]) {
-    for (let f = 2; f <= 4; f++) {
+  for (const nn of [4, 6, 8, 9, 10, 12, 14, 15]) {
+    for (let f = 2; f <= 5; f++) {
       if (nn % f !== 0) continue
       const n = nn / f
       if (n < 2) continue
@@ -2299,14 +2302,14 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
-        const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
-        const form = formen[(nn + k + f) % formen.length]
+        const formen: Form[] = nn <= 10 ? ['kreis', 'streifen'] : ['kreis']
+        for (const form of formen) {
         const art = form === 'streifen' ? ('streifen' as const) : ('kreis' as const)
         const er = (phase: 'vorher' | 'teilen' | 'faerben' | 'merke') => ({ art, n, k, f, kuerzen: true, phase })
         ergebnis.push({
-          id: `kuerzen-bild-${nn}-${kk}-${f}`,
+          id: `kuerzen-bild-${form}-${nn}-${kk}-${f}`,
           vorlage: 'kuerzen-bild',
-          schwierigkeit: nn <= 6 ? 1 : nn <= 9 ? 2 : 3,
+          schwierigkeit: nn <= 8 ? 1 : nn <= 10 ? 2 : 3,
           themaId,
           stufe,
           frage: `Links siehst du ${bruch(kk, nn)}. Je ${f} Teile werden zu einem Teil zusammengefasst (rechts). Welchen Bruch siehst du dann?`,
@@ -2330,6 +2333,7 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
             kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links.',
           },
         })
+        }
       }
     }
   }
@@ -2922,23 +2926,24 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
     for (const nenner of kombis(Array.from({ length: 11 }, (_, i) => i + 2), anzahl)) {
       const kgv = kgvVon(nenner)
       if (kgv > 24) continue
-      for (let versuch = 0; versuch < 6; versuch++) {
+      for (let versuch = 0; versuch < 24; versuch++) {
         const liste: B[] = nenner.map((n) => ({ z: 1 + Math.floor(zufall() * (n - 1)), n }))
         const werte = liste.map((b) => wert(b, kgv))
         if (new Set(werte).size < anzahl) continue
         const sortiert = [...liste].sort((a, b) => wert(a, kgv) - wert(b, kgv))
         const nachZaehler = [...liste].sort((a, b) => a.z - b.z || a.n - b.n)
         const gemein = sortiert.some((b, i) => b !== nachZaehler[i])
-        if (versuch < 5 && !gemein) continue
+        if (versuch < 12 && !gemein) continue
+        if (aus.some((x) => x.sortiert.every((b, i) => b.z === sortiert[i].z && b.n === sortiert[i].n))) continue
         aus.push({ sortiert, kgv, gemein })
-        break
+        if (aus.filter((x) => nenner.every((n) => x.sortiert.some((b) => b.n === n))).length >= (anzahl === 3 ? 4 : 1)) break
       }
     }
     return aus
   }
-  const alle = [...waehle(saetze(3), 80), ...waehle(saetze(4), 48)]
+  const alle = [...waehle(saetze(3), 120), ...waehle(saetze(4), 48)]
   const ergebnis: Aufgabe[] = []
-  for (const { sortiert, kgv, gemein } of alle) {
+  for (const { sortiert, kgv } of alle) {
     let karten = sortiert
     for (let v = 0; v < 20; v++) {
       karten = [...sortiert].sort(() => zufall() - 0.5)
@@ -2951,7 +2956,7 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
     ergebnis.push({
       id: `${vorlage}-${sortiert.map((b) => `${b.z}_${b.n}`).join('-')}`,
       vorlage,
-      schwierigkeit: sortiert.length === 4 || gemein ? 3 : kgv <= 12 ? 1 : 2,
+      schwierigkeit: sortiert.length === 4 || kgv > 12 ? 3 : kgv <= 10 && sortiert.some((b) => b.n === kgv) ? 1 : 2,
       themaId,
       stufe,
       frage: 'Ordne die Brüche vom kleinsten zum grössten.',
@@ -3008,7 +3013,7 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
         ergebnis.push({
           id: `${vorlage}-${z}-${n}-${m}`,
           vorlage,
-          schwierigkeit: m >= 15 || f >= 4 ? 3 : f === 2 && m <= 10 ? 1 : 2,
+          schwierigkeit: m > 16 || f >= 4 ? 3 : (f === 2 && m <= 12) || m <= 9 ? 1 : 2,
           themaId,
           stufe,
           frage: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSetze ${bruch(z, n)} auf den Zahlenstrahl.`,
@@ -3084,7 +3089,7 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     ergebnis.push({
       id: `addieren-bild-${n}-${a}-${b}`,
       vorlage: 'addieren-bild',
-      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      schwierigkeit: n <= 7 ? 1 : n <= 9 ? 2 : 3,
       themaId,
       stufe,
       frage: `Wie viel ist ${bruch(a, n)} + ${bruch(b, n)}?`,
@@ -3138,7 +3143,7 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     ergebnis.push({
       id: `addieren-eingabe-${n}-${a}-${b}`,
       vorlage: 'addieren-eingabe',
-      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      schwierigkeit: n <= 7 ? 1 : n <= 9 ? 2 : 3,
       themaId,
       stufe,
       frage: `Rechne ${bruch(a, n)} + ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
@@ -3222,7 +3227,7 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
     ergebnis.push({
       id: `subtrahieren-bild-${n}-${a}-${b}`,
       vorlage: 'subtrahieren-bild',
-      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      schwierigkeit: n <= 7 ? 1 : n <= 9 ? 2 : 3,
       themaId,
       stufe,
       frage: `Wie viel ist ${bruch(a, n)} − ${bruch(b, n)}?`,
@@ -3272,7 +3277,7 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
     ergebnis.push({
       id: `subtrahieren-eingabe-${n}-${a}-${b}`,
       vorlage: 'subtrahieren-eingabe',
-      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      schwierigkeit: n <= 7 ? 1 : n <= 9 ? 2 : 3,
       themaId,
       stufe,
       frage: `Rechne ${bruch(a, n)} − ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
@@ -3357,7 +3362,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
     ergebnis.push({
       id: `verschieden-rechnen-${f.plus ? 'p' : 'm'}-${a.n}-${a.z}-${b.n}-${b.z}`,
       vorlage: 'verschieden-rechnen',
-      schwierigkeit: kgv <= 12 ? 2 : 3,
+      schwierigkeit: kgv === Math.max(a.n, b.n) && kgv <= 10 ? 1 : kgv <= 12 ? 2 : 3,
       themaId,
       stufe,
       frage: `Rechne ${bruch(a.z, a.n)} ${zeichen} ${bruch(b.z, b.n)}. Schreibe das Ergebnis als Bruch.`,
@@ -3437,7 +3442,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const k = Math.min(anzahl, liste.length)
     return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / k)])
   }
-  const faelle = [...waehle(kurz, 40, 0.4).map((f) => ({ f, ganz: false })), ...waehle(ueber, 40, 0.6).map((f) => ({ f, ganz: true }))]
+  const faelle = [...waehle(kurz.filter((f) => f.n === f.m), 20, 0.4).map((f) => ({ f, ganz: false })), ...waehle(kurz.filter((f) => f.n !== f.m), 40, 0.4).map((f) => ({ f, ganz: false })), ...waehle(ueber, 40, 0.6).map((f) => ({ f, ganz: true }))]
   const ergebnis: Aufgabe[] = []
   faelle.forEach(({ f, ganz }, i) => {
     let a = { z: f.z1, n: f.n }
@@ -3496,7 +3501,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     ergebnis.push({
       id: `ergebnis-kuerzen-${ganz ? 'g' : 'k'}-${a.n}-${a.z}-${b.n}-${b.z}`,
       vorlage: 'ergebnis-kuerzen',
-      schwierigkeit: ganz || kgv > 12 ? 3 : 2,
+      schwierigkeit: ganz || kgv > 12 ? 3 : gleichN ? 1 : 2,
       themaId,
       stufe,
       frage: ganz
@@ -3574,7 +3579,7 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ergebnis.push({
           id: `mal-ganze-bild-${k}-${z}-${n}`,
           vorlage: 'mal-ganze-bild',
-          schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+          schwierigkeit: n <= 7 ? 1 : n <= 9 ? 2 : 3,
           themaId,
           stufe,
           frage: `Wie viel ist ${k}-mal ${bruch(z, n)}?`,
@@ -3736,7 +3741,7 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     ergebnis.push({
       id: `teilen-ganze-bild-${k}-${z}-${n}`,
       vorlage: 'teilen-ganze-bild',
-      schwierigkeit: schnitt ? (n * k <= 8 ? 1 : 2) : n <= 8 ? 2 : 3,
+      schwierigkeit: schnitt ? (n * k <= 12 ? 1 : 2) : n <= 5 ? 1 : n <= 8 ? 2 : 3,
       themaId,
       stufe,
       frage: `Wie viel ist ${bruch(z, n)} geteilt durch ${k}?`,
@@ -4086,7 +4091,7 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     return {
       id: `kehrbruch-bilden-${z}-${n}`,
       vorlage: 'kehrbruch-bilden',
-      schwierigkeit: z === 1 ? 1 : z < n ? 2 : 3,
+      schwierigkeit: z === 1 || (z < n && n <= 7) ? 1 : z < n ? 2 : 3,
       themaId,
       stufe,
       frage: `Was ist der Kehrbruch von ${bruch(z, n)}?`,
@@ -4294,7 +4299,7 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
     return {
       id: `gemischte-unechte-${g}-${z}-${n}`,
       vorlage: 'gemischte-unechte',
-      schwierigkeit: g <= 2 && n <= 5 ? 1 : n <= 7 ? 2 : 3,
+      schwierigkeit: g <= 3 && n <= 5 ? 1 : n <= 7 ? 2 : 3,
       themaId,
       stufe,
       frage: `Schreibe ${g} ${bruch(z, n)} als unechten Bruch.`,
@@ -4358,7 +4363,7 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
     return {
       id: `unechte-gemischte-${g}-${r}-${n}`,
       vorlage: 'unechte-gemischte',
-      schwierigkeit: g <= 2 && n <= 5 ? 1 : g <= 3 ? 2 : 3,
+      schwierigkeit: g <= 3 && n <= 5 ? 1 : g <= 4 ? 2 : 3,
       themaId,
       stufe,
       frage: `Schreibe ${bruch(z, n)} als gemischte Zahl.`,
@@ -4422,7 +4427,9 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       }
     }
     const sortieren = (l: typeof k) => l.sort((x, y) => ((x.a.g * 7 + x.a.z * 3 + x.a.n + x.b.g * 5 + x.b.z * 11 + x.b.n * 13) % 23) - ((y.a.g * 7 + y.a.z * 3 + y.a.n + y.b.g * 5 + y.b.z * 11 + y.b.n * 13) % 23))
-    return [...streuen(sortieren(k), 10), ...streuen(sortieren(g), 10)]
+    /* Leicht: gleicher Nenner, nichts zu kürzen */
+    const leicht = art === 'mal' ? [] : streuen(sortieren(g.filter((x) => x.a.n === x.b.n)), 10)
+    return [...leicht, ...streuen(sortieren(k), 10), ...streuen(sortieren(g.filter((x) => art === 'mal' || x.a.n !== x.b.n)), 10)]
   }
   const ZEICHEN: Record<Art, string> = { plus: '+', minus: '−', mal: '·' }
   const alle: { art: Art; a: Zahl; b: Zahl; t: number }[] = (['plus', 'minus', 'mal'] as Art[]).flatMap((art) => fall(art).map((f) => ({ art, ...f })))
@@ -4451,7 +4458,7 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     return {
       id: `gemischte-rechnen-${idText}`,
       vorlage: 'gemischte-rechnen',
-      schwierigkeit: art === 'mal' || t > 1 ? 3 : 2,
+      schwierigkeit: art === 'mal' || t > 1 ? 3 : a.n === b.n ? 1 : 2,
       themaId,
       stufe,
       frage: `Rechne ${mix(a)} ${ZEICHEN[art]} ${mix(b)}. Schreibe das Ergebnis als unechten Bruch. Kürze, wenn es geht.`,
@@ -4555,13 +4562,16 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
     }
     return liste.sort((x, y) => ((x.a.z * 7 + x.a.n * 3 + x.b.z * 5 + x.b.n * 11 + x.c.z * 13 + x.c.n) % 29) - ((y.a.z * 7 + y.a.n * 3 + y.b.z * 5 + y.b.n * 11 + y.c.z * 13 + y.c.n) % 29))
   }
-  const alle = (['A', 'B', 'C', 'D'] as Art[]).flatMap((art) => streuen(sammle(art), 15))
+  /* Leicht: In keinem Schritt muss ein gemeinsamer Nenner gesucht werden */
+  const istLeicht = (f: Fall) => (f.art === 'A' && f.p.n === f.a.n) || (f.art === 'C' && f.a.n === f.b.n)
+  const alle = (['A', 'B', 'C', 'D'] as Art[]).flatMap((art) => { const l = sammle(art); return [...streuen(l.filter(istLeicht), 10), ...streuen(l.filter((f) => !istLeicht(f)), 15)] })
   alle.sort((x, y) => ((x.a.n * 5 + x.b.z * 3 + x.c.n) % 7) - ((y.a.n * 5 + y.b.z * 3 + y.c.n) % 7))
   const F = (q: Q) => bruch(q.z, q.n)
 
   const karten = bkKarten
 
-  return alle.map(({ art, a, b, c, p, ende }): Aufgabe => {
+  return alle.map((fall): Aufgabe => {
+    const { art, a, b, c, p, ende } = fall
     const text = art === 'A' ? `${F(a)} + ${F(b)} · ${F(c)}` : art === 'B' ? `${F(a)} − ${F(b)} · ${F(c)}` : art === 'C' ? `(${F(a)} + ${F(b)}) · ${F(c)}` : `(${F(a)} − ${F(b)}) : ${F(c)}`
     const teil = art === 'A' || art === 'B' ? `${F(b)} · ${F(c)}` : art === 'C' ? `${F(a)} + ${F(b)}` : `${F(a)} − ${F(b)}`
     const rest = art === 'A' ? `${F(a)} + ${F(p)}` : art === 'B' ? `${F(a)} − ${F(p)}` : art === 'C' ? `${F(p)} · ${F(c)}` : `${F(p)} : ${F(c)}`
@@ -4579,7 +4589,7 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
     return {
       id: `mehrere-rechnungen-${art}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}`,
       vorlage: 'mehrere-rechnungen',
-      schwierigkeit: art === 'A' || art === 'C' ? 2 : 3,
+      schwierigkeit: istLeicht(fall) ? 1 : art === 'A' || art === 'C' ? 2 : 3,
       themaId,
       stufe,
       frage: `Rechne ${text}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
@@ -4666,7 +4676,9 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }
   }
   const ord = (f: Fall) => (f.a.z * 7 + f.a.n * 3 + f.b.z * 5 + f.b.n * 11 + f.c.z * 13 + f.c.n * 2 + f.s) % 31
-  const alle = [m1, m2, m3, m4].flatMap((l) => streuen(mischen(l, ord), 15))
+  /* Leicht: Tank, Becken und Flasche mit lauter gleichen Nennern */
+  const istLeicht = (f: Fall) => f.muster === 1 && f.a.n === f.b.n && f.p.n === f.c.n && f.ende.n === f.c.n && f.ende.z !== f.c.z && f.ende.z !== f.a.z
+  const alle = [m1.filter(istLeicht), m1.filter((f) => !istLeicht(f)), m2, m3, m4].flatMap((l) => streuen(mischen(l, ord), 15))
   alle.sort((x, y) => ((x.a.n * 5 + x.b.z * 3 + x.muster) % 7) - ((y.a.n * 5 + y.b.z * 3 + y.muster) % 7))
 
   return alle.map((f, i): Aufgabe => {
@@ -4726,7 +4738,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const basisAufgabe = {
       id: `textaufgabe-${muster}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}-${s}`,
       vorlage: 'textaufgabe',
-      schwierigkeit: (muster === 2 ? 2 : 3) as 2 | 3,
+      schwierigkeit: (istLeicht(f) ? 1 : muster === 2 ? 2 : 3) as Schwierigkeit,
       themaId,
       stufe,
       frage: muster === 4 ? frage : `${frage} Schreibe das Ergebnis als Bruch.`,
@@ -4791,7 +4803,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
   for (const n of [2, 4, 5, 10, 20, 25, 50]) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) brueche.push({ z, n })
   const pick = (art: number) => {
     const sortiert = [...brueche].sort((x, y) => ((x.z * 7 + x.n * 3 + art * 5) % 23) - ((y.z * 7 + y.n * 3 + art * 5) % 23))
-    return streuen(sortiert, 20)
+    return [...sortiert.filter((x) => x.n <= 10), ...streuen(sortiert.filter((x) => x.n > 10), 14)]
   }
   const waehle = <T extends { text: string }>(richtig: string, kandidaten: T[], idx: number): T[] => {
     const gesehen = new Set<string>([richtig])
@@ -5539,10 +5551,16 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
     return l
   }
   const E = echte(8)
-  const alle: Record<Typ, Fall[]> = { plus: [], hinten: [], vorne: [], mal: [], geteilt: [], zwei: [] }
+  const alle: Record<Typ | 'leichtPlus' | 'leichtMinus', Fall[]> = { leichtPlus: [], leichtMinus: [], plus: [], hinten: [], vorne: [], mal: [], geteilt: [], zwei: [] }
   for (const x of E) {
     for (const u of E) {
-      if (x.n === u.n || kgvZahl(x.n, u.n) > 24) continue
+      if (x.n === u.n) {
+        /* Leicht: Alle drei Brüche haben denselben Nenner */
+        if (x.z + u.z < x.n && teilerGgt(x.z + u.z, x.n) === 1 && x.z !== u.z) alle.leichtPlus.push({ typ: 'plus', a: x, m: u, y: { z: x.z + u.z, n: x.n } })
+        if (x.z > u.z && teilerGgt(x.z - u.z, x.n) === 1 && x.z !== 2 * u.z) alle.leichtMinus.push({ typ: 'hinten', a: x, m: u, y: { z: x.z - u.z, n: x.n } })
+        continue
+      }
+      if (kgvZahl(x.n, u.n) > 24) continue
       const s = add(x, u)
       if (s.z <= s.n) alle.plus.push({ typ: 'plus', a: x, m: u, y: s })
       if (wert(x) > wert(u)) alle.hinten.push({ typ: 'hinten', a: x, m: u, y: sub(x, u) })
@@ -5573,6 +5591,8 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
     return Array.from({ length: m }, (_, i) => sortiert[Math.floor(((i + versatz) * sortiert.length) / m)])
   }
   const faelle = [
+    ...waehle(alle.leichtPlus, 10, 0.3),
+    ...waehle(alle.leichtMinus, 10, 0.6),
     ...waehle(alle.plus, 12, 0.3),
     ...waehle(alle.hinten, 6, 0.4),
     ...waehle(alle.vorne, 6, 0.6),
@@ -5654,7 +5674,7 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
     return {
       id: `gleichung-brueche-${typ}-${a.z}-${a.n}-${m.z}-${m.n}-${i}`,
       vorlage: 'gleichung-brueche',
-      schwierigkeit: typ === 'plus' || typ === 'hinten' ? 2 : 3,
+      schwierigkeit: typ === 'plus' || typ === 'hinten' ? (a.n === y.n && a.n === m.n ? 1 : 2) : 3,
       themaId,
       stufe,
       frage: `Welcher Bruch fehlt? ${frage}`,
@@ -5664,7 +5684,7 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
       mischen: false,
       hinweise: [
         wieder,
-        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Mache zuerst die Nenner gleich.' : 'Bei geteilt: mal den Kehrbruch.',
+        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? (kg === a.n && kg === y.n ? 'Die Nenner sind schon gleich. Rechne nur mit den Zählern.' : 'Mache zuerst die Nenner gleich.') : 'Bei geteilt: mal den Kehrbruch.',
         `${hinweisRechnung} Kürze das Ergebnis.`,
       ],
       eingabe: {
@@ -5805,7 +5825,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const oben: [number, number, number][] = [[1, 2, 3], [2, 3, 2], [3, 4, 2], [1, 3, 3], [3, 5, 2], [1, 4, 2], [2, 5, 2], [5, 6, 2], [1, 2, 4], [3, 8, 2]]
   for (const [z, n, k] of oben) {
     faelle.push({
-      art: 'oben', stufeS: 2,
+      art: 'oben', stufeS: 1,
       rechnung: `${bruch(k * z, k * n)} = ${bruch(z, k * n)}`,
       gl: { szene: 'fehlt', a: { z: k * z, n: k * n }, c: { z, n: k * n }, zeichen: '=' },
       richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
@@ -5825,7 +5845,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const [z, n, b] of nicht) {
     const gross = 2 * b
     faelle.push({
-      art: 'nicht', stufeS: 2,
+      art: 'nicht', stufeS: 1,
       rechnung: `${bruch(gross * z, gross * n)} = ${bruch(b * z, b * n)}`,
       gl: { szene: 'fehlt', a: { z: gross * z, n: gross * n }, c: { z: b * z, n: b * n }, zeichen: '=' },
       richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Kürze noch durch ${b}: ${F({ z, n })}.` },

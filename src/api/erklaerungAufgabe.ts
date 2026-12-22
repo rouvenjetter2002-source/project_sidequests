@@ -16,6 +16,7 @@ import { grundBauart4, grundWeg4, hatGrund4 } from './erklaerungGrund4'
 import { grundBauart5, grundWeg5, hatGrund5 } from './erklaerungGrund5'
 import { grundBauart6, grundWeg6, hatGrund6 } from './erklaerungGrund6'
 import { grundBauart7, grundWeg7, hatGrund7 } from './erklaerungGrund7'
+import { dazuWeg } from './erklaerungBruchDazu'
 import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './erklaerungBruch1'
 import { heftJetztDu } from './erklaerungHeft'
 import { BRUCH2_WEGE } from './erklaerungBruch2'
@@ -33,7 +34,9 @@ import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
 /** Wege mit dem gemeinsamen Bildbaustein (Bild und Rechenzeilen) */
-export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH2_WEGE, ...BRUCH5_WEGE, ...TERM_WEGE, ...TERM5_WEGE }
+/* Die neuen Aufgaben (Kennung «-neu-») haben eigene Wege */
+const BRUCH_WEGE = Object.fromEntries(Object.entries({ ...BRUCH2_WEGE, ...BRUCH5_WEGE }).map(([v, weg]) => [v, (a: Aufgabe) => dazuWeg(a) ?? weg(a)]))
+export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH_WEGE, ...TERM_WEGE, ...TERM5_WEGE }
 const hatHeft = (a: Aufgabe) => (a.vorlage ?? '') in HEFT_WEGE
 export type ErkLernziel = string & {} | 'tv-4-1' | 'tv-4-2' | 'tv-4-3' | 'tv-5-1' | 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }

@@ -28,7 +28,7 @@ do $$ begin perform public.hub_klasse_sterne_setzen('00000000-0000-0000-0000-000
  exception when check_violation then insert into ergebnis values ('9 Sterne abgewiesen', true); end $$;
 insert into public.klassen_ausgeblendet (klasse_id, art, objekt) values ('00000000-0000-0000-0000-00000000aa01', 'gegenstand', 'figur-hai');
 select pg_temp.als('c1');
-insert into ergebnis select 'Kind erfährt Shop und Sterne', public.hub_kind_ausgeblendet() @> '[{"art":"gegenstand","objekt":"figur-zombie"},{"art":"gegenstand","objekt":"emote-tod"},{"art":"gegenstand","objekt":"figur-hai"},{"art":"sterne","objekt":"*","zahl":2},{"art":"sterne","objekt":"m4","zahl":4}]' and jsonb_array_length(public.hub_kind_ausgeblendet()) = 5;
+insert into ergebnis select 'Kind erfährt Shop und Sterne', public.hub_kind_ausgeblendet() @> '[{"art":"gegenstand","objekt":"figur-zombie"},{"art":"gegenstand","objekt":"emote-tod"},{"art":"gegenstand","objekt":"figur-hai"},{"art":"sterne","objekt":"*","zahl":2},{"art":"sterne","objekt":"m4","zahl":4}]' and (select count(*) = 5 from jsonb_array_elements(public.hub_kind_ausgeblendet()) e where e ->> 'art' <> 'aus');
 insert into ergebnis select 'Mehr Sterne als erlaubt bleiben, Thema ist fertig', (select sterne = 5 and prozent = 100 and bonus_ab is not null from public.themen_stand where thema = 'm3');
 insert into ergebnis select 'Zweiter Stern macht fertig, Bonus in 7 Tagen', (select r.sterne = 2 and r.stern and r.prozent = 100 and r.bonus_ab = tag.heute + 7 from public.hub_runde_speichern('mathe','m2',10,10,0,0) r, tag);
 insert into ergebnis select 'Kein dritter Stern', (select r.sterne = 2 and not r.stern and r.prozent = 100 from public.hub_runde_speichern('mathe','m2',10,10,0,0) r);
@@ -53,7 +53,7 @@ insert into public.klassen (id, lehrperson_id, name) values ('00000000-0000-0000
 insert into public.klassen_schueler (klasse_id, schueler_id) values ('00000000-0000-0000-0000-00000000aa77','00000000-0000-0000-0000-0000000000c1');
 set local role authenticated;
 select pg_temp.als('c1');
-insert into ergebnis select 'Zwei Klassen: das Grosszügigere gilt', public.hub_kind_ausgeblendet() = '[]' and (select prozent = 0 from public.themen_stand where thema = 'm2');
+insert into ergebnis select 'Zwei Klassen: das Grosszügigere gilt', not exists (select 1 from jsonb_array_elements(public.hub_kind_ausgeblendet()) e where e ->> 'art' <> 'aus') and (select prozent = 0 from public.themen_stand where thema = 'm2');
 insert into ergebnis select 'Es geht weiter mit dem dritten Stern', (select r.sterne = 3 and r.stern and r.prozent = 0 from public.hub_runde_speichern('mathe','m2',10,10,0,0) r);
 reset role;
 delete from public.klassen_schueler where klasse_id = '00000000-0000-0000-0000-00000000aa77';

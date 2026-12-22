@@ -1,14 +1,16 @@
 <script setup lang="ts">
-/* Einstellungen «Passend zur Klasse»: Schulstufe, Sterne pro Thema und Shop */
+/* Einstellungen «Passend zur Klasse»: Schulstufe (im Slot), Sterne pro Thema und Shop */
 import { computed, ref, watch } from 'vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubShopFenster from './HubShopFenster.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
-import { hubPassendLaden, hubPruefungsThemenLaden, hubSchulstufeSetzen, hubSterneSetzen, SCHULSTUFEN, shopText, sterneText, sterneVonThema, type HubKlasse, type KlassenPassend, type PruefungsThema, type Schulstufe } from '../../api'
+import { hubPassendLaden, hubPruefungsThemenLaden, hubSterneSetzen, shopText, sterneText, sterneVonThema, type HubKlasse, type KlassenPassend, type PruefungsThema, type StandardFeld } from '../../api'
 
-const props = defineProps<{ klasse: HubKlasse }>()
+const props = defineProps<{ klasse: HubKlasse; hinweise?: Partial<Record<StandardFeld, string>>; /** Zählt hoch, wenn die Schulstufe alles neu gesetzt hat */ runde?: number }>()
+const emit = defineEmits<{ geaendert: [] }>()
+watch(() => props.runde, () => { gespeichert.value = ''; void laden() })
 
 const stand = ref<KlassenPassend | null>(null)
 const themen = ref<(PruefungsThema & { kurs: string })[]>([])
@@ -46,13 +48,17 @@ async function speichern(zeile: string, tat: () => Promise<void>) {
     await tat()
     await laden()
     gespeichert.value = zeile
+    emit('geaendert')
   } catch (e) {
     fehler.value = (e as Error).message
   } finally {
     laeuft.value = false
   }
 }
-const stufeWaehlen = (s: string) => speichern('stufe', () => hubSchulstufeSetzen(props.klasse.id, s as Schulstufe))
+async function shopGeaendert() {
+  await laden()
+  emit('geaendert')
+}
 const sterneWaehlen = (n: string) => speichern('sterne', () => hubSterneSetzen(props.klasse.id, null, Number(n)))
 const themaWaehlen = (thema: string, n: string) => speichern('thema', () => hubSterneSetzen(props.klasse.id, thema, n ? Number(n) : null))
 
@@ -75,16 +81,15 @@ const sterneSatz = computed(() => {
     <div class="flaeche">
       <p v-if="!stand && !fehler" class="lade">Wird geladen …</p>
       <template v-if="stand">
-        <HubEinstellZeile titel="Schulstufe" text="Die Stufe schlägt Sterne und Shop vor. Du kannst danach alles einzeln ändern.">
-          <span v-if="gespeichert === 'stufe'" class="leise" role="status">Gespeichert</span>
-          <HubWahl :model-value="stand.schulstufe ?? ''" :optionen="SCHULSTUFEN" label="Schulstufe" @update:model-value="stufeWaehlen" />
-        </HubEinstellZeile>
+        <slot />
         <HubEinstellZeile titel="Sterne pro Thema" :text="sterneSatz">
           <span v-if="gespeichert === 'sterne'" class="leise" role="status">Gespeichert</span>
+          <span v-if="hinweise?.sterne" class="leise">{{ hinweise.sterne }}</span>
           <HubWahl :model-value="String(stand.sterne.klasse)" :optionen="ZAHLEN" label="Sterne pro Thema" @update:model-value="sterneWaehlen" />
           <AppButton text="Pro Thema" variante="sekundaer" groesse="klein" @click="sterneOffen = true" />
         </HubEinstellZeile>
         <HubEinstellZeile titel="Shop" :text="shopText(stand.shop)">
+          <span v-if="hinweise?.shop" class="leise">{{ hinweise.shop }}</span>
           <AppButton text="Anpassen" aria-label="Shop anpassen" variante="sekundaer" groesse="klein" @click="shopOffen = true" />
         </HubEinstellZeile>
       </template>
@@ -102,7 +107,7 @@ const sterneSatz = computed(() => {
           </HubEinstellZeile>
         </div>
       </AppModal>
-      <HubShopFenster v-model:offen="shopOffen" :klasse="klasse" :shop="stand.shop" @geaendert="laden" />
+      <HubShopFenster v-model:offen="shopOffen" :klasse="klasse" :shop="stand.shop" @geaendert="shopGeaendert" />
     </template>
   </section>
 </template>

@@ -7,7 +7,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
 import { hubZeitenSpeichern, SPERR_BEREICHE, SPERR_NAME, zeitenFehler, zeitenText, zeitenVorschlag, type HubKlasse, type KlassenZeiten, type SperrBereich, type Zeiten } from '../../api'
 
-const props = defineProps<{ klasse: HubKlasse; zeiten: KlassenZeiten }>()
+const props = defineProps<{ klasse: HubKlasse; zeiten: KlassenZeiten; hinweis?: string }>()
 const emit = defineEmits<{ geaendert: [KlassenZeiten] }>()
 
 const ARTEN: Wahl[] = [{ id: 'immer', label: 'Immer offen' }, { id: 'zeiten', label: 'Mit Zeiten' }]
@@ -54,6 +54,7 @@ async function speichern() {
 <template>
   <HubEinstellZeile titel="Übungszeiten" :text="zeitenText(zeiten)">
     <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
+    <span v-if="hinweis" class="leise">{{ hinweis }}</span>
     <AppButton text="Anpassen" aria-label="Übungszeiten anpassen" variante="sekundaer" groesse="klein" @click="oeffnen" />
   </HubEinstellZeile>
   <AppModal v-model:offen="offen" titel="Übungszeiten" breite="breit">

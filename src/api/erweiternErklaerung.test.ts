@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
 
+/* Die Aufgaben mit «-neu-» haben nur die neuen Erklärungen (geprüft in erklaerungHeft.test.ts und bruchDazu.test.ts) */
+const alte = aufgabenPool.filter((a) => !a.id.includes('-neu-'))
+
 describe('Mitmach-Erklärung zum Erweitern und Kürzen', () => {
   const vorlagen = ['erweitern-bild', 'erweitern-zahlen', 'erweitern-ergaenzen', 'erweitern-eingabe', 'kuerzen-bild', 'kuerzen-zahlen', 'kuerzen-eingabe', 'kuerzen-maximal', 'gleichwertig']
   it('alle Aufgaben dieser Vorlagen haben sie, mit kleinen gültigen Zahlen', () => {
     for (const v of vorlagen) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const m = a.erklaerung.erweiternMitmach
