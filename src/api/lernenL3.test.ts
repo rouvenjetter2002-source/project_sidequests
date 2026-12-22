@@ -194,9 +194,9 @@ describe('Lektion 3 «Terme im Alltag», alle Schritte', () => {
       for (const x of [kp.ab, kp.neu, ra.gleichViel, ra.sparen]) expect((x.tipp + x.hinweise[0]).match(/\d+/g) ?? []).not.toContain(String(x.felder[0].richtig))
     }
   })
-  it('Preise passen zur Ware, und die Lektion ist noch «in Arbeit»', () => {
+  it('Preise passen zur Ware, und die Lektion ist für Kinder sichtbar', () => {
     for (const w of WAREN) expect(w.von).toBeLessThan(w.bis)
-    expect(LEKTIONEN.find((l) => l.id === 'm6-5-terme-alltag')!.inArbeit).toBe(true)
+    expect(LEKTIONEN.find((l) => l.id === 'm6-5-terme-alltag')!.inArbeit).toBeFalsy()
   })
   it('Die Lernziele der Lektion sind pro Niveau genau die Lernziele der Schritte', () => {
     const l = LEKTIONEN.find((x) => x.id === 'm6-5-terme-alltag')!

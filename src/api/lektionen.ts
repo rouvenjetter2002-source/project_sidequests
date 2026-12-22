@@ -38,11 +38,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: [quadratisch, quadratTerm, gleichmaessig, zusatzreihen],
     schwer: [quadratisch, quadratTerm, gleichmaessig, zusatzreihen],
   }),
-  { ...lektion('m6-5-terme-alltag', 'Terme im Alltag', 'Du schreibst Preise und andere Situationen aus dem Alltag als Term und rechnest damit.', {
+  lektion('m6-5-terme-alltag', 'Terme im Alltag', 'Du schreibst Preise und andere Situationen aus dem Alltag als Term und rechnest damit.', {
     leicht: ['tv-3-6', 'tv-3-7', 'tv-3-8'],
     mittel: ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9'],
     schwer: ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9'],
-  }), inArbeit: true },
+  }),
   lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Strecken mit Buchstaben, fasst Terme zusammen und löst Klammern auf.', {
     leicht: [strecken, summen],
     mittel: [strecken, summen, klammern],
