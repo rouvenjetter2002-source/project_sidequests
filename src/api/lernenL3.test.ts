@@ -18,7 +18,7 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
     it(`${niveau}: Lösungen aus den Texten nachgerechnet`, () => {
       for (let samen = 1; samen <= 60; samen++) {
         const seeds = Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`p${n}`, samen], [`g${n}`, samen]]))
-        const [s1, s2, s3, s4, s5] = lektion3Niveau(niveau, 'test', seeds)[0].stationen
+        const [s1, s3, s2, s4, s5] = lektion3Niveau(niveau, 'test', seeds)[0].stationen
         const k = s1.kasse!, pk = k.ware.preis
         expect(k.rede).toContain(`kostet ${pk} Franken`)
         expect(k.auftrag).toContain(`Lege ${k.anzahl} `)
@@ -35,20 +35,22 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
         expect(m.bau.text).toContain(`kostet ${m.ware.preis} Franken`); expect(m.bau.preis).toBe(m.ware.preis); expect(m.raetsel.preis).not.toBe(m.bau.preis)
         expect(m.vorhersage.felder[0].richtig).toBe(m.vorhersage.n * m.ware.preis)
         for (const f of [k.legen, k.dazu, ...k.fragen, m.vorhersage]) for (const t of [f.tipp, ...f.hinweise]) expect(t.match(/\d+/g) ?? [], t).not.toContain(String(f.felder[f.felder.length - 1].richtig))
-        const bz = s2.bezahlen!, pb = bz.ware.preis
-        expect(bz.rede).toContain(`kauft an deinem Stand ${bz.kaeufe[0].anzahl} `); expect(bz.rede).toContain(`kostet ${pb} Franken`)
-        for (const x of bz.kaeufe) {
-          expect(x.soll).toBe(x.note ? x.note - x.anzahl * pb : x.anzahl * pb)
-          expect(x.soll).toBeGreaterThan(0)
-          if (x !== bz.kaeufe[0]) expect(x.text).toContain(` kauft ${x.anzahl} `)
-          if (x.note) expect(x.text).toContain(`${x.note} Franken`)
-        }
+        const ps = s2.preisschilder!
+        for (const a of [ps.schreiben, ps.haengen]) { expect(a.waren).toHaveLength(3); expect(new Set(a.waren.map((x) => x.term)).size).toBe(3); expect(new Set(a.waren.map((x) => x.name)).size).toBe(3) }
+        for (const x of [...ps.schreiben.waren, ...ps.haengen.waren]) { const [k, total] = x.info[0].match(/\d+/g)!.map(Number); expect(x.term).toBe(`${total / k}n`) }
+        expect(new Set(ps.haengen.schilder).size).toBe(4); for (const x of ps.haengen.waren) expect(ps.haengen.schilder).toContain(x.term)
+        const z = ps.angebot.text.match(/\d+/g)!.map(Number)
+        expect(ps.angebot.waren[0].term).toBe(`${niveau === 'leicht' ? z[1] - z[0] : z[0] * z[1] - (z[2] ?? 0)}n`)
+        for (const x of [ps.angebot, s4.doppelt!.term]) for (const t of [x.tipp, ...x.hinweise]) expect(t).not.toMatch(/\dn/)
         const dp = s4.doppelt!
         expect(dp.frage.felder[0].richtig).toBe(2 * dp.a * dp.ware.preis)
         expect(dp.schaetzen.map((x) => x.faktor)).toEqual([2, 3])
         if (niveau === 'leicht') expect(dp.staende).toBeUndefined()
         else dp.staende!.preise.forEach(([x, y], i) => expect(y * dp.staende!.mengen[0] === x * dp.staende!.mengen[1], `${samen}: Stand ${i}`).toBe(i === dp.staende!.richtig))
+        expect(dp.term.richtig).toBe(`${dp.staende ? dp.staende.preise[dp.staende.richtig][0] / dp.staende.mengen[0] : dp.ware.preis}n`)
+        if (dp.staende) expect(dp.term.text).toContain(`Stand ${'ABCD'[dp.staende.richtig]}`)
         const zf = s5.zettelFehler!, pz = zf.ware.preis
+        expect(zf.term.richtig).toBe(`${pz}n`)
         zf.zeilen.forEach((x, i) => expect(x.preis === x.anzahl * pz, `Zeile ${i}`).toBe(i !== zf.falsch))
         const fz = zf.zeilen[zf.falsch]
         expect(zf.frage.felder[0].richtig).toBe(fz.anzahl * pz)

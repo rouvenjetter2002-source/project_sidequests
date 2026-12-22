@@ -1,9 +1,10 @@
 /* Lektion 3 «Terme im Alltag» (1. Sek). Schritt 1: Preis pro Stück (Lernziel tv-3-6).
-   Das Kind führt einen eigenen Marktstand. Jede Station wird anders bedient: Waren legen, Geld hinlegen, Maschine bauen, Balken schätzen, Fehler finden.
+   Das Kind führt einen eigenen Marktstand. Jede Station wird anders bedient: Waren legen, Maschine bauen, Preisschilder schreiben, Balken schätzen, Fehler finden.
+   Regel: Jede Station führt zum Term hin oder arbeitet mit ihm.
    Alle Zahlen und Dinge hängen vom Kind ab. */
 import type { AufgabeTeil } from './types'
 import { hash, zufall } from './plaettchen'
-import { klassenKind, PLATZ_MAX, type Angebot, type Bezahlen, type Doppelt, type Kasse, type KontrollAufgabe, type Maschine, type Schilder, type Schritt, type Seeds, type StandWare, type Station, type Turm, type ZettelFehler } from './lernenL1'
+import { klassenKind, PLATZ_MAX, type Angebot, type Doppelt, type Kasse, type KontrollAufgabe, type Maschine, type Preisschilder, type Schilder, type Schritt, type Seeds, type StandWare, type Station, type Turm, type ZettelFehler } from './lernenL1'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 type Zufall = ReturnType<typeof zufall>
@@ -63,27 +64,7 @@ function kasse(r: Zufall, niveau: Niveau): Kasse {
   }
 }
 
-/** Station p2: Genau bezahlen. Betrag hinlegen, mit wenigen Stücken, Rückgeld */
-function bezahlen(r: Zufall, niveau: Niveau): Bezahlen {
-  const { w, p } = r.wahl(paare(niveau))
-  const [k1, k2, k3] = r.mischen([...NAMEN])
-  const [a, b] = r.mischen(niveau === 'leicht' ? [4, 5, 6, 7] : niveau === 'mittel' ? [6, 7, 8, 9] : [8, 9, 11, 12, 13])
-  const c = r.int(3, Math.max(4, Math.min(niveau === 'leicht' ? 6 : 9, Math.floor(95 / p))))
-  const note = c * p < 20 ? 20 : c * p < 50 ? 50 : 100
-  const hin = ['Wie viel kostet ein Stück, und wie viele sind es?', 'Rechne Anzahl ⋅ Preis pro Stück. Lege zuerst die grossen Noten hin.']
-  return {
-    ware: standWare(w, p), geld: niveau === 'schwer' ? [100, 50, 20, 10, 5, 2, 1] : [50, 20, 10, 5, 2, 1], bildText: 'Ein Brett zum Hinlegen von Noten und Münzen',
-    rede: `${k1} kauft an deinem Stand ${a} ${w.viele}. ${w.ein} ${w.eins} kostet ${p} Franken.`, auftrag: 'Lege genau den richtigen Betrag hin.',
-    kaeufe: [
-      { text: 'Tippe Noten und Münzen an. Tippst du auf hingelegtes Geld, nimmst du es wieder weg.', anzahl: a, soll: a * p, tipp: 'Rechne Anzahl ⋅ Preis pro Stück.', hinweise: hin, danach: `${stueck(w, a)}: ${a} ⋅ ${p} = ${a * p} Franken.` },
-      { text: `${k2} kauft ${b} ${w.viele}. Lege den Betrag mit so wenigen Noten und Münzen wie möglich hin.`, anzahl: b, soll: b * p, wenige: true, tipp: 'Rechne Anzahl ⋅ Preis pro Stück.', hinweise: hin, danach: `${stueck(w, b)}: ${b} ⋅ ${p} = ${b * p} Franken.` },
-      { text: `${k3} kauft ${c} ${w.viele} und gibt dir ${note} Franken. Lege das Rückgeld hin.`, anzahl: c, soll: note - c * p, note, tipp: 'Rechne zuerst aus, was der Einkauf kostet.', hinweise: ['Was kostet der Einkauf?', `Zieh den Preis von ${note} Franken ab.`], danach: `${note} − ${c} ⋅ ${p} = ${note - c * p} Franken Rückgeld.` },
-    ],
-    lob: 'Merke dir: Die Anzahl ändert sich bei jedem Einkauf, der Preis pro Stück bleibt gleich.',
-  }
-}
-
-/** Station p3: Die Preismaschine. Aus Kärtchen den Term bauen und Anzahlen durchlaufen lassen */
+/** Station p2: Die Preismaschine. Aus Kärtchen den Term bauen und Anzahlen durchlaufen lassen */
 function maschine(r: Zufall, niveau: Niveau): Maschine {
   const { w, p } = r.wahl(paare(niveau))
   const andere = r.wahl(paare(niveau).map((x) => x.p).filter((x) => x !== p))
@@ -98,6 +79,49 @@ function maschine(r: Zufall, niveau: Niveau): Maschine {
     vorhersage: { n: m, text: `Jetzt kommen ${m} ${w.viele} hinein. Was zeigt die Maschine an? Rechne zuerst selbst.`, felder: [{ vor: 'Der Preis ist ', richtig: m * p }], nach: ' Franken.', tipp: `Setze ${m} an die Stelle von n.`, hinweise: [`Was bedeutet die ${p} direkt vor dem n?`, 'Rechne Preis pro Stück ⋅ Anzahl.'], danach: `n = ${m}: ${p} ⋅ ${m} = ${m * p} Franken.` },
     raetsel: { text: 'Die Maschine vom Nachbarstand ist kaputt. Finde aus den Preisen heraus, welcher Term darin war.', preis: andere, karten: karten(andere), proben: niveau === 'leicht' ? [2, 3, 10] : [3, 4, 7], hinweise: ['Wie viel kostet dort 1 Stück?', 'Teile einen Preis durch seine Anzahl.'], danach: `Am Nachbarstand kostet ein Stück ${andere} Franken. Der Term ist ${preisTerm(andere)}.` },
     lob: `Merke dir: Im Term ${preisTerm(p)} steht n für die Anzahl und ${p} für den Preis pro Stück.`,
+  }
+}
+
+/** Station p3: Preisschilder schreiben. Term zur Ware, Schild zur Ware, Schild für ein Sonderangebot */
+function preisschilder(r: Zufall, niveau: Niveau): Preisschilder {
+  /* Drei verschiedene Waren mit drei verschiedenen Preisen */
+  const drei = () => r.mischen(paare(niveau)).reduce<{ w: Ware; p: number }[]>((l, x) => (l.length < 3 && l.every((y) => y.w !== x.w && y.p !== x.p) ? [...l, x] : l), [])
+  const eins = drei()
+  const zwei = drei().map((x) => ({ ...x, k: r.int(2, niveau === 'leicht' ? 5 : niveau === 'mittel' ? 7 : 9) }))
+  const preise = zwei.map((x) => x.p)
+  /* Das Schild, das übrig bleibt, zeigt einen typischen Fehler: den ganzen Preis statt den Preis pro Stück */
+  const ganz = zwei.map((x) => x.k * x.p).sort((x, y) => x - y).find((x) => !preise.includes(x)) ?? 99
+  const { w, p } = r.wahl(paare(niveau).filter((x) => x.p >= 4))
+  const k = r.int(2, niveau === 'mittel' ? 5 : 6)
+  const weniger = r.int(1, niveau === 'leicht' ? 2 : 3)
+  const neu = niveau === 'leicht' ? p - weniger : niveau === 'mittel' ? k * p : k * p - weniger
+  const einW = w.ein === 'Ein' ? 'ein' : 'eine'
+  return {
+    rede: 'Auf deine Preisschilder schreibst du jetzt Terme. So sieht man den Preis für jede Anzahl n.', bildText: 'Waren mit Preisschildern',
+    schreiben: {
+      auftrag: 'Schreibe auf jedes Schild den passenden Term.', text: 'Wie viel kosten n Stück? Tippe oben in die Schilder.',
+      waren: eins.map((x) => ({ bild: x.w.bild, name: x.w.viele, info: [`1 Stück: ${x.p} Fr.`], kopf: 'n Stück', term: preisTerm(x.p) })),
+      tipp: 'Schau nochmals auf den Preis für 1 Stück.', hinweise: ['Was hat in der Preismaschine vor dem n gestanden?', 'Schreibe den Preis pro Stück direkt vor das n, ohne Malzeichen.'],
+      danach: `Die Terme sind ${eins.map((x) => preisTerm(x.p)).join(', ')}.`,
+    },
+    haengen: {
+      auftrag: 'Welches Schild gehört zu welcher Ware?', text: 'Tippe ein Schild an und dann den Platz bei der Ware. Ein Schild bleibt übrig.',
+      waren: zwei.map((x) => ({ bild: x.w.bild, name: x.w.viele, info: [`${x.k} Stück: ${x.k * x.p} Fr.`], kopf: 'n Stück', term: preisTerm(x.p) })), schilder: r.mischen([...preise, ganz].map(preisTerm)),
+      tipp: 'Rechne zuerst aus, wie viel dort 1 Stück kostet.', hinweise: ['Was bedeutet die Zahl vor dem n?', 'Teile den Preis durch die Anzahl. So findest du den Preis für 1 Stück.'],
+      danach: zwei.map((x) => `${x.w.viele}: ${x.k * x.p} ÷ ${x.k} = ${x.p}, also ${preisTerm(x.p)}.`).join(' '),
+    },
+    angebot: niveau === 'leicht' ? {
+      auftrag: 'Schreibe das neue Schild.', text: `Heute kostet jedes Stück ${weniger} Franken weniger. Bisher stand auf dem Schild ${preisTerm(p)}.`,
+      waren: [{ bild: w.bild, name: w.viele, info: [`bisher ${preisTerm(p)} Fr.`, `heute ${weniger} Fr. weniger pro Stück`], kopf: 'n Stück', term: preisTerm(neu) }],
+      tipp: 'Rechne zuerst aus, wie viel 1 Stück heute kostet.', hinweise: ['Welche Zahl im Term ändert sich, wenn jedes Stück billiger wird?', `Bisher kostete ${einW} ${w.eins} ${p} Franken. Zieh davon ab, was es weniger kostet.`],
+      danach: `Ein Stück kostet jetzt ${p} − ${weniger} = ${neu} Franken. Der Term ist ${preisTerm(neu)}.`,
+    } : {
+      auftrag: 'Schreibe das Schild für die Packungen.', text: `In jeder Packung sind ${k} ${w.viele}. Einzeln kostet ${einW} ${w.eins} ${p} Franken.${niveau === 'schwer' ? ` Jede Packung ist ${weniger} Franken billiger als die Stücke einzeln.` : ''} Wie viel kosten n Packungen?`,
+      waren: [{ bild: w.bild, name: `Packung mit ${k} Stück`, info: [`1 Stück einzeln: ${p} Fr.`, ...(niveau === 'schwer' ? [`Packung: ${weniger} Fr. billiger`] : [])], kopf: 'n Packungen', term: preisTerm(neu) }],
+      tipp: 'Hier zählt n die Packungen. Rechne zuerst aus, was 1 Packung kostet.', hinweise: ['Wofür steht n auf diesem Schild?', `Rechne zuerst ${k} ⋅ ${p}.${niveau === 'schwer' ? ' Zieh danach ab, was die Packung billiger ist.' : ''}`],
+      danach: `Eine Packung kostet ${k} ⋅ ${p}${niveau === 'schwer' ? ` − ${weniger}` : ''} = ${neu} Franken. Der Term ist ${preisTerm(neu)}.`,
+    },
+    lob: 'Merke dir: Vor dem n steht immer, wie viel ein einziges Stück kostet.',
   }
 }
 
@@ -122,6 +146,9 @@ function doppelt(r: Zufall, niveau: Niveau): Doppelt {
     schaetzen: [schaetz(2, 'doppelt'), schaetz(3, 'dreimal')],
     frage: { text: `${stueck(w, a)} kosten ${a * p} Franken. Wie viel kosten ${2 * a} ${w.viele}?`, felder: [{ vor: `${2 * a} ${w.viele} kosten `, richtig: 2 * a * p }], nach: ' Franken.', tipp: 'Der gelbe Balken ist doppelt so lang. Was heisst das für den Preis?', hinweise: [`Vergleiche die Anzahlen ${a} und ${2 * a}.`, `Rechne 2 ⋅ ${a * p}.`], danach: `2 ⋅ ${a * p} = ${2 * a * p} Franken.` },
     ...(niveau === 'leicht' ? {} : { staende: { text: 'Nur an einem Stand ist der Preis proportional zur Anzahl. Tippe ihn oben an.', mengen: [m1, m2] as [number, number], preise, richtig: preise.indexOf(gut), tipp: `${m2} Stück sind doppelt so viele wie ${m1}. Prüfe, wo der Preis auch doppelt so gross ist.`, hinweise: ['Was passiert bei proportional, wenn sich die Anzahl verdoppelt?', `Verdopple bei jedem Stand den Preis für ${m1} Stück.`], danach: `Proportional: ${m1} Stück kosten ${gut[0]} Franken, ${m2} Stück kosten ${gut[1]} Franken.` } }),
+    term: niveau === 'leicht'
+      ? { richtig: preisTerm(p), text: `Jetzt kauft jemand n ${w.viele}. Schreibe den Preis als Term.`, tipp: 'Rechne aus, wie viel 1 Stück kostet.', hinweise: ['Was musst du über 1 Stück wissen?', `Rechne ${a * p} ÷ ${a}.`], danach: `${a * p} ÷ ${a} = ${p}. Der Term ist ${preisTerm(p)}.` }
+      : { richtig: preisTerm(e), text: `Wie viel kosten n Stück am Stand ${'ABCD'[preise.indexOf(gut)]}? Schreibe den Term.`, tipp: 'Rechne aus, wie viel an diesem Stand 1 Stück kostet.', hinweise: ['Was musst du über 1 Stück wissen?', `Rechne ${gut[0]} ÷ ${m1}.`], danach: `${gut[0]} ÷ ${m1} = ${e}. Der Term ist ${preisTerm(e)}.` },
     lob: niveau === 'leicht' ? 'Merke dir: Doppelt so viele Stück kosten doppelt so viel.' : 'Merke dir: Proportional heisst, doppelt so viele kosten doppelt so viel, dreimal so viele dreimal so viel.',
   }
 }
@@ -143,16 +170,17 @@ function zettelFehler(r: Zufall, niveau: Niveau): ZettelFehler {
   return {
     ware: standWare(w, p), zeilen: anzahlen.map((k, i) => ({ anzahl: k, preis: i === falsch ? falschePreise(m)[art] : k * p })), falsch,
     bildText: 'Ein Kassenzettel mit mehreren Zeilen, eine davon ist falsch',
-    rede: `${name} hat heute am Stand geholfen und die Preise von Hand aufgeschrieben. Eine Zeile auf dem Zettel stimmt nicht.`, auftrag: 'Finde den Fehler auf dem Zettel.',
-    finden: { text: 'Tippe oben die falsche Zeile an.', tipp: 'Diese Zeile stimmt. Rechne auch die anderen nach.', hinweise: ['Was kostet ein Stück?', 'Rechne jede Zeile nach: Anzahl ⋅ Preis pro Stück.'], danach: `Die Zeile «${m} ${w.viele}» ist falsch.` },
+    rede: `${name} hat heute am Stand geholfen und die Preise von Hand aufgeschrieben. Eine Zeile auf dem Zettel stimmt nicht. Mit einem Term kannst du alle Zeilen nachprüfen.`, auftrag: 'Schreibe zuerst den Term.',
+    term: { richtig: preisTerm(p), text: `Wie viel kosten n ${w.viele}?`, tipp: 'Schau oben, wie viel 1 Stück kostet.', hinweise: ['Welche Zahl gilt für jedes einzelne Stück?', 'Der Preis pro Stück steht direkt vor dem n.'], danach: `Der Term ist ${preisTerm(p)}.` },
+    finden: { text: 'Prüfe jede Zeile mit deinem Term. Tippe oben die falsche Zeile an.', tipp: 'Diese Zeile stimmt. Prüfe auch die anderen.', hinweise: ['Welche Zahl in der Zeile gehört an die Stelle von n?', 'Setze in jeder Zeile die Anzahl für n ein und vergleiche mit dem Preis.'], danach: `Die Zeile «${m} ${w.viele}» ist falsch.` },
     frage: { text: 'Verbessere die Zeile.', felder: [{ vor: `${stueck(w, m)} kosten `, richtig: m * p }], nach: ' Franken.', tipp: `Rechne ${m} ⋅ ${p}.`, hinweise: ['Rechne Anzahl ⋅ Preis pro Stück.'], danach: `Richtig ist ${m} ⋅ ${p} = ${m * p} Franken.` },
     grund: { text: `Wie ist ${name} auf ${falschePreise(m)[art]} Franken gekommen?`, antworten, richtig: antworten.indexOf(gruende[art]), tipp: 'Probiere aus, welche Rechnung genau diese falsche Zahl ergibt.', hinweise: ['Ist die falsche Zahl zu klein oder zu gross?', 'Rechne jede Antwort durch und vergleiche mit der falschen Zahl.'], danach: `${name} hat so gerechnet: ${weg}.` },
     ...(niveau === 'schwer' ? { frei: { aufgabe: `Der Preis am Stand heisst als Term ${preisTerm(p)}. Was bedeuten die ${p} und das n? Erkläre mit eigenen Worten.`, muster: `${p} ist der Preis in Franken für ${w.ein === 'Ein' ? 'ein' : 'eine'} ${w.eins}. n ist die Anzahl ${w.viele}, die jemand kauft.`, vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du beides erklärst.' } } : {}),
-    lob: 'Merke dir: Zum Nachprüfen rechnest du jede Zeile mit Anzahl ⋅ Preis pro Stück.',
+    lob: 'Merke dir: Ein Term gilt für jede Zeile. Du setzt nur die Anzahl für n ein.',
   }
 }
 
-const TITEL_1 = ['An der Kasse', 'Genau bezahlen', 'Die Preismaschine', 'Doppelt so viele', 'Fehler auf dem Zettel']
+const TITEL_1 = ['An der Kasse', 'Die Preismaschine', 'Preisschilder schreiben', 'Doppelt so viele', 'Fehler auf dem Zettel']
 const ZUSAMMEN_1 = ['Kostet jedes Stück gleich viel, rechnest du Anzahl ⋅ Preis pro Stück.', 'Für n Stück zu 3 Franken heisst der Term 3n. Die 3 ist der Preis pro Stück, n ist die Anzahl.']
 
 /* ====================== Schritt 2: Grundpreis und Preis pro Stück (Lernziel tv-3-7) ====================== */
@@ -284,11 +312,11 @@ function angebot(r: Zufall, niveau: Niveau): Angebot {
 const TITEL_2 = ['Der Stand auf Rädern', 'Der Preisturm', 'Die Maschine mit Zusatz', 'Was bedeutet was?', 'Dein eigenes Angebot']
 const ZUSAMMEN_2 = ['Ein Preis kann zwei Teile haben: einen Grundpreis, den du einmal bezahlst, und einen Preis pro Stück.', 'Im Term 3n+4 ist 3 der Preis pro Stück, n die Anzahl und 4 der Grundpreis.']
 
-type Bau = Pick<Station, 'kasse' | 'bezahlen' | 'maschine' | 'doppelt' | 'zettelFehler' | 'turm' | 'schilder' | 'angebot'>
+type Bau = Pick<Station, 'kasse' | 'preisschilder' | 'maschine' | 'doppelt' | 'zettelFehler' | 'turm' | 'schilder' | 'angebot'>
 const BAUER_1: ((r: Zufall, n: Niveau) => Bau)[] = [
   (r, n) => ({ kasse: kasse(r, n) }),
-  (r, n) => ({ bezahlen: bezahlen(r, n) }),
   (r, n) => ({ maschine: maschine(r, n) }),
+  (r, n) => ({ preisschilder: preisschilder(r, n) }),
   (r, n) => ({ doppelt: doppelt(r, n) }),
   (r, n) => ({ zettelFehler: zettelFehler(r, n) }),
 ]

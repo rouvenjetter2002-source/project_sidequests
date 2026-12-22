@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /* Station «Doppelt so viele» (Lektion «Terme im Alltag»): Das Kind schätzt mit dem Regler, wo der Preisbalken bei doppelter oder dreifacher Anzahl endet.
-   Dann wächst der echte Balken. Danach rechnet es den Preis aus und findet den proportionalen Stand. */
+   Dann wächst der echte Balken. Danach rechnet es den Preis aus, findet den proportionalen Stand und schreibt den Term. */
 import { computed, ref } from 'vue'
 import type { Doppelt } from '../../api/lernenL1'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import StationFortschritt from './StationFortschritt.vue'
 import WareBild from './WareBild.vue'
+import { termGleich } from '../../api/termPruefen'
+import { termTipp } from './termTipp'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
 
@@ -13,7 +15,9 @@ const props = defineProps<{ daten: Doppelt; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
 const d = props.daten
 /* Reihenfolge: schätzen, rechnen, noch einmal schätzen, Stände vergleichen */
-const aufgaben = [d.schaetzen[0], d.frage, d.schaetzen[1], ...(d.staende ? [d.staende] : [])]
+const aufgaben = [d.schaetzen[0], d.frage, d.schaetzen[1], ...(d.staende ? [d.staende] : []), d.term]
+const STAND = d.staende ? 3 : -1
+const TERM = aufgaben.length - 1
 /** Länge des ersten Balkens in Prozent: dreimal so lang passt noch ins Bild */
 const BASIS = 28
 const regler = ref(BASIS)
@@ -25,6 +29,7 @@ const f = useAufgabenFolge({
 const { rede, nr, ausgang, tipp, hinweisNr, hinweisText, wackeln, alleFertig } = f
 const { saetze, sichtbar, weiterSatz } = useEinstieg(() => d.rede, rede)
 const zahl = ref(f.z('zahl', ''))
+const term = ref(f.z('term', ''))
 const w = d.ware
 /** Zu welcher Schätzung gehört das Bild gerade? */
 const sNr = computed(() => (nr.value >= 2 ? 1 : 0))
@@ -53,13 +58,21 @@ function pruefenStand() {
   if (gewaehlt.value === d.staende.richtig) f.richtig()
   else f.falsch(d.staende.tipp, () => { gewaehlt.value = d.staende!.richtig })
 }
-standMelden(() => ({ ...f.stand(), zahl: zahl.value }), (s) => emit('stand', s))
+function pruefenTerm() {
+  if (term.value.trim() === '' || ausgang.value[TERM] !== 'offen') return
+  if (termGleich(term.value, d.term.richtig)) f.richtig()
+  else f.falsch(termTipp(term.value, d.term.tipp), () => { term.value = d.term.richtig })
+}
+const pruefen = () => (nr.value === 1 ? pruefenZahl() : nr.value === STAND ? pruefenStand() : nr.value === TERM ? pruefenTerm() : pruefenSchaetzung())
+const kannPruefen = computed(() => (nr.value === 1 ? zahl.value !== '' : nr.value === STAND ? gewaehlt.value !== null : nr.value === TERM ? term.value.trim() !== '' : true))
+standMelden(() => ({ ...f.stand(), zahl: zahl.value, term: term.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: stellt Regler, Zahl oder Stand richtig ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
   if (alleFertig.value || ausgang.value[nr.value] !== 'offen') return
   if (nr.value === 1) zahl.value = String(d.frage.felder[0].richtig)
-  else if (nr.value === 3) gewaehlt.value = d.staende!.richtig
+  else if (nr.value === TERM) term.value = d.term.richtig
+  else if (nr.value === STAND) gewaehlt.value = d.staende!.richtig
   else regler.value = ziel.value
 }
 defineExpose({ richtigEinsetzen })
@@ -104,8 +117,9 @@ defineExpose({ richtigEinsetzen })
         <template v-else-if="i === nr">
           <p v-if="i === 0" class="st-satz">{{ a.text }}</p>
           <p v-if="i === 1" class="st-satz">{{ daten.frage.felder[0].vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Preis in Franken" :value="zahl" @input="eintippen" @keydown.enter.prevent="pruefenZahl" />{{ daten.frage.nach }}</p>
+          <p v-if="i === TERM" class="st-satz">Preis in Franken: <input v-model="term" class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" aria-label="Term" @input="tipp = ''" @keydown.enter.prevent="pruefen" /></p>
           <div class="st-knoepfe">
-            <button type="button" class="st-knopf" :disabled="i === 1 ? zahl === '' : i === 3 ? gewaehlt === null : false" @click="i === 1 ? pruefenZahl() : i === 3 ? pruefenStand() : pruefenSchaetzung()">Prüfen</button>
+            <button type="button" class="st-knopf" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="f.hinweis">Hinweis</button>
           </div>
         </template>
