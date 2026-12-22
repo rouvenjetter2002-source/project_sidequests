@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { istAlltag, istStufe1, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istStufe1, istStufe2, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -15,7 +15,10 @@ import PlaettchenFolge from './PlaettchenFolge.vue'
 import ZahlenReihe from './ZahlenReihe.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
 import GrundErkBild from './GrundErkBild.vue'
+import GrundErkBild2 from './GrundErkBild2.vue'
 import GrundSpiel from './GrundSpiel.vue'
+import GrundSpiel2 from './GrundSpiel2.vue'
+import { tausender } from '../../api/zahlAnzeige'
 import AlltagSpiel from './AlltagSpiel.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 
@@ -72,14 +75,16 @@ function tippen(i: number, fig: number, wisch = false) {
 /* ---------- Eingabe ---------- */
 const eingabeFeld = ref<HTMLInputElement | null>(null)
 const wackeln = ref(false)
+/** Grosse Zahlen mit Apostroph */
+const schoen = (x: string) => (/^\d{4,}$/.test(x.trim()) ? tausender(Number(x)) : x)
 function pruefen() {
   const k = karte.value
   const s = jetzt.value
   if (!k || s.ausgang !== 'offen' || s.eingabe.trim() === '') return
-  if (eingabeStimmt(k, s.eingabe)) { s.ausgang = 'richtig'; return }
+  if (eingabeStimmt(k, s.eingabe)) { s.ausgang = 'richtig'; if (k.art === 'zahl') s.eingabe = schoen(s.eingabe); return }
   s.tipp = k.tippZu?.(s.eingabe) ?? k.tipp
   s.fehler += 1
-  if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = k.richtig; return }
+  if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = schoen(k.richtig); return }
   wackeln.value = false
   nextTick(() => { wackeln.value = true; eingabeFeld.value?.focus() })
 }
@@ -87,7 +92,10 @@ function pruefen() {
 function teilTippen(i: number) {
   const s = jetzt.value
   if (karte.value?.art !== 'mehr' || s.ausgang !== 'offen') return
-  s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
+  const b = karte.value.bild
+  /* In der Liste ist genau eine Zeile gesucht: Die neue ersetzt die alte */
+  if (b?.art === 'grund2') s.getippt = [i]
+  else s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
   s.eingabe = schluessel(s.getippt)
 }
 /* Das Spiel der Aufgabe selbst: gleiche Prüfung wie auf der Aufgabenseite */
@@ -114,7 +122,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => karte.value?.bild?.art === 'grund' && !!karte.value.wahl?.every((w) => w.length <= 10))
+const kurzeWahl = computed(() => (karte.value?.bild?.art === 'grund' || karte.value?.bild?.art === 'grund2') && !!karte.value.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -231,6 +239,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         </ul>
         <HoelzchenStrahl v-else-if="strahl" :key="`${nr}-${jetzt.ausgang === 'offen'}`" :strahl="strahl" class="ae__strahl" />
         <GrundErkBild v-else-if="bild.art === 'grund'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
+        <GrundErkBild2 v-else-if="bild.art === 'grund2'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
           v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
           :offen="!bild.verteilen" :verteilen="!!bild.verteilen" :verteilt="verteilt" :reserviere="bild.lose ?? 0"
@@ -246,6 +255,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       <template v-if="karte.spiel">
         <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <GrundSpiel2 v-else-if="istStufe2(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" :zusatz="karte.zusatz" @aendern="spielAendern" @pruefen="spielPruefen" />
         <div v-if="jetzt.ausgang === 'offen' || !istAlltag(karte.spiel)" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
       </template>
       <div v-else-if="karte.art === 'mehr'" class="ae__frage">
