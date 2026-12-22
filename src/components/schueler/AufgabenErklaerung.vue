@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { istAlltag, istStufe1, istStufe2, istStufe3, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istStufe1, istStufe2, istStufe3, istStufe4, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -17,9 +17,11 @@ import HoelzchenStrahl from './HoelzchenStrahl.vue'
 import GrundErkBild from './GrundErkBild.vue'
 import GrundErkBild2 from './GrundErkBild2.vue'
 import GrundErkBild3 from './GrundErkBild3.vue'
+import GrundErkBild4 from './GrundErkBild4.vue'
 import GrundSpiel from './GrundSpiel.vue'
 import GrundSpiel2 from './GrundSpiel2.vue'
 import GrundSpiel3 from './GrundSpiel3.vue'
+import GrundSpiel4 from './GrundSpiel4.vue'
 import { tausender } from '../../api/zahlAnzeige'
 import AlltagSpiel from './AlltagSpiel.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
@@ -96,7 +98,7 @@ function teilTippen(i: number) {
   if (karte.value?.art !== 'mehr' || s.ausgang !== 'offen') return
   const b = karte.value.bild
   /* In der Liste und bei den Ziffernkarten ist genau eine gesucht: Die neue ersetzt die alte */
-  if (b?.art === 'grund2' || (b?.art === 'grund3' && b.g.art === 'legen')) s.getippt = [i]
+  if (b?.art === 'grund2' || b?.art === 'grund4' || (b?.art === 'grund3' && b.g.art === 'legen')) s.getippt = [i]
   else s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
   s.eingabe = schluessel(s.getippt)
 }
@@ -124,7 +126,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3'].includes(karte.value?.bild?.art ?? '') && !!karte.value?.wahl?.every((w) => w.length <= 10))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4'].includes(karte.value?.bild?.art ?? '') && !!karte.value?.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -243,6 +245,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundErkBild v-else-if="bild.art === 'grund'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <GrundErkBild2 v-else-if="bild.art === 'grund2'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <GrundErkBild3 v-else-if="bild.art === 'grund3'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
+        <GrundErkBild4 v-else-if="bild.art === 'grund4'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
           v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
           :offen="!bild.verteilen" :verteilen="!!bild.verteilen" :verteilt="verteilt" :reserviere="bild.lose ?? 0"
@@ -260,6 +263,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel2 v-else-if="istStufe2(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" :zusatz="karte.zusatz" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel3 v-else-if="istStufe3(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <GrundSpiel4 v-else-if="istStufe4(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <div v-if="jetzt.ausgang === 'offen' || !istAlltag(karte.spiel)" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
       </template>
       <div v-else-if="karte.art === 'mehr'" class="ae__frage">

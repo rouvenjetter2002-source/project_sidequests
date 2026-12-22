@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Reiter «Aktivität»: drei Karten, Zeitraum, pro Schüler die letzte Übung; ein Klick öffnet den Verlauf */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AppIcon from '../../icons/AppIcon.vue'
 import AppLeer from '../ui/AppLeer.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
@@ -9,6 +10,7 @@ import {
   aktivitaetText,
   anwesenheit,
   anzeigename,
+  hubPauseKinderLaden,
   hubPraesenzLaden,
   hubSchuelerLaden,
   hubThemenNamenLaden,
@@ -25,6 +27,7 @@ import {
 } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
+const route = useRoute()
 
 const schueler = ref<HubSchueler[]>([])
 const eintraege = ref<ZeitraumEintrag[]>([])
@@ -76,11 +79,17 @@ async function laden(leise = false) {
 const themaFilter = ref('')
 const statusFilter = ref('')
 const offenId = ref('')
+/** Kinder, die 7 Tage nicht geübt haben */
+const pause = ref(new Set<string>())
 watch(
   () => props.klasse.id,
   (id) => {
     laedt.value = true
-    themaFilter.value = statusFilter.value = offenId.value = ''
+    themaFilter.value = offenId.value = ''
+    /* Der Hinweis auf der Klassenkarte öffnet die Liste schon gefiltert */
+    statusFilter.value = route.query.status === 'pause' ? 'pause' : ''
+    pause.value = new Set()
+    void hubPauseKinderLaden(id).then((p) => { if (id === props.klasse.id) pause.value = p }).catch(() => undefined)
     void laden()
     void hubThemenNamenLaden(id).then((m) => (themen.value = m)).catch(() => undefined)
   },
@@ -140,7 +149,7 @@ const zeilen = computed<Zeile[]>(() => {
       return { s, zustand: zu, tut: zu === 'offline' ? null : (praesenz.value.get(s.id)?.tut ?? null), letzte: l, runden: z?.runden ?? 0, anteil: l?.gesamt ? (l.richtig ?? 0) / l.gesamt : -1 }
     })
     .filter((z) => !themaFilter.value || z.letzte)
-    .filter((z) => !statusFilter.value || (statusFilter.value === 'heute' ? heuteDa(z.s.id) : z.zustand === statusFilter.value))
+    .filter((z) => !statusFilter.value || (statusFilter.value === 'heute' ? heuteDa(z.s.id) : statusFilter.value === 'pause' ? pause.value.has(z.s.id) : z.zustand === statusFilter.value))
   const r = sortAbwaerts.value ? -1 : 1
   const wert: Record<Spalte, (z: Zeile) => number> = {
     name: () => 0,
@@ -222,6 +231,7 @@ const offen = computed(() => schueler.value.find((s) => s.id === offenId.value) 
             <option value="inaktiv">Inaktiv</option>
             <option value="offline">Offline</option>
             <option value="heute">Heute aktiv</option>
+            <option value="pause">7 Tage nicht geübt</option>
           </select>
         </label>
       </div>
