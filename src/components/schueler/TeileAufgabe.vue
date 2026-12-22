@@ -6,6 +6,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
+import { istKurzerTerm, termGleich, termWert } from '../../api/termPruefen'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
@@ -89,7 +90,8 @@ function stimmt(): boolean {
   if (t.art === 'karten') { const an = (s: string) => s.split(',').map((k) => (t.karten ?? [])[Number(k)] ?? '#').join('|'); return an(antwort.value) === an(t.richtig) }
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
-  if (t.art === 'term') return termStimmt(eingabe.value, t.richtig)
+  if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || !!t.anders) && termGleich(eingabe.value, t.richtig))
+  if (t.gegenbeispiel) { const [a, b] = t.gegenbeispiel.map((x) => termWert(x, Number(norm(eingabe.value)))); return /^\d+(\.\d+)?$/.test(norm(eingabe.value)) && a !== b }
   if (t.art === 'rechnung') return erlaubteRechnungen(t).some(r => rechnungStimmt(eingabe.value, r))
   return norm(eingabe.value) === norm(t.richtig)
 }
@@ -102,6 +104,8 @@ function anzeigeRichtig(i: number): string {
   if (t.art === 'karten') return t.richtig.split(',').map((k) => (t.karten ?? [])[Number(k)]).join(' · ')
   return t.art === 'wahl' ? (t.antworten ?? [])[Number(t.richtig)] ?? '' : t.richtig
 }
+/** Gibt es viele richtige Antworten, ist die gezeigte nur ein Beispiel */
+const beispiel = (t: AufgabeTeil) => (t.gegenbeispiel || t.anders ? 'zum Beispiel ' : '')
 function geschrieben(): string {
   const t = teil.value
   if (t.art === 'luecke') return antwort.value.split('|').join(' und ')
@@ -128,14 +132,24 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: anzeigeRichtig(i), ok: ausgang.value[i] === 'richtig' })))
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
   else {
     emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
     nextTick(() => feld.value?.focus())
   }
 }
+/** Stimmt, aber noch nicht so geschrieben wie verlangt: Das ist kein Fehler, das Kind darf nochmals schreiben */
+function nochNicht(): string {
+  const t = teil.value
+  if (t.art !== 'term') return ''
+  if (t.anders && norm(eingabe.value) === norm(t.anders)) return 'Das ist genau derselbe Term. Schreibe ihn anders auf.'
+  if (t.kurz && stimmt() && !istKurzerTerm(eingabe.value)) return eingabe.value.includes('(') ? 'Das stimmt, aber die Klammer soll weg.' : 'Das stimmt, aber es geht noch kürzer.'
+  return ''
+}
 function pruefen() {
   if (props.gesperrt || alle.value || !bereit.value || ausgang.value[nr.value] !== 'offen') return
+  tipp.value = nochNicht()
+  if (tipp.value) return
   gegeben.value[nr.value] = geschrieben()
   if (stimmt()) {
     ausgang.value[nr.value] = 'richtig'
@@ -167,6 +181,7 @@ function eintippen(e: Event) {
   const w = t.art === 'term' ? bereinigeTermFeld(el.value) : t.art === 'zahl' ? el.value.replace(/[^0-9.,\-−]/g, '').slice(0, 8) : el.value
   el.value = w
   eingabe.value = w
+  if (t.kurz || t.anders) tipp.value = ''
 }
 /** Für die Lehrperson: setzt die richtige Antwort des aktuellen Teils ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
@@ -204,7 +219,7 @@ void feldWahl
         </div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
-          <template v-else>Richtig ist: <b>{{ anzeigeRichtig(i) }}</b></template>
+          <template v-else>Richtig ist: {{ beispiel(t) }}<b>{{ anzeigeRichtig(i) }}</b></template>
         </div>
         <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
         <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" :dazu-zeile="t.tabelle.dazuZeile" /></div>

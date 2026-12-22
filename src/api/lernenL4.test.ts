@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, istKlammerTerm, latteTerm, kurzTerm, pruefeKurz, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
+import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, istKlammerTerm, kontrolleL4, latteTerm, kurzTerm, pruefeKurz, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
 import { klassenKind } from './lernenL1'
-import { termGleich, termWert } from './termPruefen'
+import { termGleich, termWert, istKurzerTerm } from './termPruefen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 describe('Lektion 4, Schritt 1 bis 4', () => {
@@ -163,6 +163,41 @@ describe('Lektion 4, Schritt 1 bis 4', () => {
       }
     })
   }
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) it(`${niveau}: Lernkontrolle nachgerechnet, drei Hinweise pro Frage, 36 verschiedene`, () => {
+    const ziele = lektion4Niveau(niveau, 'x')
+    for (let i = 0; i < 400; i++) {
+      const k = kontrolleL4(niveau, `kind${i}`)
+      expect(k).toHaveLength(niveau === 'leicht' ? 3 : 8)
+      expect(new Set(k.map((x) => x.lernziel))).toEqual(new Set(ziele.map((x) => x.lernziel)))
+      for (const a of k) {
+        /* «Das nochmal üben» führt zu einer Station desselben Lernziels */
+        expect(ziele.find((z) => z.lernziel === a.lernziel)!.stationen.map((x) => x.id)).toContain(a.station)
+        for (const t of a.teile) {
+          expect(t.hinweise).toHaveLength(3)
+          const f = t.frage.replace(/\u00a0/g, ' ')
+          if (t.art === 'wahl') { expect(new Set(t.antworten).size, f).toBe(4) } else if (!t.gegenbeispiel) for (const h of t.hinweise!) expect(h.split(/[\s.:]+/), h).not.toContain(t.richtig)
+          if (t.kurz) expect(istKurzerTerm(t.richtig)).toBe(true)
+          const nach = /(?:zusammen|Klammer): (\S+)$/.exec(f), gut = t.art === 'wahl' ? t.antworten![Number(t.richtig)] : t.richtig
+          if (nach) expect(termGleich(nach[1], gut), f).toBe(true)
+          else if (f.startsWith('Eine Latte besteht')) expect(gut).toBe(`${/aus (\d+) langen/.exec(f)![1]}n+${/von (\d+) cm/.exec(f)![1]}`)
+          else if (f.startsWith('Eine andere')) expect(Number(gut)).toBe(termWert(/ist (\S+) cm/.exec(f)![1], Number(/n = (\d+)/.exec(f)![1])))
+          else if (f.startsWith('Ein Bilderrahmen')) expect(gut).toBe(`2n+${2 * Number(/und (\d+) cm/.exec(f)![1])}`)
+          else if (f.includes('Tuch')) expect(termGleich(`${/sind (\S+) cm/.exec(f)![1]}+${gut}`, /ist (\S+) cm/.exec(f)![1])).toBe(true)
+          else if (f.startsWith('Welcher Term')) { const q = /wie (\S+)\?/.exec(f)![1]; for (const x of t.antworten!) expect(termGleich(x, q), `${q}: ${x}`).toBe(x === gut) }
+          else if (t.anders) { expect(termGleich(gut, t.anders)).toBe(true); expect(gut).not.toBe(t.anders); expect(f).toContain(t.anders) }
+          else if (f.startsWith('Für welche')) { const m = /ergeben (\S+) und (\S+) dasselbe/.exec(f)!; const n = Number(/\d+/.exec(gut)![0]); for (let v = 0; v < 25; v++) expect(termWert(m[1], v) === termWert(m[2], v)).toBe(v === n) }
+          else if (t.gegenbeispiel) { for (const x of t.gegenbeispiel) expect(f).toContain(x); expect(termWert(t.gegenbeispiel[0], 1)).toBe(termWert(t.gegenbeispiel[1], 1)); expect(termWert(t.gegenbeispiel[0], 2)).not.toBe(termWert(t.gegenbeispiel[1], 2)) }
+          else if (f.includes('rechnet')) { const m = /rechnet (\S+) = (\d+n)\./.exec(f)!; expect(termGleich(m[1], gut)).toBe(true); expect(termGleich(m[1], m[2])).toBe(false) }
+          else if (f.includes('Unten stehen')) { const m = /stehen (\S+) und (\S+)\. Was/.exec(f)!; expect(termGleich(`${m[1]}+${m[2]}`, gut)).toBe(true) }
+          else if (f.includes('Oben steht')) { const m = /steht (\S+), darunter links (\S+)\. Was/.exec(f)!; expect(termGleich(`${m[2]}+${gut}`, m[1])).toBe(true) }
+          else if (f.startsWith('Du verteilst')) { const m = /verteilst (\S+) auf (\d+)/.exec(f)!; expect(termGleich(`${m[2]}(${gut})`, m[1])).toBe(true) }
+          else if (f.startsWith('Welche Rechnung')) for (const x of t.antworten!) { const [l, re] = x.split(' = '); expect(termGleich(l, re), x).toBe(x === gut) }
+          else throw new Error(`nicht geprüft: ${f}`)
+        }
+      }
+    }
+    expect(new Set(Array.from({ length: 36 }, (_, p) => kontrolleL4(niveau, `k${p}`, 1, p, 'klasse')[0].teile[0].frage)).size).toBe(36)
+  })
   it('Rückmeldung zum kurzen Term: typische Fehler', () => {
     const k = { lang: 6, kurz: 8 }
     expect(pruefeKurz('8+6n', k).ok).toBe(true)

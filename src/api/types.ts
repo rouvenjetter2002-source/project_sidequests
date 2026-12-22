@@ -1193,6 +1193,12 @@ export interface AufgabeTeil {
   /** Bei mehreren Lösungswegen darf dieser frühere Teil nicht wiederholt werden. */
   andersAls?: number
   antworten?: string[]
+  /** Bei «term»: Das Ergebnis muss zusammengefasst sein, ohne Klammer («3n+6», nicht «n+2n+6») */
+  kurz?: boolean
+  /** Bei «term»: gleich viel wie dieser Term, aber anders geschrieben */
+  anders?: string
+  /** Bei «zahl»: jede Zahl ist richtig, bei der die beiden Terme nicht dasselbe ergeben */
+  gegenbeispiel?: [string, string]
   etikett?: string
   /** Rückmeldung nach dem ersten Fehler, wenn kein typischer Fehler passt (verrät die Lösung nicht) */
   tipp?: string

@@ -61,6 +61,13 @@ export function termWert(text: string, n: number): number | null {
   return fehler || i !== s.length || !Number.isFinite(ergebnis) ? null : ergebnis
 }
 
+/** Zusammengefasst: keine Klammer, kein Malzeichen, höchstens ein Teil mit n und eine Zahl */
+export function istKurzerTerm(text: string): boolean {
+  const s = putzen(text)
+  const teile = s.replace(/^[+-]/, '').split(/[+-]/)
+  return !/[*()]/.test(s) && teile.filter((t) => t.includes('n')).length <= 1 && teile.filter((t) => !t.includes('n')).length <= 1
+}
+
 /** Sind zwei Terme für jedes geprüfte n gleich? */
 export function termGleich(eingabe: string, richtig: string): boolean {
   if (!putzen(eingabe).includes('n')) return false
