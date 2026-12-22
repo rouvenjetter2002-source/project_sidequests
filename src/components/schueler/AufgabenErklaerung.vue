@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { istAlltag, istUmform, istStufe1, istStufe2, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istUmform, istWinkel, istStufe1, istStufe2, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -34,6 +34,7 @@ import GrundSpiel6 from './GrundSpiel6.vue'
 import GrundSpiel7 from './GrundSpiel7.vue'
 import { tausender } from '../../api/zahlAnzeige'
 import UmformSpiel from './UmformSpiel.vue'
+import WinkelSpiel from './WinkelSpiel.vue'
 import AlltagSpiel from './AlltagSpiel.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
@@ -289,6 +290,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       <template v-if="karte.spiel">
         <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <UmformSpiel v-else-if="istUmform(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <WinkelSpiel v-else-if="istWinkel(karte.spiel)" :key="nr" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel2 v-else-if="istStufe2(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" :zusatz="karte.zusatz" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel3 v-else-if="istStufe3(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />

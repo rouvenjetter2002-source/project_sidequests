@@ -245,11 +245,11 @@ export function mische<T>(z: Zufall, liste: T[]): T[] {
   return l
 }
 /** Würfelt, bis genug verschiedene Aufgaben da sind */
-export function sammle<T = GrundSpiel>(samen: number, wurf: (z: Zufall, i: number) => T | null): T[] {
+export function sammle<T = GrundSpiel>(samen: number, wurf: (z: Zufall, i: number) => T | null, versuche = 50000): T[] {
   const z = zufallVon(samen)
   const gesehen = new Set<string>()
   const liste: T[] = []
-  for (let i = 0; liste.length < ANZAHL && i < 50000; i++) {
+  for (let i = 0; liste.length < ANZAHL && i < versuche; i++) {
     const s = wurf(z, liste.length)
     const k = JSON.stringify(s)
     if (s && !gesehen.has(k)) { gesehen.add(k); liste.push(s) }
