@@ -1,0 +1,53 @@
+import type { Aufgabe } from './types'
+
+/* In einer Runde darf nie zweimal die gleiche Aufgabe kommen. Die Kennung genügt dafür nicht:
+   Eine nur gedrehte Zeichnung oder anders gemischte Karten sind für ein Kind dieselbe Aufgabe. */
+
+const zahlen = (l: (number | string)[]) => [...l].map(String).sort().join(',')
+const ohneNamen = (t: string) => t.replace(/\b[A-Z]{1,3}\b|[α-ω]/g, '?')
+const OHNE = new Set(['id', 'hinweise', 'erklaerung', 'feedback', 'schwierigkeit'])
+const genauSpeicher = new WeakMap<Aufgabe, string>(), grobSpeicher = new WeakMap<Aufgabe, string>()
+const gemerkt = (m: WeakMap<Aufgabe, string>, f: (a: Aufgabe) => string) => (a: Aufgabe) => { let k = m.get(a); if (k === undefined) m.set(a, (k = f(a))); return k }
+
+/** Gleicher Inhalt: Drehung der Zeichnung und Reihenfolge der Karten zählen nicht */
+export const genauGleich = gemerkt(genauSpeicher, (a) => {
+  if (!a.frage) return a.id
+  const s = a.spiel, k = `${a.vorlage}|${a.frage}|`
+  switch (s?.art) {
+    case 'wDrehen': return k
+    case 'wMessen': return `${k}${s.grad}`
+    case 'wLegen': return `${k}${s.schon ?? ''}|${zahlen(s.teile)}`
+    case 'wStaebe': return `${k}${zahlen(s.laengen)}`
+    case 'wZahlen': return `${k}${zahlen(s.felder.map((f) => f.wert))}|${zahlen((s.figur.boegen ?? []).map((b) => b.t ?? ''))}|${zahlen((s.figur.linien ?? []).map((l) => l.t ?? ''))}`
+    case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
+    case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
+    default: return JSON.stringify(a, (n, w) => (OHNE.has(n) ? undefined : w))
+  }
+})
+
+/** Für ein Kind sieht es gleich aus: gleiche Frage mit gleicher Antwort, auch wenn das Bild etwas anders ist */
+export const wirktGleich = gemerkt(grobSpeicher, (a) => {
+  if (!a.frage) return a.id
+  const s = a.spiel
+  if (s?.art === 'wDrehen') return `${a.vorlage}|${s.ziel}`
+  if (a.vorlage === 'winkel1-teile' || a.vorlage === 'winkel6-reihenfolge') return `${a.vorlage}|${ohneNamen(a.frage)}`
+  if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
+  if (s?.art === 'wSortieren' || s?.art === 'wOrdnen' || s?.art.startsWith('w')) return genauGleich(a)
+  return `${a.vorlage ?? a.themaId}|${a.frage}|${zahlen(a.antworten.map((x) => x.text || (x.svg ?? '')))}|${a.antworten[a.richtig]?.text ?? ''}`
+})
+
+/** Alle Aufgaben, die sich von den schon gewählten klar unterscheiden. Gibt es keine, dann wenigstens solche mit anderem Inhalt. */
+export function ohneGleiche(liste: Aufgabe[], schon: readonly Aufgabe[]): Aufgabe[] {
+  const grob = new Set(schon.map(wirktGleich)), genau = new Set(schon.map(genauGleich))
+  const klar = liste.filter((a) => !grob.has(wirktGleich(a)) && !genau.has(genauGleich(a)))
+  return klar.length ? klar : liste.filter((a) => !genau.has(genauGleich(a)))
+}
+
+/* Die neue Aufgabe am Schluss einer Erklärung («Jetzt du») gehört auch zur Runde: Sie darf vorher und nachher nicht vorkommen. */
+let runde: Aufgabe[] = []
+const gezeigt: Aufgabe[] = []
+/** Die Aufgabenseite meldet hier die Aufgaben der laufenden Runde */
+export function rundeMerken(aufgaben: Aufgabe[], neu = false): void { runde = [...aufgaben]; if (neu) gezeigt.length = 0 }
+export const rundenAufgaben = (): readonly Aufgabe[] => runde
+export const inErklaerungGezeigt = (): readonly Aufgabe[] => gezeigt
+export function erklaerungZeigt(a: Aufgabe | undefined): Aufgabe | undefined { if (a && runde.length && !gezeigt.includes(a)) gezeigt.push(a); return a }

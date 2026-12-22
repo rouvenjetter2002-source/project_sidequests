@@ -69,7 +69,7 @@ const bezeichnen: WErzeuger = (s) => sammle<WRoh>(3600 + s, (z) => {
 
 /* ---------- Nach Gefühl einstellen ---------- */
 const schaetzen: WErzeuger = (s) => sammle<WRoh>(3700 + s, (z, i) => {
-  const ziel = s === 1 ? inSchritten(z, 20, 160, 10) : s === 2 ? inSchritten(z, 15, 165, 5) : i % 2 ? inSchritten(z, 200, 330, 10) : inSchritten(z, 25, 155, 10)
+  const ziel = s === 1 ? inSchritten(z, 10, 170, 10) : s === 2 ? inSchritten(z, 15, 165, 5) : i % 2 ? inSchritten(z, 200, 330, 10) : inSchritten(z, 25, 155, 10)
   const tol = [12, 10, 9][s - 1], basis = s === 1 ? 0 : inSchritten(z, 0, 345, 15), start = inSchritten(z, 20, 175, 5)
   if (ziel === 90 || ziel === 180 || Math.abs(start - ziel) < 25) return null
   const ref = ziel < 180 ? 90 : 180, d = Math.abs(ziel - ref), mehr = ziel > ref, name = ref === 90 ? 'rechter Winkel' : 'gestreckter Winkel', dat = ref === 90 ? 'einem rechten Winkel' : 'einem gestreckten Winkel'

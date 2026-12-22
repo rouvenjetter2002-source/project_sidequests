@@ -6,6 +6,7 @@
 import { hatWinkelErklaerung, winkelBauart, winkelKarte, winkelWeg } from './winkelAufgaben'
 import type { Aufgabe } from './types'
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { erklaerungZeigt, ohneGleiche, rundenAufgaben } from './gleicheAufgabe'
 import { aufgabenPool } from './dummyAufgaben'
 import { termStimmt } from './termEingabe'
 import { lernzielVon } from './lernziele'
@@ -129,9 +130,11 @@ export function geschwister(a: Aufgabe): Aufgabe | undefined {
   }
   const i = liste.findIndex((x) => x.id === a.id)
   const meine = antwortDer(a).richtig
-  const reihum = liste.map((_, k) => liste[(Math.max(i, 0) + 1 + k) % liste.length])
+  const alle = liste.map((_, k) => liste[(Math.max(i, 0) + 1 + k) % liste.length])
+  const neue = ohneGleiche(alle, [a, ...rundenAufgaben()]).filter((x) => !rundenAufgaben().some((r) => r.id === x.id))
+  const reihum = neue.length ? neue : alle
   /* Bei Fragen wie «Was geschieht mit dem Zuwachs?» ist die Antwort immer gleich: dann zählt ein anderes Bild */
-  return reihum.find((x) => antwortDer(x).richtig !== meine && x.id !== a.id) ?? reihum.find((x) => x.frage !== a.frage) ?? reihum.find((x) => x.id !== a.id)
+  return erklaerungZeigt(reihum.find((x) => antwortDer(x).richtig !== meine && x.id !== a.id) ?? reihum.find((x) => x.frage !== a.frage) ?? reihum.find((x) => x.id !== a.id))
 }
 
 /* ═══════ Der Weg: Hölzchen (tv-1-1 und tv-1-2) ═══════ */
