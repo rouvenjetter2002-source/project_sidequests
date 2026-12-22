@@ -16,12 +16,15 @@ const ruhig = () => props.still || (typeof window !== 'undefined' && window.matc
 const uhren: ReturnType<typeof setTimeout>[] = []
 const spaeter = (ms: number, f: () => void) => { uhren.push(setTimeout(f, ms)) }
 onBeforeUnmount(() => uhren.forEach(clearTimeout))
+/** Am Beamer ist das Bild vergrössert: gemessene Bildschirm-Punkte in die Masse des Bildes umrechnen */
+const faktor = (el: HTMLElement) => (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1) || 1
 /** Lässt ein Element von einem anderen Platz an seinen eigenen gleiten */
 function gleite(el: HTMLElement, von: DOMRect, wartet = 0) {
   const z = el.getBoundingClientRect()
   const [dx, dy] = [von.left + von.width / 2 - z.left - z.width / 2, von.top + von.height / 2 - z.top - z.height / 2]
   if (Math.abs(dx) + Math.abs(dy) < 2) return
-  el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 550, delay: wartet, easing: 'ease-in-out', fill: 'backwards' })
+  const f = faktor(el)
+  el.animate([{ transform: `translate(${dx / f}px, ${dy / f}px)` }, { transform: 'none' }], { duration: 550, delay: wartet, easing: 'ease-in-out', fill: 'backwards' })
 }
 /** Breite eines n in Zentimetern: absichtlich keine ganze Zahl */
 const N_CM = 7.4
@@ -84,7 +87,7 @@ watch(() => props.fertig, (f) => {
   const x = b.value
   const w = wurzel.value
   if (!f || x.art !== 'pakete' || x.gesucht === 'k' || !w || ruhig()) return
-  const o = w.getBoundingClientRect()
+  const o = w.getBoundingClientRect(), f1 = faktor(w)
   const l: Flug[] = []
   for (const was of ['n', 'z'] as const) {
     if (x.gesucht !== was && x.gesucht !== 'beide') continue
@@ -96,7 +99,7 @@ watch(() => props.fertig, (f) => {
       l.push({ text: innen, n: was === 'n', breit: r.width, hoch: r.height, x: r.left - o.left + (x.verteilen ? weg.dx : 0), y: r.top - o.top + (x.verteilen ? weg.dy : 0), dx: x.verteilen ? -weg.dx : weg.dx, dy: x.verteilen ? -weg.dy : weg.dy, wartet: i * 130 })
     })
   }
-  flug.value = l
+  flug.value = f1 === 1 ? l : l.map((e) => ({ ...e, breit: e.breit / f1, hoch: e.hoch / f1, x: e.x / f1, y: e.y / f1, dx: e.dx / f1, dy: e.dy / f1 }))
   spaeter(650 + Math.max(0, ...l.map((e) => e.wartet)), () => { flug.value = [] })
 }, { flush: 'post' })
 /** Solange die Teile unterwegs sind, steht am Ziel noch ein «?» */

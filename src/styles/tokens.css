@@ -916,6 +916,7 @@
   --st-markise: color-mix(in srgb, var(--aufg-antwort-a-2) 75%, var(--aufg-karte));
   --st-hinweis-rand: #b8a2ff;
   --st-hinweis-text: #e4daff;
+  --bm-auf-gold: #0b1424;
   --st-hinweis-flaeche: rgba(184, 162, 255, 0.14);
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);
   --hoehe-aufg-antwort: 76px;
@@ -936,6 +937,32 @@
   --abstand-abschnitte: 20px;
 }
 
+/* Einstieg am Beamer, heller Hintergrund: dunkle Schrift, damit man es auch im hellen Schulzimmer liest */
+[data-thema='schueler'][data-beamer='hell'] {
+  --farbe-seite: #ffffff;
+  --farbe-kopf: #0b1424;
+  --aufg-karte: #f1f4f9;
+  --aufg-frage-text: #111827;
+  --aufg-text-klein: #475467;
+  --aufg-text-leise: #475467;
+  --aufg-chip-flaeche: #ffffff;
+  --aufg-chip-rand: #9aa7b4;
+  --aufg-chip-akzent: #17776a;
+  --aufg-gold-1: #d18a00;
+  --aufg-gold-text: #8a4b00;
+  --aufg-gold-rand: #c08a1e;
+  --aufg-gold-hinter: #fff4d6;
+  --aufg-richtig: #14702f;
+  --aufg-falsch: #b3001b;
+  --st-tafel: #ffffff;
+  --st-einmal: #c3ccd8;
+  --st-jedes: #7fdbe8;
+  --st-hinweis-text: #5b34a8;
+  --hoelzchen-hell: #4aa3ff;
+  --hoelzchen-hell-2: #1f7fe6;
+  --hoelzchen-hell-rand: #0f5cb0;
+  --knopf-kopf-flaeche: #dde4ee;
+}
 @media (max-width: 760px) {
   :root { --st-bild-hoehe: 130px; }
 }

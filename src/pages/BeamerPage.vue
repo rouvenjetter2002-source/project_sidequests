@@ -39,7 +39,7 @@ function zurueck() {
   else if (nr.value > 0) gehe(nr.value - 1, !!saetze.value[nr.value - 1].frage)
 }
 function andereZahlen() { samen.value += 1; gehe(0) }
-function schliessen() { if (window.history.state?.back) router.back(); else router.push('/lehrperson') }
+function schliessen() { if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined); if (window.history.state?.back) router.back(); else router.push('/lehrperson') }
 
 /** «Figur 3» bleibt auf einer Zeile */
 const text = computed(() => jetzt.value.text.replace(/(Figur|n =) (\d)/g, '$1\u00a0$2'))
@@ -57,6 +57,11 @@ async function einpassen() {
 }
 watch([theorie], einpassen, { immediate: true, flush: 'post' })
 
+/** Heller oder dunkler Hintergrund: Es kommt auf das Zimmer und den Beamer an, darum merkt es sich dieses Gerät */
+const MERKE = 'sidequests-beamer-hell'
+const hell = ref(localStorage.getItem(MERKE) === '1')
+function farbeWechseln() { hell.value = !hell.value; localStorage.setItem(MERKE, hell.value ? '1' : '0') }
+
 const zoom = ref(1)
 const messen = () => { zoom.value = Math.min(window.innerWidth / BREITE, window.innerHeight / HOEHE) }
 function taste(e: KeyboardEvent) {
@@ -73,7 +78,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 </script>
 
 <template>
-  <main class="bm" data-thema="schueler">
+  <main class="bm" data-thema="schueler" :data-beamer="hell ? 'hell' : undefined">
     <div v-if="theorie" class="bm__buehne" :style="{ zoom }">
       <header class="bm__kopf"><span>{{ lektion?.name }}</span><b>Schritt {{ schrittNr }}: {{ schritt.titel }}</b></header>
 
@@ -87,11 +92,11 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
         <p :key="nr" class="bm__satz">{{ text }}</p>
         <section ref="rahmen" class="bm__bild" :aria-label="theorie.bildText">
           <div class="bm__zeichnung" :style="{ zoom: massstab }"><TheorieBildAnsicht :key="samen" :bild="bild" :vorher="vorher" /></div>
-          <div ref="messung" class="bm__messen" aria-hidden="true"><div v-for="(b, i) in alleBilder" :key="`${samen}-${i}`"><TheorieBildAnsicht :bild="b" still /></div></div>
+          <div ref="messung" class="bm__messen" aria-hidden="true"><div v-for="(b, i) in alleBilder" :key="`${samen}-${i}`"><TheorieBildAnsicht :bild="b" /></div></div>
         </section>
         <div class="bm__unten">
           <div v-if="jetzt.frage" class="bm__frage">
-            <p class="bm__luecke">{{ jetzt.frage.vor }}<b :class="{ 'bm__loesung': offenGelegt }">{{ offenGelegt ? jetzt.frage.richtig : '?' }}</b>{{ jetzt.frage.nach }}</p>
+            <p class="bm__luecke" :class="{ 'bm__luecke--lang': (jetzt.frage.vor + jetzt.frage.nach).length > 28 }">{{ jetzt.frage.vor }}<b :class="{ 'bm__loesung': offenGelegt }">{{ offenGelegt ? jetzt.frage.richtig : '?' }}</b>{{ jetzt.frage.nach }}</p>
             <p v-if="tippDa" class="bm__tipp">{{ jetzt.frage.tipp }}</p>
           </div>
           <ul v-if="tafel.length" class="bm__tafel" :class="{ 'bm__tafel--drei': tafel.length === 3, 'bm__tafel--vier': tafel.length > 3 }"><li v-for="t in tafel" :key="t">{{ t }}</li></ul>
@@ -101,6 +106,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
       <footer class="bm__fuss">
         <button type="button" class="bm__knopf bm__knopf--leise" @click="schliessen">Schliessen</button>
         <button type="button" class="bm__knopf bm__knopf--leise" @click="andereZahlen">Andere Zahlen</button>
+        <button type="button" class="bm__knopf bm__knopf--leise" @click="farbeWechseln">{{ hell ? 'Dunkel' : 'Hell' }}</button>
         <span class="bm__punkte" :aria-label="`Seite ${nr + 1} von ${saetze.length + 1}`"><i v-for="i in saetze.length + 1" :key="i" :class="{ an: i <= nr + 1 }" /></span>
         <button v-if="frageOffen && !tippDa" type="button" class="bm__knopf" @click="tippDa = true">Tipp</button>
         <button type="button" class="bm__knopf" :disabled="nr === 0 && !offenGelegt" @click="zurueck">Zurück</button>
@@ -125,22 +131,30 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__tafel--vier { font-size: 18px; line-height: 1.25; }
 .bm__zeichnung :deep(:is(.hrr__name, .hrr__anzahl, .th-name)), .bm__messen :deep(:is(.hrr__name, .hrr__anzahl, .th-name)) { font-size: 22px; }
 .bm__zeichnung :deep(.hrr__anzahl b), .bm__messen :deep(.hrr__anzahl b) { font-size: 28px; }
+.bm__bild :deep(.hrr__plus--hell span) { color: var(--aufg-gold-text); }
+.bm__bild :deep(.th-chip small) { font-size: 14px; }
+/* Kassenzettel: Waren links, Zettel gross rechts, damit man ihn auch hinten lesen kann */
+.bm__bild :deep(.ab--zettel) { flex-direction: row; min-height: 0; }
+.bm__bild :deep(.ab--zettel .ab-waren) { flex: 0 0 150px; }
+.bm__bild :deep(.ab--zettel .ab-zettel) { flex: 0 0 440px; width: 440px; font-size: 23px; }
 .bm__tafel li { animation: bm-da 0.4s ease-out; }
 .bm__unten { display: flex; align-items: center; justify-content: center; gap: 40px; height: 92px; }
 .bm__frage { display: grid; justify-items: center; gap: 6px; }
 .bm__frage p { margin: 0; text-align: center; }
 .bm__luecke { font-size: 27px; font-weight: 700; }
+.bm__luecke--lang { font-size: 22px; white-space: nowrap; }
 .bm__luecke b { display: inline-block; min-width: 54px; padding: 2px 10px; border: 2px dashed var(--aufg-gold-rand); border-radius: 10px; color: var(--aufg-gold-text); }
-.bm__luecke b.bm__loesung { border-style: solid; background: var(--aufg-gold-flaeche); color: var(--farbe-seite); animation: bm-da 0.35s ease-out; }
-.bm__tipp { font-size: 19px; color: var(--st-hinweis-text); }
+.bm__luecke b.bm__loesung { border-style: solid; background: var(--aufg-gold-flaeche); color: var(--bm-auf-gold); animation: bm-da 0.35s ease-out; }
+.bm__frage { max-width: 560px; }
+.bm__tipp { font-size: 17px; line-height: 1.25; text-wrap: balance; color: var(--st-hinweis-text); }
 .bm__fuss { display: flex; align-items: center; gap: 8px; }
 .bm__knopf { min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--knopf-kopf-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 14px; font-weight: 700; }
 .bm__knopf--leise { background: none; color: var(--aufg-text-klein); }
-.bm__knopf--haupt { min-width: 132px; background: var(--aufg-gold-flaeche); color: var(--farbe-seite); }
+.bm__knopf--haupt { min-width: 132px; background: var(--aufg-gold-flaeche); color: var(--bm-auf-gold); }
 .bm__knopf:disabled { opacity: 0.35; }
 .bm__punkte { flex: 1; display: flex; justify-content: center; gap: 6px; }
 .bm__punkte i { width: 8px; height: 8px; border-radius: 50%; background: var(--knopf-kopf-flaeche); }
-.bm__punkte i.an { background: var(--aufg-gold-1); }
+.bm__punkte i.an { background: var(--aufg-gold-2); }
 .bm__schluss { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; animation: bm-da 0.4s ease-out; }
 .bm__schluss p { margin: 0; }
 .bm__marke { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); }
