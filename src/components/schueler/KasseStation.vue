@@ -90,9 +90,11 @@ defineExpose({ richtigEinsetzen })
         </button>
         <div class="ks__tresen" :class="{ 'ks__tresen--wagen': daten.lieferung }">
           <div v-if="nr >= 2" class="ks__liegt ks__liegt--kiste"><span class="ks__kiste"><span class="ks__ware"><WareBild :bild="w.bild" /></span><b>{{ kurzAnzahl }} Stück</b></span></div>
-          <TransitionGroup v-else name="ks-fall" tag="div" class="ks__liegt" :aria-label="`${liegt} Stück`">
+          <span v-if="nr < 2 && !liegt" class="ks__leer">{{ daten.lieferung ? 'Der Lieferwagen ist noch leer.' : 'Der Tresen ist noch leer.' }}</span>
+          <TransitionGroup v-if="nr < 2" name="ks-fall" tag="div" class="ks__liegt" :aria-label="`${liegt} Stück`">
             <button v-for="i in liegt" :key="i" type="button" class="ks__ware" :disabled="!kannLegen" :aria-label="`${w.eins} wieder wegnehmen`" @click="nimmWeg"><WareBild :bild="w.bild" /></button>
           </TransitionGroup>
+          <span v-if="daten.lieferung" class="ks__kabine" aria-hidden="true" />
           <span v-if="daten.lieferung" class="ks__raeder" aria-hidden="true"><i /><i /></span>
           <span class="ks__tischname">{{ nr < 2 ? ort : `Bestellung: ${kurzAnzahl} ${w.viele}` }}</span>
         </div>
@@ -138,28 +140,33 @@ defineExpose({ richtigEinsetzen })
 <style scoped>
 .ks__stand { display: grid; grid-template-columns: 1fr 210px; gap: 18px; align-items: stretch; }
 .ks__links { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.ks__regal { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 14px; border: 2px solid var(--aufg-chip-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; text-align: left; }
+.ks__regal { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 14px; border: 2px solid var(--aufg-chip-rand); background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; text-align: left; }
 .ks__regal--an { border-color: var(--aufg-gold-1); cursor: pointer; }
-.ks__schild { padding: 6px 12px; border-radius: 8px; background: var(--aufg-gold-1); color: var(--farbe-kopf); font-size: 18px; font-weight: 800; white-space: nowrap; }
-.ks__antippen { font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); }
+.ks__schild { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--aufg-gold-rand); background: var(--st-tafel); color: var(--aufg-gold-text); font-size: 18px; font-weight: 800; white-space: nowrap; }
+.ks__antippen { font-size: 16px; font-weight: 600; color: var(--aufg-text-leise); }
 .ks__ware { flex: none; width: 48px; height: 48px; padding: 2px; border: 0; background: none; }
 .ks__ware--gross { width: 58px; height: 58px; }
 .ks__ware:not(:disabled) { cursor: pointer; }
-.ks__tresen { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
-.ks__liegt { display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px; min-height: 104px; padding: 0 8px; border-bottom: 8px solid var(--aufg-gold-2); border-radius: 0 0 4px 4px; }
+.ks__tresen { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.ks__liegt { display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px; flex: 1; min-height: 104px; padding: 8px 8px 0; box-sizing: border-box; border: 1px solid var(--aufg-chip-rand); border-bottom: 6px solid var(--st-einmal); border-radius: var(--radius) var(--radius) 6px 6px; background: var(--st-tafel); }
+.ks__leer { position: absolute; inset: 0 0 30px; display: grid; place-items: center; font-size: 17px; font-weight: 600; color: var(--aufg-text-leise); }
+.ks__tresen--wagen .ks__leer { right: 74px; }
 .ks__liegt--kiste { justify-content: center; }
-.ks__kiste { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border: 3px solid var(--aufg-gold-2); border-bottom: 0; border-radius: 10px 10px 0 0; font-size: 22px; color: var(--aufg-frage-text); }
-.ks__tischname { text-align: center; font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
-.ks__zettel { display: flex; flex-direction: column; min-height: 330px; padding: 14px 16px; box-sizing: border-box; background: var(--farbe-text); color: var(--farbe-kopf); border-radius: 4px 4px 0 0; }
-.ks__zettelkopf { padding-bottom: 6px; text-align: center; font-size: 16px; border-bottom: 2px dashed currentColor; }
-.ks__zeilen { flex: 1; list-style: none; margin: 6px 0; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.ks__kiste { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border: 2px solid var(--aufg-gold-rand); border-bottom: 0; border-radius: 10px 10px 0 0; font-size: 22px; white-space: nowrap; color: var(--aufg-frage-text); }
+.ks__tischname { text-align: center; font-size: 16px; font-weight: 700; color: var(--aufg-text-leise); }
+.ks__zettel { display: flex; flex-direction: column; min-height: 296px; padding: 14px 16px; border: 1px solid var(--aufg-chip-rand); box-sizing: border-box; background: var(--st-tafel); color: var(--aufg-frage-text); border-radius: var(--radius); }
+.ks__zettelkopf { padding-bottom: 6px; text-align: center; font-size: 17px; color: var(--aufg-gold-text); border-bottom: 2px dashed var(--aufg-chip-rand); }
+.ks__zeilen { flex: 1; list-style: none; margin: 6px 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .ks__zeilen li, .ks__total, .ks__lieferung { display: flex; justify-content: space-between; gap: 8px; }
-.ks__lieferung { margin: 0; padding: 6px 0; font-size: 15px; font-weight: 800; border-bottom: 1px solid currentColor; }
-.ks__tresen--wagen .ks__liegt { padding-top: 10px; border: 4px solid var(--aufg-gold-2); border-bottom-width: 10px; border-radius: 8px 26px 4px 4px; }
-.ks__raeder { display: flex; justify-content: space-between; padding: 0 14%; margin-top: -16px; }
-.ks__raeder i { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 7px solid var(--farbe-kopf); background: var(--aufg-text-klein); }
-.ks__total { margin: 0; padding-top: 6px; border-top: 2px solid currentColor; font-size: 21px; font-weight: 800; }
-.ks__zettel small { font-size: 13px; }
+.ks__lieferung { margin: 0; padding: 6px 0; font-size: 16px; font-weight: 800; border-bottom: 1px solid var(--aufg-chip-rand); }
+.ks__tresen--wagen .ks__liegt { margin-right: 74px; padding-top: 10px; border: 2px solid var(--aufg-gold-rand); border-bottom: 6px solid var(--st-einmal); border-radius: 10px 4px 0 0; background: var(--st-tafel); }
+/* Fahrerkabine mit Fenster */
+.ks__kabine { position: absolute; right: 0; bottom: 43px; width: 70px; height: 88px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-bottom: 6px solid var(--st-einmal); border-radius: 6px 26px 6px 0; background: var(--st-markise); }
+.ks__kabine::before { content: ''; position: absolute; left: 12px; top: 10px; right: 10px; height: 26px; border-radius: 4px 16px 4px 4px; background: var(--st-tafel); }
+.ks__raeder { position: relative; z-index: 1; display: flex; justify-content: space-between; padding: 0 14%; margin-top: -16px; }
+.ks__raeder i { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; border: 6px solid var(--farbe-kopf); outline: 1.5px solid var(--aufg-gold-rand); background: var(--aufg-text-leise); }
+.ks__total { margin: 0; padding-top: 6px; border-top: 2px solid var(--aufg-chip-rand); font-size: 21px; font-weight: 800; }
+.ks__zettel small { font-size: 14px; color: var(--aufg-text-leise); }
 .ks__eingabe { display: flex; flex-direction: column; gap: var(--st-abstand-klein); }
 .ks-fall-enter-active { transition: transform 0.35s cubic-bezier(0.3, 0, 0.6, 1), opacity 0.2s; }
 .ks-fall-enter-from { transform: translateY(-90px); opacity: 0; }
@@ -168,9 +175,11 @@ defineExpose({ richtigEinsetzen })
 @media (max-width: 760px) {
   .ks__stand { grid-template-columns: 1fr; }
   .ks__zettel { min-height: 0; }
+  .ks__zeilen { min-height: 44px; }
   .ks__liegt { min-height: 92px; }
   .ks__ware { width: 40px; height: 40px; }
   .ks__regal { flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+  .ks__kiste { gap: 6px; padding: 8px 12px; font-size: 19px; }
   .ks__antippen { width: 100%; text-align: center; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .ks-fall-enter-active, .ks-zeile-enter-active { transition: none; } }

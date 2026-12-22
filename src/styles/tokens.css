@@ -898,6 +898,11 @@
   --st-knopf-hoehe: 52px;
   --st-rand: 2px;
   --st-bild-hoehe: 190px;
+  /* Alltagsbilder («Terme im Alltag»): gleiche Farbwelt wie die Plättchen. Grau = einmal (Startstück), Türkis = jedes Mal (Zuwachs) */
+  --st-tafel: var(--aufg-karte);
+  --st-einmal: #5a6577;
+  --st-jedes: color-mix(in srgb, var(--aufg-antwort-a-1) 88%, var(--aufg-karte));
+  --st-markise: color-mix(in srgb, var(--aufg-antwort-a-2) 75%, var(--aufg-karte));
   --st-hinweis-rand: #b8a2ff;
   --st-hinweis-text: #e4daff;
   --st-hinweis-flaeche: rgba(184, 162, 255, 0.14);

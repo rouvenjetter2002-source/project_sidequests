@@ -74,7 +74,7 @@ defineExpose({ richtigEinsetzen })
         </div>
         <span class="bu__grenze" />
       </div>
-      <p class="bu__text"><template v-if="gezeigt === null">Der Balken zeigt nach dem Prüfen, wie viel es kostet.</template><template v-else><i class="bu__farbe bu__farbe--grund" />Lieferung <i class="bu__farbe" />{{ gezeigt }} {{ gezeigt === 1 ? daten.ware.eins : daten.ware.viele }}: {{ kosten(gezeigt) }} Franken</template></p>
+      <p class="bu__text"><template v-if="gezeigt === null"><span class="bu__ganz"><i class="bu__farbe bu__farbe--grund" />Lieferung: {{ daten.grund }} Franken</span> <span class="bu__ganz"><i class="bu__farbe" />1 {{ daten.ware.eins }}: {{ p }} Franken</span></template><template v-else><i class="bu__farbe bu__farbe--grund" />Lieferung <i class="bu__farbe" />{{ gezeigt }} {{ gezeigt === 1 ? daten.ware.eins : daten.ware.viele }}: {{ kosten(gezeigt) }} Franken</template></p>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
@@ -129,19 +129,20 @@ defineExpose({ richtigEinsetzen })
 .bu__ware { width: 40px; height: 40px; }
 .bu__bahn { position: relative; padding-top: 38px; }
 .bu__geld { position: absolute; top: 0; left: 0; height: 30px; box-sizing: border-box; border-bottom: 4px solid var(--aufg-richtig); text-align: center; font-size: 18px; }
-.bu__balken { display: flex; height: 48px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); }
-.bu__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 1px solid var(--farbe-kopf); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
-.bu__teil--grund { background: var(--aufg-gold-flaeche); }
+.bu__balken { display: flex; height: 48px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); box-shadow: inset 0 0 0 1px var(--aufg-chip-rand); }
+.bu__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 2px solid transparent; background-clip: padding-box !important; border-radius: 6px; background: var(--st-jedes); }
+.bu__teil--grund { background: var(--st-einmal); }
 .bu__grenze { position: absolute; top: 26px; bottom: -6px; left: 72%; border-left: 4px dashed var(--aufg-richtig); }
 .bu__text { min-height: 26px; text-align: center; font-size: 17px; font-weight: 600; }
-.bu__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 10px; border-radius: 4px; vertical-align: -2px; background: var(--aufg-antwort-a-2); }
-.bu__farbe--grund { background: var(--aufg-gold-1); }
+.bu__ganz { display: inline-block; white-space: nowrap; }
+.bu__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 10px; border-radius: 4px; vertical-align: -2px; background: var(--st-jedes); }
+.bu__farbe--grund { background: var(--st-einmal); }
 .bu__waehler { display: flex; align-items: center; gap: 16px; font-size: 28px; }
 .bu__waehler b { min-width: 48px; text-align: center; }
-.bu__schritt { width: 52px; height: 52px; border: 3px solid var(--aufg-gold-1); border-radius: 12px; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-weight: 800; line-height: 1; cursor: pointer; }
+.bu__schritt { width: 52px; height: 52px; border: 2px solid var(--aufg-gold-1); border-radius: 12px; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-weight: 800; line-height: 1; cursor: pointer; }
 .bu__gruende { display: flex; flex-direction: column; gap: 8px; }
-.bu__grund { padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
-.bu__grund--an { border-color: var(--aufg-gold-1); background: var(--aufg-chip-flaeche); }
+.bu__grund { padding: 12px 16px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
+.bu__grund--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .bu-teil-enter-active { transition: transform 0.35s ease-out, opacity 0.35s; }
 .bu-teil-enter-from { opacity: 0; transform: translateX(24px); }
 @media (max-width: 760px) { .bu__text { min-height: 48px; font-size: 16px; } .bu__grund { font-size: 17px; } }

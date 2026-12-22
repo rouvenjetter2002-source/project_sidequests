@@ -125,16 +125,16 @@ defineExpose({ richtigEinsetzen })
 .sd__situation { margin: 0; text-align: center; font-size: 19px; font-weight: 700; line-height: 1.4; }
 .sd__term { display: flex; justify-content: center; align-items: flex-start; gap: 6px; }
 .sd__plus { padding-top: 8px; font-size: 40px; font-weight: 800; line-height: 1; }
-.sd__teil { display: flex; flex-direction: column; align-items: center; min-width: 96px; padding: 4px 2px; border: 3px solid transparent; border-radius: 12px; background: none; color: var(--aufg-frage-text); font: inherit; cursor: pointer; }
+.sd__teil { display: flex; flex-direction: column; align-items: center; min-width: 96px; padding: 4px 2px; border: 2px solid transparent; border-radius: 12px; background: none; color: var(--aufg-frage-text); font: inherit; cursor: pointer; }
 .sd__teil:disabled { cursor: default; }
 .sd__teil b { font-size: 44px; line-height: 1.1; }
 .sd__teil--an { border-color: var(--aufg-gold-1); }
-.sd__faden { width: 3px; height: 22px; background: var(--aufg-gold-2); }
-.sd__schild { display: grid; place-items: center; width: 128px; min-height: 58px; padding: 6px 8px; box-sizing: border-box; border-radius: 8px; background: var(--aufg-gold-1); color: var(--farbe-kopf); font-size: 16px; font-weight: 800; line-height: 1.2; }
-.sd__schild--leer { background: transparent; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 24px; }
+.sd__faden { width: 2px; height: 22px; background: var(--aufg-gold-rand); }
+.sd__schild { display: grid; place-items: center; width: 128px; min-height: 58px; padding: 6px 8px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 8px; background: var(--st-tafel); color: var(--aufg-gold-text); font-size: 16px; font-weight: 800; line-height: 1.2; }
+.sd__schild--leer { background: transparent; border: 2px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 24px; }
 .sd__stapel { display: flex; flex-wrap: wrap; gap: 10px; }
-.sd__schild--lose { border: 3px solid transparent; font-family: inherit; cursor: pointer; }
-.sd__schild--an { border-color: var(--aufg-frage-text); transform: translateY(-4px); }
+.sd__schild--lose { font-family: inherit; cursor: pointer; }
+.sd__schild--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); transform: translateY(-4px); }
 .sd__schild--weg { opacity: 0.25; cursor: default; }
 @media (max-width: 760px) {
   .sd__situation { font-size: 17px; }
@@ -142,7 +142,7 @@ defineExpose({ richtigEinsetzen })
   .sd__teil { flex: 1 1 0; min-width: 0; padding: 2px 0; }
   .sd__teil b { font-size: 34px; }
   .sd__plus { font-size: 28px; }
-  .sd__teil .sd__schild { width: 100%; padding: 4px 1px; font-size: 12px; hyphens: auto; }
+  .sd__teil .sd__schild { width: 100%; padding: 4px 1px; font-size: 13px; hyphens: auto; }
   .sd__schild--lose { width: calc(50% - 5px); }
 }
 </style>

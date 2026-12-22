@@ -138,13 +138,13 @@ defineExpose({ richtigEinsetzen })
 .dp__name { display: flex; align-items: center; gap: 8px; }
 .dp__ware { flex: none; width: 34px; height: 34px; }
 .dp__bahn { position: relative; height: 42px; border-radius: 8px; background: var(--aufg-chip-flaeche); }
-.dp__balken { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
-.dp__balken--ziel { background: var(--aufg-gold-flaeche); transition: width 0.45s ease-out; }
+.dp__balken { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: var(--st-jedes); }
+.dp__balken--ziel { background: var(--aufg-gold-1); transition: width 0.45s ease-out; }
 .dp__marke { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 4px dashed var(--aufg-gold-1); }
 .dp__preis { text-align: right; white-space: nowrap; }
 .dp__regler { width: calc(100% - 306px); margin: 0 0 0 182px; height: 40px; accent-color: var(--aufg-gold-1); cursor: pointer; touch-action: pan-y; }
 .dp__staende { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.dp__stand { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.dp__stand { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .dp__stand--an { border-color: var(--aufg-gold-1); background: var(--aufg-karte); }
 .dp__stand--ja { border-color: var(--aufg-richtig); }
 @media (max-width: 760px) {

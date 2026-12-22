@@ -114,19 +114,19 @@ defineExpose({ richtigEinsetzen })
 .zf__ware { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 18px; }
 .zf__term { color: var(--aufg-gold-1); font-size: 22px; }
 .zf__warenbild { width: 84px; height: 84px; }
-.zf__zettel { display: flex; flex-direction: column; gap: 2px; width: 300px; max-width: 100%; padding: 14px 10px; box-sizing: border-box; border-radius: 4px; background: var(--farbe-text); color: var(--farbe-kopf); }
-.zf__kopf { margin-bottom: 4px; padding-bottom: 6px; text-align: center; border-bottom: 2px dashed currentColor; }
-.zf__posten { display: flex; justify-content: space-between; padding: 9px 10px; border: 3px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zf__zettel { display: flex; flex-direction: column; gap: 2px; width: 300px; max-width: 100%; padding: 14px 10px; box-sizing: border-box; border: 1px solid var(--aufg-chip-rand); border-radius: var(--radius); background: var(--st-tafel); color: var(--aufg-frage-text); }
+.zf__kopf { color: var(--aufg-gold-text); margin-bottom: 4px; padding-bottom: 6px; text-align: center; border-bottom: 2px dashed var(--aufg-chip-rand); }
+.zf__posten { display: flex; justify-content: space-between; padding: 9px 10px; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .zf__posten:not(:disabled) { cursor: pointer; }
-.zf__posten--an { border-color: var(--aufg-gold-2); }
+.zf__posten--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .zf__posten--fehler { border-color: var(--aufg-falsch-rand); }
 .zf__posten--gut { border-color: var(--aufg-richtig-kante, var(--aufg-richtig)); }
 .zf__durch { text-decoration: line-through; }
 .zf__neu { display: inline-block; margin-left: 8px; animation: zf-neu 0.4s ease-out; }
-.zf__zettel small { padding: 4px 10px 0; font-size: 13px; }
+.zf__zettel small { padding: 4px 10px 0; font-size: 14px; color: var(--aufg-text-leise); }
 .zf__gruende { display: flex; flex-direction: column; gap: 8px; }
-.zf__grund { padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
-.zf__grund--an { border-color: var(--aufg-gold-1); background: var(--aufg-chip-flaeche); }
+.zf__grund { padding: 12px 16px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
+.zf__grund--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 @keyframes zf-neu { from { opacity: 0; transform: translateY(-14px); } }
 @media (max-width: 760px) { .zf__ware { flex-direction: row; flex-wrap: wrap; justify-content: center; } .zf__warenbild { width: 48px; height: 48px; } .zf__grund { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .zf__neu { animation: none; } }

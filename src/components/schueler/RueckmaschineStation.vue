@@ -78,7 +78,7 @@ defineExpose({ richtigEinsetzen })
         <button type="button" class="rm__karte" :class="{ 'rm__karte--leer': !plaetze[0] }" :disabled="!legt || !plaetze[0]" aria-label="Erste Rechnung" @click="nimm(0)">{{ plaetze[0] ?? '?' }}</button><i>←</i>
         <span class="rm__ende rm__ende--zahl rm__ende--da">{{ nr < 3 ? preis : '?' }}</span>
       </div>
-      <p class="rm__mitte"><span v-if="zeigtMitte && nr < 3">Dazwischen: {{ preis - maschine.g }}</span></p>
+      <p class="rm__mitte">Dazwischen: {{ zeigtMitte && nr < 3 ? preis - maschine.g : '?' }}</p>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
@@ -116,21 +116,21 @@ defineExpose({ richtigEinsetzen })
 .rm__bild p { margin: 0; }
 .rm__term { font-size: 20px; font-weight: 700; }
 .rm__term b { font-size: 26px; color: var(--aufg-gold-1); }
-.rm__richtung { font-size: 16px; font-weight: 700; color: var(--aufg-text-klein); }
+.rm__richtung { font-size: 17px; font-weight: 700; color: var(--aufg-text-leise); }
 .rm__richtung--rueck { margin-top: 8px !important; color: var(--aufg-gold-text); }
 .rm__reihe { display: grid; grid-template-columns: 92px 1fr 84px 1fr 84px 1fr 92px; align-items: center; justify-items: center; width: 100%; max-width: 560px; }
-.rm__reihe i { font-style: normal; font-size: 22px; color: var(--aufg-text-klein); }
+.rm__reihe i { font-style: normal; font-size: 22px; color: var(--aufg-gold-text); }
 .rm__ende { font-size: 18px; font-weight: 700; text-align: center; }
-.rm__ende--zahl { display: grid; place-items: center; width: 100%; height: 50px; border-radius: 25px; border: 3px dashed var(--aufg-gold-rand); box-sizing: border-box; font-size: 22px; font-weight: 800; }
-.rm__ende--da { border-style: solid; background: var(--farbe-text); color: var(--farbe-kopf); }
-.rm__karte { display: grid; place-items: center; width: 84px; height: 50px; padding: 0; box-sizing: border-box; border: 3px solid var(--aufg-gold-2); border-radius: 10px; background: var(--aufg-gold-1); color: var(--farbe-kopf); font: inherit; font-size: 20px; font-weight: 800; white-space: nowrap; }
+.rm__ende--zahl { display: grid; place-items: center; width: 100%; height: 50px; border-radius: 25px; border: 2px dashed var(--aufg-gold-rand); box-sizing: border-box; font-size: 22px; font-weight: 800; }
+.rm__ende--da { border-style: solid; border-color: var(--aufg-gold-1); background: var(--st-tafel); color: var(--aufg-frage-text); }
+.rm__karte { display: grid; place-items: center; width: 84px; height: 50px; padding: 0; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-gold-text); font: inherit; font-size: 20px; font-weight: 800; white-space: nowrap; }
 .rm__karte:not(:disabled) { cursor: pointer; }
 .rm__karte--leer { border-style: dashed; background: transparent; color: var(--aufg-gold-text); }
 .rm__karte--weg { opacity: 0.25; }
 .rm__mitte { min-height: 26px; font-size: 17px; font-weight: 700; }
 .rm__stapel { display: flex; flex-wrap: wrap; gap: 10px; }
-.rm__preis { padding: 12px 18px; border: 3px solid var(--aufg-gold-rand); border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.rm__preis--an { border-color: var(--aufg-gold-1); background: var(--aufg-chip-flaeche); }
+.rm__preis { padding: 12px 18px; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.rm__preis--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 @media (max-width: 760px) {
   .rm__reihe { grid-template-columns: 48px 1fr 46px 1fr 46px 1fr 48px; }
   .rm__reihe i { font-size: 12px; }

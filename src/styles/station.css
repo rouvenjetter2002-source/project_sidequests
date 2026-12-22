@@ -55,6 +55,7 @@
 @media (max-width: 760px) {
   .st-rede p, .st-aufgabe--fertig .st-satz, .st-meldung--lob { font-size: var(--st-text-handy); }
   .st-satz { font-size: var(--st-text-handy); line-height: 1.9; }
+  .st-satz .st-eingabe { margin-block: 4px; }
   .st-aufgabe { padding: 14px 14px; }
   .st-bild { padding: 10px; }
   .st-eingabe { width: 72px; font-size: 22px; }

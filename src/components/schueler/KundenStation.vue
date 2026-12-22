@@ -48,7 +48,7 @@ defineExpose({ richtigEinsetzen })
       <div class="ku__schild"><span class="ku__ware"><WareBild :bild="daten.ware.bild" /></span><span>n {{ daten.ware.viele }} mit Lieferung:</span><b>{{ p }}n+{{ daten.grund }} Franken</b></div>
       <div class="ku__reihe">
         <div v-for="(k, i) in daten.kunden" :key="k.name" class="ku__person" :class="{ 'ku__person--jetzt': i === nr, 'ku__person--weg': i < nr }">
-          <span class="ku__kopf" /><span class="ku__koerper" /><small>{{ i < nr ? '✓' : k.name }}</small>
+          <svg class="ku__bildnis" :class="`ku__bildnis--${i % 4}`" viewBox="0 0 48 48" aria-hidden="true"><circle class="ku__rund" cx="24" cy="24" r="22.500" /><path class="ku__koerper" d="M8.500 40.300a15.500 13.500 0 0 1 31 0A22.500 22.500 0 0 1 8.500 40.300z" /><circle class="ku__kopf" cx="24" cy="18.500" r="8" /></svg><small>{{ i < nr ? '✓' : k.name }}</small>
         </div>
       </div>
       <p class="ku__blase">«<template v-for="(t, i) in jetzt.sagt" :key="i"><button v-if="typeof t === 'number' && jetzt.antippen" type="button" class="ku__zahl" :class="{ 'ku__zahl--an': anzahl === String(t) }" :disabled="!offen" @click="nimm(t)">{{ t }}</button><template v-else>{{ t }}</template></template>»</p>
@@ -78,22 +78,26 @@ defineExpose({ richtigEinsetzen })
 
 <style scoped>
 .ku__bild { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.ku__schild { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 8px 16px; border: 4px solid var(--aufg-gold-2); border-radius: 10px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 18px; text-align: center; }
-.ku__schild b { font-size: 24px; }
+.ku__schild { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 8px 16px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 18px; text-align: center; }
+.ku__schild b { font-size: 24px; color: var(--aufg-gold-text); }
 .ku__ware { width: 36px; height: 36px; }
 .ku__reihe { display: flex; justify-content: center; gap: 22px; }
-.ku__person { display: flex; flex-direction: column; align-items: center; width: 56px; opacity: 0.45; transition: opacity 0.3s, transform 0.3s; }
+.ku__person { display: flex; flex-direction: column; align-items: center; width: 60px; opacity: 0.55; transition: opacity 0.3s, transform 0.3s; }
 .ku__person--jetzt { opacity: 1; transform: scale(1.12); }
 .ku__person--weg { opacity: 0.25; }
-.ku__kopf { width: 24px; height: 24px; border-radius: 50%; background: var(--aufg-gold-1); }
-.ku__koerper { width: 42px; height: 28px; margin-top: 3px; border-radius: 20px 20px 4px 4px; background: var(--aufg-antwort-a-2); }
+.ku__bildnis { width: 54px; height: 54px; --kleid: var(--aufg-antwort-a-1); }
+.ku__bildnis--1 { --kleid: var(--aufg-antwort-c-1); } .ku__bildnis--2 { --kleid: var(--aufg-richtig); } .ku__bildnis--3 { --kleid: var(--aufg-antwort-d-1); }
+.ku__rund { fill: var(--st-tafel); stroke: var(--aufg-chip-rand); stroke-width: 1.5; }
+.ku__person--jetzt .ku__rund { stroke: var(--aufg-gold-1); stroke-width: 2.5; }
+.ku__koerper { fill: var(--kleid); }
+.ku__kopf { fill: var(--aufg-gold-text); }
 .ku__person small { margin-top: 3px; font-size: 15px; font-weight: 700; }
-.ku__blase { margin: 0; min-height: 84px; width: 100%; max-width: 560px; padding: 12px 16px; box-sizing: border-box; border-radius: 16px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 19px; font-weight: 600; line-height: 1.7; text-align: center; }
-.ku__zahl { margin: 0 2px; padding: 2px 12px; border: 3px solid var(--aufg-gold-2); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 800; line-height: 1.4; cursor: pointer; }
-.ku__zahl--an { background: var(--aufg-gold-1); }
-.ku__rechnung { line-height: 3; }
-.ku__platz { display: inline-grid; place-items: center; min-width: 48px; height: 44px; padding: 0 8px; border-radius: 10px; background: var(--aufg-gold-1); color: var(--farbe-kopf); }
-.ku__platz--leer { background: transparent; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); }
-@media (max-width: 760px) { .ku__schild { font-size: 16px; } .ku__schild b { font-size: 21px; } .ku__reihe { gap: 6px; } .ku__person { width: 50px; } .ku__blase { min-height: 132px; padding: 10px; font-size: 17px; } }
+.ku__blase { position: relative; margin: 0; min-height: 64px; border: 1px solid var(--aufg-chip-rand); width: 100%; max-width: 560px; padding: 12px 16px; box-sizing: border-box; border-radius: 16px; background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 19px; font-weight: 600; line-height: 1.7; text-align: center; }
+.ku__zahl { margin: 0 2px; padding: 2px 12px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 800; line-height: 1.4; cursor: pointer; }
+.ku__zahl--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); }
+.ku__rechnung { line-height: 2.6; }
+.ku__platz { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 64px; height: var(--st-eingabe-hoehe); margin: 0 4px; padding: 0 8px; vertical-align: middle; line-height: 1; font-size: 24px; border: 2px solid var(--aufg-gold-1); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-gold-text); }
+.ku__platz--leer { background: transparent; border: 2px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); }
+@media (max-width: 760px) { .ku__schild { font-size: 16px; } .ku__schild b { font-size: 21px; } .ku__reihe { gap: 6px; } .ku__person { width: 50px; } .ku__blase { min-height: 96px; padding: 10px; line-height: 2.1; font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .ku__person { transition: none; } }
 </style>

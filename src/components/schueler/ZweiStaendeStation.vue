@@ -51,13 +51,15 @@ defineExpose({ richtigEinsetzen })
 
     <section class="st-bild zs__bild" :aria-label="daten.bildText">
       <div v-for="(t, k) in daten.staende" :key="k" class="zs__stand">
-        <span class="zs__dach" aria-hidden="true" />
-        <b class="zs__name">{{ t.name }}</b>
-        <span class="zs__ware"><WareBild :bild="daten.ware.bild" /></span>
-        <span class="zs__schild">{{ tarifTerm(t) }}<small>Franken</small></span>
-        <span class="zs__leute">{{ beiStand(k).map((x) => x.name).join(', ') }}</span>
+        <span class="zs__dach" aria-hidden="true"><i v-for="i in 7" :key="i" /></span>
+        <div class="zs__theke">
+          <b class="zs__name">{{ t.name }}</b>
+          <span class="zs__ware"><WareBild :bild="daten.ware.bild" /></span>
+          <span class="zs__schild">{{ tarifTerm(t) }}<small>Franken</small></span>
+        </div>
+        <span class="zs__leute"><small>Hier bestellen:</small>{{ beiStand(k).map((x) => x.name).join(', ') || '–' }}</span>
       </div>
-      <p class="zs__beide"><template v-if="beiStand(2).length">Egal, wo: {{ beiStand(2).map((x) => x.name).join(', ') }}</template></p>
+      <p class="zs__beide">Egal, wo: {{ beiStand(2).map((x) => x.name).join(', ') || '–' }}</p>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
@@ -89,18 +91,22 @@ defineExpose({ richtigEinsetzen })
 
 <style scoped>
 .zs__bild { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; max-width: none; }
-.zs__stand { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.zs__dach { width: 100%; max-width: 230px; height: 26px; border-radius: 10px 10px 0 0; background: repeating-linear-gradient(90deg, var(--aufg-gold-1) 0 23px, var(--farbe-text) 23px 46px); }
-.zs__stand:nth-child(2) .zs__dach { background: repeating-linear-gradient(90deg, var(--aufg-antwort-a-2) 0 23px, var(--farbe-text) 23px 46px); }
+.zs__stand { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; }
+.zs__dach { position: relative; z-index: 1; display: flex; width: 100%; max-width: 260px; }
+.zs__dach i { flex: 1; height: 26px; border-radius: 0 0 9px 9px; background: var(--st-markise); }
+.zs__dach i:nth-child(even) { background: var(--aufg-gold-text); }
+.zs__stand:nth-child(2) .zs__dach i:nth-child(odd) { background: var(--aufg-antwort-c-2); }
+.zs__theke { display: flex; flex-direction: column; align-items: center; gap: 6px; width: calc(100% - 20px); max-width: 236px; margin-top: -10px; padding: 18px 8px 12px; box-sizing: border-box; border: 1px solid var(--aufg-chip-rand); border-radius: 0 0 var(--radius) var(--radius); background: var(--st-tafel); }
 .zs__name { font-size: 19px; }
-.zs__ware { width: 52px; height: 52px; }
-.zs__schild { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 6px 10px; box-sizing: border-box; border: 4px solid var(--aufg-gold-2); border-radius: 10px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 24px; font-weight: 800; line-height: 1.15; }
+.zs__ware { width: 64px; height: 64px; }
+.zs__schild { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 6px 10px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 24px; font-weight: 800; line-height: 1.15; }
 .zs__schild small { font-size: 14px; font-weight: 600; }
-.zs__leute { min-height: 24px; font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
+.zs__leute { display: flex; flex-direction: column; min-height: 44px; text-align: center; margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
+.zs__leute small { font-size: 15px; font-weight: 600; color: var(--aufg-text-leise); }
 .zs__beide { grid-column: 1 / -1; min-height: 22px; margin: 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
 .zs__felder { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 18px; font-weight: 600; }
 .zs__wahl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.zs__knopf { min-height: 48px; padding: 0 18px; border: 3px solid var(--aufg-gold-rand); border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.zs__knopf--an { border-color: var(--aufg-gold-1); background: var(--aufg-chip-flaeche); }
-@media (max-width: 760px) { .zs__bild { gap: 8px 12px; } .zs__knopf { flex: 1 1 auto; padding: 0 8px; font-size: 16px; } .zs__schild { min-width: 92px; font-size: 21px; } }
+.zs__knopf { flex: 1 1 0; min-height: 48px; padding: 0 18px; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.zs__knopf--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+@media (max-width: 760px) { .zs__bild { gap: 8px 12px; } .zs__wahl { flex-direction: column; gap: 8px; } .zs__knopf { flex: none; } .zs__schild { min-width: 92px; font-size: 21px; } }
 </style>

@@ -97,15 +97,16 @@ defineExpose({ richtigEinsetzen })
 <style scoped>
 .tp__bild { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .tp__titel { font-size: 19px; text-align: center; }
-.tp__tabelle { width: 360px; max-width: 100%; border-collapse: collapse; border-radius: 6px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tp__tabelle th, .tp__tabelle td { width: 50%; padding: 7px 10px; text-align: center; border-bottom: 1px solid var(--aufg-text-klein); }
-.tp__tabelle th { font-size: 16px; }
-.tp__jetzt td { background: var(--aufg-gold-1); }
+.tp__tabelle { width: 360px; max-width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--aufg-chip-rand); border-radius: var(--radius); background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tp__tabelle th, .tp__tabelle td { width: 50%; padding: 7px 10px; text-align: center; border-bottom: 1px solid var(--aufg-chip-rand); }
+.tp__tabelle tr:last-child td { border-bottom: 0; }
+.tp__tabelle th { font-size: 16px; color: var(--aufg-text-leise); }
+.tp__jetzt td { background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); }
 .tp__gegen td { box-shadow: inset 0 3px 0 var(--aufg-falsch-rand), inset 0 -3px 0 var(--aufg-falsch-rand); }
 .tp__term { margin: 0; font-size: 20px; font-weight: 700; }
 .tp__term b { font-size: 26px; color: var(--aufg-gold-1); }
 .tp__terme { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.tp__karte { height: 60px; border: 3px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.tp__karte { height: 60px; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
 .tp__karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-karte); }
 @media (max-width: 760px) { .tp__terme { grid-template-columns: 1fr 1fr; } .tp__tabelle { font-size: 17px; } .tp__tabelle th { font-size: 14px; } }
 </style>
