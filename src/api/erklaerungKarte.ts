@@ -6,6 +6,7 @@ import type { GrundBild3 } from './erklaerungGrund3'
 import type { GrundBild4 } from './erklaerungGrund4'
 import type { GrundBild5 } from './erklaerungGrund5'
 import type { GrundBild6 } from './erklaerungGrund6'
+import type { GrundBild7 } from './erklaerungGrund7'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -30,6 +31,8 @@ export type ErkBild =
   | { art: 'grund5'; g: GrundBild5 }
   /** Level 6: Maschine rückwärts, Zahlenpaare, Sieb und Schloss, Waage, Zeichen */
   | { art: 'grund6'; g: GrundBild6 }
+  /** Level 7: Rechteck, Kreis der letzten Ziffern, Tore, Gruppen mit Rest, Paare */
+  | { art: 'grund7'; g: GrundBild7 }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
