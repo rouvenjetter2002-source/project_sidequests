@@ -5,7 +5,7 @@
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HubStationenUebersicht from './HubStationenUebersicht.vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppSelect from '../ui/AppSelect.vue'
 import AppLeer from '../ui/AppLeer.vue'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -19,6 +19,8 @@ import {
   hubThemenLaden,
   hubFortschrittWahlLaden,
   hubFortschrittWahlSpeichern,
+  hubHinweisGesehen,
+  LEKTIONEN,
   lektionenVon,
   rasterThema,
   sterneLiveBeobachten,
@@ -41,6 +43,7 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const route = useRoute()
 const kinder = ref<HubSchueler[]>([])
 const lernen = ref<LernenZeile[]>([])
 const solo = ref<SoloZeile[]>([])
@@ -104,6 +107,13 @@ watch(
     if (id !== props.klasse.id) return
     kursId.value = w.fach && props.kurse.some((k) => k.id === w.fach) ? w.fach : (props.kurse[0]?.id ?? '')
     gewaehlt.value = w.themen
+    /* Der Hinweis auf der Klassenkarte zeigt gleich das Thema der neuen Lernkontrolle */
+    const lektion = LEKTIONEN.find((l) => l.id === route.query.lektion)
+    if (lektion && props.kurse.some((k) => k.id === lektion.fachId)) {
+      kursId.value = lektion.fachId
+      if (!gewaehlt.value.includes(lektion.themaId)) gewaehlt.value = [...gewaehlt.value, lektion.themaId]
+    }
+    void hubHinweisGesehen(id, 'kontrolle')
     wahlGeladen.value = true
   },
   { immediate: true },

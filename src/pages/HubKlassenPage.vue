@@ -19,9 +19,11 @@ import {
   hubKlasseLoeschen,
   hubKlassenLaden,
   hubKlasseUmbenennen,
+  hubHinweiseLaden,
   hubKlassenAktivLaden,
   klasseAktivText,
   type KlasseAktiv,
+  type KlassenHinweis,
   klassennameFehler,
   KLASSENNAME_MAX,
   type HubKlasse,
@@ -32,16 +34,24 @@ const laedt = ref(true)
 const ladeFehler = ref('')
 /** Pro Klasse: wer online und heute aktiv ist */
 const aktiv = ref(new Map<string, KlasseAktiv>())
+/** Pro Klasse: was gerade wichtig ist (höchstens zwei Hinweise) */
+const hinweise = ref(new Map<string, KlassenHinweis[]>())
 /** Alle Kinder der Lehrperson (für «Schüler ohne Klasse» und das Löschen einer Klasse) */
 const alleKinder = ref<HubSchueler[]>([])
 
 async function laden() {
   ladeFehler.value = ''
   try {
-    const [liste, a, kinder] = await Promise.all([hubKlassenLaden(), hubKlassenAktivLaden().catch(() => null), hubSchuelerLaden().catch(() => null)])
+    const [liste, a, kinder, h] = await Promise.all([
+      hubKlassenLaden(),
+      hubKlassenAktivLaden().catch(() => null),
+      hubSchuelerLaden().catch(() => null),
+      hubHinweiseLaden().catch(() => null),
+    ])
     klassen.value = liste
     if (kinder) alleKinder.value = kinder
     aktiv.value = a ?? new Map()
+    hinweise.value = h ?? new Map()
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Die Klassen konnten nicht geladen werden.'
   } finally {
@@ -260,6 +270,14 @@ async function ohneLoeschen() {
           <span class="status__punkt" aria-hidden="true" />
           {{ klasseAktivText(aktiv.get(klasse.id), klasse.anzahlSchueler) }}
         </RouterLink>
+        <ul v-if="hinweise.has(klasse.id)" class="hinweise" :aria-label="`Wichtig in Klasse ${klasse.name}`">
+          <li v-for="h in hinweise.get(klasse.id)" :key="h.art">
+            <RouterLink :to="{ path: `/lehrperson/klasse/${klasse.id}/${h.pfad}`, query: h.frage }" class="hinweise__weg">
+              <span>{{ h.text }}</span>
+              <AppIcon name="winkel-rechts" :size="16" />
+            </RouterLink>
+          </li>
+        </ul>
         <nav class="wege" :aria-label="`Direkt in Klasse ${klasse.name}`">
           <RouterLink v-for="w in WEGE" :key="w.pfad" :to="`/lehrperson/klasse/${klasse.id}/${w.pfad}`" class="weg">
             <AppIcon :name="w.icon" :size="20" />
@@ -624,6 +642,46 @@ async function ohneLoeschen() {
   border-color: transparent;
   background: var(--farbe-ok);
   box-shadow: 0 0 0 var(--linie-mittel) var(--aktivitaet-online-ring);
+}
+
+.hinweise {
+  position: relative;
+  z-index: 1;
+  margin: var(--abstand-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hinweise li {
+  border-top: var(--linie-duenn) solid var(--farbe-linie);
+}
+
+.hinweise__weg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-2);
+  min-height: var(--hoehe-bedienelement);
+  padding: var(--abstand-2) 0;
+  color: var(--farbe-text);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.hinweise__weg :deep(svg) {
+  flex: none;
+  color: var(--farbe-akzent);
+}
+
+.hinweise__weg:hover {
+  color: var(--farbe-akzent);
+}
+
+.hinweise__weg:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
 }
 
 .wege {
