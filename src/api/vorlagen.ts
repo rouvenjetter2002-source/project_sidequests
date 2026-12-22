@@ -895,7 +895,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       einfach(
         `von-${n}-${k}`,
         schwer(n),
-        `Eine ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
+        `${sache === 'Kuchen' ? 'Ein' : 'Eine'} ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
         antworten(
           { text: bruch(k, n), feedback: `${k} gegessen (oben), ${n} insgesamt (unten).` },
           [
