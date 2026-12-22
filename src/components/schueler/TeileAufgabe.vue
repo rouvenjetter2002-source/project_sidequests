@@ -132,7 +132,7 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: beispiel(t) && ausgang.value[i] === 'richtig' ? gegeben.value[i] : `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
   else {
     emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
     nextTick(() => feld.value?.focus())
