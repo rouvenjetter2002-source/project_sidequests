@@ -127,7 +127,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
           <span class="kurs__name">Sidequests</span>
           <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
           <span v-if="start && !zu('sidequests')" class="stats">
-            <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Tag' : 'Tage' }}</span>
+            <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Woche' : 'Wochen' }}</span>
             <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ tausender(start.schueler.sterne) }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
           </span>
         </span>

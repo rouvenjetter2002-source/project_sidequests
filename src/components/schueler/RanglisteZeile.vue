@@ -4,6 +4,8 @@ import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import { flammenStufe, wochenText } from '../../api'
+import FlammenBild from './FlammenBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 import RahmenLicht from './RahmenLicht.vue'
 import AppMuenze from '../ui/AppMuenze.vue'
@@ -39,7 +41,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
       <span class="namen">
         <span class="name" :class="{ 'name--stil': eintrag.namenStil !== 'schlicht' }"><NamenSchrift :text="eintrag.spielername" :stil="eintrag.namenStil" ruhig /></span>
         <span class="neben" aria-hidden="true">
-          <span class="neben__wert"><img :src="symbolBilder['streak']" alt="" class="neben__flamme" />{{ eintrag.serie }}</span>
+          <span class="neben__wert"><span class="neben__flamme"><FlammenBild :stufe="flammenStufe(eintrag.serie)" ruhig /></span>{{ eintrag.serie }}</span>
           <span class="neben__wert"><AppMuenze :size="14" />{{ tausender(eintrag.coins) }}</span>
         </span>
       </span>
@@ -57,8 +59,8 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 
     </span>
 
-    <span class="wert wert--flamme" :class="{ 'wert--aus': eintrag.serie === 0 }" :aria-label="`${eintrag.serie} Tage in Folge geübt`">
-      <img :src="symbolBilder['streak']" alt="" class="wert__flamme" />
+    <span class="wert wert--flamme" :class="{ 'wert--aus': eintrag.serie === 0 }" :aria-label="`Flamme: ${wochenText(eintrag.serie)}`">
+      <span class="wert__flamme"><FlammenBild :stufe="flammenStufe(eintrag.serie)" ruhig /></span>
       <span class="wert__zahl">{{ eintrag.serie }}</span>
     </span>
 
@@ -133,7 +135,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .namen { display: flex; flex-direction: column; min-width: 0; }
 .neben { display: none; }
 .wert { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.wert__flamme { height: calc(var(--rl-hoehe, 74px) * 0.5); width: auto; display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
+.wert__flamme { width: calc(var(--rl-hoehe, 74px) * 0.38); display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
 .wert__zahl { font-size: calc(var(--rl-hoehe, 74px) * 0.3); font-weight: 800; }
 .wert--coins { padding-right: 24px; }
 .wert--aus { opacity: 0.5; }
@@ -159,7 +161,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   .rang, .wert { display: none; }
   .neben { display: flex; gap: 12px; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--farbe-text-leise); }
   .neben__wert { display: inline-flex; align-items: center; gap: 4px; }
-  .neben__flamme { height: 15px; width: auto; display: block; }
+  .neben__flamme { width: 12px; display: block; }
   .spieler { gap: 8px; }
   .name { font-size: calc(var(--rl-hoehe, 74px) * 0.26); }
   .du { padding: 2px 8px; font-size: 12px; }

@@ -75,6 +75,8 @@ export interface Thema {
 /** Stufe 1 (Bronze) bis 7 (Champion) */
 export type Stufe = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
+import type { FlammenStand } from './flamme'
+
 export const RAENGE = ['Bronze', 'Silber', 'Gold', 'Platin', 'Smaragd', 'Diamant', 'Champion'] as const
 export type Rang = (typeof RAENGE)[number]
 
@@ -200,14 +202,12 @@ export interface SchuelerFach {
   themen: ThemaStand[]
 }
 
-/** Ein Tag der Flammen-Woche (Montag bis Sonntag) */
-export interface WochenTag {
-  kuerzel: string
-  /** An diesem Tag wurde geübt: die Flamme brennt */
-  geuebt: boolean
-  heute: boolean
-  /** Der Tag kommt erst noch */
-  kommt: boolean
+/** Wie eine Aufgabe beantwortet wurde (für Quests) */
+export interface AntwortArt {
+  /** Erst beim zweiten Versuch richtig */
+  zweiter?: boolean
+  /** Vertiefen in «Lernen»: zählt für die Flamme, aber nicht für Quests */
+  vertiefen?: boolean
 }
 
 /** Alles, was die Startseite eines Kindes braucht */
@@ -218,8 +218,8 @@ export interface SchuelerStart {
   kurse: KursStand[]
   zuletzt: ZuletztGespielt[]
   abzeichen: Abzeichen[]
-  /** Die laufende Woche mit einer Flamme pro Übungstag */
-  woche: WochenTag[]
+  /** Die Flamme mit der laufenden Woche */
+  flamme: FlammenStand
 }
 
 /** Eine Zeile der Rangliste */
@@ -234,7 +234,7 @@ export interface RanglistenEintrag {
   rang: { fachName: string; rang: Rang } | null
   abzeichen: Abzeichen[]
   sterne: number
-  /** Flammen-Serie: Tage in Folge geübt */
+  /** Flamme: geschaffte Wochen */
   serie: number
   coins: number
   /** true = das ist das Kind, das die Rangliste ansieht */
