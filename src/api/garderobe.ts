@@ -4,6 +4,7 @@
   Später kommt dazu, was gekauft oder in einer Loot-Box gefunden wurde. Bis dahin sind zum Ausprobieren alle Gegenstände frei.
 */
 import { shallowRef } from 'vue'
+import type { SternEffekt } from './types'
 
 /** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
 export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
@@ -98,6 +99,10 @@ export const KATALOG: Gegenstand[] = [
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
+  { id: 'effekt-feuerwerk', kategorie: 'effekt', name: 'Feuerwerk', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'effekt-muenzregen', kategorie: 'effekt', name: 'Münzregen', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'effekt-blitzschlag', kategorie: 'effekt', name: 'Blitzschlag', seltenheit: 'episch', quelle: 'shop', text: '' },
+  { id: 'effekt-schwarzes-loch', kategorie: 'effekt', name: 'Schwarzes Loch', seltenheit: 'legendaer', quelle: 'shop', text: '' },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
   /* Sound-Pakete haben im Shop bewusst keinen Text, man hört sie an */
   { id: 'sound-arcade', kategorie: 'sound', name: 'Arcade', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
@@ -121,6 +126,10 @@ export const BASIS_AUSRUESTUNG: Ausruestung = {
 
 export const gegenstandVon = (id: string): Gegenstand | undefined => KATALOG.find((g) => g.id === id)
 
+const STERN_EFFEKTE: SternEffekt[] = ['konfetti', 'feuerwerk', 'muenzregen', 'blitzschlag', 'schwarzes-loch']
+/** «effekt-feuerwerk» → «feuerwerk»; Unbekanntes ist kein Effekt */
+export const sternEffektVon = (id: string): SternEffekt => STERN_EFFEKTE.find((e) => id === `effekt-${e}`) ?? 'keiner'
+
 /** Was die Seiten aus einer Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
 export function darstellung(a: Ausruestung) {
   return {
@@ -129,7 +138,7 @@ export function darstellung(a: Ausruestung) {
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
     rahmen: a.rahmen.replace('rahmen-', ''),
-    effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
+    effekt: sternEffektVon(a.effekt),
     sound: a.sound === 'sound-aus' ? null : a.sound.replace('sound-', ''),
   }
 }

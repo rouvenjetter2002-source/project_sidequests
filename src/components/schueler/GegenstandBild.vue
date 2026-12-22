@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { figurKarten, hintergrundBilder, soundBilder } from '../../assets/design'
+import { figurKarten, effektBilder, hintergrundBilder, soundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import AufgabeBuehne from './AufgabeBuehne.vue'
@@ -47,6 +47,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 
     <span v-else-if="id === 'effekt-keiner'" class="keiner">–</span>
     <div v-else-if="id === 'effekt-konfetti'" class="konfetti"><span /><span /><span /><span /><span /><span /></div>
+    <img v-else-if="id.startsWith('effekt-')" :src="effektBilder[id.slice(7)]" alt="" class="hgbild" />
 
     <svg v-else-if="id === 'sound-aus'" viewBox="0 0 48 48" class="ton" aria-hidden="true">
       <path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor" />

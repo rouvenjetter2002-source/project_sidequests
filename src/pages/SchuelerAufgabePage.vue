@@ -8,7 +8,7 @@ import { PLAKAT_ZIELE } from '../api/plakatZiele'
 import { api, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
-import { konfetti } from '../composables/konfetti'
+import { effektStoppen, sternEffekt } from '../effekte'
 import { liveDuell, liveDuellUebernehmen, liveEnde, liveMeinId } from '../composables/liveDuell'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import { liveStand } from '../composables/liveStand'
@@ -45,7 +45,7 @@ import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
-import { antwortTon, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
+import { antwortTon, hatGeraeusch, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -140,7 +140,7 @@ async function liveAbgeschlossen(d: LiveDuell) {
   if (start?.value) start.value.schueler.coins = neu
   duellErgebnis.value = { meine, gegner, ausgang: gewonnen ? 'gewonnen' : verloren ? 'verloren' : 'unentschieden', coinsDelta: delta, neuerKontostand: neu }
   phase.value = 'ende'
-  if (gewonnen && runde.value?.effekt === 'konfetti') konfetti(90)
+  if (gewonnen) sternEffekt(runde.value?.effekt)
 }
 async function liveFertigMelden() {
   const id = liveId.value
@@ -1169,10 +1169,16 @@ watch(versuch, (neu, alt) => {
 })
 watch(runde, (r, vorher) => {
   /* «Fehler üben» ändert nur die Aufgaben: gleiche Töne, neue Serie */
-  if (r && r !== vorher) rundeBeginnt(r.sound)
+  if (r && r !== vorher) {
+    effektStoppen()
+    rundeBeginnt(r.sound, r.effekt)
+  }
 })
-onBeforeUnmount(tonStoppen)
-const tonKnopf = computed(() => soundsErlaubt.value && !!runde.value?.sound && hatSounds(runde.value.sound))
+onBeforeUnmount(() => {
+  tonStoppen()
+  effektStoppen()
+})
+const tonKnopf = computed(() => soundsErlaubt.value && !!runde.value && ((!!runde.value.sound && hatSounds(runde.value.sound)) || hatGeraeusch(runde.value.effekt)))
 
 async function antworten(i: number, quelle: HTMLElement | null) {
   const a = aufgabe.value
@@ -1329,7 +1335,7 @@ async function abschliessen() {
   if (ergebnis.value.stern && !vertiefen.value) sternTon()
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
   if (ergebnis.value.neuerRang || ergebnis.value.neueAbzeichen.length > 0) belohnungsFeier.value = true
-  else if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
+  else if (ergebnis.value.stern) sternEffekt(r.effekt)
 }
 const belohnungsFeier = ref(false)
 
@@ -1347,7 +1353,7 @@ watch(
 onBeforeUnmount(() => (liveStand.value = null))
 function feierFertig() {
   belohnungsFeier.value = false
-  if (ergebnis.value?.stern && runde.value?.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
+  if (ergebnis.value?.stern) sternEffekt(runde.value?.effekt, !!ergebnis.value.neuerRang)
 }
 
 /** Nur die falsch beantworteten Aufgaben nochmals: Coins ja (1 pro richtige), Stern nein */

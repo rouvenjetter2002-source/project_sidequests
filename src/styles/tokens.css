@@ -595,6 +595,23 @@
   --rahmen-schlicht-farbe: #3c4c66;
   --rahmen-schlicht-radius: 8px;
   --platzhalter-flaeche: #26344a;
+  /* Effekte beim Stern */
+  --effekt-nacht: rgba(3, 6, 18, 0.62);
+  --effekt-kern: #fffdf2;
+  --effekt-gold: #ffc53d;
+  --effekt-rot: #ff4d5e;
+  --effekt-gruen: #3df5a5;
+  --effekt-blau: #45a8ff;
+  --effekt-violett: #a45bff;
+  --effekt-rosa: #ff6fd0;
+  --effekt-glut: #ff8a2b;
+  --effekt-blitz: #6fb4ff;
+  --effekt-wolke: #141c33;
+  --effekt-schwarz: #000000;
+  --effekt-muenze-hell: #fff0a8;
+  --effekt-muenze-mitte: #ffc531;
+  --effekt-muenze-tief: #d98a0b;
+  --effekt-muenze-kante: #8f5200;
   --platzhalter-figur: #4b5d78;
 
   /* Aufgaben-Seite */
