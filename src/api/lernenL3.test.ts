@@ -198,4 +198,8 @@ describe('Lektion 3 «Terme im Alltag», alle Schritte', () => {
     for (const w of WAREN) expect(w.von).toBeLessThan(w.bis)
     expect(LEKTIONEN.find((l) => l.id === 'm6-5-terme-alltag')!.inArbeit).toBe(true)
   })
+  it('Die Lernziele der Lektion sind pro Niveau genau die Lernziele der Schritte', () => {
+    const l = LEKTIONEN.find((x) => x.id === 'm6-5-terme-alltag')!
+    for (const niveau of NIVEAUS) expect(l.niveaus[niveau].lernziele).toEqual(lektion3Niveau(niveau, 'test', {}).map((x) => x.lernziel))
+  })
 })
