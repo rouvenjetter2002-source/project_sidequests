@@ -2,7 +2,7 @@
 import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, kindFachFarbeSetzen, RAENGE, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
+import { api, bonusTage, bonusText, kindFachFarbeSetzen, RAENGE, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -21,6 +21,7 @@ const geladen = ref(false)
 const offen = ref<{ themaId: string; anker: HTMLElement } | null>(null)
 const offenThema = computed(() => fach.value?.themen.find((t) => t.themaId === offen.value?.themaId) ?? null)
 const oeffne = (themaId: string, e: MouseEvent) => (offen.value = { themaId, anker: e.currentTarget as HTMLElement })
+const offenBonus = computed(() => offenThema.value !== null && bonusTage(offenThema.value) === 0)
 const gehe = (pfad: string) => {
   offen.value = null
   router.push(pfad)
@@ -80,6 +81,8 @@ const gruppen = computed(() => (fach.value ? themenGruppen(fach.value.themen, fa
 /** Neben der grossen Karte haben zwei angefangene Themen Platz (dieselben vier Spalten wie darunter), der Rest steht darunter */
 const NEBEN = 2
 const neben = computed(() => gruppen.value?.angefangen.slice(0, NEBEN) ?? [])
+/** Geschaffte Themen: zuerst die, bei denen gerade ein Bonusstern bereit ist */
+const geschafft = computed(() => [...(gruppen.value?.geschafft ?? [])].sort((a, b) => (bonusTage(a) ?? 99) - (bonusTage(b) ?? 99)))
 const weitere = computed(() => gruppen.value?.angefangen.slice(NEBEN) ?? [])
 
 /* ---------- Der nächste Rang ---------- */
@@ -113,7 +116,7 @@ function mathName(name: string): string {
       </button>
       <span class="sterne">
         <img :src="symbolBilder.stern" alt="" />
-        <span>{{ tausender(fach.sterne) }} <small>von {{ tausender(fach.sterneMax) }}</small><span class="nur-vorlesen"> Sternen</span></span>
+        <span>{{ tausender(fach.sterne) }} <small>von {{ tausender(fach.sterneMax) }}</small><span class="nur-vorlesen"> Sternen</span><small v-if="fach.bonus" class="plus"> + {{ tausender(fach.bonus) }} Bonus</small></span>
       </span>
     </header>
 
@@ -149,10 +152,17 @@ function mathName(name: string): string {
       <template v-if="gruppen.geschafft.length">
         <h2>Geschafft</h2>
         <div class="raster">
-          <button v-for="(t, i) in gruppen.geschafft" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 4 }" @click="oeffne(t.themaId, $event)">
+          <div v-for="(t, i) in geschafft" :key="t.themaId" class="stein thema thema--flach" :style="{ '--i': i + 4 }">
+            <button type="button" class="stein__klick" :aria-label="`${t.name}: Üben, Duell oder Fortschritt`" @click="oeffne(t.themaId, $event)" />
             <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-            <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
-          </button>
+            <!-- Alle 7 Sterne sind da: Hier steht, wann es den nächsten Bonusstern gibt -->
+            <span v-if="bonusTage(t) === 0" class="stein__fuss bonus">
+              <span class="bonus__text"><img :src="symbolBilder.stern" alt="" /><span><span class="bonus__eins">1 </span>Bonus<span class="bonus__eins">stern</span></span></span>
+              <button type="button" class="stein-knopf" :aria-label="`Bonusstern holen: ${t.name}`" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">Holen</button>
+            </span>
+            <span v-else-if="bonusTage(t) !== null" class="stein__fuss">{{ bonusText(bonusTage(t)!) }}</span>
+            <span v-else class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+          </div>
         </div>
       </template>
 
@@ -167,7 +177,7 @@ function mathName(name: string): string {
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
     <button type="button" class="ap-zeile ap-zeile--haupt" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
-      <span class="ap-text"><b>Üben</b><small>Aufgaben lösen, Coins und Sterne sammeln</small></span>
+      <span class="ap-text"><b>{{ offenBonus ? 'Bonusstern holen' : 'Üben' }}</b><small>{{ offenBonus ? 'Eine Runde mit Aufgaben aus allen Levels' : 'Aufgaben lösen, Coins und Sterne sammeln' }}</small></span>
     </button>
     <button type="button" class="ap-zeile" @click="gehe(`/schueler/duell/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg></span>
@@ -216,6 +226,13 @@ h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
 .thema .stein__fuss { --stern-hoehe: 20px; --stern-abstand: 2px; }
 .thema--flach { min-height: 134px; }
 .neu { min-height: 78px; }
+.sterne .plus { color: var(--aufg-gold-text); }
+.bonus { justify-content: space-between; }
+.bonus__text { display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 1.1; color: var(--aufg-gold-text); }
+.bonus__text img { flex: none; height: 24px; width: auto; animation: bonus-wackel 1.6s ease-in-out infinite; }
+.bonus .stein-knopf { z-index: 2; min-height: 36px; padding: 0 14px; font-size: 17px; }
+@keyframes bonus-wackel { 0%, 55%, 100% { transform: none; } 65% { transform: rotate(-16deg) scale(1.18); } 78% { transform: rotate(14deg) scale(1.18); } 90% { transform: rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .bonus__text img { animation: none; } }
 
 @media (max-width: 760px) {
   .fach { gap: 16px; }
@@ -223,7 +240,13 @@ h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
   h1 { font-size: 40px; }
   .sterne { margin-left: auto; gap: 7px; font-size: 25px; }
   .sterne img { height: 34px; }
+  .sterne { line-height: 1.15; }
   .sterne small { font-size: 16px; }
+  .sterne .plus { display: block; }
+  .bonus__text { gap: 5px; }
+  .bonus__text img { height: 20px; }
+  .bonus__eins { display: none; }
+  .bonus .stein-knopf { min-height: 34px; padding: 0 10px; font-size: 16px; }
   .rang-knopf { order: 3; width: 100%; margin: 0; font-size: 18px; }
   .rang-knopf img { height: 50px; }
   .rang-knopf small { font-size: 15px; }

@@ -28,7 +28,7 @@ import {
   echtenSpielstandSetzen,
   echtenStandEntfernen,
   echtenStandSetzen,
-  echtenThemaStandSetzen,
+  echtenThemaStandNachRunde,
   echterLernstand,
   type EchterEigenerKurs,
   type LernstandTeil,
@@ -53,7 +53,7 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (verbundenMit === kindId) return true
   const db = supabase()
   const [stand, kurse, eigene, spiel, farben] = await Promise.all([
-    db.from('themen_stand').select('thema, sterne, prozent').eq('schueler_id', kindId),
+    db.from('themen_stand').select('*').eq('schueler_id', kindId),
     db.rpc('hub_meine_grundkurse'),
     db.rpc('hub_kind_eigene_kurse'),
     db.rpc('hub_kind_spielstand'),
@@ -78,7 +78,7 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   return true
 }
 
-type ThemaStandZeile = { thema: string; sterne: number; prozent: number }
+type ThemaStandZeile = { thema: string; sterne: number; prozent: number; bonus?: number; bonus_ab?: string | null }
 type FarbZeile = { fach_id: string; farbe: string }
 
 /** Setzt den geladenen Stand eines Kindes ins Programm ein (beim Kind selbst und beim Ansehen durch die Lehrperson) */
@@ -380,9 +380,13 @@ export function mitEchtemKind(basis: Api): Api {
           p_nachtraeglich: nachtraeglich,
           p_fehler: (fehler ?? []).slice(0, 50),
         })
-        const zeile = (data as { sterne: number; prozent: number; stern: boolean }[] | null)?.[0]
+        const zeile = (data as { sterne: number; prozent: number; stern: boolean; bonus?: number; bonus_ab?: string | null }[] | null)?.[0]
         /* Die Datenbank hat das letzte Wort */
-        if (!error && zeile) echtenThemaStandSetzen(themaId, zeile.sterne, zeile.prozent)
+        if (!error && zeile) {
+          echtenThemaStandNachRunde(themaId, zeile.sterne, zeile.prozent, zeile.bonus ?? 0, zeile.bonus_ab ?? null)
+          /* Geht die Uhr des Geräts falsch, war der Bonusstern vielleicht noch gar nicht bereit */
+          if (ergebnis.bonus && !zeile.stern) Object.assign(ergebnis, { stern: false, bonus: false })
+        }
       }
       /* Übungstage (Flammen-Serie) und schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
       if (echt(schuelerId)) await lernstandSpeichern('uebungstage', 'verwendet')
