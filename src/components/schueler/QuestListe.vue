@@ -2,10 +2,11 @@
 /* Die drei Quests von heute führen zur Holztruhe: drei Karten mit dickem Balken, die Truhe steht gross am Ziel */
 import { computed } from 'vue'
 import { QUEST_COINS, questText, type QuestTag } from '../../api'
+import BoosterBild from './BoosterBild.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import TruhenBild from './TruhenBild.vue'
 
-const props = defineProps<{ quests: QuestTag }>()
+const props = defineProps<{ quests: QuestTag; /** Für die schwere Quest gibt es einen Booster dazu */ booster?: boolean }>()
 const fertig = computed(() => props.quests.liste.filter((q) => q.fertig).length)
 const alle = computed(() => fertig.value === props.quests.liste.length)
 </script>
@@ -14,11 +15,11 @@ const alle = computed(() => fertig.value === props.quests.liste.length)
   <section class="quests" aria-labelledby="quests-titel">
     <h2 id="quests-titel">Quests von heute</h2>
     <ul class="liste">
-      <li v-for="q in quests.liste" :key="q.art" class="quest" :class="{ 'quest--fertig': q.fertig }">
+      <li v-for="(q, i) in quests.liste" :key="q.art" class="quest" :class="{ 'quest--fertig': q.fertig }">
         <span class="quest__text">{{ questText(q) }}</span>
         <span class="quest__lohn">
           <svg v-if="q.fertig" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Geschafft"><path d="M4.5 12.5l5 5L19.5 7" /></svg>
-          <template v-else><MuenzeSymbol :size="30" />{{ QUEST_COINS }}</template>
+          <template v-else><MuenzeSymbol :size="30" />{{ QUEST_COINS }}<BoosterBild v-if="booster && i === 2" :faktor="2" :size="34" class="quest__booster" /></template>
         </span>
         <span class="balken" role="progressbar" :aria-valuenow="q.stand" aria-valuemin="0" :aria-valuemax="q.ziel" :aria-label="questText(q)">
           <span class="balken__voll" :style="{ width: `${(q.stand / q.ziel) * 100}%` }" />
@@ -40,6 +41,7 @@ h2 { grid-column: 1 / -1; margin: 0; font-size: var(--text-abschnitt); font-weig
 .quest { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 14px 12px; padding: 16px 18px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
 .quest__text { font-size: 19px; font-weight: 700; line-height: 1.25; }
 .quest__lohn { display: inline-flex; align-items: center; align-self: start; gap: 6px; font-size: 22px; font-weight: 800; line-height: 1; color: var(--muenze-text); }
+.quest__booster { margin: -4px 0 -4px 4px; }
 .balken { grid-column: 1 / -1; position: relative; display: grid; place-items: center; height: 30px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
 .balken__voll { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); transition: width 0.6s ease-out; }
 .balken b { position: relative; font-size: 16px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
