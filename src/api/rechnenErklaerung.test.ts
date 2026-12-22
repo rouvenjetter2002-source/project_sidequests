@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
 
+/* Die Aufgaben mit «-neu-» haben nur die neuen Erklärungen (geprüft in erklaerungHeft.test.ts und bruchDazu.test.ts) */
+const alte = aufgabenPool.filter((a) => !a.id.includes('-neu-'))
+
 describe('Mitmach-Erklärung zum Addieren und Subtrahieren', () => {
   const vorlagen = ['addieren-bild', 'addieren-eingabe', 'subtrahieren-bild', 'subtrahieren-eingabe']
   it('alle Aufgaben dieser Vorlagen haben sie, mit kleinen gültigen Zahlen', () => {
     for (const v of vorlagen) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const m = a.erklaerung.rechnenMitmach
@@ -29,7 +32,7 @@ describe('Mitmach-Erklärung zum Addieren und Subtrahieren', () => {
 describe('Mitmach-Erklärung zu Bruch mal Zahl und Bruch geteilt durch Zahl', () => {
   it('mal: gültige kleine Zahlen', () => {
     for (const v of ['mal-ganze-bild', 'mal-ganze-eingabe']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const m = a.erklaerung.rechnenMitmach!
@@ -85,7 +88,7 @@ describe('Mitmach-Erklärung zu Zähler 1 geteilt durch Zahl und ungleiche Nenne
 describe('Mitmach-Erklärung zu Bruch mal Bruch', () => {
   it('kleine Zahlen, Ergebnis nicht kürzbar', () => {
     for (const v of ['mal-bruch-bild', 'mal-bruch-eingabe']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const m = a.erklaerung.flaecheMitmach!
@@ -103,7 +106,7 @@ describe('Mitmach-Erklärung zu Bruch mal Bruch', () => {
 describe('Mitmach-Erklärung zu Bruch durch Bruch', () => {
   it('alle vier Vorlagen: gleicher Nenner, Zähler ein Vielfaches', () => {
     for (const v of ['teilen-bruch-bild', 'teilen-bruch-eingabe', 'kehrbruch-bilden', 'teilen-kehrbruch-wahl']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         if (a.erklaerung.wahlMitmach) continue
@@ -122,7 +125,7 @@ describe('Mitmach-Erklärung zu Bruch durch Bruch', () => {
 describe('Mitmach-Erklärung mit Auswahlfragen (Level 7)', () => {
   it('Rechenart erkennen, Punkt vor Strich und Prozent haben drei gültige Karten', () => {
     for (const v of ['rechenart-erkennen', 'mehrere-rechnungen', 'bruch-dezimal-prozent']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const k = a.erklaerung.wahlMitmach!.karten
@@ -141,7 +144,7 @@ describe('Mitmach-Erklärung mit Auswahlfragen (Level 7)', () => {
 describe('Mitmach-Erklärung gemischte Zahl und unechter Bruch', () => {
   it('beide Vorlagen: kleine gültige Zahlen', () => {
     for (const [v, art] of [['gemischte-unechte', 'unecht'], ['unechte-gemischte', 'gemischt']] as const) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const m = a.erklaerung.umwandelnMitmach!
@@ -161,7 +164,7 @@ describe('Mitmach-Erklärung gemischte Zahl und unechter Bruch', () => {
 describe('Mitmach-Erklärung mit Auswahlfragen: restliche Level-7-Vorlagen', () => {
   it('gemischte Zahlen rechnen, Textaufgabe, Gleichung, Fehler finden', () => {
     for (const v of ['gemischte-rechnen', 'textaufgabe', 'gleichung-brueche', 'fehler-finden']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const k = a.erklaerung.wahlMitmach!.karten
@@ -179,7 +182,7 @@ describe('Mitmach-Erklärung mit Auswahlfragen: restliche Level-7-Vorlagen', () 
 describe('Mitmach-Erklärung mit Auswahlfragen: Level 4', () => {
   it('alle fünf Vorlagen haben drei gültige Karten', () => {
     for (const v of ['gleichen-nenner', 'gleichnennerig-eingabe', 'bruch-vergleichen-verschieden', 'bruch-ordnen-verschieden', 'zahlenstrahl-anderer-nenner']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const k = a.erklaerung.wahlMitmach!.karten
@@ -195,7 +198,7 @@ describe('Mitmach-Erklärung mit Auswahlfragen: Level 4', () => {
 
 describe('Mitmach-Erklärung zu Brüche sagen und schreiben', () => {
   it('jede Aufgabe hat drei Karten mit gültiger Antwort', () => {
-    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-sprechen')
+    const alle = alte.filter((a) => a.vorlage === 'bruch-sprechen')
     expect(alle.length).toBeGreaterThan(0)
     for (const a of alle) {
       const k = a.erklaerung.wahlMitmach!.karten
@@ -242,7 +245,7 @@ describe('Mitmach-Erklärung zum Ordnen mit der Hälfte', () => {
 describe('Mitmach-Erklärung zu Verschieden rechnen und Ergebnis kürzen', () => {
   it('drei Karten, gültige Antworten', () => {
     for (const v of ['verschieden-rechnen', 'ergebnis-kuerzen']) {
-      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      const alle = alte.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
         const k = a.erklaerung.wahlMitmach!.karten

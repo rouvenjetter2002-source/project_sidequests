@@ -36,10 +36,12 @@ import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
+import { bruchDazuAufgaben } from './vorlagenBruchDazu'
 import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ...[...new Set(bruchDazuAufgaben().map((a) => a.vorlage!))].map((v): [string, Aufgabe[]] => [`${v} (neu)`, bruchDazuAufgaben().filter((a) => a.vorlage === v)]),
   ...GRUND7_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe7(v)]),
   ...GRUND6_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe6(v)]),
   ...GRUND5_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe5(v)]),

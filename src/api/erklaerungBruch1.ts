@@ -1,5 +1,7 @@
 /* Mitmach-Erklärungen zu «Brüche», Level 1. Das Bild ist die Figur der Aufgabe, die Teile sind antippbar.
    Überall gleich: Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist. Der Zähler zählt die gefärbten Teile. */
+import { dazuWeg, istDazu } from './erklaerungBruchDazu'
+import { heftJetztDu } from './erklaerungHeft'
 import type { Aufgabe } from './types'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
 import type { Form } from './formen'
@@ -300,6 +302,8 @@ function stimmtKarten(a: Aufgabe): ErkKarte[] {
 
 /** Der Weg zur Antwort der gelösten Aufgabe */
 export function bruchWeg1(a: Aufgabe): ErkKarte[] {
+  const neu = dazuWeg(a)
+  if (neu) return neu
   switch (a.vorlage) {
     case 'bruchteil-gefaerbt': return gefaerbtKarten(ausAlt(a.bild!.alt))
     case 'bruch-schreiben': return schreibKarten(ausAlt(a.bild!.alt))
@@ -313,12 +317,14 @@ export function bruchWeg1(a: Aufgabe): ErkKarte[] {
 /** Dieselbe Art für «Jetzt du» */
 export function bruchBauart1(a: Aufgabe): string {
   if (a.vorlage === 'stimmt-das') return `stimmt|${stimmtArt(a)}`
+  if (a.vorlage === 'bruch-sprechen' && istDazu(a)) return `sprechen|neu|${a.schwierigkeit}`
   if (a.vorlage === 'bruch-sprechen') return `sprechen|${sprechArt(a)}|${a.schwierigkeit}`
   if (a.vorlage === 'zaehler-nenner') return `zn|${a.id.replace(/-\d+/g, '')}`
   return `${a.vorlage}|${a.schwierigkeit}`
 }
 /** Die neue Aufgabe am Schluss, so wie sie auf der Aufgabenseite steht */
 export function bruchJetztDu(a: Aufgabe): ErkKarte {
+  if (istDazu(a)) return heftJetztDu(a, dazuWeg(a) ?? [])
   const weg = a.antworten[a.richtig].feedback ?? ''
   const tipp = a.hinweise?.[0] ?? ''
   const basis = { neu: true, tipp, tippZu: () => tipp }

@@ -6,7 +6,7 @@ describe('Bruch schreiben: Erklärung zum Mitmachen', () => {
   const aufgaben = bruchSchreibenAufgaben('m1', 1)
 
   it('jede Aufgabe hat Bild und Mini-Frage in der Erklärung', () => {
-    expect(aufgaben.length).toBe(66)
+    expect(aufgaben.length).toBe(79)
     for (const a of aufgaben) expect(a.erklaerung.bruchSchreiben).toBeTruthy()
   })
 
