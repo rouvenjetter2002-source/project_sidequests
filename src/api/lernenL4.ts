@@ -1,6 +1,6 @@
 /* Lektion 4 «Terme umformen» (1. Sek). In der Werkstatt haben lange Bretter eine unbekannte Länge n, kurze Stücke eine Zahl.
    n steht immer für eine Zahl (die Länge), nie für das Brett selbst. Alle Zahlen hängen vom Kind ab.
-   Bis jetzt steht Schritt 1 (Längen als Term). */
+   Bis jetzt stehen Schritt 1 (Längen als Term) und Schritt 2 (Gleich oder nicht?). */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type Schritt, type Seeds, type Station } from './lernenL1'
 import type { StandSchritt } from './lernenL1'
@@ -192,19 +192,163 @@ function rahmen(r: Zufall, niveau: Niveau): Rahmen {
   }
 }
 
-const STATIONEN_1: { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen'> }[] = [
+/* ═══════ Schritt 2: Gleich oder nicht? ═══════ */
+const teile = (l: Brett[]) => l.map((b) => (b ? String(b) : 'n')).join('+')
+const nMal = (k: number): Brett[] => Array.from({ length: k }, () => 0)
+/** Länge einer Latte, wenn für n eine Zahl eingesetzt wird */
+export const latteLaenge = (l: Brett[], n: number) => l.reduce((a, b) => a + (b || n), 0)
+
+/** Zwei Latten übereinander: links Bild, daneben der Term, der dazu gehört */
+export interface LattenPaar { oben: Brett[]; unten: Brett[]; tOben: string; tUnten: string }
+export type Urteil = 'immer' | 'manchmal' | 'nie'
+export interface ZweiLattenAufgabe extends StandSchritt, LattenPaar { art: 'urteil' | 'finde'; urteil: Urteil; /** Nur hier sind beide gleich lang */ gleich?: number }
+export interface ZweiLatten { nMax: number; bis: number; rede: string; bildText: string; aufgaben: ZweiLattenAufgabe[]; lob: string }
+export const URTEILE: { id: Urteil; text: string }[] = [{ id: 'immer', text: 'immer gleich lang' }, { id: 'manchmal', text: 'nur manchmal gleich lang' }, { id: 'nie', text: 'nie gleich lang' }]
+const N_MAX = 6
+function zweiLatten(r: Zufall, niveau: Niveau): ZweiLatten {
+  const c = r.int(2, 4), d = niveau === 'leicht' ? c : r.wahl([2, 3, 4].filter((x) => x !== c))
+  const obenGleich: Brett[] = niveau === 'schwer' ? [0, c, 0, d, 0] : r.wahl([[0, c, 0, d], [c, 0, d, 0]])
+  const immer: LattenPaar = { oben: obenGleich, unten: [...nMal(langeVon(obenGleich)), c + d], tOben: teile(obenGleich), tUnten: latteTerm(langeVon(obenGleich), c + d) }
+  /* an+c und bn sind nur für ein einziges n gleich */
+  const [k1, k2] = r.mischen([2, 3, 4, 5])
+  const nurFuer = (k: number): LattenPaar => {
+    const a = niveau === 'leicht' ? 1 : r.int(1, 2), mehr = niveau === 'leicht' || k > 3 ? 1 : r.int(1, 2)
+    const oben = [...nMal(a), mehr * k], unten = nMal(a + mehr)
+    return { oben, unten, tOben: latteTerm(a, mehr * k), tUnten: latteTerm(a + mehr, 0) }
+  }
+  const a3 = r.int(1, 2) + (niveau === 'schwer' ? 1 : 0), c3 = r.int(2, 5), e3 = r.int(1, 2)
+  const nie: LattenPaar = { oben: [...nMal(a3), c3], unten: [...nMal(a3), c3 + e3], tOben: latteTerm(a3, c3), tUnten: latteTerm(a3, c3 + e3) }
+  const frage = 'Sind die beiden Latten gleich lang?'
+  const hinweise = ['Ziehe n ganz klein und ganz gross. Was machen die Enden der beiden Latten?', 'Zähle in jeder Latte zuerst die langen Bretter, dann die Zentimeter. Was ist gleich, was ist verschieden?']
+  const m1 = nurFuer(k1), m2 = nurFuer(k2)
+  const urteile: ZweiLattenAufgabe[] = r.mischen([
+    { ...immer, art: 'urteil' as const, urteil: 'immer' as const, text: frage, tipp: 'Zähle in beiden Latten die langen Bretter und die Zentimeter.', hinweise, danach: `${immer.tOben} und ${immer.tUnten} sind immer gleich lang: gleich viele lange Bretter und gleich viele Zentimeter.` },
+    { ...m1, art: 'urteil' as const, urteil: 'manchmal' as const, gleich: k1, text: frage, tipp: 'Hast du alle Zahlen für n ausprobiert? Achte auf die Enden.', hinweise, danach: `Nur für n = ${k1} sind beide gleich lang, sonst nicht. ${m1.tOben} und ${m1.tUnten} sind also verschiedene Terme.` },
+    { ...nie, art: 'urteil' as const, urteil: 'nie' as const, text: frage, tipp: 'Schau auf den Abstand zwischen den beiden Enden. Ändert er sich?', hinweise, danach: `Die untere Latte ist immer ${e3}\u00a0cm länger, egal wie gross n ist.` },
+  ])
+  const paare = [immer, m1, nie, m2]
+  return {
+    nMax: N_MAX, bis: Math.ceil((Math.max(...paare.flatMap((p) => [latteLaenge(p.oben, N_MAX), latteLaenge(p.unten, N_MAX)])) + 1) / 5) * 5,
+    bildText: 'Zwei Latten übereinander auf einem Massstab. Die langen Bretter lassen sich ziehen.',
+    rede: 'Hier liegen zwei Latten übereinander. Alle langen Bretter sind gleich lang, in beiden Latten. Ziehst du am gelben Griff, ändern sich alle zusammen.',
+    aufgaben: [...urteile, { ...m2, art: 'finde', urteil: 'manchmal', gleich: k2, text: 'Ziehe am Griff, bis beide Latten genau gleich lang sind.', tipp: '', hinweise: ['Welche Latte ist jetzt länger? Was passiert, wenn n grösser wird?', 'Vergleiche: Was hat die untere Latte mehr, was hat die obere Latte mehr?'], danach: `Für n = ${k2} sind beide ${latteLaenge(m2.oben, k2)}\u00a0cm lang. Bei jeder anderen Zahl nicht.` }],
+    lob: 'Merke dir: Zwei Terme sind nur dann gleich, wenn für jede Zahl dasselbe herauskommt. Eine einzige Zahl reicht nicht als Beweis.',
+  }
+}
+
+/** Station «Gegenbeispiel gesucht»: eine Behauptung mit einer einzigen Zahl widerlegen */
+export interface GegenAufgabe extends StandSchritt {
+  /** ziehen: n am Griff · waehlen: n eintippen · urteil: Stimmt sie überhaupt? · satz: in eigenen Worten */
+  art: 'ziehen' | 'waehlen' | 'urteil' | 'satz'
+  name: string
+  paar: LattenPaar
+  gleich?: number
+  optionen?: { text: string; richtig: boolean; tipp: string }[]
+  muster?: string
+}
+export interface Gegen { nMax: number; bis: number; rede: string; bildText: string; aufgaben: GegenAufgabe[]; lob: string }
+function gegen(r: Zufall, niveau: Niveau): Gegen {
+  const [n1, n2, n3] = r.mischen(NAMEN)
+  const a = niveau === 'schwer' ? 3 : 2, c = r.int(2, niveau === 'leicht' ? 3 : 4)
+  /* «2n+3 ist 5n»: stimmt nur für n = 1 */
+  const p1: LattenPaar = { oben: [...nMal(a), c], unten: nMal(a + c), tOben: latteTerm(a, c), tUnten: latteTerm(a + c, 0) }
+  const b = niveau === 'leicht' ? 1 : r.int(1, 3), mehr = niveau === 'schwer' ? r.int(2, 3) : r.int(1, 2), k = r.int(2, 5)
+  const p2: LattenPaar = { oben: [], unten: [], tOben: latteTerm(b + mehr, 0), tUnten: latteTerm(b, mehr * k) }
+  const e = r.int(3, 9), g = r.int(2, 4)
+  const p3: LattenPaar = { oben: [], unten: [], tOben: g === 2 ? `n+${e}+n` : `${g - 1}n+${e}+n`, tUnten: latteTerm(g, e) }
+  const hinweise = ['Bei welcher Zahl kommt nicht dasselbe heraus? Eine einzige genügt.', 'Setze deine Zahl in beide Terme ein. Rechne zuerst ⋅, dann +.']
+  const aufgaben: GegenAufgabe[] = [
+    { art: 'ziehen', name: n1, paar: p1, gleich: 1, text: `Zeige, dass ${n1} nicht recht hat. Ziehe am Griff und rechne beide Längen aus.`, tipp: '', hinweise, danach: '' },
+    { art: 'waehlen', name: n2, paar: p2, gleich: k, text: `Finde eine Zahl, mit der du ${n2} widerlegst.`, tipp: '', hinweise, danach: '' },
+    { art: 'urteil', name: n3, paar: p3, text: 'Stimmt diese Behauptung?', tipp: '', hinweise: ['Suche zuerst ein Gegenbeispiel. Findest du eines?', 'Zähle in beiden Termen, wie viele n es sind und welche Zahl dazukommt.'], danach: `Die Behauptung stimmt: In beiden Termen ${g === 1 ? 'steckt' : 'stecken'} ${g} n und dazu ${e}.`,
+      optionen: r.mischen([
+        { text: `Ja. In beiden Termen stecken ${g} n und dazu ${e}.`, richtig: true, tipp: '' },
+        { text: 'Ja. Ich habe eine Zahl eingesetzt und es hat gestimmt.', richtig: false, tipp: 'Eine einzige Zahl beweist nicht, dass es immer stimmt. Suche einen besseren Grund.' },
+        { text: 'Nein. Die beiden Terme sehen verschieden aus.', richtig: false, tipp: 'Verschieden aussehen heisst nicht verschieden sein. Setze eine Zahl ein.' },
+        { text: `Nein. Für grosse Zahlen ist ${p3.tOben} grösser.`, richtig: false, tipp: 'Prüfe es mit einer grossen Zahl, zum Beispiel mit 100.' },
+      ]) },
+  ]
+  if (niveau === 'schwer') aufgaben.push({ art: 'satz', name: n1, paar: p1, text: 'Warum reicht ein einziges Gegenbeispiel, um eine Behauptung zu widerlegen? Erkläre es in einem Satz.', tipp: '', hinweise: [], danach: 'Ein Gegenbeispiel reicht, weil «immer» für jede Zahl gelten muss.', muster: '«Immer gleich» heisst, dass es für jede Zahl stimmt. Stimmt es für eine Zahl nicht, ist die Behauptung falsch.' })
+  return {
+    aufgaben, nMax: N_MAX, bis: Math.ceil(((a + c) * N_MAX + 1) / 5) * 5, bildText: 'Eine Behauptung über zwei Terme',
+    rede: `${n1} behauptet, dass zwei Terme immer gleich sind. Für n = 1 stimmt das sogar. Findest du eine Zahl, bei der es nicht stimmt? So eine Zahl heisst Gegenbeispiel.`,
+    lob: 'Merke dir: Ein Gegenbeispiel genügt, und die Behauptung «immer gleich» ist widerlegt.',
+  }
+}
+
+/** Station «Paare finden»: gleiche Terme aufeinanderziehen, eine Karte bleibt übrig */
+export interface Paare { karten: { term: string; paar: number }[]; rest: string; restPartner: string; rede: string; bildText: string; aufgaben: [StandSchritt, StandSchritt]; lob: string }
+const vielN = (k: number) => (k === 1 ? 'n' : `${k}n`)
+function paare(r: Zufall, niveau: Niveau): Paare {
+  const [a, c] = r.mischen(niveau === 'leicht' ? [2, 3, 4] : [2, 3, 4, 5])
+  /* Verwechslungen: n und Zahl vertauscht (2n+4 und 4n+2), alles zu n gezählt (2n+4 und 6n) */
+  const alle: [number, number][] = [[a, c], [c, a], [a + c, 0], ...r.mischen<[number, number]>([[a, c + 1], [a + 1, c], [c, a + 1], [c + 1, a]]).filter(([x, y], i, l) => !(x === a && y === c) && !(x === c && y === a) && l.findIndex((z) => z[0] === x && z[1] === y) === i)]
+  const wie = niveau === 'leicht' ? 3 : 4
+  const kurz = ([x, y]: [number, number]) => (y ? r.wahl([`${vielN(x)}+${y}`, `${y}+${vielN(x)}`]) : vielN(x))
+  const langForm = ([x, y]: [number, number]) => {
+    if (!y) return `${vielN(a)}+${vielN(c)}`
+    const t = r.int(1, y - 1)
+    return niveau === 'schwer' ? r.wahl([`${t}+n+${y - t}+${vielN(x - 1)}`, `n+${t}+${vielN(x - 1)}+${y - t}`]) : r.wahl([`n+${y}+${vielN(x - 1)}`, `${t}+${vielN(x)}+${y - t}`, `${y}+n+${vielN(x - 1)}`])
+  }
+  const karten = alle.slice(0, wie).flatMap((x, i) => [{ term: kurz(x), paar: i }, { term: langForm(x), paar: i }])
+  const rest = kurz(alle[wie])
+  return {
+    karten: r.mischen([...karten, { term: rest, paar: -1 }]), rest, restPartner: langForm(alle[wie]), bildText: 'Karten mit Termen',
+    rede: 'Auf den Karten stehen Terme. Immer zwei Karten ergeben für jede Zahl dasselbe, auch wenn sie anders aussehen. Eine Karte hat keinen Partner.',
+    aufgaben: [
+      { text: 'Ziehe gleiche Terme aufeinander.', tipp: '', hinweise: ['Wie viele n stecken in jedem Term? Welche Zahl kommt dazu?', 'Bist du unsicher, setze in beide Terme die gleiche Zahl ein.'], danach: 'Alle Paare sind gefunden.' },
+      { text: `Die Karte ${rest} ist übrig. Schreibe einen Partner dazu, der anders aussieht.`, tipp: 'Setze in beide Terme die Zahl 2 ein. Es muss dasselbe herauskommen.', hinweise: ['Dein Term braucht gleich viele n und dieselbe Zahl dazu. Was darfst du verändern?', 'Du darfst die Reihenfolge ändern oder etwas in zwei Teile zerlegen.'], danach: '' },
+    ],
+    lob: 'Merke dir: Reihenfolge und Zerlegung ändern nichts. Es zählt, wie viele n und welche Zahl zusammenkommen.',
+  }
+}
+
+/** Station «Dein eigener Term»: aus Karten einen gleichen Term bauen, danach selbst schreiben */
+export interface EigenTermAufgabe extends StandSchritt { art: 'bauen' | 'schreiben' | 'satz'; ziel: string; lang: number; kurz: number; mindestens: number; loesung: string[]; muster?: string }
+export interface EigenTerm { karten: string[]; platz: number; rede: string; bildText: string; aufgaben: EigenTermAufgabe[]; lob: string }
+function eigenTerm(r: Zufall, niveau: Niveau): EigenTerm {
+  const ZERLEGT: Record<number, [number, number]> = { 3: [1, 2], 4: [1, 3], 5: [2, 3], 6: [1, 5], 7: [2, 5], 8: [3, 5] }
+  const [c1, c2, c3] = r.mischen([3, 4, 5, 6, 7, 8])
+  const a1 = niveau === 'leicht' ? 2 : 3
+  const a2 = niveau === 'leicht' ? 3 : 4, a3 = niveau === 'schwer' ? r.int(5, 8) : r.int(2, 5)
+  const loesung = (a: number, c: number) => ['n', vielN(a - 1), ...ZERLEGT[c].map(String)]
+  const hinweise = ['Wie viele n stecken im Term? Welche Zahl kommt dazu?', 'Zerlege die n in zwei Teile oder die Zahl in zwei Teile.']
+  const [z1, z2, z3] = [r.wahl([`${vielN(a1 - 1)}+${c1}+n`, `n+${c1}+${vielN(a1 - 1)}`]), latteTerm(a2, c2), latteTerm(a3, c3)]
+  const aufgaben: EigenTermAufgabe[] = [
+    { art: 'bauen', ziel: z1, lang: a1, kurz: c1, mindestens: 2, loesung: loesung(a1, c1), text: `Baue einen anderen Term, der immer gleich viel ergibt wie ${z1}.`, tipp: '', hinweise, danach: '' },
+    { art: 'bauen', ziel: z2, lang: a2, kurz: c2, mindestens: 4, loesung: loesung(a2, c2), text: `Baue jetzt einen Term, der immer gleich viel ergibt wie ${z2}. Brauche mindestens 4 Karten.`, tipp: '', hinweise, danach: '' },
+    { art: 'schreiben', ziel: z3, lang: a3, kurz: c3, mindestens: niveau === 'leicht' ? 2 : 3, loesung: loesung(a3, c3), text: `Schreibe selbst einen anderen Term, der immer gleich viel ergibt wie ${z3}.${niveau === 'leicht' ? '' : ' Er soll mindestens 3 Teile haben.'}`, tipp: '', hinweise, danach: '' },
+  ]
+  if (niveau === 'schwer') aufgaben.push({ art: 'satz', ziel: z1, lang: a1, kurz: c1, mindestens: 0, loesung: [], text: `Warum ergibt ${z1} für jede Zahl gleich viel wie ${latteTerm(a1, c1)}? Erkläre es in einem Satz.`, tipp: '', hinweise: [], danach: `In beiden Termen stecken ${a1} n und dazu ${c1}.`, muster: `In beiden Termen stecken ${a1} n und dazu ${c1}. Die Reihenfolge spielt beim Zusammenzählen keine Rolle.` })
+  return {
+    karten: ['n', '2n', '3n', '1', '2', '3', '5'], platz: 7, aufgaben, bildText: 'Karten, aus denen du einen Term baust',
+    rede: 'Ein Term lässt sich auf viele Arten schreiben. Aus diesen Karten baust du eigene Terme. Zwischen zwei Karten steht immer ein +.',
+    lob: 'Merke dir: Zu jedem Term gibt es viele gleiche Terme. Der kürzeste ist meistens am einfachsten.',
+  }
+}
+
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen' | 'zweiLatten' | 'gegen' | 'paare' | 'eigenTerm'> }
+const STATIONEN_1: Bauplan[] = [
   { id: 'l1', titel: 'Bretter legen', bau: (r, n) => ({ latte: latte(r, n) }) },
   { id: 'l2', titel: 'Die Länge ändern', bau: (r, n) => ({ laenge: laenge(r, n) }) },
   { id: 'l3', titel: 'Das verdeckte Stück', bau: (r, n) => ({ tuch: tuch(r, n) }) },
   { id: 'l4', titel: 'Der Bilderrahmen', bau: (r, n) => ({ rahmen: rahmen(r, n) }) },
 ]
+const STATIONEN_2: Bauplan[] = [
+  { id: 'e1', titel: 'Zwei Latten', bau: (r, n) => ({ zweiLatten: zweiLatten(r, n) }) },
+  { id: 'e2', titel: 'Gegenbeispiel gesucht', bau: (r, n) => ({ gegen: gegen(r, n) }) },
+  { id: 'e3', titel: 'Paare finden', bau: (r, n) => ({ paare: paare(r, n) }) },
+  { id: 'e4', titel: 'Dein eigener Term', bau: (r, n) => ({ eigenTerm: eigenTerm(r, n) }) },
+]
 /** Schritte der Lektion 4, soweit sie schon stehen */
 export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
-  return [{
-    id: 'schritt-1', lernziel: 'tv-4-3', titel: 'Längen als Term',
-    zusammenfassung: ['Eine unbekannte Länge bekommt einen Buchstaben, zum Beispiel n.', 'Gleiche Längen zählst du: n+n+5 ist kurz 2n+5.', 'Setzt du für n eine Zahl ein, bekommst du die Länge in Zentimetern.'],
-    stationen: STATIONEN_1.map((s) => ({ id: s.id, titel: s.titel, lernziel: 'tv-4-3', ...s.bau(zufall(hash(`${kind}|l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) })),
-  }]
+  const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
+  return [
+    { id: 'schritt-1', lernziel: 'tv-4-3', titel: 'Längen als Term', stationen: stationen(STATIONEN_1, 'tv-4-3'),
+      zusammenfassung: ['Eine unbekannte Länge bekommt einen Buchstaben, zum Beispiel n.', 'Gleiche Längen zählst du: n+n+5 ist kurz 2n+5.', 'Setzt du für n eine Zahl ein, bekommst du die Länge in Zentimetern.'] },
+    { id: 'schritt-2', lernziel: 'tv-4-1', titel: 'Gleich oder nicht?', stationen: stationen(STATIONEN_2, 'tv-4-1'),
+      zusammenfassung: ['Zwei Terme sind gleich, wenn für jede Zahl dasselbe herauskommt.', 'Ein einziges Gegenbeispiel zeigt, dass sie nicht gleich sind.'] },
+  ]
 }
 
 /* Jeder Platz in der Klasse bekommt pro Station eine eigene Aufgabe (wie in Lektion 3) */
