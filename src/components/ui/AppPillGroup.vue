@@ -43,10 +43,11 @@ const aktiv = defineModel<string>({ required: true })
 .pill {
   min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: transparent;
-  color: var(--farbe-text-leise);
+  border: var(--linie-duenn) solid transparent;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+  color: var(--farbe-text);
   font-weight: var(--gewicht-halbfett);
   cursor: pointer;
   transition:
@@ -56,7 +57,7 @@ const aktiv = defineModel<string>({ required: true })
 
 .pill:hover:not(:disabled) {
   color: var(--farbe-text);
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .pill--markiert {
@@ -69,6 +70,7 @@ const aktiv = defineModel<string>({ required: true })
   background: var(--farbe-akzent);
   border-color: var(--farbe-akzent);
   border-style: solid;
+  box-shadow: var(--hub-knopf-an-schatten);
   color: var(--farbe-auf-akzent);
 }
 

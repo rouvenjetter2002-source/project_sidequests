@@ -252,8 +252,8 @@ function speichern() {
   flex-direction: column;
   gap: var(--abstand-5);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
@@ -369,11 +369,12 @@ function speichern() {
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
   margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .rund--gefahr:hover:not(:disabled) {

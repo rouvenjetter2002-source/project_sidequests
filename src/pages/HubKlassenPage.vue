@@ -524,8 +524,8 @@ async function ohneLoeschen() {
   flex-direction: column;
   min-height: var(--kachel-hoehe-min);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   transition: border-color var(--dauer-mittel) ease, transform var(--dauer-mittel) ease, box-shadow var(--dauer-mittel) ease;
@@ -642,13 +642,14 @@ async function ohneLoeschen() {
   align-items: center;
   gap: var(--abstand-1);
   padding: var(--abstand-3) var(--abstand-1);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-feld);
   color: var(--farbe-text);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
   text-decoration: none;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .weg :deep(svg) {
@@ -656,8 +657,7 @@ async function ohneLoeschen() {
 }
 
 .weg:hover {
-  border-color: var(--farbe-akzent-dunkel);
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .weg:focus-visible {

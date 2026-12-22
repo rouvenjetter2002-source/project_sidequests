@@ -391,8 +391,8 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   overflow: hidden;
@@ -514,18 +514,19 @@ onBeforeUnmount(() => {
 .blatt__nein {
   min-height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-rund);
-  background: none;
   color: inherit;
   font: inherit;
   font-weight: var(--gewicht-halbfett);
   cursor: pointer;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .blatt__ja {
-  border-color: var(--farbe-fehler);
-  color: var(--farbe-fehler);
+  background: var(--hub-knopf-gefahr);
+  color: var(--hub-knopf-gefahr-text);
 }
 
 /* Blattwechsel, Titel und Speicherstand */

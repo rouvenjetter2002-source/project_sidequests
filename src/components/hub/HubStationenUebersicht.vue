@@ -102,8 +102,17 @@ const umschalten = (id: string) => { offen.value = offen.value === id ? null : i
 .su__titel { margin: 0; font-size: var(--text-gross); }
 .su__hilfe, .su__leer { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-klein); }
 .su__niveau { display: flex; gap: var(--abstand-2); flex-wrap: wrap; }
-.su__knopf { padding: var(--abstand-1) var(--abstand-3); border-radius: var(--radius-klein); border: var(--linie-duenn) solid var(--farbe-rand-sanft); background: transparent; color: var(--farbe-text); cursor: pointer; font: inherit; }
-.su__knopf--an { background: var(--flaeche-glanz); font-weight: var(--gewicht-halbfett); }
+.su__knopf { padding: var(--abstand-1) var(--abstand-3);    color: var(--farbe-text); cursor: pointer; font: inherit;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+}
+.su__knopf--an {  font-weight: var(--gewicht-halbfett);
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten);
+  color: var(--hub-knopf-text);
+}
 .su__scroll { overflow-x: auto; }
 .su__tabelle { border-collapse: collapse; width: 100%; font-size: var(--text-klein); }
 .su__tabelle th, .su__tabelle td { text-align: left; padding: var(--abstand-2); border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft); vertical-align: top; }

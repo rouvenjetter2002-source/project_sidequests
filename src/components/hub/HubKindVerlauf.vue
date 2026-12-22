@@ -198,8 +198,8 @@ h3 {
 
 .karte {
   padding: var(--abstand-4) var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }

@@ -303,8 +303,8 @@ const offen = computed(() => schueler.value.find((s) => s.id === offenId.value) 
   width: 100%;
   height: 100%;
   padding: var(--abstand-3) var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   color: var(--farbe-text);
@@ -396,8 +396,8 @@ input[type='date'] {
 
 .rahmen {
   overflow-x: auto;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }

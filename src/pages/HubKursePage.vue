@@ -448,15 +448,15 @@ async function importieren(ereignis: Event) {
   gap: var(--abstand-1);
   min-height: var(--kachel-hoehe-min);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-left: var(--kurs-streifen) solid var(--kurs-farbe, var(--farbe-rand));
-  border-radius: var(--radius-gross);
-  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--kurs-farbe, transparent) 16%, transparent) 0%, transparent 70%), var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   transition: transform var(--dauer-mittel) ease, box-shadow var(--dauer-mittel) ease;
   color: var(--farbe-text);
   font: inherit;
   text-align: left;
+  border: 0;
+  border-radius: var(--radius-flaeche);
+  /* Ganze Karte in der Fachfarbe, mit schrägem Licht wie auf der Kinderseite */
+  background: linear-gradient(var(--hub-karte-winkel), color-mix(in srgb, var(--kurs-farbe) 86%, var(--farbwahl-weiss)) 0 57%, var(--kurs-farbe) 57.2%);
+  box-shadow: 0 var(--kurs-streifen) 0 color-mix(in srgb, var(--kurs-farbe) 40%, var(--farbwahl-schwarz));
 }
 
 .kachel--knopf {
@@ -464,9 +464,8 @@ async function importieren(ereignis: Event) {
 }
 
 .kachel--knopf:hover {
-  border-color: var(--farbe-akzent-dunkel);
-  border-left-color: var(--kurs-farbe);  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche-hover);
   transform: translateY(var(--anheben));
+  filter: brightness(1.06);
 }
 
 .kachel--knopf:focus-visible,
@@ -486,9 +485,14 @@ async function importieren(ereignis: Event) {
 }
 
 .kachel__anzahl {
-  color: var(--farbe-text-leise);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
+  align-self: stretch;
+  margin: auto calc(-1 * var(--abstand-5)) calc(-1 * var(--abstand-5));
+  padding: var(--abstand-3) var(--abstand-5);
+  border-radius: 0 0 var(--radius-flaeche) var(--radius-flaeche);
+  background: color-mix(in srgb, var(--kurs-farbe) 52%, var(--farbwahl-schwarz));
+  color: var(--farbe-text);
 }
 
 .kachel__link {
@@ -514,9 +518,8 @@ async function importieren(ereignis: Event) {
 }
 
 article.kachel:hover {
-  border-color: var(--farbe-akzent-dunkel);
-  border-left-color: var(--kurs-farbe);  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche-hover);
   transform: translateY(var(--anheben));
+  filter: brightness(1.06);
 }
 
 .kachel__stift {
@@ -529,16 +532,16 @@ article.kachel:hover {
   justify-content: center;
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
-  border: var(--linie-duenn) solid var(--farbe-rand);
   border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text-leise);
   cursor: pointer;
+  border: 0;
+  background: color-mix(in srgb, var(--farbwahl-schwarz) 28%, transparent);
+  color: var(--farbe-text);
 }
 
 .kachel__stift:hover {
   color: var(--farbe-text);
-  background: var(--farbe-flaeche-hover);
+  background: color-mix(in srgb, var(--farbwahl-schwarz) 45%, transparent);
 }
 
 .kachel--neu {
@@ -549,6 +552,7 @@ article.kachel:hover {
   background: transparent;
   font-weight: var(--gewicht-halbfett);
   cursor: pointer;
+  box-shadow: none;
 }
 
 .kachel--neu:hover {

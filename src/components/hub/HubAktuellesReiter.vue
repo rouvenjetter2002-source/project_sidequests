@@ -282,7 +282,7 @@ watch(
   gap: var(--abstand-3);
   padding: var(--abstand-4);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
 }
 
