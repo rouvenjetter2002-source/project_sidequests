@@ -86,7 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
         <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
-      <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
+      <div v-else class="kauf__bild" :class="{ 'kauf__bild--sound': gegenstand.kategorie === 'sound' }"><GegenstandBild :id="gegenstand.id" /></div>
       <SoundProbe v-if="gegenstand.kategorie === 'sound' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
 
       <div v-if="imBesitz" class="kauf__fuss">
@@ -137,6 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 /* Genau so hoch wie in der Aufgabe: die Bühne darf hier nicht schrumpfen */
 .kauf__weg :deep(.buehne:not(.buehne--hoch)) { flex: none; height: var(--hoehe-aufg-buehne); min-height: var(--hoehe-aufg-buehne); }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
+.kauf__bild--sound { aspect-ratio: 4 / 3; }
 .kauf__probe { align-self: center; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }

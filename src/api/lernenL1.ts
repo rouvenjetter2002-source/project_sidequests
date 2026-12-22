@@ -31,7 +31,7 @@ export interface Station {
   regel?: Regel
   kasse?: Kasse
   maschine?: Maschine
-  bezahlen?: Bezahlen
+  preisschilder?: Preisschilder
   doppelt?: Doppelt
   zettelFehler?: ZettelFehler
   turm?: Turm
@@ -239,12 +239,15 @@ export interface Kasse { ware: StandWare; /** Schritt 2: Die Lieferung kostet ei
 export interface MaschinenBau { text: string; preis: number; /** Grundpreis (Schritt 2) */ grund?: number; karten: string[]; /** Zahlen, die durch die Maschine laufen */ proben: number[]; hinweise: string[]; danach: string }
 export interface Maschine { ware: StandWare; rede: string; auftrag: string; bildText: string; bau: MaschinenBau; vorhersage: StandFrage & { n: number }; raetsel: MaschinenBau; lob: string }
 interface StandSchritt { text: string; tipp: string; hinweise: string[]; danach: string }
-/** Station «Genau bezahlen»: Noten und Münzen hinlegen. «wenige» = mit so wenigen Stücken wie möglich, «note» = damit wurde bezahlt, gesucht ist das Rückgeld */
-export interface Bezahlen { ware: StandWare; geld: number[]; rede: string; auftrag: string; bildText: string; kaeufe: (StandSchritt & { anzahl: number; soll: number; wenige?: boolean; note?: number })[]; lob: string }
+/** Eine Ware mit Preisschild: «info» = was man über den Preis weiss, «kopf» = steht auf dem Schild über dem Term */
+export interface SchildWare { bild: StandWare['bild']; name: string; info: string[]; kopf: string; term: string }
+interface SchildAufgabe extends StandSchritt { auftrag: string; waren: SchildWare[] }
+/** Station «Preisschilder schreiben»: Terme auf Schilder schreiben, Schilder an Waren hängen, Schild für ein Sonderangebot */
+export interface Preisschilder { rede: string; bildText: string; schreiben: SchildAufgabe; haengen: SchildAufgabe & { schilder: string[] }; angebot: SchildAufgabe; lob: string }
 /** Station «Doppelt so viele»: schätzen, wo der Preisbalken endet (faktor ⋅ so viele), Preis ausrechnen, den proportionalen Stand finden */
-export interface Doppelt { ware: StandWare; a: number; rede: string; auftrag: string; bildText: string; schaetzen: (StandSchritt & { faktor: number })[]; frage: StandFrage; staende?: StandSchritt & { preise: [number, number][]; mengen: [number, number]; richtig: number }; lob: string }
+export interface Doppelt { ware: StandWare; a: number; rede: string; auftrag: string; bildText: string; schaetzen: (StandSchritt & { faktor: number })[]; frage: StandFrage; staende?: StandSchritt & { preise: [number, number][]; mengen: [number, number]; richtig: number }; /** Zum Schluss der Term */ term: StandSchritt & { richtig: string }; lob: string }
 /** Station «Fehler auf dem Zettel»: falsche Zeile antippen, verbessern, Grund finden (schwer: eigener Satz) */
-export interface ZettelFehler { ware: StandWare; zeilen: { anzahl: number; preis: number }[]; falsch: number; rede: string; auftrag: string; bildText: string; finden: StandSchritt; frage: StandFrage; grund: StandSchritt & { antworten: string[]; richtig: number }; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
+export interface ZettelFehler { ware: StandWare; zeilen: { anzahl: number; preis: number }[]; falsch: number; rede: string; auftrag: string; bildText: string; term: StandSchritt & { richtig: string }; finden: StandSchritt; frage: StandFrage; grund: StandSchritt & { antworten: string[]; richtig: number }; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
 /** Station «Der Preisturm»: unten die Lieferung, darauf ein Klotz pro Stück. ziel = so viele Stück; betrag = der Turm soll so viele Franken hoch sein */
 export interface Turm { ware: StandWare; grund: number; rede: string; auftrag: string; bildText: string; bauen: StandSchritt & { stueck: number }; frage: StandFrage & { stueck: number }; betrag: StandSchritt & { stueck: number; franken: number }; term: StandSchritt & { richtig: string }; lob: string }
 /** Station «Was bedeutet was?»: Schilder an die Teile eines Terms hängen («teile» = Stücke des Terms, schild = Nummer des richtigen Schilds) */
