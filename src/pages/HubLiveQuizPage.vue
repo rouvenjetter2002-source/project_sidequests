@@ -12,6 +12,7 @@ import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 import QuizTafelPodest from '../components/schueler/QuizTafelPodest.vue'
 import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
+import EmoteTafel from '../components/schueler/EmoteTafel.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
   grundkursFragen,
@@ -31,6 +32,7 @@ import {
   quizErklaerungKarte,
   quizNamenSetzen,
   quizErklaerungZeigen,
+  quizEmotesSetzen,
   quizErklaerungenSetzen,
   quizGrundkursThemen,
   quizLehrerStand,
@@ -366,6 +368,19 @@ function hauptKlick() {
   else if (s.status === 'auswertung' && phase.value === 'antworten') void zurRangliste()
   else void weiter()
 }
+/* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
+const emotesAn = ref(true)
+const emotesAktiv = computed(() => !!stand.value && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerungOffen))
+async function emotesUmschalten() {
+  const neu = !emotesAn.value
+  emotesAn.value = neu
+  try {
+    await quizEmotesSetzen(quizId.value, neu)
+  } catch (e) {
+    emotesAn.value = !neu
+    steuerFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  }
+}
 /* Steuerleiste: blendet sich während der Frage aus, sobald die Maus ruht */
 const leisteSichtbar = ref(true)
 let leisteTimer: ReturnType<typeof setTimeout> | null = null
@@ -634,9 +649,11 @@ watch(
         </div>
           </main>
 
+          <EmoteTafel v-model:an="emotesAn" :quiz-id="quizId" :aktiv="emotesAktiv" />
           <nav class="steuerleiste" :class="{ 'steuerleiste--weg': !leisteSichtbar }" aria-label="Steuerung">
             <AppButton :text="istVollbild ? 'Vollbild beenden' : 'Vollbild'" variante="sekundaer" @click="vollbildUmschalten" />
             <AppButton :text="hauptText" :gesperrt="weiterLaeuft" @click="hauptKlick" />
+            <AppButton :text="emotesAn ? 'Emotes aus' : 'Emotes ein'" variante="sekundaer" @click="emotesUmschalten" />
             <AppButton v-if="stand.status !== 'ende'" text="Quiz abbrechen" variante="sekundaer" @click="beenden" />
             <AppButton v-else text="Zur Startseite" variante="sekundaer" @click="router.push('/lehrperson')" />
           </nav>

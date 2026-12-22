@@ -83,3 +83,4 @@
 20270201_quests.sql
 20270202_truhen.sql
 20270203_klassen_hinweise.sql
+20270204_emotes.sql

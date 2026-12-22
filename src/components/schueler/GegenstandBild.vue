@@ -4,13 +4,16 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { figurKarten, effektBilder, hintergrundBilder, soundBilder } from '../../assets/design'
 import { namenStilVon } from '../../api/garderobe'
 import { startKey } from '../../composables/testSchueler'
+import { istEmote, type Emote } from '../../emotes/zeichnen'
+import EmoteBild from './EmoteBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import AufgabeBuehne from './AufgabeBuehne.vue'
 import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; lebt?: boolean }>()
+const emote = computed<Emote | null>(() => (props.id.startsWith('emote-') && istEmote(props.id.slice(6)) ? (props.id.slice(6) as Emote) : null))
 /* Namensstile zeigen den eigenen Namen des Kindes; lange Namen werden kleiner */
 const start = inject(startKey, null)
 const eigenerName = computed(() => start?.value?.schueler.spielername || 'Aa')
@@ -58,6 +61,8 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <div v-else-if="id === 'effekt-konfetti'" class="konfetti"><span /><span /><span /><span /><span /><span /></div>
     <img v-else-if="id.startsWith('effekt-')" :src="effektBilder[id.slice(7)]" alt="" class="hgbild" />
 
+    <span v-else-if="emote" class="emotebild"><EmoteBild :art="emote" :lebt="lebt" /></span>
+
     <svg v-else-if="id === 'sound-aus'" viewBox="0 0 48 48" class="ton" aria-hidden="true">
       <path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor" />
       <path d="M32 18l10 12M42 18L32 30" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" />
@@ -70,6 +75,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 </template>
 
 <style scoped>
+.emotebild { height: 88%; aspect-ratio: 1; }
 .bild { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--sammlung-bild-flaeche); color: var(--aufg-text-klein); }
 .bild > svg:first-child:not(.ton) { width: 100%; height: 100%; }
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
