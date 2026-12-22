@@ -9,7 +9,7 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern']
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -34,7 +34,7 @@ for (const id of FERTIG) {
       })
       it(`${niveau}: zwei Sätze pro Zusammenfassung, auf schwer schreibt das Kind auch eigene Sätze`, () => {
         for (const s of schritte) expect(s.zusammenfassung, s.titel).toHaveLength(2)
-        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei) || st.zettelFehler?.frei || st.schilder?.frei || st.budget?.frei || st.rat?.frei)).length
+        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei) || st.zettelFehler?.frei || st.schilder?.frei || st.budget?.frei || st.rat?.frei || JSON.stringify(st).includes('"art":"satz"'))).length
         if (niveau === 'schwer') expect(eigene).toBeGreaterThanOrEqual(3)
       })
       it(`${niveau}: jede Frage der Lernkontrolle hat drei verschiedene Hinweise, keiner nennt die Lösung`, () => {

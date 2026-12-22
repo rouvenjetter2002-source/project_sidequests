@@ -1,12 +1,28 @@
 <script setup lang="ts">
 /* Die Bilder der Erklärungen zu «Terme umformen»: Latte, zwei Balken, Sortieren, Pakete, Wegnehmen.
-   Was gesucht ist, steht als «?» da. Ist die Karte gelöst («fertig»), steht dort die Antwort. Der Platz bleibt gleich, nichts springt. */
-import { computed, ref } from 'vue'
+   Was gesucht ist, steht als «?» da. Ist die Karte gelöst («fertig»), steht dort die Antwort. Der Platz bleibt gleich, nichts springt.
+   Bewegung: Was schon auf der Karte davor stand («vorher»), bleibt stehen. Nach der Antwort wandern die Teile sichtbar dorthin, wo sie gezählt werden. */
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { kurz, type UmformBild } from '../../api/erklaerungUmform'
 import type { ANB } from '../../api'
+import type { ErkBild } from '../../api/erklaerungKarte'
 
-const props = defineProps<{ bild: UmformBild; fertig: boolean; still?: boolean }>()
+const props = defineProps<{ bild: UmformBild; vorher?: ErkBild | null; fertig: boolean; still?: boolean }>()
 const b = computed(() => props.bild)
+const wurzel = ref<HTMLElement | null>(null)
+/** Zeigt die Karte zum ersten Mal dieses Bild? Dann erscheinen die Teile der Reihe nach */
+const neu = computed(() => !props.still && !(props.vorher?.art === 'umform' && props.vorher.u.art === props.bild.art))
+const ruhig = () => props.still || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+const uhren: ReturnType<typeof setTimeout>[] = []
+const spaeter = (ms: number, f: () => void) => { uhren.push(setTimeout(f, ms)) }
+onBeforeUnmount(() => uhren.forEach(clearTimeout))
+/** Lässt ein Element von einem anderen Platz an seinen eigenen gleiten */
+function gleite(el: HTMLElement, von: DOMRect, wartet = 0) {
+  const z = el.getBoundingClientRect()
+  const [dx, dy] = [von.left + von.width / 2 - z.left - z.width / 2, von.top + von.height / 2 - z.top - z.height / 2]
+  if (Math.abs(dx) + Math.abs(dy) < 2) return
+  el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 550, delay: wartet, easing: 'ease-in-out', fill: 'backwards' })
+}
 /** Breite eines n in Zentimetern: absichtlich keine ganze Zahl */
 const N_CM = 7.4
 const cm = (t: ANB) => Math.abs(t.a) * N_CM + Math.abs(t.b)
@@ -47,12 +63,44 @@ function lege(i: number) {
 }
 /** Platz für alle Teile von Anfang an, damit nichts springt */
 const reserve = computed(() => { const x = b.value; if (x.art !== 'sortieren') return 0; const z = x.teile.filter((y) => y.a).length; return Math.max(1, Math.ceil(Math.max(z, x.teile.length - z) / 2)) })
+/* Jede Änderung wird als Weg gezeigt: vorher messen, danach vom alten Platz an den neuen gleiten */
+const teileAmPlatz = () => new Map([...(wurzel.value?.querySelectorAll<HTMLElement>('[data-teil]') ?? [])].filter((e) => !e.classList.contains('ue-teil--weg')).map((e) => [e.dataset.teil!, e]))
+watch([sortiert, () => props.fertig], () => {
+  if (b.value.art !== 'sortieren' || ruhig()) return
+  const alt = new Map([...teileAmPlatz()].map(([k, e]) => [k, e.getBoundingClientRect()]))
+  nextTick(() => { let i = 0; teileAmPlatz().forEach((e, k) => { const r = alt.get(k); if (r) gleite(e, r, props.fertig ? i++ * 90 : 0) }) })
+}, { flush: 'pre' })
 const auf = (seite: 'n' | 'z') => (b.value.art === 'sortieren' ? b.value.teile.map((y, i) => ({ y, i })).filter((e) => !!e.y.a === (seite === 'n') && liegt(e.i)) : [])
 
 /* ---------- Pakete ---------- */
 const paketZahl = computed(() => (b.value.art === 'pakete' ? (b.value.k > 6 ? 3 : b.value.k) : 0))
-const offen = (was: 'n' | 'z', innen: boolean) => { const x = b.value; return x.art === 'pakete' && innen === !!x.verteilen && (x.gesucht === was || x.gesucht === 'beide') && !props.fertig }
+const offen = (was: 'n' | 'z', innen: boolean) => { const x = b.value; return x.art === 'pakete' && innen === !!x.verteilen && (x.gesucht === was || x.gesucht === 'beide') && (!props.fertig || fliegt.value) }
 const nochNicht = (was: 'n' | 'z', innen: boolean) => { const x = b.value; return x.art === 'pakete' && innen === !!x.verteilen && !!x.rest && x.gesucht !== was }
+
+/* Nach der Antwort fliegen die Teile aus den Paketen in die Summe (oder aus der Summe in die Pakete) */
+interface Flug { text: string; n: boolean; breit: number; hoch: number; x: number; y: number; dx: number; dy: number; wartet: number }
+const flug = ref<Flug[]>([])
+watch(() => props.fertig, (f) => {
+  const x = b.value
+  const w = wurzel.value
+  if (!f || x.art !== 'pakete' || x.gesucht === 'k' || !w || ruhig()) return
+  const o = w.getBoundingClientRect()
+  const l: Flug[] = []
+  for (const was of ['n', 'z'] as const) {
+    if (x.gesucht !== was && x.gesucht !== 'beide') continue
+    const summe = w.querySelector(`[data-summe="${was}"]`)!.getBoundingClientRect()
+    w.querySelectorAll<HTMLElement>(`[data-inhalt="${was}"]`).forEach((e, i) => {
+      const r = e.getBoundingClientRect()
+      const weg = { dx: summe.left + summe.width / 2 - r.left - r.width / 2, dy: summe.top + summe.height / 2 - r.top - r.height / 2 }
+      const innen = t(was === 'n' ? N(x.innen.a) : Z(x.innen.b))
+      l.push({ text: innen, n: was === 'n', breit: r.width, hoch: r.height, x: r.left - o.left + (x.verteilen ? weg.dx : 0), y: r.top - o.top + (x.verteilen ? weg.dy : 0), dx: x.verteilen ? -weg.dx : weg.dx, dy: x.verteilen ? -weg.dy : weg.dy, wartet: i * 130 })
+    })
+  }
+  flug.value = l
+  spaeter(650 + Math.max(0, ...l.map((e) => e.wartet)), () => { flug.value = [] })
+}, { flush: 'post' })
+/** Solange die Teile unterwegs sind, steht am Ziel noch ein «?» */
+const fliegt = computed(() => flug.value.length > 0)
 
 /* ---------- Wegnehmen: links bleibt, rechts geht weg ---------- */
 const wegStuecke = computed(() => {
@@ -87,6 +135,17 @@ const uebrig = computed(() => { const x = b.value; return x.art === 'weg' ? t({ 
 
 /* ---------- Zwei Balken ---------- */
 const n = ref(b.value.art === 'paar' ? b.value.n : 1)
+/** Nach der Antwort läuft n von selbst weiter: bis die Balken gleich sind, sonst drei Schritte. So sieht man, ob sich der Unterschied ändert */
+watch(() => props.fertig, (f) => {
+  const x = b.value
+  if (!f || x.art !== 'paar' || x.fest || props.still) return
+  const g = x.l.a === x.r.a ? 0 : (x.r.b - x.l.b) / (x.l.a - x.r.a)
+  const ziel = g > 0 && Number.isInteger(g) ? g : n.value + 3 <= x.bis ? n.value + 3 : Math.max(1, n.value - 3)
+  const schritte = Math.abs(ziel - n.value)
+  const richtung = Math.sign(ziel - n.value)
+  for (let i = 1; i <= schritte; i++) spaeter(ruhig() ? 0 : i * 450, () => { n.value += richtung })
+})
+const laeuft = computed(() => props.fertig)
 const wert = (x: ANB) => x.a * n.value + x.b
 const hoechst = computed(() => (b.value.art === 'paar' ? Math.max(...[b.value.l, b.value.r].map((x) => x.a * (b.value as Extract<UmformBild, { art: 'paar' }>).bis + Math.max(x.b, 0))) : 1))
 const balken = computed(() => { const x = b.value; return x.art === 'paar' ? ([['l', x.l], ['r', x.r]] as const).map(([seite, y]) => ({ ...y, wert: wert(y), offen: x.gesucht === seite && !props.fertig, spaeter: x.gesucht === 'l' && seite === 'r' })) : [] })
@@ -94,16 +153,16 @@ const gleich = computed(() => balken.value.length === 2 && balken.value[0].wert 
 </script>
 
 <template>
-  <div class="ue" :class="[`ue--${b.art}`, { 'ue--still': still }]">
+  <div ref="wurzel" class="ue" :class="[`ue--${b.art}`, { 'ue--neu': neu, 'ue--fertig': fertig, 'ue--still': still }]">
     <!-- Latte -->
     <template v-if="b.art === 'latte'">
       <p v-if="b.ganz" class="ue-mass"><span>{{ b.ganz }}</span></p>
-      <div class="ue-latte">
-        <template v-for="e in bretter" :key="e.i">
-          <span v-if="e.i === b.luecke" class="ue-brett ue-brett--offen" :class="{ 'ue-brett--da': fertig && b.schritt !== 1 }" :style="{ width: `${(cm(e.y) / laenge) * 100}%` }">{{ gesucht }}</span>
-          <template v-else><span v-for="(x, k) in teile(e.y)" :key="k" class="ue-brett" :class="{ 'ue-brett--n': x.a, 'ue-brett--blass': b.gesucht && !!x.a !== (b.gesucht === 'n') }" :style="{ width: `${(cm(x) / laenge) * 100}%` }">{{ t(x) }}</span></template>
+      <TransitionGroup tag="div" name="ue-ordnen" class="ue-latte">
+        <template v-for="(e, nr) in bretter" :key="e.i">
+          <span v-if="e.i === b.luecke" :key="`${e.i}-l`" class="ue-brett ue-brett--offen" :class="{ 'ue-brett--da': fertig && b.schritt !== 1 }" :style="{ width: `${(cm(e.y) / laenge) * 100}%` }">{{ gesucht }}</span>
+          <template v-else><span v-for="(x, k) in teile(e.y)" :key="`${e.i}-${k}`" class="ue-brett" :class="{ 'ue-brett--n': x.a, 'ue-brett--zaehlt': b.gesucht && !!x.a === (b.gesucht === 'n'), 'ue-brett--blass': b.gesucht && !!x.a !== (b.gesucht === 'n') }" :style="{ width: `${(cm(x) / laenge) * 100}%`, animationDelay: `${nr * 0.12}s` }">{{ t(x) }}</span></template>
         </template>
-      </div>
+      </TransitionGroup>
       <div v-if="b.n !== undefined" class="ue-seiten">
         <div v-for="s in (['n', 'z'] as const)" :key="s" class="ue-seite" :class="{ 'ue-seite--jetzt': b.gesucht === s }"><i :class="{ 'ue-brett--n': s === 'n' }" /><small>{{ s === 'n' ? b.v : 'Zahl' }}</small><b>{{ (b.gesucht === s && !fertig) ? '?' : s === 'z' && b.gesucht === 'n' ? '' : b[s] }}</b></div>
       </div>
@@ -111,12 +170,12 @@ const gleich = computed(() => balken.value.length === 2 && balken.value[0].wert 
 
     <!-- Sortieren -->
     <template v-else-if="b.art === 'sortieren'">
-      <div class="ue-vorrat" role="group" aria-label="Teile"><button v-for="(x, i) in b.teile" :key="i" type="button" class="ue-teil" :class="{ 'ue-brett--n': x.a, 'ue-teil--weg': liegt(i), 'ue-teil--falsch': wackelt === i }" :disabled="fertig || liegt(i)" @click="lege(i)">{{ t(x) }}</button></div>
+      <div class="ue-vorrat" role="group" aria-label="Teile"><button v-for="(x, i) in b.teile" :key="i" :data-teil="i" type="button" class="ue-teil" :class="{ 'ue-brett--n': x.a, 'ue-teil--weg': liegt(i), 'ue-teil--falsch': wackelt === i }" :disabled="fertig || liegt(i)" @click="lege(i)">{{ t(x) }}</button></div>
       <div class="ue-seiten ue-seiten--gross">
         <div v-for="s in (['n', 'z'] as const)" :key="s" class="ue-schale" :class="{ 'ue-seite--jetzt': b.gesucht === s }">
           <small>{{ s === 'n' ? `mit ${b.v}` : 'Zahlen' }}</small>
-          <div class="ue-inhalt" :style="{ minHeight: `${reserve * 54 + 8}px` }"><button v-for="e in auf(s)" :key="e.i" type="button" class="ue-teil" :class="{ 'ue-brett--n': e.y.a }" :disabled="fertig || s !== b.gesucht" @click="lege(e.i)">{{ t(e.y) }}</button></div>
-          <b>{{ b.gesucht === s && !fertig ? '= ?' : s === 'z' && b.gesucht === 'n' ? '' : `= ${b[s]}` }}</b>
+          <div class="ue-inhalt" :style="{ minHeight: `${reserve * 54 + 8}px` }"><button v-for="e in auf(s)" :key="e.i" :data-teil="e.i" type="button" class="ue-teil" :class="{ 'ue-brett--n': e.y.a }" :disabled="fertig || s !== b.gesucht" @click="lege(e.i)">{{ t(e.y) }}</button></div>
+          <b :class="{ 'ue-pop': fertig && b.gesucht === s }" :style="{ '--ankunft': `${(auf(s).length * 90 + 450) / 1000}s` }">{{ b.gesucht === s && !fertig ? '= ?' : s === 'z' && b.gesucht === 'n' ? '' : `= ${b[s]}` }}</b>
         </div>
       </div>
     </template>
@@ -124,30 +183,30 @@ const gleich = computed(() => balken.value.length === 2 && balken.value[0].wert 
     <!-- Pakete -->
     <template v-else-if="b.art === 'pakete'">
       <div class="ue-pakete">
-        <div v-for="i in paketZahl" :key="i" class="ue-paket">
-          <span class="ue-brett ue-brett--n" :class="{ 'ue-brett--offen': offen('n', true) || nochNicht('n', true) }">{{ offen('n', true) || nochNicht('n', true) ? '?' : t(N(b.innen.a)) }}</span>
-          <span class="ue-brett" :class="{ 'ue-brett--offen': offen('z', true) || nochNicht('z', true), 'ue-brett--minus': b.innen.b < 0 }">{{ offen('z', true) || nochNicht('z', true) ? '?' : t(Z(b.innen.b)) }}</span>
+        <div v-for="i in paketZahl" :key="i" class="ue-paket" :style="{ animationDelay: `${(i - 1) * 0.12}s` }">
+          <span data-inhalt="n" class="ue-brett ue-brett--n" :class="{ 'ue-brett--offen': offen('n', true) || nochNicht('n', true) }">{{ offen('n', true) || nochNicht('n', true) ? '?' : t(N(b.innen.a)) }}</span>
+          <span data-inhalt="z" class="ue-brett" :class="{ 'ue-brett--offen': offen('z', true) || nochNicht('z', true), 'ue-brett--minus': b.innen.b < 0 }">{{ offen('z', true) || nochNicht('z', true) ? '?' : t(Z(b.innen.b)) }}</span>
         </div>
         <p v-if="b.k > 6" class="ue-mehr">… {{ b.gesucht === 'k' && !fertig ? '?' : b.k }}-mal</p>
       </div>
       <div class="ue-seiten">
-        <div v-for="s in (['n', 'z'] as const)" :key="s" class="ue-seite" :class="{ 'ue-seite--jetzt': b.gesucht === s || b.gesucht === 'beide' }"><i :class="{ 'ue-brett--n': s === 'n' }" /><small>zusammen</small><b>{{ offen(s, false) ? '?' : nochNicht(s, false) ? '' : t(s === 'n' ? N(b.k * b.innen.a) : Z(b.k * b.innen.b)) }}</b></div>
+        <div v-for="s in (['n', 'z'] as const)" :key="s" class="ue-seite" :class="{ 'ue-seite--jetzt': b.gesucht === s || b.gesucht === 'beide' }"><i :class="{ 'ue-brett--n': s === 'n' }" /><small>zusammen</small><b :data-summe="s" :class="{ 'ue-pop': fertig && !fliegt && (b.gesucht === s || b.gesucht === 'beide') }">{{ offen(s, false) ? '?' : nochNicht(s, false) ? '' : t(s === 'n' ? N(b.k * b.innen.a) : Z(b.k * b.innen.b)) }}</b></div>
       </div>
     </template>
 
     <!-- Wegnehmen -->
     <template v-else-if="b.art === 'weg'">
       <p class="ue-mass"><span>{{ t(b.start) }}</span></p>
-      <div class="ue-latte"><span v-for="(e, i) in wegStuecke" :key="i" class="ue-brett" :class="{ 'ue-brett--n': e.art === 'n', 'ue-brett--weg': e.art === 'weg', 'ue-brett--zurueck': e.art === 'zurueck' }" :style="{ width: `${e.breit}%` }">{{ e.text || (e.breit > 24 ? 'bleibt' : '') }}</span></div>
+      <div class="ue-latte"><span v-for="(e, i) in wegStuecke" :key="`${e.art}-${e.text || i}`" class="ue-brett" :data-n="/[a-z]/.test(e.text)" :class="{ 'ue-brett--n': e.art === 'n', 'ue-brett--weg': e.art === 'weg', 'ue-brett--zurueck': e.art === 'zurueck' }" :style="{ width: `${e.breit}%` }">{{ e.text || (e.breit > 24 ? 'bleibt' : '') }}</span></div>
       <p class="ue-uebrig">Übrig: <b>{{ b.verdeckt ? t({ a: b.start.a - b.weg.a, b: b.start.b - b.weg.b }) : fertig ? uebrig : '?' }}</b></p>
     </template>
 
     <!-- Zwei Balken -->
     <template v-else>
       <div class="ue-regler">
-        <button v-if="!b.fest" type="button" class="ue-rund" :disabled="n <= 1" aria-label="n um 1 kleiner" @click="n -= 1">−</button>
+        <button v-if="!b.fest" type="button" class="ue-rund" :disabled="laeuft || n <= 1" aria-label="n um 1 kleiner" @click="n -= 1">−</button>
         <p>{{ b.v }} = <b>{{ n }}</b></p>
-        <button v-if="!b.fest" type="button" class="ue-rund" :disabled="n >= b.bis" aria-label="n um 1 grösser" @click="n += 1">+</button>
+        <button v-if="!b.fest" type="button" class="ue-rund" :disabled="laeuft || n >= b.bis" aria-label="n um 1 grösser" @click="n += 1">+</button>
       </div>
       <div class="ue-paar" :class="{ 'ue-paar--gleich': gleich && !b.fest }">
         <div v-for="(x, i) in balken" :key="i" class="ue-zeile">
@@ -160,6 +219,7 @@ const gleich = computed(() => balken.value.length === 2 && balken.value[0].wert 
         </div>
       </div>
     </template>
+    <span v-for="(e, i) in flug" :key="`f${i}`" class="ue-brett ue-flug" :class="{ 'ue-brett--n': e.n }" :style="{ left: `${e.x}px`, top: `${e.y}px`, width: `${e.breit}px`, height: `${e.hoch}px`, '--dx': `${e.dx}px`, '--dy': `${e.dy}px`, animationDelay: `${e.wartet}ms` }" aria-hidden="true">{{ e.text }}</span>
   </div>
 </template>
 
@@ -222,5 +282,37 @@ const gleich = computed(() => balken.value.length === 2 && balken.value[0].wert 
 .ue-stab i { flex: 1; border-right: var(--linie-duenn) solid var(--farbe-kopf); }
 .ue-stab i:last-child { border: 0; }
 .ue--still { min-height: 0; gap: var(--abstand-2); }
-@media (prefers-reduced-motion: reduce) { .ue-teil--falsch { animation: none; } }
+/* ---------- Bewegung ---------- */
+.ue { position: relative; }
+.ue-ordnen-move { transition: transform 0.6s ease-in-out; }
+/* Beim ersten Mal legen sich die Bretter der Reihe nach hin */
+.ue--neu.ue--latte:not(.ue--fertig) .ue-brett, .ue--neu:not(.ue--fertig) .ue-paket { animation: ue-hinlegen 0.35s ease-out backwards; }
+@keyframes ue-hinlegen { from { transform: translateY(-14px); opacity: 0; } }
+/* Nach der Antwort leuchten die gezählten Bretter nacheinander auf */
+.ue--fertig .ue-brett--zaehlt { animation: ue-leuchten 0.5s ease-in-out 0.6s; }
+@keyframes ue-leuchten { 50% { filter: brightness(1.35); transform: translateY(-4px); } }
+.ue--fertig .ue-brett--da, .ue-pop { animation: ue-pop 0.4s ease-out; }
+@keyframes ue-pop { from { transform: scale(0.85); } 60% { transform: scale(1.08); } }
+.ue-pop { display: inline-block; }
+/* Das Ergebnis erscheint erst, wenn alle Teile angekommen sind */
+.ue--sortieren .ue-pop { animation: ue-ankunft 0.35s ease-out var(--ankunft, 0.8s) backwards; }
+@keyframes ue-ankunft { from { opacity: 0; transform: scale(0.85); } }
+/* Das weggenommene Stück löst sich nach oben, zurück bleibt der leere Platz */
+.ue--weg .ue-latte { position: relative; }
+.ue--weg .ue-brett { transition: width 0.5s ease-in-out; overflow: visible; }
+.ue--weg .ue-brett--weg { position: relative; }
+.ue--weg .ue-brett--weg::after { content: ''; position: absolute; inset: 0; background: var(--st-einmal); border-radius: var(--radius-klein); opacity: 0; animation: ue-loesen 0.8s ease-in 0.25s backwards; pointer-events: none; }
+.ue--weg .ue-brett--weg[data-n='true']::after { background: var(--st-jedes); }
+@keyframes ue-loesen { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: translateY(-38px); } }
+.ue--weg .ue-brett--zurueck { animation: ue-zurueck 0.6s ease-out backwards; }
+@keyframes ue-zurueck { from { transform: translateY(-38px); opacity: 0; } }
+/* Teile auf dem Weg zwischen Paket und Summe */
+.ue-flug { position: absolute; z-index: 2; pointer-events: none; animation: ue-fliegen 0.6s ease-in-out both; }
+@keyframes ue-fliegen { 15% { opacity: 1; } 80% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0.4; } }
+.ue-stab { transition: width 0.35s ease-out; }
+.ue-paar { transition: border-color 0.3s; }
+.ue--still .ue-brett--weg::after, .ue--still .ue-vorrat { display: none; }
+.ue--still .ue-regler { min-height: 0; }
+.ue--still, .ue--still * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .ue *, .ue *::after { animation: none !important; transition: none !important; } }
 </style>

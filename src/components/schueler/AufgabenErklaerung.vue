@@ -225,7 +225,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
     <div class="ae__karte" :key="nr">
       <p class="st-auftrag--karte ae__auftrag"><BruchText :text="karte.auftrag" /></p>
 
-      <UmformErklaerungBild v-if="bild?.art === 'umform'" :bild="bild.u" :fertig="jetzt.ausgang !== 'offen'" />
+      <UmformErklaerungBild v-if="bild?.art === 'umform'" :bild="bild.u" :vorher="karten[nr - 1]?.bild ?? null" :fertig="jetzt.ausgang !== 'offen'" />
       <AlltagErklaerungBild v-else-if="bild && (bild.art === 'zettel' || bild.art === 'turm' || bild.art === 'maschine' || bild.art === 'balken')" :bild="bild" :vorher="karten[nr - 1]?.bild ?? null" :fertig="jetzt.ausgang !== 'offen'" />
       <div v-else-if="bild" class="ae__bild st-bild">
         <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
