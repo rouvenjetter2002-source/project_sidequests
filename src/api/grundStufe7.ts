@@ -20,8 +20,8 @@ const reihe = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
 /* ---------- Was passiert, wenn …? ---------- */
 const rechne = (a: number, op: string, b: number) => (op === '+' ? a + b : op === '−' ? a - b : a * b)
-const aenderung = (s: Art<'wenn'>) => rechne(s.a + s.da, s.op, s.b + s.db) - rechne(s.a, s.op, s.b)
-const richtung = (n: number) => (n > 0 ? 'grösser' : n < 0 ? 'kleiner' : 'gleich')
+export const aenderung = (s: Art<'wenn'>) => rechne(s.a + s.da, s.op, s.b + s.db) - rechne(s.a, s.op, s.b)
+export const richtung = (n: number) => (n > 0 ? 'grösser' : n < 0 ? 'kleiner' : 'gleich')
 export const RICHTUNGEN = ['grösser', 'kleiner', 'gleich']
 const aenderungText = (n: number) => (n ? `wird um ${Math.abs(n)} ${richtung(n)}` : 'bleibt gleich')
 function pruefeWenn(s: Art<'wenn'>, ein: string[]): SpielPruefung {
@@ -33,7 +33,7 @@ function pruefeWenn(s: Art<'wenn'>, ein: string[]): SpielPruefung {
   if (!soll || Number(ein[1]) === Math.abs(soll)) return ja(ein)
   return nein(ein, s.op !== '·' ? 'Die Richtung stimmt. Schau dir beide Änderungen genau an.' : s.db ? 'Die Richtung stimmt. Wie viel kommt dazu, und wie viel fällt weg?' : `Die Richtung stimmt. Wie viele ${s.b}er sind es jetzt mehr oder weniger?`, [1])
 }
-const lueckeZahl = (s: Art<'wennLuecke'>) => s.a + s.d + s.d * s.um
+export const lueckeZahl = (s: Art<'wennLuecke'>) => s.a + s.d + s.d * s.um
 const lueckeUm = (s: Art<'wennLuecke'>, x: number) => (s.a + s.d) * (x - s.d) - s.a * x
 export const lueckeText = (s: Art<'wennLuecke'>) => [`${s.a} · □`, `${s.a + s.d} · (□ ${s.d > 0 ? '−' : '+'} 1)`]
 
@@ -44,7 +44,7 @@ export const endziffern = (basis: number) => reihe(3).reduce((l) => [...l, (l[l.
 const endziffer = (s: Art<'endziffer'>) => endziffern(s.basis)[(s.anzahl - 1) % 4]
 
 /* ---------- Widerlege es! ---------- */
-const quersumme = (x: number) => [...String(x)].reduce((a, b) => a + Number(b), 0)
+export const quersumme = (x: number) => [...String(x)].reduce((a, b) => a + Number(b), 0)
 export function hatEigenschaft(e: Eigenschaft, x: number): boolean {
   switch (e.art) {
     case 'teilbar': return x % e.n === 0
@@ -68,12 +68,12 @@ export function behauptung(s: Art<'widerlege'>): string {
   if (w.art === 'endet') return `Jede Zahl, die auf ${w.n} endet, ist durch ${t} teilbar.`
   return w2.art === 'endet' ? `Jede Zahl, die durch ${w.n} teilbar ist und auf ${w2.n} endet, ist auch durch ${t} teilbar.` : `Ist eine Zahl durch ${w.n} und durch ${w2.n} teilbar, dann auch durch ${t}.`
 }
-const passtZumTeil = (s: Art<'widerlege'>, x: number) => s.wenn.every((e) => hatEigenschaft(e, x))
+export const passtZumTeil = (s: Art<'widerlege'>, x: number) => s.wenn.every((e) => hatEigenschaft(e, x))
 const widerlegt = (s: Art<'widerlege'>, x: number) => x > 0 && passtZumTeil(s, x) && !hatEigenschaft(s.dann, x)
 /** Zuerst zweistellige Zahlen: «4 endet auf 4» wäre ein seltsames Beispiel */
 const AB_ZEHN = reihe(990).map((x) => x + 9)
-const gegenbeispiel = (s: Art<'widerlege'>) => AB_ZEHN.find((x) => widerlegt(s, x))
-const bestaetigung = (s: Art<'widerlege'>) => AB_ZEHN.find((x) => passtZumTeil(s, x) && hatEigenschaft(s.dann, x))
+export const gegenbeispiel = (s: Art<'widerlege'>) => AB_ZEHN.find((x) => widerlegt(s, x))
+export const bestaetigung = (s: Art<'widerlege'>) => AB_ZEHN.find((x) => passtZumTeil(s, x) && hatEigenschaft(s.dann, x))
 function fehltText(e: Eigenschaft, x: number): string {
   if (e.art === 'endet') return `${x} endet nicht auf ${e.n}.`
   if (e.art === 'zweistellig') return `${x} ist keine zweistellige Zahl.`
@@ -86,7 +86,7 @@ function pruefeWiderlege(s: Art<'widerlege'>, ein: string[]): SpielPruefung {
   const fehlt = s.wenn.find((e) => !hatEigenschaft(e, x))
   return nein(ein, fehlt ? `${fehltText(fehlt, x)} Davon spricht die Behauptung gar nicht.` : `Bei ${x} stimmt die Behauptung. Suche eine Zahl, bei der sie nicht stimmt.`, [0])
 }
-function widerlegtText(s: Art<'widerlege'>, x: number): string {
+export function widerlegtText(s: Art<'widerlege'>, x: number): string {
   const [w, w2] = s.wenn
   const t = s.dann.n
   switch (s.dann.art) {
@@ -102,10 +102,10 @@ function widerlegtText(s: Art<'widerlege'>, x: number): string {
 /* ---------- Immer, manchmal oder nie? ---------- */
 export const URTEILE = ['immer', 'manchmal', 'nie']
 type Immer = Art<'immer'>
-const wertBei = (s: Pick<Immer, 'a' | 'b'>, x: number) => s.a * x + s.b
-const stimmtBei = (s: Pick<Immer, 'a' | 'b' | 'm'>, x: number) => wertBei(s, x) % s.m === 0
+export const wertBei = (s: Pick<Immer, 'a' | 'b'>, x: number) => s.a * x + s.b
+export const stimmtBei = (s: Pick<Immer, 'a' | 'b' | 'm'>, x: number) => wertBei(s, x) % s.m === 0
 /** Der Rest wiederholt sich spätestens nach m Zahlen, darum genügen die ersten m */
-function urteil(s: Pick<Immer, 'a' | 'b' | 'm'>): string {
+export function urteil(s: Pick<Immer, 'a' | 'b' | 'm'>): string {
   const n = reihe(s.m).filter((x) => stimmtBei(s, x)).length
   return n === s.m ? 'immer' : n ? 'manchmal' : 'nie'
 }
@@ -126,7 +126,7 @@ function pruefeImmer(s: Immer, ein: string[]): SpielPruefung {
 /* ---------- Lange Summen ---------- */
 type Summe = Art<'summe'>
 export const summenZahlen = (s: Summe) => Array.from({ length: s.anzahl }, (_, i) => s.start + i * s.schritt)
-const letzte = (s: Summe) => s.start + (s.anzahl - 1) * s.schritt
+export const letzte = (s: Summe) => s.start + (s.anzahl - 1) * s.schritt
 export const summenWert = (s: Summe) => ((s.start + letzte(s)) * s.anzahl) / 2
 export const summenText = (s: Summe, ende: string | number = letzte(s)) => `${summenZahlen(s).slice(0, 3).join(' + ')} + … + ${ende}`
 function pruefeSumme(s: Summe, ein: string[]): SpielPruefung {

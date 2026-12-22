@@ -1,11 +1,11 @@
-# Erklärungen zu Grundoperationen, Level 7 (zur Freigabe)
+# Erklärungen zu Grundoperationen, Level 7 (gebaut und animiert)
 
-Rahmen und Ablauf sind wie bei Level 1 bis 6: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen. Animiert wird erst nach der Freigabe.
+Rahmen und Ablauf sind wie bei Level 1 bis 6: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 **Vier Bilder tragen das Level:**
 - **Das Rechteck:** Eine Mal-Rechnung ist ein Feld aus Reihen. Eine Reihe kommt dazu, in jeder Reihe fällt ein Feld weg. So sieht das Kind, warum sich das nicht ausgleicht.
 - **Die Tore:** Eine Zahl läuft durch Tor 1 (davon spricht die Behauptung) und dann zu Tor 2 (das wird behauptet). Bleibt sie vor Tor 2 stehen, ist sie ein Gegenbeispiel.
-- **Volle Reihen und Rest:** Ein Ergebnis liegt in gleich langen Reihen. Was übersteht, ist der Rest.
+- **Volle Gruppen und Rest:** Ein Ergebnis liegt als Punkte in gleich grossen Gruppen. Was übrig bleibt, ist der Rest.
 - **Die Paare:** Die Zahlen einer langen Summe stehen übereinander, die erste über der letzten.
 
 # Lernziel A: Zusammenhänge nutzen, statt alles auszurechnen
@@ -56,10 +56,10 @@ Zum Schluss erscheint die Probe: 14 · 24 = 336 und 15 · 23 = 345. Heisst es um
 | Karte | Auftrag | Antwort | Tipp nach dem ersten Fehler |
 |---|---|---|---|
 | 1 | «Welche Zahl kommt in beiden Teilen vor?» | 25 | «Schau hinter die beiden Malzeichen.» |
-| 2 | «Du hast 102 Stapel mit je 25. Davon gehen 99 Stapel weg. Wie viele Stapel bleiben?» | 3 | «Zähle von 99 weiter bis 102.» |
-| 3 | «In jedem Stapel sind 25. Wie viel ist das zusammen?» | 75 | «Rechne mit den Stapeln, die übrig sind.» |
+| 2 | «Du hast 102 Reihen mit je 25 Feldern. 99 Reihen fallen weg. Wie viele Reihen bleiben?» | 3 | «Zähle von 99 weiter bis 102.» |
+| 3 | «3 Reihen haben je 25 Felder. Wie viele Felder sind das?» | 75 | «Rechne 20 · 3 und 5 · 3. Zähle dann zusammen.» |
 
-Bei Plus, zum Beispiel 32 · 26 + 68 · 26, kommen die Stapel zusammen: Es sind 100.
+Bei Plus, zum Beispiel 32 · 26 + 68 · 26, kommen Reihen dazu: Es sind 100.
 
 **Schwer:** In einer Mal-Rechnung steht 19-mal die 3. Was ist die letzte Ziffer?
 
@@ -103,14 +103,14 @@ Bei «plus 37 ist kleiner als 100» sucht das Kind umgekehrt die grösste zweist
 
 | Karte | Auftrag | Antwort | Tipp nach dem ersten Fehler |
 |---|---|---|---|
-| 1 | «1 + 2 + 3 + 4 = 10. Welcher Rest bleibt beim Teilen durch 4?» | 2 | «Lege 10 Punkte in Viererreihen. Wie viele stehen über?» |
+| 1 | «1 + 2 + 3 + 4 = 10. Welcher Rest bleibt beim Teilen durch 4?» | 2 | «Bilde aus 10 Punkten Vierergruppen. Wie viele Punkte bleiben übrig?» |
 | 2 | «Beginne jetzt mit 2: 2 + 3 + 4 + 5. Um wie viel wächst das Ergebnis?» | 4 | «Jede der vier Zahlen wird um 1 grösser.» |
-| 3 | «Es kommen immer 4 Punkte dazu. Was geschieht mit dem Rest beim Teilen durch 4?» («Er bleibt gleich» oder «Er ändert sich») | Er bleibt gleich | «Gibt das lauter volle Viererreihen, oder steht etwas über?» |
+| 3 | «Es kommen immer 4 Punkte dazu. Was geschieht mit dem Rest beim Teilen durch 4?» («Er bleibt gleich» oder «Er ändert sich») | Er bleibt gleich | «Geben 4 Punkte lauter volle Vierergruppen, oder bleiben Punkte übrig?» |
 | 4 | «Der Rest ist immer 2. Stimmt die Behauptung immer, manchmal oder nie?» | nie | «Welcher Rest müsste bleiben, damit die Zahl durch 4 teilbar ist?» |
 
 Heisst die Behauptung «Rechnest du eine Zahl mal 8 und dann plus 12 …», rechnet das Kind mit 1 und mit 2.
 
-**Schwer, manchmal:** «Rechnest du eine Zahl mal 5 und dann plus 2, ist das Ergebnis durch 3 teilbar.» Karte 1 bis 3 sind gleich: Rest 1, 5 mehr, der Rest **ändert sich**, weil 5 keine vollen Dreierreihen gibt. Dann:
+**Schwer, manchmal:** «Rechnest du eine Zahl mal 5 und dann plus 2, ist das Ergebnis durch 3 teilbar.» Karte 1 bis 3 sind gleich: Rest 1, 5 mehr, der Rest **ändert sich**, weil von 5 Punkten 2 übrig bleiben. Dann:
 
 | Karte | Auftrag | Antwort | Tipp nach dem ersten Fehler |
 |---|---|---|---|
@@ -148,17 +148,19 @@ Das Bild zeigt bei Karte 2, warum es aufgeht: Oben wird die Zahl um 1 grösser, 
 | 3 | «Die Summe soll 324 sein. Braucht es mehr oder weniger als 10 Zahlen?» | mehr | «Vergleiche 100 und 324.» |
 | 4 | «Welche letzte Zahl passt?» (31 mit 8 Paaren, 35 mit 9 Paaren oder 39 mit 10 Paaren) | 35 | «Rechne bei jeder: erste Zahl plus letzte Zahl, dann mal die Anzahl Paare.» |
 
-Wären 10 Zahlen schon die Lösung, probiert das Kind zuerst mit 8.
+Die Probe trifft nie zufällig genau.
 
-# Was sich später bewegt
+# Was sich bewegt
 - **Rechteck:** Die neue Reihe schiebt sich unten an. Danach löst sich in jeder Reihe das letzte Feld. Beide Streifen legen sich nebeneinander, und man sieht den Unterschied.
 - **Kreis der letzten Ziffern:** Ein Punkt hüpft von Feld zu Feld und dreht die vollen Runden.
 - **Tore:** Die Zahlen laufen durch Tor 1. Das Gegenbeispiel bleibt vor Tor 2 stehen.
-- **Reihen und Rest:** Die neuen Punkte füllen volle Reihen. Der Rest bleibt stehen oder ändert sich.
+- **Gruppen und Rest:** Die neuen Punkte fallen als Gruppen herein. Der Rest bleibt stehen oder ändert sich.
 - **Paare:** Die hintere Hälfte der Zahlen klappt um und legt sich unter die vordere.
 
-# Bitte prüfen Sie
-1. Verstehen Ihre Klassen das Rechteck mit «Reihe dazu, in jeder Reihe ein Feld weg»?
-2. Sind die zwei Tore ein gutes Bild für ein Gegenbeispiel?
-3. Bei grossen Rechtecken (zum Beispiel 26 · 17) zeichne ich nicht jedes Feld, sondern eine Fläche mit den Zahlen am Rand. Ist das gut so?
-4. Passt bei der schweren langen Summe das Probieren, oder soll das Kind anders vorgehen?
+# Was beim Bauen anders wurde
+- **Ohne langes Rechnen, mittel:** «Reihen» statt «Stapel», damit überall dasselbe Rechteck erscheint.
+- **Immer, manchmal oder nie?:** Punkte in Gruppen statt in Reihen, damit auch 40 Punkte auf ein Handy passen.
+- **Widerlege es!:** Die Behauptung steht auf jeder Karte dabei.
+- **Lange Summen, schwer:** Die Probe geht mit 10 oder mit 20 Zahlen. So ist sie manchmal zu klein und manchmal zu gross.
+
+Code: Texte und Wege in `src/api/erklaerungGrund7.ts`, Bilder in `GrundErkBild7.vue`, Tests in `src/api/erklaerungGrund7.test.ts`.
