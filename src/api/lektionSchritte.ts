@@ -8,7 +8,6 @@ import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3 } from './lernenL3'
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 const istL2 = (lektionId: string) => lektionId === 'm6-2-wachsende-muster'
 const istL3 = (lektionId: string) => lektionId === 'm6-5-terme-alltag'
-/** Lektion 4 ist im Aufbau. Nur die Lehrperson öffnet sie über «Seite testen»; Kinder sehen die alte Seite */
 const istL4 = (lektionId: string) => lektionId === 'm6-3-summen-klammern'
 
 export function lektionSchritte(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined, seeds: Seeds): Schritt[] {

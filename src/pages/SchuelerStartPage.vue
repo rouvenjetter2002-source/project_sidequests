@@ -2,6 +2,7 @@
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { sterneMax, api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
+import { wettbewerb } from '../composables/sperre'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -54,7 +55,7 @@ watch(testSchuelerId, async (id) => {
   if (id !== testSchuelerId.value) return
   weiter.value = gefunden
   /* Was schon gross im Streifen steht, kommt unten nicht noch einmal */
-  zuletzt.value = liste.filter((z) => z.id !== gefunden?.eintrag.id).slice(0, 3)
+  zuletzt.value = liste.filter((z) => z.id !== gefunden?.eintrag.id && (wettbewerb.value.duelle || !z.id.startsWith('duell:'))).slice(0, 3)
 }, { immediate: true })
 
 /** Das zuletzt geübte Thema, bei dem es noch einen Stern zu holen gibt */

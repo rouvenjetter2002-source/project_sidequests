@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chatAktiv, chatFrage } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -6,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, istAlltag, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, istAlltag, istUmform, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -33,6 +34,7 @@ import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
+import UmformSpiel from '../components/schueler/UmformSpiel.vue'
 import AlltagSpiel from '../components/schueler/AlltagSpiel.vue'
 import GrundSpiel from '../components/schueler/GrundSpiel.vue'
 import GrundSpiel2 from '../components/schueler/GrundSpiel2.vue'
@@ -1741,6 +1743,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
         <AlltagSpiel v-if="istAlltag(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
+        <UmformSpiel v-else-if="istUmform(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel v-else-if="istStufe1(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel3 v-else-if="istStufe3(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel4 v-else-if="istStufe4(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
@@ -1911,6 +1914,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
+          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="chatFrage=aufgabe.frage.slice(0,1500)">Lehrperson fragen</button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>

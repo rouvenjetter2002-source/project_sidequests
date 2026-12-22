@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben } from './vorlagenTerme4'
 import { BASIS, formen, gleichPaar, lin, partner, stellenPaar } from './gleichwertig'
 import { termWert } from './termWert'
 
 /* Rechnet alle Aufgaben «Gleichwertige Terme» (Lernziel 4.1) aus den Termen neu nach. */
-const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)
+/* Diese Typen kommen beim Üben nicht mehr vor, sollen aber weiter stimmen */
+const FRUEHER = [...termeGleichAufgaben('m6', 4), ...termeGegenbeispielAufgaben('m6', 4), ...termeBehauptungAufgaben('m6', 4)]
+const von = (vorlage: string) => [...aufgabenPool, ...FRUEHER].filter((a) => a.vorlage === vorlage)
 const N = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const sauber = (t: string) => t.replace(/[.,;?]$/, '')
 const paar = (frage: string): [string, string] | null => { const m = /(\S+) und (\S+)/.exec(frage); return m ? [sauber(m[1]), sauber(m[2])] : null }

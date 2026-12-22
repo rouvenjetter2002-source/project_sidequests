@@ -6,7 +6,7 @@ import { PLAKAT_ZIELE } from '../../api/plakatZiele'
 import { LERNZIELE } from '../../api/lernziele'
 
 describe('Lernplakate', () => {
-  for (const z of PLAKAT_ZIELE.filter((x) => /^tv-(6-|3-[6-9])/.test(x))) {
+  for (const z of PLAKAT_ZIELE.filter((x) => /^tv-(6-|3-[6-9]|4-|5-)/.test(x))) {
     it(`${z}: Titel, So geht es, Häufige Fehler mit ✗ und ✓, keine Malzeichen bei Buchstaben`, async () => {
       const html = await renderToString(createSSRApp(Lernplakat, { lernziel: z }))
       expect(html).toContain('So geht es')
@@ -31,6 +31,23 @@ describe('Lernplakate', () => {
       }
     }
     expect(n).toBeGreaterThanOrEqual(14)
+  })
+  it('Lektion 4: jede Gleichung mit n stimmt für jede Zahl, die Fehler stimmen nicht', async () => {
+    const wert = (s: string, n: number) => Number(new Function('n', `return ${s.replace(/−/g, '-').replace(/⋅/g, '*').replace(/(\d)\s*(?=[n(])/g, '$1*')}`)(n))
+    let gut = 0; let falsch = 0
+    for (const z of ['tv-4-3', 'tv-4-1', 'tv-4-2', 'tv-5-1']) {
+      expect(PLAKAT_ZIELE).toContain(z)
+      const html = await renderToString(createSSRApp(Lernplakat, { lernziel: z }))
+      for (const m of html.matchAll(/>([^<>]*)</g)) for (const g of m[1].matchAll(/([\dn()+−⋅ ]*[\dn)]) = ([\dn+−]+)/g)) {
+        if (g[1].trim() === 'n') continue
+        const nein = html.slice(0, m.index).lastIndexOf('lp__nein') > html.slice(0, m.index).lastIndexOf('lp__ja')
+        const gleich = [2, 3, 7].every((n) => wert(g[1], n) === wert(g[2], n))
+        expect(gleich, `${z}: ${g[0]}`).toBe(!nein)
+        if (nein) falsch++; else gut++
+      }
+    }
+    expect(gut).toBeGreaterThanOrEqual(14)
+    expect(falsch).toBeGreaterThanOrEqual(4)
   })
   it('jedes Lernziel der Lektion 2 hat ein Plakat', () => {
     for (const id of ['tv-6-1', 'tv-6-6', 'tv-6-8', 'tv-6-7']) {

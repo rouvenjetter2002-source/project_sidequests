@@ -18,6 +18,7 @@ import { hubBildAdressen } from './hubBilder'
 import { tafelNachlesen } from './tafelLive'
 import { ansichtAuftraegeSetzen, ansichtBeitraegeSetzen } from './hubAktuelles'
 import { lektionZusammenfassung } from './hubLernen'
+import type { Wettbewerb } from './hubSperre'
 import { ausgeblendetMengen, hubKindAusgeblendet, type Mengen } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
@@ -155,6 +156,12 @@ export async function ansichtVerbinden(schuelerId: string): Promise<{ vorname: s
   ansichtAuftraegeSetzen(schuelerId)
   ansicht = m
   return m.kind
+}
+
+/** In der Ansicht der Lehrperson: Sind Rangliste und Duelle für dieses Kind an? (sonst immer an) */
+export function ansichtWettbewerb(): Wettbewerb {
+  const an = (was: keyof Wettbewerb) => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === was)
+  return { rangliste: an('rangliste'), duelle: an('duelle') }
 }
 
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.

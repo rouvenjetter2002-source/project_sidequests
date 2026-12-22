@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatSchalter from "../ChatSchalter.vue"
 /* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HubFerien from './HubFerien.vue'
@@ -6,6 +7,7 @@ import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubPassend from './HubPassend.vue'
 import HubZeiten from './HubZeiten.vue'
+import HubWettbewerb from './HubWettbewerb.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
 import { ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
@@ -209,6 +211,7 @@ async function waehlen(neu: string) {
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <template v-else>
       <section>
+        <h2>Nachrichten</h2><div class="flaeche"><HubEinstellZeile titel="Privater Chat" text="Schüler können dir direkt schreiben. Beim Ausschalten werden die Verläufe ausgeblendet."><ChatSchalter :key="klasse.id" :klasse="klasse.id" /></HubEinstellZeile></div>
         <h2>Was dürfen die Kinder öffnen?</h2>
         <div class="flaeche">
           <HubEinstellZeile v-for="b in SPERR_BEREICHE" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
@@ -222,6 +225,11 @@ async function waehlen(neu: string) {
           <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" @geaendert="zeiten = $event" />
         </div>
         <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
+      </section>
+
+      <section>
+        <h2>Wettbewerb</h2>
+        <div class="flaeche"><HubWettbewerb :klasse="klasse" /></div>
       </section>
 
       <section>

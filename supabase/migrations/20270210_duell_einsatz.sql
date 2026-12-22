@@ -24,6 +24,9 @@ begin
   ) then
     raise exception 'kein_gegner';
   end if;
+  if not (select w.duelle from public.hub_intern_wettbewerb(ich) w) or not (select w.duelle from public.hub_intern_wettbewerb(p_gegner) w) then
+    raise exception 'duelle_aus';
+  end if;
   if p_einsatz is null or p_einsatz not between 10 and 1000
      or p_thema is null or p_thema !~ '^[a-z0-9_-]{1,30}$' or p_fach is null or char_length(p_fach) > 60 then
     raise exception 'ungueltiges_duell';

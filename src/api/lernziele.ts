@@ -15,6 +15,14 @@ export interface Lernziel {
   vorlagen: string[]
 }
 
+/** Aufgabentypen von Lektion 4, die beim Üben nicht mehr vorkommen. Sie bleiben hier, weil im Verlauf der Kinder noch Antworten dazu sind */
+const FRUEHER = {
+  gleich: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung'],
+  zusammen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-fehler'],
+  strecke: ['strecke-fehler'],
+  klammer: ['klammer-fehler'],
+}
+
 export const LERNZIELE_BRUECHE: Lernziel[] = [
   /* Level 1: Brüche erkennen und schreiben */
   { id: 'l1-erkennen', stufe: 1, name: 'Brüche am Bild erkennen und schreiben', vorlagen: ['bruchteil-gefaerbt', 'bruch-zu-bild', 'bruch-schreiben', 'bruch-faerben'] },
@@ -80,10 +88,10 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: ['alltag-koerbe', 'alltag-anhaenger', 'alltag-erfinden', 'situation-term', 'situation-bedeutung'] },
   { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: ['alltag-klecks', 'alltag-budget', 'situation-rechnen'] },
   { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: ['alltag-strahl', 'angebot-vergleichen'] },
-  { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
-  { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
-  { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
-  { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['klammer-mal', 'klammer-minus', 'klammer-zusammen', 'klammer-fehler'] },
+  { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['umform-koerbe', 'umform-domino', 'umform-tarnen', 'terme-gleiche-stelle', ...FRUEHER.gleich] },
+  { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['umform-weg', 'umform-quadrat', 'zusammen-eingabe', ...FRUEHER.zusammen] },
+  { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['umform-luecke', 'umform-rechteck', 'strecke-ganze', 'strecke-fehlt', 'strecke-wert', ...FRUEHER.strecke] },
+  { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['umform-bauen', 'umform-kleckse', 'umform-heft', 'klammer-mal', 'klammer-minus', 'klammer-zusammen', ...FRUEHER.klammer] },
   { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler'] },
   { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: ['reihenfolge-zuerst', 'reihenfolge-berechnen', 'reihenfolge-fehler', 'reihenfolge-vergleich'] },
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: ['figur-umfang', 'figur-flaeche', 'figur-raum', 'figur-wert'] },
