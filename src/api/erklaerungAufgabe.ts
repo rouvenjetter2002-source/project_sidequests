@@ -16,13 +16,14 @@ import { grundBauart4, grundWeg4, hatGrund4 } from './erklaerungGrund4'
 import { grundBauart5, grundWeg5, hatGrund5 } from './erklaerungGrund5'
 import { grundBauart6, grundWeg6, hatGrund6 } from './erklaerungGrund6'
 import { grundBauart7, grundWeg7, hatGrund7 } from './erklaerungGrund7'
+import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './erklaerungBruch1'
 import { ALLTAG_ERKLAERT, alltagWeg } from './erklaerungAlltag'
 import { spielLoesungA, spielTextA } from './alltagSpiel'
 import type { AlltagSpiel } from './types'
 import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
-export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden'
+export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
@@ -34,7 +35,7 @@ const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGr
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
   const v = a.vorlage ?? ''
-  return hatGrundErklaerung(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
+  return hatGrundErklaerung(a) || hatBruch1(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
@@ -74,7 +75,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
     bild: aufgabenBild(a),
     label: art === 'wahl' || art === 'spiel' ? '' : a.legen ? 'Hölzchen:' : a.zahl?.etikett ?? 'Antwort:',
     art,
-    ...(art === 'wahl' ? { wahl: a.antworten.map((x) => x.text) } : {}),
+    ...(art === 'wahl' ? { wahl: neu ? gemischt(a.antworten.map((x) => x.text), a.id) : a.antworten.map((x) => x.text) } : {}),
     ...(art === 'spiel' ? { spiel: a.spiel as AlltagSpiel } : {}),
     richtig,
     tipp,
@@ -85,7 +86,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const artVon = (a: Aufgabe) => (hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
+const artVon = (a: Aufgabe) => (hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
 export function geschwister(a: Aufgabe): Aufgabe | undefined {
@@ -254,6 +255,10 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
     const andere = geschwister(a)
     return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...(hatGrund7(a) ? grundWeg7(a) : hatGrund6(a) ? grundWeg6(a) : hatGrund5(a) ? grundWeg5(a) : hatGrund4(a) ? grundWeg4(a) : hatGrund3(a) ? grundWeg3(a) : hatGrund2(a) ? grundWeg2(a) : grundWeg(a)), ...(andere ? [grundJetztDu(andere)] : [])] }
   }
+  if (hatBruch1(a)) {
+    const andere = geschwister(a)
+    return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...bruchWeg1(a), ...(andere ? [bruchJetztDu(andere)] : [])] }
+  }
   const karten = weg(a)
   const { art, richtig } = antwortDer(a)
   const letzte = karten[karten.length - 1]
@@ -267,7 +272,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 
 /** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
-  if (karte.art === 'wahl' || karte.art === 'mehr' || karte.art === 'spiel') return eingabe === karte.richtig || !!karte.auch?.includes(eingabe)
+  if (karte.art === 'wahl' || karte.art === 'mehr' || karte.art === 'spiel' || karte.art === 'bruch') return eingabe === karte.richtig || !!karte.auch?.includes(eingabe)
   if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   /* Grosse Zahlen auch mit Apostroph: 6'000 */

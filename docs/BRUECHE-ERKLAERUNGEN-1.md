@@ -1,6 +1,6 @@
-# Erklärungen zu Brüche, Level 1 (zur Freigabe)
+# Erklärungen zu Brüche, Level 1 (gebaut und animiert)
 
-Level 1 hat 3 Lernziele und 7 Aufgabentypen. Animiert wird erst nach der Freigabe.
+Level 1 hat 3 Lernziele und 7 Aufgabentypen.
 
 # So läuft jede Erklärung ab
 - **Gleicher Rahmen wie bei den Grundoperationen:** Punkte oben, «Schritt 1 von 3», gelber Auftrag, Bild, Antwort.
@@ -126,13 +126,16 @@ Bei 1/2 hört man die Zahl nicht. Darum heisst der Tipp dort: «Zwei gleich gros
 | 2 | «Tippe die Stücke an, die du isst.» | 3 Stücke | «Lies noch einmal, wie viele Stücke du isst.» |
 | 3 | «Welchen Bruch der Pizza isst du? Schreibe ihn.» | 3/8 | «Unten stehen alle Stücke, auch die gegessenen.» |
 
-# Was sich später bewegt
+# Was sich bewegt
 - **Zählen:** Jedes angetippte Teil hebt sich kurz an und bekommt seine Nummer.
 - **Bruch:** Die gefundene Zahl gleitet vom Bild an ihren Platz über oder unter dem Strich.
 - **Vier Bilder:** Das Bild mit der falschen Anzahl Teile wird klein und blass.
 - **Geschichte:** Die gegessenen Stücke rutschen aus der Pizza heraus. Der Rand bleibt sichtbar, damit das Kind weiterhin alle Stücke zählen kann.
 
-# Bitte prüfen Sie
-1. Passt der Merksatz «Der Nenner nennt …, der Zähler zählt …» zu Ihrem Unterricht?
-2. Ist der kurze Weg über die weissen Teile bei «schwer» gut, oder sollen die Kinder immer die gefärbten zählen?
-3. Sind zwei Karten bei «Den Bruch schreiben» genug?
+# Was beim Bauen anders wurde
+- **Welcher Bruch ist gefärbt?:** Die gezählten Zahlen stehen unter der Figur. Erst auf der letzten Karte legt das Kind sie in den Bruch, sonst wäre die Antwort schon da.
+- **Den Bruch färben:** Auf Karte 1 und 2 tippt das Kind die Zahl direkt im Bruch an.
+- **Die Hälfte lesen:** Weil man die 2 nicht hört, zählt das Kind zuerst die Teile und wählt dann das Wort.
+- **Stimmt das?, Beispiel «Der Zähler ist 3»:** Dazwischen kommt eine Karte «Wie heisst diese Zahl?».
+
+Code: Wege und Texte in `src/api/erklaerungBruch1.ts`, Bild in `BruchErkBild.vue`, Bruch zum Schreiben und Legen in `BruchFeldEingabe.vue`, Tests in `src/api/erklaerungBruch1.test.ts`.

@@ -7,6 +7,7 @@ import type { GrundBild4 } from './erklaerungGrund4'
 import type { GrundBild5 } from './erklaerungGrund5'
 import type { GrundBild6 } from './erklaerungGrund6'
 import type { GrundBild7 } from './erklaerungGrund7'
+import type { BruchBild, BruchFeld } from './erklaerungBruch1'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -33,6 +34,8 @@ export type ErkBild =
   | { art: 'grund6'; g: GrundBild6 }
   /** Level 7: Rechteck, Kreis der letzten Ziffern, Tore, Gruppen mit Rest, Paare */
   | { art: 'grund7'; g: GrundBild7 }
+  /** Brüche, Level 1: Figur mit antippbaren Teilen, daneben der Bruch */
+  | { art: 'bruch'; b: BruchBild }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
@@ -55,7 +58,9 @@ export interface ErkKarte {
   tippenRand?: number
   label: string
   /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term' | 'wahl' | 'mehr' | 'spiel'
+  art: 'zahl' | 'term' | 'wahl' | 'mehr' | 'spiel' | 'bruch'
+  /** «bruch»: Zähler und Nenner schreiben oder legen, richtig ist «Zähler|Nenner» */
+  bruchFeld?: BruchFeld
   /** «mehr»: Teile im Bild antippen, dann prüfen. «spiel»: das Spiel der Aufgabe selbst (Grundoperationen und Alltag) */
   spiel?: GrundSpiel
   /** Text auf jeder Karte des Spiels (Überschlag) */
