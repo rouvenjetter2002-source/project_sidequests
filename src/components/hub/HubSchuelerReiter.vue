@@ -1113,7 +1113,10 @@ const HINZUFUEGEN: MenuePunkt[] = [
   min-height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
   font-size: var(--text-klein);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .coins {
@@ -1122,7 +1125,10 @@ const HINZUFUEGEN: MenuePunkt[] = [
   border-radius: var(--radius-rund);
 }
 
-.muenzknopf:hover,
+.muenzknopf:hover {
+  background: var(--hub-knopf-ruhig-hover);
+}
+
 .coins:hover {
   border-color: var(--rang-3);
 }
@@ -1212,8 +1218,8 @@ const HINZUFUEGEN: MenuePunkt[] = [
 /* ---------- Tabelle ---------- */
 /* Kein «overflow» auf breiten Bildschirmen, sonst würde das «⋯»-Menü abgeschnitten */
 .tabelle-rahmen {
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
@@ -1463,15 +1469,16 @@ const HINZUFUEGEN: MenuePunkt[] = [
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
   margin-right: var(--abstand-2);
-  border: var(--linie-duenn) solid var(--farbe-ok);
-  border-radius: var(--radius-klein);
-  background: transparent;
   color: var(--farbe-ok);
   cursor: pointer;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .plusknopf:hover {
-  background: var(--farbe-zeile-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .plusknopf:focus-visible,

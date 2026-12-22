@@ -198,7 +198,12 @@ async function waehlen(neu: string) {
 .zeit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
 .zeit__label { font-weight: var(--gewicht-halbfett); }
 .zeit__feld { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); border: var(--linie-duenn) solid var(--farbe-rand); border-radius: var(--radius-klein); background: var(--farbe-seite); color: var(--farbe-text); font: inherit; }
-.zeit__knopf { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-4); border: 0; border-radius: var(--radius-klein); background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font: inherit; font-weight: var(--gewicht-halbfett); cursor: pointer; }
+.zeit__knopf { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-4); border: 0;    font: inherit; font-weight: var(--gewicht-halbfett); cursor: pointer;
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten);
+  color: var(--hub-knopf-text);
+  border-radius: var(--hub-knopf-radius);
+}
 .erklaerung { font-weight: var(--gewicht-mittel); }
 .ok { color: var(--farbe-text-leise); }
 .meldung { color: var(--farbe-text); font-weight: var(--gewicht-halbfett); }

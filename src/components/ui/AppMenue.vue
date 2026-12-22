@@ -146,28 +146,29 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   width: auto;
   height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-4);
-  border-radius: var(--radius);
-  background: var(--farbe-akzent);
-  color: var(--farbe-seite);
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten);
+  color: var(--hub-knopf-text);
+  border-radius: var(--hub-knopf-radius);
 }
 
 /* Ruhiger Nebenknopf */
 .menue--neben .menue__knopf {
   height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  background: var(--farbe-feld);
   color: var(--farbe-text);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .menue--neben .menue__knopf:hover,
 .menue--neben .menue__knopf[aria-expanded='true'] {
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 /* Wie eine Überschrift */
@@ -177,16 +178,16 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 
 .menue--titel .menue__knopf {
   max-width: 100%;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  background: transparent;
   color: var(--farbe-text);
   font-size: var(--text-titel);
   font-weight: var(--gewicht-fett);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .menue--titel .menue__knopf:hover,
 .menue--titel .menue__knopf[aria-expanded='true'] {
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .menue--titel .menue__knopftext {
@@ -216,9 +217,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   margin: var(--abstand-1) 0 0;
   padding: var(--abstand-1);
   list-style: none;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius);
-  background: var(--flaeche-verlauf);
+  border: 0;
+  border-radius: var(--radius-flaeche);
+  background: var(--hub-menue);
   box-shadow: var(--flaeche-glanz), var(--schatten-leiste);
 }
 
@@ -228,18 +229,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   gap: var(--abstand-3);
   width: 100%;
   min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-3);
+  padding: var(--abstand-2) var(--abstand-3);
   border: 0;
   border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-text);
   font: inherit;
+  line-height: var(--zeilenhoehe-eng);
   text-align: left;
   cursor: pointer;
 }
 
 .menue__punkt:hover {
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .menue__trenner {

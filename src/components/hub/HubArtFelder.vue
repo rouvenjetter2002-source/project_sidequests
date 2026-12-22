@@ -426,11 +426,12 @@ function stelleSetzen(e: MouseEvent) {
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
   margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .rund:hover:not(:disabled) {

@@ -378,9 +378,11 @@ h2 { font-size: var(--text-kachel); }
 .groessen { gap: var(--abstand-1); }
 .groessen button, .person {
   padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-feld);
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+  color: var(--farbe-text);
 }
 select { color-scheme: dark; color: var(--farbe-text); }
 .groessen [aria-pressed=true], .person[aria-pressed=true], .mitglied[aria-pressed=true] {
@@ -406,9 +408,9 @@ form.box { align-items: end; }
 }
 article {
   --ton: var(--farbe-akzent);
-  background: linear-gradient(130deg, color-mix(in srgb, var(--ton) 11%, transparent), transparent 70%), var(--flaeche-verlauf);
-  border: var(--linie-duenn) solid color-mix(in srgb, var(--ton) 30%, var(--farbe-rand));
-  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  border: 0;
+  border-radius: var(--radius-flaeche);
   padding: var(--abstand-4);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
