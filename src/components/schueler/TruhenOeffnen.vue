@@ -6,8 +6,8 @@ import { TRUHEN_GRUND, TRUHEN_NAME, api, gegenstandVon, type Truhe, type TruhenI
 import { tausender } from '../../api/zahlAnzeige'
 import { effektTon, effektVorladen, stoppen } from '../../composables/sound'
 import { bewegungAus } from '../../composables/bewegung'
-import AppMuenze from '../ui/AppMuenze.vue'
 import GegenstandBild from './GegenstandBild.vue'
+import MuenzeSymbol from './MuenzeSymbol.vue'
 import TruhenBild from './TruhenBild.vue'
 
 const props = defineProps<{ truhen: Truhe[]; schuelerId: string }>()
@@ -99,14 +99,14 @@ onBeforeUnmount(() => { lebt = false; stoppen(); window.removeEventListener('key
           <TruhenBild ref="offenesBild" :art="truhe.art" offen class="truhe truhe--offen" :class="{ 'truhe--versteckt': !offen }" />
           <span v-if="offen" class="blitz" aria-hidden="true" />
           <span v-if="offen && !ruhig" class="muenzen" aria-hidden="true">
-            <span v-for="(m, i) in muenzen" :key="i" class="flug" :style="{ '--x': m.x, '--hoch': m.hoch, '--dreh': m.dreh, animationDelay: m.warten }"><AppMuenze :size="m.groesse" /></span>
+            <span v-for="(m, i) in muenzen" :key="i" class="flug" :style="{ '--x': m.x, '--hoch': m.hoch, '--dreh': m.dreh, animationDelay: m.warten }"><MuenzeSymbol :size="m.groesse" /></span>
           </span>
           <span v-if="gegenstand && phase === 'fertig'" class="karte" :class="[`karte--${form}`, `karte--${gegenstand.seltenheit}`]"><GegenstandBild :id="gegenstand.id" /></span>
         </button>
 
         <div class="to__fuss" aria-live="polite">
           <template v-if="offen">
-            <p class="betrag"><AppMuenze :size="44" />+ {{ tausender(gezeigt) }}</p>
+            <p class="betrag"><MuenzeSymbol :size="44" />+ {{ tausender(gezeigt) }}</p>
             <p v-if="gegenstand && phase === 'fertig'" class="fund"><b>{{ gegenstand.name }}</b><span :class="`selten--${gegenstand.seltenheit}`">{{ SELTENHEIT[gegenstand.seltenheit] }}</span></p>
             <div v-if="phase === 'fertig'" class="knoepfe">
               <button v-if="gegenstand" type="button" class="knopf knopf--leise" :disabled="ausgeruestet" @click="ausruesten">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>

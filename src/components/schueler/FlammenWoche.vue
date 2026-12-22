@@ -31,18 +31,20 @@ const auftrag = computed(() => {
 
 <template>
   <section class="woche" :class="`woche--${stufe}`" aria-labelledby="woche-titel">
-    <div class="flamme">
+    <div class="karte flamme">
       <span class="flamme__bild"><FlammenBild :stufe="stufe" /></span>
       <div class="flamme__text">
         <h2 id="woche-titel">{{ FLAMMEN_GROESSEN[stufe]!.name }}</h2>
         <b v-if="flamme.wochen > 0" class="flamme__zahl">{{ wochenText(flamme.wochen) }}</b>
-        <span class="leise flamme__naechste"><TruhenBild v-if="stufe < FLAMMEN_GROESSEN.length - 1" art="gold" class="ziel__truhe" />{{ naechste }}</span>
+        <span class="leise">{{ naechste }}</span>
       </div>
+      <TruhenBild v-if="stufe < FLAMMEN_GROESSEN.length - 1" art="gold" class="truhe" />
     </div>
-    <div class="ziel">
+    <div class="karte ziel">
+      <TruhenBild art="silber" class="truhe" />
       <div class="ziel__kopf">
         <span class="ziel__titel">Wochenziel</span>
-        <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }"><TruhenBild art="silber" class="ziel__truhe" />{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
+        <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
       </div>
       <ol class="tage">
         <li v-for="t in tage" :key="t.kuerzel" class="tag" :class="{ 'tag--voll': t.voll, 'tag--heute': t.heute, 'tag--kommt': t.kommt }">
@@ -62,20 +64,22 @@ const auftrag = computed(() => {
 </template>
 
 <style scoped>
-.woche { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; padding: 20px 28px; border-radius: var(--radius-gross); background: var(--woche-flaeche); box-shadow: inset 0 0 0 1px var(--woche-rand), var(--woche-schatten); --an: var(--flamme-1a); --leuchten: var(--flamme-1s); }
+.woche { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; --an: var(--flamme-1a); --leuchten: var(--flamme-1s); }
+.karte { padding: 18px 22px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+.truhe { flex: none; width: 124px; margin-left: auto; }
 .woche--3 { --an: var(--flamme-3a); --leuchten: var(--flamme-3s); }
 .woche--4 { --an: var(--flamme-4a); --leuchten: var(--flamme-4s); }
-.flamme { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.flamme { display: flex; align-items: center; gap: 20px; min-width: 0; }
 .flamme__bild { flex: none; width: 84px; }
 .flamme__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 0; }
 .flamme__zahl { font-size: 20px; color: var(--an); }
-.leise { color: var(--farbe-text-leise); font-size: var(--text-normal); }
-.ziel { display: flex; flex-direction: column; gap: 12px; }
+.leise { color: var(--quest-text); font-size: var(--text-normal); }
+.ziel { display: grid; grid-template-columns: auto 124px; column-gap: 24px; row-gap: 10px; align-items: center; }
+.ziel > * { grid-column: 1; min-width: 0; }
+.ziel > .truhe { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
 .ziel__kopf { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.ziel__titel { font-weight: 700; }
-.ziel__truhe { flex: none; width: 38px; }
-.flamme__naechste { display: flex; align-items: center; gap: 10px; }
+.ziel__titel { font-size: var(--text-titel); font-weight: 800; }
 .ziel__stand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--farbe-text-leise); }
 .ziel__stand--fertig { color: var(--an); }
 .tage { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -87,13 +91,21 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 .tag--kommt { opacity: 0.55; }
 .tag__name { font-size: var(--text-klein); font-weight: 700; color: var(--farbe-text-leise); }
 .tag--heute .tag__name { padding: 1px 8px; margin: -1px 0; border-radius: 99px; background: var(--woche-heute); color: var(--woche-aus); }
-.auftrag { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
+.auftrag { margin: 0; font-size: var(--text-normal); color: var(--quest-text); }
 .auftrag--fertig { font-weight: 700; color: var(--an); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1150px) and (min-width: 821px) { .woche { grid-template-columns: minmax(0, 1fr); } .ziel { grid-template-columns: minmax(0, 1fr) 124px; } }
 @media (max-width: 820px) {
-  .woche { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
-  .flamme { gap: 16px; }
+  .woche { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .karte { padding: 14px; }
+  .ziel { grid-template-columns: minmax(0, 1fr) 84px; column-gap: 12px; }
+  .ziel > .truhe { grid-row: 1; }
+  .ziel > .tage, .ziel > .auftrag { grid-column: 1 / -1; }
+  .ziel__kopf { flex-direction: column; align-items: flex-start; gap: 0; }
+  .ziel__titel { font-size: 20px; }
+  .flamme { gap: 12px; }
   .flamme__bild { width: 58px; }
+  .truhe { width: 84px; }
   h2 { font-size: 20px; }
   .flamme__zahl { font-size: 17px; }
   .leise, .auftrag { font-size: 15px; }
