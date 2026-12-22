@@ -7,10 +7,11 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
+import BoosterLeiste from '../components/schueler/BoosterLeiste.vue'
 import QuestListe from '../components/schueler/QuestListe.vue'
 import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
 import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
-import type { QuestTag, Truhe } from '../api'
+import { boosterPlatz, type BoosterStand, type QuestTag, type Truhe } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
@@ -72,6 +73,10 @@ async function weiterSuchen(id: string, liste: ZuletztEintrag[]) {
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
 const quests = ref<QuestTag | null>(null)
 watch(testSchuelerId, async (id) => { quests.value = await api.getQuests(id) }, { immediate: true })
+/* Coin-Booster: liegt bereit oder läuft */
+const booster = ref<BoosterStand | null>(null)
+const boosterLaden = async () => { booster.value = await api.getBooster(testSchuelerId.value) }
+watch(testSchuelerId, boosterLaden, { immediate: true })
 /* Truhen, die noch zu sind */
 const truhen = ref<Truhe[]>([])
 const truhenOffen = ref(false)
@@ -79,7 +84,7 @@ const truhenLaden = async () => { truhen.value = await api.getTruhen(testSchuele
 watch(testSchuelerId, truhenLaden, { immediate: true })
 async function truhenZu() {
   truhenOffen.value = false
-  await truhenLaden()
+  await Promise.all([truhenLaden(), boosterLaden()])
   /* Coins und vielleicht ein neu ausgerüsteter Gegenstand */
   if (start) start.value = await api.getSchuelerStart(testSchuelerId.value)
 }
@@ -97,9 +102,11 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
     <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
 
+    <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
+
     <FlammenWoche :flamme="start.flamme" class="flammen" />
 
-    <QuestListe v-if="quests" :quests="quests" class="quests" />
+    <QuestListe v-if="quests" :quests="quests" :booster="!!booster && boosterPlatz(booster)" class="quests" />
 
     <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
       <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>

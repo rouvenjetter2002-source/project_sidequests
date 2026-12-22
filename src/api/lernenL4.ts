@@ -1,6 +1,6 @@
 /* Lektion 4 «Terme umformen» (1. Sek). In der Werkstatt haben lange Bretter eine unbekannte Länge n, kurze Stücke eine Zahl.
    n steht immer für eine Zahl (die Länge), nie für das Brett selbst. Alle Zahlen hängen vom Kind ab.
-   Bis jetzt stehen Schritt 1 (Längen als Term), Schritt 2 (Gleich oder nicht?) und Schritt 3 (Terme zusammenfassen). */
+   Bis jetzt stehen Schritt 1 (Längen als Term), Schritt 2 (Gleich oder nicht?), Schritt 3 (Terme zusammenfassen) und Schritt 4 (Klammern auflösen, nur mittel und schwer). */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type Schritt, type Seeds, type Station } from './lernenL1'
 import type { StandSchritt } from './lernenL1'
@@ -331,7 +331,8 @@ function eigenTerm(r: Zufall, niveau: Niveau): EigenTerm {
 /* ═══════ Schritt 3: Terme zusammenfassen ═══════ */
 /** Ein zusammengefasster Term: so viele n und dazu eine Zahl */
 export interface Kurz { lang: number; kurz: number }
-export const kurzTerm = (k: Kurz) => latteTerm(k.lang, k.kurz)
+/** «3n+6», nach einer Klammer mit Minus auch «7−n» */
+export const kurzTerm = (k: Kurz) => (k.lang < 0 ? `${k.kurz}−${vielN(-k.lang)}` : latteTerm(k.lang, k.kurz))
 /** Prüft einen zusammengefassten Term. ok: stimmt · fast: stimmt, geht aber noch kürzer (kein Fehler) · tipp: was falsch ist */
 export function pruefeKurz(text: string, k: Kurz): { ok: boolean; fast: boolean; tipp: string } {
   if (termGleich(text, kurzTerm(k))) {
@@ -462,7 +463,120 @@ function mauer(r: Zufall, niveau: Niveau): Mauer {
     lob: 'Merke dir: Fasse n mit n zusammen und Zahlen mit Zahlen. Das gilt auch, wenn du ganze Terme zusammenzählst.' }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen' | 'zweiLatten' | 'gegen' | 'paare' | 'eigenTerm' | 'sortieren' | 'saege' | 'rechenweg' | 'mauer'> }
+/** Kurze Rechnungen im Satz sollen am Handy nicht mitten drin umbrechen */
+const fest = (t: string) => t.replace(/ ([⋅=]) /g, '\u00a0$1\u00a0').replace(/−/g, '\u2060−\u2060')
+/* ═══════ Schritt 4: Klammern auflösen (nur mittel und schwer) ═══════ */
+/** «2n+3» in Klammern mit Zahl davor: «4(2n+3)» */
+export const klammer = (vor: number, k: Kurz) => `${vor}(${kurzTerm(k)})`
+const mal = (vor: number, k: Kurz): Kurz => ({ lang: vor * k.lang, kurz: vor * k.kurz })
+
+/** Stationen «Pakete auspacken» und «Klammer und mehr»: Pakete auf den Tisch ziehen, der Inhalt fällt heraus */
+export interface PaketAufgabe extends StandSchritt {
+  /** auspacken: mit Paketen · minus: Paket von einer Latte wegnehmen · kopf: ohne Bild · satz: in eigenen Worten */
+  art: 'auspacken' | 'minus' | 'kopf' | 'satz'
+  rechnung: string
+  loesung: Kurz
+  anzahl: number
+  inhalt: Kurz
+  /** Teile, die schon auf dem Tisch liegen */
+  lose: string[]
+  /** Länge der Latte bei «minus» */
+  ganz?: number
+  /** Typische falsche Ergebnisse mit eigenem Tipp */
+  typisch: { term: string; tipp: string }[]
+  muster?: string
+}
+export interface Auspacken { rede: string; bildText: string; aufgaben: PaketAufgabe[]; lob: string }
+const H_PAKET = ['Was ist in einem Paket? Wie oft kommt es vor?', 'Die Zahl vor der Klammer gilt für jeden Teil in der Klammer.']
+function paketAufgabe(art: 'auspacken' | 'kopf', anzahl: number, inhalt: Kurz, vorne: string[] = [], hinten: string[] = []): PaketAufgabe {
+  const lose = [...vorne, ...hinten], n = lose.filter((t) => t.includes('n')).reduce((a, t) => a + termWert(t, 1)!, 0), z = lose.filter((t) => !t.includes('n')).reduce((a, t) => a + Number(t), 0)
+  const aus = mal(anzahl, inhalt), loesung = { lang: aus.lang + n, kurz: aus.kurz + z }, k = klammer(anzahl, inhalt)
+  const vergessen = 'Auch die Zahl in der Klammer ist in jedem Paket, nicht nur in einem.'
+  return { art, anzahl, inhalt, lose, loesung, tipp: '', rechnung: [...vorne, k, ...hinten].join('+'),
+    text: lose.length ? (art === 'kopf' ? 'Löse die Klammer auf und fasse zusammen. Diesmal ohne Pakete.' : 'Packe alles aus. Was liegt am Schluss auf dem Tisch?') : art === 'kopf' ? 'Schreibe ohne Klammer. Diesmal bleiben die Pakete zu.' : 'Packe alle Pakete aus. Schreibe dann den Term ohne Klammer.',
+    hinweise: lose.length ? ['Löse zuerst nur die Klammer auf. Was kommt danach noch dazu?', H_PAKET[1]] : H_PAKET,
+    typisch: [{ term: latteTerm(aus.lang + n, inhalt.kurz + z), tipp: vergessen }, ...(lose.length ? [{ term: kurzTerm(aus), tipp: 'Die Klammer ist richtig aufgelöst. Was steht noch ausserhalb der Klammer?' }] : [])],
+    danach: fest(`${anzahl} ⋅ ${vielN(inhalt.lang)} = ${vielN(aus.lang)} und ${anzahl} ⋅ ${inhalt.kurz} = ${aus.kurz}. ${lose.length ? `Zusammen mit ${lose.join(' und ')} ergibt das ${kurzTerm(loesung)}.` : `Also ist ${k} = ${kurzTerm(aus)}.`}`) }
+}
+function auspacken(r: Zufall, niveau: Niveau): Auspacken {
+  const [a1, a2] = r.mischen([2, 3, 4]), [c1, c2, c3, c4] = r.mischen([2, 3, 4, 5, 6, 7])
+  const aufgaben = [paketAufgabe('auspacken', a1 === 2 ? 3 : a1, { lang: 1, kurz: c1 }), paketAufgabe('auspacken', a2, { lang: r.int(2, 3), kurz: c2 }), paketAufgabe('kopf', r.int(5, 9), { lang: niveau === 'schwer' ? r.int(2, 4) : 1, kurz: c3 })]
+  if (niveau === 'schwer') {
+    const vor = r.int(3, 6)
+    aufgaben.push({ ...paketAufgabe('kopf', vor, { lang: 1, kurz: c4 }), art: 'satz', text: `Warum ist ${vor}(n+${c4}) nicht dasselbe wie ${vor}n+${c4}? Erkläre es in einem Satz.`, hinweise: [], muster: fest(`In jedem der ${vor} Pakete ist auch eine ${c4}, darum kommt ${vor} ⋅ ${c4} dazu und nicht nur ${c4}.`), danach: `${vor}(n+${c4}) ist ${vor}n+${vor * c4}.` })
+  }
+  return { aufgaben, bildText: 'Gleiche Pakete und ein Tisch zum Auspacken',
+    rede: 'Hier stehen gleiche Pakete. In der Klammer steht, was in jedem Paket ist. Die Zahl vor der Klammer sagt, wie viele Pakete es sind.',
+    lob: 'Merke dir: Die Zahl vor der Klammer nimmst du mal jeden Teil in der Klammer.' }
+}
+/** «9−(n+2)»: Beides wird weggenommen */
+function minusAufgabe(ganz: number, c: number): PaketAufgabe {
+  return { art: 'minus', ganz, anzahl: 1, inhalt: { lang: 1, kurz: c }, lose: [], loesung: { lang: -1, kurz: ganz - c }, rechnung: `${ganz}−(n+${c})`, tipp: '',
+    text: `Die Latte ist ${ganz}\u00a0cm lang. Nimm n+${c} davon weg. Was bleibt übrig?`, hinweise: ['Was ist alles im Paket? Wird es dazugelegt oder weggenommen?', 'Das Minus vor der Klammer gilt für jeden Teil in der Klammer.'],
+    typisch: [{ term: `${ganz + c}−n`, tipp: `Auch die ${c} wird weggenommen, nicht dazugezählt.` }, { term: `${ganz - c}+n`, tipp: 'Auch das n wird weggenommen, nicht dazugezählt.' }],
+    danach: fest(`Weg sind n und ${c}: ${ganz}−n−${c} = ${ganz - c}−n.`) }
+}
+function klammerMehr(r: Zufall, niveau: Niveau): Auspacken {
+  const [c1, c2, c3] = r.mischen([2, 3, 4, 5]), a = r.int(2, 3)
+  const erste = paketAufgabe('auspacken', a, { lang: 1, kurz: c1 }, [], [r.wahl(['n', '2n'])])
+  if (niveau !== 'schwer') return { aufgaben: [erste, paketAufgabe('auspacken', r.int(2, 3), { lang: 2, kurz: c2 }, [String(r.int(4, 9))]), paketAufgabe('kopf', r.int(4, 6), { lang: 1, kurz: c3 }, [String(r.int(2, 9))], [r.wahl(['n', '2n', '3n'])])], bildText: 'Pakete und ein Tisch, auf dem schon etwas liegt',
+    rede: 'Auf dem Tisch liegt schon etwas. Dazu kommt der Inhalt der Pakete. Zuerst packst du aus, dann fasst du zusammen.', lob: 'Merke dir: Zuerst die Klammer auflösen, dann n mit n und Zahlen mit Zahlen zusammenfassen.' }
+  const m = minusAufgabe(r.int(9, 13), r.int(2, 4)), [vn, wn] = [r.int(4, 7), r.int(2, 3)], wz = r.int(2, 6), vz = wz + r.int(3, 9)
+  const kopf: PaketAufgabe = { ...m, art: 'kopf', ganz: undefined, inhalt: { lang: wn, kurz: wz }, loesung: { lang: vn - wn, kurz: vz - wz }, rechnung: `${vielN(vn)}+${vz}−(${latteTerm(wn, wz)})`, text: 'Löse die Klammer auf und fasse zusammen. Diesmal ohne Latte.',
+    typisch: [{ term: latteTerm(vn - wn, vz + wz), tipp: `Auch die ${wz} wird weggenommen, nicht dazugezählt.` }], danach: fest(`Weg sind ${wn}n und ${wz}: ${vn}n+${vz}−${wn}n−${wz} = ${latteTerm(vn - wn, vz - wz)}.`) }
+  const satz: PaketAufgabe = { ...m, art: 'satz', text: fest(`Jemand rechnet ${m.rechnung} = ${m.ganz! + m.inhalt.kurz}−n. Erkläre kurz, was daran falsch ist.`), hinweise: [], muster: `Es wird das ganze Paket weggenommen, also n und auch die ${m.inhalt.kurz}. Die ${m.inhalt.kurz} darf man nicht dazuzählen.` }
+  return { aufgaben: [erste, m, kopf, satz], bildText: 'Pakete, ein Tisch und eine Latte',
+    rede: 'Auf dem Tisch liegt schon etwas. Dazu kommt der Inhalt der Pakete. Achte auf das Zeichen vor der Klammer: Bei einem Minus nimmst du das ganze Paket weg.', lob: 'Merke dir: Steht ein Minus vor der Klammer, nimmst du jeden Teil in der Klammer weg.' }
+}
+
+/** Station «Pakete packen»: Vorrat gerecht auf gleiche Pakete verteilen */
+export interface PackAufgabe extends StandSchritt { /** packen: ziehen · kopf: nur die Klammer schreiben · frei: Zahl und Klammer selbst wählen */ art: 'packen' | 'kopf' | 'frei'; anzahl: number; inhalt: Kurz; ganz: Kurz }
+export interface Packen { rede: string; bildText: string; aufgaben: PackAufgabe[]; lob: string }
+function packen(r: Zufall, niveau: Niveau): Packen {
+  const mach = (art: PackAufgabe['art'], anzahl: number, inhalt: Kurz): PackAufgabe => {
+    const ganz = mal(anzahl, inhalt), t = kurzTerm(ganz)
+    return { art, anzahl, inhalt, ganz, tipp: '', danach: fest(`${t} = ${klammer(anzahl, inhalt)}, denn ${anzahl} ⋅ ${vielN(inhalt.lang)} = ${vielN(ganz.lang)} und ${anzahl} ⋅ ${inhalt.kurz} = ${ganz.kurz}.`),
+      text: art === 'packen' ? `Verteile ${t} auf ${anzahl} gleiche Pakete. Es darf nichts übrig bleiben.` : art === 'kopf' ? `Verteile ${t} im Kopf auf ${anzahl} gleiche Pakete.` : `Schreibe ${t} als gleiche Pakete. Wie viele Pakete es sind, wählst du selbst.`,
+      hinweise: art === 'frei' ? ['Durch welche Zahl kannst du beide Teile teilen?', 'Vor der Klammer steht die Anzahl der Pakete, in der Klammer der Inhalt von einem Paket.'] : ['Wie viele n bekommt jedes Paket? Wie viele Einer?', 'Teile beide Teile durch die Anzahl der Pakete.'] }
+  }
+  const [a1, a2] = r.mischen([2, 3, 4]), [c1, c2, c3] = r.mischen([2, 3, 4])
+  const aufgaben = [mach('packen', a1, { lang: 1, kurz: c1 }), mach('packen', a2, { lang: 2, kurz: a2 === 4 ? Math.min(c2, 3) : c2 }), mach('kopf', r.int(3, niveau === 'schwer' ? 8 : 6), { lang: r.int(2, 4), kurz: r.wahl([3, 5, 7]) })]
+  if (niveau === 'schwer') aufgaben.push(mach('frei', r.wahl([4, 6]), { lang: r.wahl([1, 2, 3]), kurz: c3 }))
+  return { aufgaben, bildText: 'Leere Pakete und ein Vorrat aus n und Einern',
+    rede: 'Jetzt geht es umgekehrt: Du packst Pakete. Alle Pakete bekommen gleich viel. Legst du etwas in ein Paket, kommt das Gleiche auch in die anderen.',
+    lob: 'Merke dir: Klammer auflösen heisst auspacken. Umgekehrt packst du ein, was alle Teile gemeinsam haben.' }
+}
+/** «3(2n+4)»: Zahl ab 2 vor der Klammer und gleich viel wie der Term */
+export function istKlammerTerm(text: string, ganz: Kurz): boolean {
+  const m = /^(\d+)[*⋅·×]?\(([^()]+)\)$/.exec(text.toLowerCase().replace(/\s+/g, ''))
+  return !!m && Number(m[1]) >= 2 && termGleich(`${m[1]}(${m[2]})`, kurzTerm(ganz))
+}
+
+/** Station «Stimmt die Rechnung?»: Rechnungen sortieren, dann die falschen verbessern */
+export interface StimmtKarte { links: string; rechts: string; stimmt: boolean }
+export interface StimmtAufgabe extends StandSchritt { art: 'sortieren' | 'verbessern' | 'satz'; links: string; rechts: string; loesung: Kurz; muster?: string }
+export interface Stimmt { karten: StimmtKarte[]; rede: string; bildText: string; aufgaben: StimmtAufgabe[]; lob: string }
+function stimmt(r: Zufall, niveau: Niveau): Stimmt {
+  const vor = r.mischen([2, 3, 4, 5, 6]), c = r.mischen([3, 4, 5, 7, 8])
+  const k = (i: number, lang: number) => ({ v: vor[i], in: { lang, kurz: c[i] } })
+  const [f1, f2, g1, g2] = [k(0, 1), k(1, 2), k(2, 1), k(3, r.int(2, 3))]
+  const falsch1: StimmtKarte = { links: klammer(f1.v, f1.in), rechts: latteTerm(f1.v, f1.in.kurz), stimmt: false }
+  /* zusammengezählt statt malgenommen; 2 und 2 gäbe zufällig dasselbe, c ist darum nie 2 */
+  const falsch2: StimmtKarte = { links: klammer(f2.v, f2.in), rechts: latteTerm(f2.v * 2, f2.in.kurz + f2.v), stimmt: false }
+  const richtig = (g: typeof g1): StimmtKarte => ({ links: klammer(g.v, g.in), rechts: kurzTerm(mal(g.v, g.in)), stimmt: true })
+  const extra = k(4, 1), minus = { g: r.int(12, 19), c: r.int(3, 8) }
+  const karten = [falsch1, falsch2, richtig(g1), richtig(g2), niveau === 'schwer' ? { links: `${minus.g}−(n+${minus.c})`, rechts: `${minus.g + minus.c}−n`, stimmt: false } : richtig(extra)]
+  const verbessern = (x: StimmtKarte, loesung: Kurz): StimmtAufgabe => ({ art: 'verbessern', links: x.links, rechts: x.rechts, loesung, text: fest(`${x.links} = ${x.rechts} ist falsch. Schreibe das richtige Ergebnis.`), tipp: '', hinweise: H_PAKET, danach: `${x.links} = ${kurzTerm(loesung)}` })
+  const aufgaben: StimmtAufgabe[] = [
+    { art: 'sortieren', links: '', rechts: '', loesung: { lang: 0, kurz: 0 }, text: 'Sortiere die Rechnungen.', tipp: '', hinweise: ['Setze n = 1 ein. Kommt links und rechts dasselbe heraus?', 'Löse die Klammer selbst auf und vergleiche.'], danach: 'Alle Rechnungen sind sortiert.' },
+    verbessern(falsch1, mal(f1.v, f1.in)), verbessern(falsch2, mal(f2.v, f2.in)),
+  ]
+  if (niveau === 'schwer') aufgaben.push({ ...verbessern(karten[4], { lang: -1, kurz: minus.g - minus.c }), hinweise: ['Was wird hier alles weggenommen?', 'Das Minus vor der Klammer gilt für jeden Teil in der Klammer.'] })
+  return { karten: r.mischen(karten), aufgaben, bildText: 'Karten mit Rechnungen und zwei Fächer',
+    rede: 'Auf den Karten wurden Klammern aufgelöst. Einige Rechnungen stimmen, bei anderen ist ein Fehler passiert.', lob: 'Merke dir: Bist du unsicher, setze eine Zahl für n ein. So prüfst du jede Klammer.' }
+}
+
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen' | 'zweiLatten' | 'gegen' | 'paare' | 'eigenTerm' | 'sortieren' | 'saege' | 'rechenweg' | 'mauer' | 'auspacken' | 'packen' | 'stimmt'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'l1', titel: 'Bretter legen', bau: (r, n) => ({ latte: latte(r, n) }) },
   { id: 'l2', titel: 'Die Länge ändern', bau: (r, n) => ({ laenge: laenge(r, n) }) },
@@ -481,6 +595,13 @@ const STATIONEN_3: Bauplan[] = [
   { id: 'z3', titel: 'Fehler im Rechenweg', bau: (r, n) => ({ rechenweg: rechenweg(r, n) }) },
   { id: 'z4', titel: 'Die Termmauer', bau: (r, n) => ({ mauer: mauer(r, n) }) },
 ]
+const STATIONEN_4: Bauplan[] = [
+  { id: 'p1', titel: 'Pakete auspacken', bau: (r, n) => ({ auspacken: auspacken(r, n) }) },
+  { id: 'p2', titel: 'Pakete packen', bau: (r, n) => ({ packen: packen(r, n) }) },
+  { id: 'p3', titel: 'Klammer und mehr', bau: (r, n) => ({ auspacken: klammerMehr(r, n) }) },
+  /* zuletzt, weil bei schwer auch ein Minus vor der Klammer vorkommt */
+  { id: 'p4', titel: 'Stimmt die Rechnung?', bau: (r, n) => ({ stimmt: stimmt(r, n) }) },
+]
 /** Schritte der Lektion 4, soweit sie schon stehen */
 export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
@@ -491,6 +612,8 @@ export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
       zusammenfassung: ['Zwei Terme sind gleich, wenn für jede Zahl dasselbe herauskommt.', 'Ein einziges Gegenbeispiel zeigt, dass sie nicht gleich sind.'] },
     { id: 'schritt-3', lernziel: 'tv-4-2', titel: 'Terme zusammenfassen', stationen: stationen(STATIONEN_3, 'tv-4-2'),
       zusammenfassung: ['n fasst du mit n zusammen, Zahlen mit Zahlen: 3n+2+n+5 = 4n+7.', 'Ein n allein zählt als 1n.', 'Das Minus gehört zum Teil direkt dahinter: 5n+6−2n−4 = 3n+2.'] },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: 'tv-5-1', titel: 'Klammern auflösen', stationen: stationen(STATIONEN_4, 'tv-5-1'),
+      zusammenfassung: ['Die Zahl vor der Klammer nimmst du mal jeden Teil in der Klammer: 3(n+2) = 3n+6.', ...(niveau === 'schwer' ? ['Steht ein Minus davor, nimmst du jeden Teil weg: 9−(n+2) = 7−n.'] : ['Zuerst die Klammer auflösen, dann zusammenfassen.'])] }]),
   ]
 }
 

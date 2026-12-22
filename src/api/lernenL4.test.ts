@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, latteTerm, kurzTerm, pruefeKurz, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
+import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, istKlammerTerm, latteTerm, kurzTerm, pruefeKurz, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
 import { klassenKind } from './lernenL1'
 import { termGleich, termWert } from './termPruefen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-describe('Lektion 4, Schritt 1 bis 3', () => {
+describe('Lektion 4, Schritt 1 bis 4', () => {
   for (const niveau of NIVEAUS) {
     it(`${niveau}: Lösungen stimmen, alles hat Platz auf der Werkbank, Hinweise verraten nichts`, () => {
       for (let i = 0; i < 400; i++) {
@@ -137,8 +137,27 @@ describe('Lektion 4, Schritt 1 bis 3', () => {
         }
       }
     })
+    it(`${niveau}: Klammern auflösen: Jede Lösung stimmt, typische Fehler sind wirklich falsch`, () => {
+      expect(lektion4Niveau(niveau, 'kind')).toHaveLength(niveau === 'leicht' ? 3 : 4)
+      if (niveau === 'leicht') return
+      for (let i = 0; i < 400; i++) {
+        const [s1, s2, s4, s3] = lektion4Niveau(niveau, `kind${i}`)[3].stationen
+        for (const a of [...s1.auspacken!.aufgaben, ...s4.auspacken!.aufgaben]) {
+          const l = kurzTerm(a.loesung)
+          expect(termGleich(a.rechnung, l), `${a.rechnung} = ${l}`).toBe(true); expect(pruefeKurz(l, a.loesung).ok).toBe(true); expect(pruefeKurz(a.rechnung, a.loesung).ok).toBe(false)
+          for (const t of a.typisch) expect(termGleich(t.term, l), `${a.rechnung}: ${t.term}`).toBe(false)
+          if (a.art === 'minus') expect(a.ganz! - a.inhalt.kurz - 3.4).toBeGreaterThan(1)
+          if (a.art === 'satz') expect(a.muster).toBeTruthy()
+        }
+        for (const a of s2.packen!.aufgaben) { expect(istKlammerTerm(`${a.anzahl}(${kurzTerm(a.inhalt)})`, a.ganz)).toBe(true); expect(istKlammerTerm(`1(${kurzTerm(a.ganz)})`, a.ganz)).toBe(false) }
+        const st = s3.stimmt!
+        expect(new Set(st.karten.map((k) => k.links)).size).toBe(5)
+        for (const k of st.karten) { expect(termGleich(k.links, k.rechts), `${k.links} = ${k.rechts}`).toBe(k.stimmt); expect(termWert(k.links, 1) === termWert(k.rechts, 1)).toBe(k.stimmt) }
+        for (const a of st.aufgaben.slice(1)) expect(termGleich(a.links, kurzTerm(a.loesung))).toBe(true)
+      }
+    })
     it(`${niveau}: 36 Kinder einer Klasse haben verschiedene Aufgaben`, () => {
-      for (const s of [0, 1, 2]) for (const k of [0, 1, 2, 3]) {
+      for (const s of niveau === 'leicht' ? [0, 1, 2] : [0, 1, 2, 3]) for (const k of [0, 1, 2, 3]) {
         const alle = new Set(Array.from({ length: 36 }, (_, p) => JSON.stringify(lektion4Niveau(niveau, klassenKind('klasse'), seedsFuerPlatzL4(niveau, 'klasse', p))[s].stationen[k])))
         expect(alle.size, `Schritt ${s + 1}, Station ${k + 1}`).toBe(36)
       }

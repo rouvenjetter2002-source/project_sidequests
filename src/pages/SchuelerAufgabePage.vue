@@ -50,10 +50,12 @@ import DuellEnde from '../components/schueler/DuellEnde.vue'
 import { antwortTon, hatGeraeusch, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
 import FlammenBild from '../components/schueler/FlammenBild.vue'
 import FlammenMeldung from '../components/schueler/FlammenMeldung.vue'
+import BoosterBild from '../components/schueler/BoosterBild.vue'
+import BoosterLeiste from '../components/schueler/BoosterLeiste.vue'
 import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
 import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
-import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
+import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -1245,6 +1247,16 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     erklaerungPflichtJetzt.value = (hatMitmachErklaerung(a) && !vertiefen.value) || (hatErklaerung(a.themaId) && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId))))
   }
   if (vertiefen.value) { coins = 0; bonus = 0 }
+  /* Läuft ein Coin-Booster, zählt die Datenbank ihn dazu; hier nur für die Anzeige */
+  const roh = coins
+  mal.value = 1
+  if (coins > 0 && !vorschau.value && booster.value?.aktiv) {
+    mal.value = booster.value.aktiv.faktor
+    coins = roh * mal.value
+    coinsRunde.value += coins - roh
+    const rest = booster.value.aktiv.rest - 1
+    booster.value = { ...booster.value, aktiv: rest > 0 ? { ...booster.value.aktiv, rest } : null }
+  }
   coinsDiesmal.value = coins
   bonusDiesmal.value = bonus
   zweiterVersuch.value = zweiter
@@ -1254,7 +1266,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
   protokollieren(a, richtig)
-  const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter, { zweiter, vertiefen: vertiefen.value })
+  const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, roh, richtig, hinweiseDa.value > 0 || zweiter, { zweiter, vertiefen: vertiefen.value })
   if (!vorschau.value) { if (richtig) void flammePruefen(); if (!vertiefen.value) void questsPruefen() }
   if (richtig) {
     if (!vertiefen.value) { muenzenFliegen(quelle, coins); zaehle(neu, 650, 700) }
@@ -1266,7 +1278,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
 /* Flamme: Fortschritt von heute am Ende der Runde, kurze Meldung beim Erreichen von Tages- und Wochenziel */
 const flamme = ref<FlammenStand | null>(null)
 /* Meldungen oben kommen nacheinander, nie übereinander */
-const meldungen = ref<({ nr: number; flamme: FlammenStand } | { nr: number; quest: Quest })[]>([])
+const meldungen = ref<({ nr: number; flamme: FlammenStand } | { nr: number; quest: Quest; booster: boolean })[]>([])
 let meldungNr = 0
 const flammeHeute = computed(() => flamme.value?.tage[wochentag(new Date())] ?? 0)
 async function flammePruefen() {
@@ -1282,13 +1294,24 @@ async function questsPruefen() {
   const neu = await api.getQuests(testSchuelerId.value)
   quests.value = neu
   if (!neu || vorher?.tag !== neu.tag) return
-  neu.liste.forEach((q, i) => { if (q.fertig && !vorher.liste[i]?.fertig) meldungen.value.push({ nr: meldungNr++, quest: q }) })
+  /* Die schwere Quest bringt einen Coin-Booster (wenn noch Platz ist) */
+  const schwer = neu.liste[2]?.fertig === true && !vorher.liste[2]?.fertig
+  const bereit = booster.value?.bereit.length ?? 0
+  if (schwer) await boosterLaden()
+  const neuerBooster = schwer && (booster.value?.bereit.length ?? 0) > bereit
+  neu.liste.forEach((q, i) => { if (q.fertig && !vorher.liste[i]?.fertig) meldungen.value.push({ nr: meldungNr++, quest: q, booster: i === 2 && neuerBooster }) })
 }
+/* Coin-Booster: wie viele Aufgaben er noch gilt, und womit die Coins der letzten Antwort vervielfacht wurden */
+const booster = ref<BoosterStand | null>(null)
+const mal = ref(1)
+const boosterLaden = async () => { booster.value = await api.getBooster(testSchuelerId.value) }
+onMounted(() => { if (!vorschau.value) void boosterLaden() })
+const boosterChip = computed(() => (vertiefen.value || duell.value || vorschau.value || phase.value === 'ende' ? null : booster.value?.aktiv ?? null))
 /* Verdiente Truhen: am Ende der Runde gleich öffnen */
 const truhen = ref<Truhe[]>([])
 const truhenOffen = ref(false)
 const truhenLaden = async () => { truhen.value = await api.getTruhen(testSchuelerId.value) }
-async function truhenZu() { truhenOffen.value = false; await truhenLaden() }
+async function truhenZu() { truhenOffen.value = false; await Promise.all([truhenLaden(), boosterLaden()]) }
 /** Die offene Quest, die am nächsten am Ziel ist (für das Ende der Runde) */
 const naechsteQuest = computed(() => (vertiefen.value ? undefined : [...(quests.value?.liste ?? [])].filter((q) => !q.fertig).sort((a, b) => b.stand / b.ziel - a.stand / a.ziel)[0]))
 
@@ -1382,6 +1405,7 @@ async function abschliessen() {
     setzeKontostand((await api.getSchuelerStart(testSchuelerId.value))?.schueler.coins ?? kontostand.value)
   }
   if (!uebung.value && !vorschau.value) await truhenLaden()
+  if (!vertiefen.value && !vorschau.value) await boosterLaden()
   phase.value = 'ende'
   if (ergebnis.value.stern && !vertiefen.value) sternTon()
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
@@ -1667,8 +1691,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </div>
     <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
 
+    <span v-if="boosterChip && runde.fortschritt === 'weg'" class="booster-chip booster-chip--weg"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
     <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr">
+      <span v-if="boosterChip" class="booster-chip"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
+    </FortschrittsLeiste>
     <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
@@ -1890,7 +1917,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </button>
         </div>
 
-        <div v-else class="leiste" :class="[richtigGewaehlt ? 'leiste--richtig' : 'leiste--falsch', { 'leiste--lang': leisteLang }]">
+        <div v-else class="leiste" :class="[richtigGewaehlt ? 'leiste--richtig' : 'leiste--falsch', { 'leiste--lang': leisteLang || (richtigGewaehlt && mal > 1 && serie >= 3) }]">
           <span class="leiste__kreis">
             <svg v-if="richtigGewaehlt" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
             <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -1906,7 +1933,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3 && !vertiefen" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<BoosterBild v-if="mal === 2 || mal === 3" :faktor="mal" :size="30" schild /><small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -1997,6 +2024,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
+      <BoosterLeiste v-if="!vertiefen && !vorschau && !duell && booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" @gestartet="booster = $event" />
       <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" @oeffnen="truhenOffen = true" />
       <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @stand="setzeKontostand" @zu="truhenZu" />
 
@@ -2029,7 +2057,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
   <template v-for="m in meldungen.slice(0, 1)" :key="m.nr">
     <FlammenMeldung v-if="'flamme' in m" :flamme="m.flamme" @fertig="meldungen.shift()" />
-    <QuestMeldung v-else :quest="m.quest" @fertig="meldungen.shift()" />
+    <QuestMeldung v-else :quest="m.quest" :booster="m.booster" @fertig="meldungen.shift()" />
   </template>
 
   <!-- Duell: 3, 2, 1 -->
@@ -2323,6 +2351,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 28px; font-weight: 600; color: var(--aufg-leiste-text); }
 .leiste__rechts { flex: none; display: flex; align-items: center; gap: 12px; }
 
+.booster-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); white-space: nowrap; }
+.booster-chip--weg { align-self: flex-end; }
 .coinchip {
   display: inline-flex;
   align-items: center;

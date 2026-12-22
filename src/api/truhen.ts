@@ -1,9 +1,11 @@
 /* Truhen: nur verdient, nie gekauft. Bei echten Kindern vergibt und zieht die Datenbank (20270202_truhen.sql);
    hier steht dieselbe Regel für die Beispiel-Kinder. */
+import type { BoosterFaktor } from './booster'
+
 export const TRUHEN_ARTEN = ['holz', 'silber', 'gold'] as const
 export type TruhenArt = (typeof TRUHEN_ARTEN)[number]
 export interface Truhe { id: string; art: TruhenArt }
-export interface TruhenInhalt { coins: number; gegenstand: string | null; kontostand: number }
+export interface TruhenInhalt { coins: number; gegenstand: string | null; booster: BoosterFaktor | null; kontostand: number }
 
 export const TRUHEN_NAME: Record<TruhenArt, string> = { holz: 'Holztruhe', silber: 'Silbertruhe', gold: 'Goldtruhe' }
 export const TRUHEN_GRUND: Record<TruhenArt, string> = { holz: 'Alle drei Quests geschafft!', silber: 'Wochenziel geschafft!', gold: 'Deine Flamme ist gewachsen!' }

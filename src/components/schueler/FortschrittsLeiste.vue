@@ -22,6 +22,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 <template>
   <div class="leiste" role="img" :aria-label="beschreibung">
     <span class="nummer"><template v-if="!ohneLevel"><b>Level {{ stufe }}</b><i>·</i></template>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
+    <slot />
     <span class="felder">
       <span
         v-for="(v, i) in verlauf"

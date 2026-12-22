@@ -6,6 +6,7 @@ import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, 
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { FlammenStand } from './flamme'
 import type { QuestTag } from './quests'
+import type { BoosterFaktor, BoosterStand } from './booster'
 import type { Truhe, TruhenInhalt } from './truhen'
 import type { AntwortArt } from './types'
 import type { UebungStufe, UebungsFrage } from './uebung'
@@ -284,6 +285,10 @@ export interface Api {
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean, mehr?: AntwortArt): Promise<number>
   /** Die drei Quests von heute mit ihrem Stand (null: gerade nicht ladbar) */
   getQuests(schuelerId: Id): Promise<QuestTag | null>
+  /** Coin-Booster: welcher läuft und welche bereitliegen */
+  getBooster(schuelerId: Id): Promise<BoosterStand>
+  /** Einen bereitliegenden Booster starten (läuft schon einer, ändert sich nichts); gibt den neuen Stand zurück */
+  starteBooster(schuelerId: Id, faktor: BoosterFaktor): Promise<BoosterStand>
   /** Verdiente Truhen, die noch zu sind */
   getTruhen(schuelerId: Id): Promise<Truhe[]>
   /** Truhe öffnen: Coins und Gegenstand sind danach gutgeschrieben (null: hat nicht geklappt) */
@@ -326,6 +331,7 @@ export * from './garderobe'
 export { RAENGE, NIVEAUS, rangVonStufe } from './types'
 export { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from './flamme'
 export { TRUHEN_GRUND, TRUHEN_NAME, type Truhe, type TruhenArt, type TruhenInhalt } from './truhen'
+export { BOOSTER_AUFGABEN, BOOSTER_NAME, boosterPlatz, type BoosterFaktor, type BoosterStand } from './booster'
 export { QUEST_COINS, questText, type Quest, type QuestArt, type QuestTag } from './quests'
 export { LEKTIONEN } from './lektionen'
 export { hubHinweiseLaden, hubHinweisGesehen, hubPauseKinderLaden, type KlassenHinweis } from './hubHinweise'
