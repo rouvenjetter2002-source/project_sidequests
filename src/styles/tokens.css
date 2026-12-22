@@ -595,6 +595,14 @@
   --rahmen-schlicht-farbe: #3c4c66;
   --rahmen-schlicht-radius: 8px;
   --platzhalter-flaeche: #26344a;
+  /* Effekte beim Stern */
+  --effekt-nacht: rgba(3, 6, 18, 0.62);
+  --feuerwerk-kern: #fffdf2;
+  --feuerwerk-gold: #ffc53d;
+  --feuerwerk-rot: #ff4d5e;
+  --feuerwerk-gruen: #3df5a5;
+  --feuerwerk-blau: #45a8ff;
+  --feuerwerk-violett: #c86bff;
   --platzhalter-figur: #4b5d78;
 
   /* Aufgaben-Seite */
