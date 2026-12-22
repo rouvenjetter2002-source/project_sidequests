@@ -400,4 +400,6 @@ export function tafelAuswahl() {
 }
 export * from './hubAusnahmen'
 export * from './hubPassend'
+
+export { quizSammlung, quizOrdnerAnlegen, quizVerschieben, quizKopieren, type QuizKarte, type QuizOrdner } from './quizSammlung'
 export * from './hubZeiten'

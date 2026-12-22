@@ -11,7 +11,7 @@ const text = (wo: 'z' | 'n') => (fest(wo) ? String(props.feld[wo]) : teile.value
 const melden = (z: string, n: string) => emit('aendern', z || n ? `${z}|${n}` : '')
 function tippen(wo: 'z' | 'n', e: Event) {
   const feld = e.target as HTMLInputElement
-  const x = feld.value.replace(/\D/g, '').slice(0, 2)
+  const x = feld.value.replace(/\D/g, '').slice(0, 3)
   feld.value = x
   melden(wo === 'z' ? x : text('z'), wo === 'n' ? x : text('n'))
 }
@@ -40,7 +40,7 @@ onMounted(() => nextTick(() => erstes.value[0]?.focus({ preventScroll: true })))
         <button v-if="feld.legen" type="button" class="bf-platz" :class="{ 'bf-platz--voll': teile[wo] }" :data-platz="wo" :disabled="gesperrt" :aria-label="wo === 'z' ? 'Feld über dem Strich' : 'Feld unter dem Strich'" @click="legen(wo)"><b v-if="teile[wo]" :key="teile[wo]" class="bf-faellt">{{ teile[wo] }}</b></button>
         <b v-else-if="fest(wo)" class="bf-platz bf-platz--fest">{{ text(wo) }}</b>
         <span v-else-if="feld[wo] === 'leer'" class="bf-platz bf-platz--leer" />
-        <input v-else ref="erstes" class="st-eingabe bf-ein" :value="teile[wo]" type="text" inputmode="numeric" autocomplete="off" maxlength="2" :disabled="gesperrt" :data-platz="wo" :aria-label="wo === 'z' ? 'Zahl über dem Strich' : 'Zahl unter dem Strich'" @input="tippen(wo, $event)" @keydown.enter="emit('pruefen')" />
+        <input v-else ref="erstes" class="st-eingabe bf-ein" :value="teile[wo]" type="text" inputmode="numeric" autocomplete="off" maxlength="3" :disabled="gesperrt" :data-platz="wo" :aria-label="wo === 'z' ? 'Zahl über dem Strich' : 'Zahl unter dem Strich'" @input="tippen(wo, $event)" @keydown.enter="emit('pruefen')" />
       </template>
     </div>
   </div>
