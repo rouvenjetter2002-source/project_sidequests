@@ -3,7 +3,7 @@ import { tausender } from '../api/zahlAnzeige'
 /* Shop: Gegenstände mit Coins kaufen. Nach dem Kauf gibt es eine grosse Feier. */
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, KATALOG, KATEGORIEN, preisVon, shopPreiseLaden, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
+import { api, imShopAusgeblendet, KATALOG, KATEGORIEN, preisVon, shopPreiseLaden, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { alsGesehenMarkieren } from '../composables/gesehen'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -36,12 +36,15 @@ const feier = ref<Gegenstand | null>(null)
 const beschaeftigt = ref(false)
 const meldung = ref('')
 
+/** Was die Klasse im Shop sieht. Was ein Kind schon hat, bleibt immer sichtbar. */
+const sichtbar = ref(KATALOG)
 async function laden() {
   const [stand] = await Promise.all([api.getGarderobe(testSchuelerId.value), shopPreiseLaden()])
   besitz.value = new Set(stand.besitz)
   ausgeruestet.value = { ...stand.ausruestung }
+  sichtbar.value = KATALOG.filter((g) => stand.besitz.includes(g.id) || !imShopAusgeblendet(testSchuelerId.value, g.id))
   /* Aus dem Profil: «Im Shop ansehen» öffnet gleich den richtigen Bereich und den Gegenstand */
-  const wunsch = typeof route.query.ansehen === 'string' ? KATALOG.find((g) => g.id === route.query.ansehen) : undefined
+  const wunsch = typeof route.query.ansehen === 'string' ? sichtbar.value.find((g) => g.id === route.query.ansehen) : undefined
   if (wunsch && tabs.some((k) => k.id === wunsch.kategorie)) {
     tab.value = wunsch.kategorie
     kaufen.value = wunsch
@@ -52,7 +55,7 @@ watch(testSchuelerId, laden)
 
 const info = computed(() => tabs.find((k) => k.id === tab.value))
 const waren = computed(() =>
-  KATALOG.filter(
+  sichtbar.value.filter(
     (g) =>
       g.kategorie === tab.value &&
       (filter.value === 'alle' || g.seltenheit === filter.value) &&
@@ -60,7 +63,7 @@ const waren = computed(() =>
   ).sort((a, b) => (preisVon(a) ?? Infinity) - (preisVon(b) ?? Infinity)),
 )
 const imBesitz = computed(() => KATALOG.filter((g) => g.kategorie === tab.value && besitz.value.has(g.id)).length)
-const insgesamt = computed(() => KATALOG.filter((g) => g.kategorie === tab.value).length)
+const insgesamt = computed(() => sichtbar.value.filter((g) => g.kategorie === tab.value).length)
 const zahl = (n: number) => tausender(n)
 /** Preis oder «–», solange er nicht geladen ist */
 const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
@@ -69,7 +72,7 @@ const hochFormat = computed(() => tab.value === 'figur' || tab.value === 'rahmen
 const zaehlerText = computed(() => {
   const g = feier.value
   if (!g) return ''
-  const gesamt = KATALOG.filter((x) => x.kategorie === g.kategorie).length
+  const gesamt = sichtbar.value.filter((x) => x.kategorie === g.kategorie).length
   const habe = KATALOG.filter((x) => x.kategorie === g.kategorie && besitz.value.has(x.id)).length
   return `Neu in deiner Sammlung · ${habe} von ${gesamt} ${WORT[g.kategorie] ?? ''}`
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Der Streifen auf der Startseite: das zuletzt geübte Thema und der nächste Stern. Ein Klick führt direkt zur Aufgabe. */
-import { farbKlasse, farbStil, type KursFarbe, type ThemaStand } from '../../api'
+import { farbKlasse, farbStil, sterneMax, type KursFarbe, type ThemaStand } from '../../api'
 import SternReihe from './SternReihe.vue'
 
 defineProps<{ fachName: string; farbe: KursFarbe; thema: ThemaStand; pfad: string }>()
@@ -12,7 +12,7 @@ defineProps<{ fachName: string; farbe: KursFarbe; thema: ThemaStand; pfad: strin
       <small>{{ fachName }} · Hier warst du zuletzt</small>
       <span class="stein__name">{{ thema.name }}</span>
     </span>
-    <SternReihe :sterne="thema.sterne" class="sterne" />
+    <SternReihe :sterne="thema.sterne" :max="sterneMax(thema)" class="sterne" />
     <span class="stein-knopf">Stern {{ thema.sterne + 1 }} holen</span>
   </RouterLink>
 </template>

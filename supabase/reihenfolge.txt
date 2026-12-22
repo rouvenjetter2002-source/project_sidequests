@@ -87,3 +87,4 @@
 20270204_emotes.sql
 20270205_ausnahmen.sql
 20270206_booster.sql
+20270207_passend_zur_klasse.sql

@@ -18,7 +18,7 @@ import { hubBildAdressen } from './hubBilder'
 import { tafelNachlesen } from './tafelLive'
 import { ansichtAuftraegeSetzen, ansichtBeitraegeSetzen } from './hubAktuelles'
 import { lektionZusammenfassung } from './hubLernen'
-import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
+import { ausgeblendetMengen, hubKindAusgeblendet, type Mengen } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
   fachFarbeLokal,
@@ -66,7 +66,7 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
   if (!sp) return false
   /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
-  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ({ themen: new Set<string>(), aufgaben: new Set<string>() }))
+  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ausgeblendetMengen([]))
   await standAnwenden({
     stand: stand.data as ThemaStandZeile[],
     grundkurse: (kurse.data as string[] | null) ?? [],
@@ -91,7 +91,7 @@ async function standAnwenden(d: {
   eigene: EchterEigenerKurs[]
   spielstand: SpielstandZeile
   farben: FarbZeile[]
-  weg: { themen: Set<string>; aufgaben: Set<string> }
+  weg: Mengen
 }) {
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
   const eigeneKurse = d.eigene
@@ -114,7 +114,7 @@ async function standAnwenden(d: {
     flamme: sp.flamme,
     quests: sp.quests,
   })
-  ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben)
+  ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben, d.weg.gegenstaende, d.weg.sterne)
 }
 
 /* ---------- «Als Schüler ansehen» (nur Lehrperson) ----------

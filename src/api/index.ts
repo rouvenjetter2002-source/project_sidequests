@@ -69,8 +69,8 @@ export {
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
 export { istLernen, mitFachfarbe } from './zuletzt'
-export { bonusTage, bonusText } from './bonus'
-export { themenBisRang, themenGruppen, uebungAus } from './weiter'
+export { bonusTage, bonusText, sterneMax } from './bonus'
+export { hoechsterRang, themenBisRang, themenGruppen, uebungAus } from './weiter'
 export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
 export {
@@ -203,7 +203,7 @@ export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtI
 export { entwurfAlsZeile } from './hubAufgaben'
 export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
-export { handyModusKind } from './dummy'
+export { handyModusKind, imShopAusgeblendet } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
 export { echtesKindVerbinden, ansichtVerbinden, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
@@ -399,3 +399,4 @@ export function tafelAuswahl() {
   return [...grundAuswahl(), ...tafelPool].filter(fuerTafel)
 }
 export * from './hubAusnahmen'
+export * from './hubPassend'

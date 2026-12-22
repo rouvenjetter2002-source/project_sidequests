@@ -32,6 +32,8 @@ export interface Gegenstand {
   quelle: Quelle
   /** Kurze Beschreibung für die Karte */
   text: string
+  /** Lässt sich für jüngere Klassen gesamthaft ausblenden (in der Datenbank: shop_preise.gruselig) */
+  gruselig?: true
 }
 
 /** Was ein Kind in jedem Bereich gerade ausgerüstet hat (die Nummer des Gegenstands) */
@@ -65,7 +67,7 @@ export const KATALOG: Gegenstand[] = [
   basis('figur-platzhalter', 'figur', 'Platzhalter', 'Ein graues Bild, wie bei einem neuen Konto.'),
   { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
   { id: 'figur-roboter', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
-  { id: 'figur-zombie', kategorie: 'figur', name: 'Zombie', seltenheit: 'selten', quelle: 'shop', text: 'Schlurft mit ausgestreckten Armen durch die Nacht.' },
+  { id: 'figur-zombie', kategorie: 'figur', name: 'Zombie', seltenheit: 'selten', quelle: 'shop', text: 'Schlurft mit ausgestreckten Armen durch die Nacht.', gruselig: true },
   { id: 'figur-steingolem', kategorie: 'figur', name: 'Steingolem', seltenheit: 'episch', quelle: 'shop', text: 'Schwer und stark: Er stapft Schritt für Schritt durch die Aufgaben.' },
   { id: 'figur-adler', kategorie: 'figur', name: 'Adler', seltenheit: 'legendaer', quelle: 'shop', text: 'Gleitet hoch über den Wolken und den Bergen.' },
   { id: 'figur-drache', kategorie: 'figur', name: 'Drache', seltenheit: 'legendaer', quelle: 'shop', text: 'Hebt mit leuchtenden Flügeln ab und landet sanft am Ziel.' },
@@ -117,7 +119,7 @@ export const KATALOG: Gegenstand[] = [
   { id: 'emote-feuer', kategorie: 'emote', name: 'Feuer', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
   { id: 'emote-gruss', kategorie: 'emote', name: 'Salutieren', seltenheit: 'selten', quelle: 'shop', text: '' },
   { id: 'emote-rose', kategorie: 'emote', name: 'Verwelkte Rose', seltenheit: 'selten', quelle: 'shop', text: '' },
-  { id: 'emote-tod', kategorie: 'emote', name: 'Totenkopf', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'emote-tod', kategorie: 'emote', name: 'Totenkopf', seltenheit: 'selten', quelle: 'shop', text: '', gruselig: true },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
   /* Sound-Pakete haben im Shop bewusst keinen Text, man hört sie an */
   { id: 'sound-arcade', kategorie: 'sound', name: 'Arcade', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },

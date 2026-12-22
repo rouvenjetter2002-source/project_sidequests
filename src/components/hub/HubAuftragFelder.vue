@@ -3,11 +3,13 @@
 import { computed, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppSelect from '../ui/AppSelect.vue'
-import { hubMaxStufeLaden, LEKTIONEN, type Auftrag, type PruefungsThema } from '../../api'
+import { hubMaxStufeLaden, LEKTIONEN, sterneVonThema, type Auftrag, type KlassenSterne, type PruefungsThema } from '../../api'
 
 const props = defineProps<{
   /** Themen der eingeschalteten Kurse; null, solange sie laden */
   themen: (PruefungsThema & { kurs: string })[] | null
+  /** So viele Sterne sieht die Klasse; null, solange sie laden */
+  sterne: KlassenSterne | null
 }>()
 const auftrag = defineModel<Auftrag | null>({ required: true })
 
@@ -27,11 +29,14 @@ const lektionOptionen = computed(() => lektionen.value.map((l) => ({ wert: l.id,
 
 const hoechste = ref(7)
 watch(
-  thema,
-  async (id) => {
+  [thema, () => props.sterne],
+  async ([id]) => {
     if (!id) return
-    const max = await hubMaxStufeLaden(id).catch(() => 7)
+    const alle = await hubMaxStufeLaden(id).catch(() => 7)
     if (id !== thema.value) return
+    /* Ein schon gegebener Auftrag behält sein Level, auch wenn die Klasse jetzt weniger sieht */
+    const bisher = start?.bereich === 'sidequests' && start.thema === id ? start.stufe : 1
+    const max = Math.max(bisher, props.sterne ? Math.min(alle, sterneVonThema(props.sterne, id)) : alle)
     hoechste.value = max
     if (Number(stufe.value) > max) stufe.value = String(max)
   },
