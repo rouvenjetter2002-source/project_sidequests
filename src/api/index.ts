@@ -385,6 +385,7 @@ export { mehrPunkte, PUNKTEFELD, type SpielMarke, type SpielPruefung } from './g
 export { sprungStrahl, sprungZeilen, kartenText } from './grundStufe2'
 export { etappenMax, etappenPaare, feldStuecke, restFelder, tafelZahlen } from './grundStufe3'
 export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grundStufe4'
+export type { WinkelSpiel } from './winkelSpiel'
 export { bauLuecken, nachbarn, umTerm, wegFelder } from './umformSpiel'
 export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export { aktionText, kassenWerte, textStuecke } from './grundStufe5'

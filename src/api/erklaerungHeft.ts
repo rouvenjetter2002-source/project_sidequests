@@ -2,6 +2,7 @@
    oben ein Bild (Streifen, Zahlenstrahl, Gruppen, Kästchenfeld oder das Bild der Aufgabe), darunter Rechenzeilen, die Schritt für Schritt wachsen.
    Was gesucht ist, steht als «?» da. Erst wenn die Karte gelöst ist, erscheint die Antwort. */
 import type { Aufgabe, AufgabeLegen } from './types'
+import type { WFigur } from './winkelFigur'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
 import { gemischt, type BruchFeld } from './erklaerungBruch1'
 
@@ -34,6 +35,8 @@ export interface HeftStrahl {
 }
 export interface HeftZeile { t: string; d?: string }
 export interface HeftBild {
+  /** Winkel und Konstruktionen: Figur, die sich nach der Antwort bewegt */
+  winkel?: WFigur
   svg?: string
   alt?: string
   streifen?: HeftStreifen[]

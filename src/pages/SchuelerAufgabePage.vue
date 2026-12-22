@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, istAlltag, istUmform, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, istAlltag, istUmform, istWinkel, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -43,6 +43,7 @@ import GrundSpiel3 from '../components/schueler/GrundSpiel3.vue'
 import GrundSpiel4 from '../components/schueler/GrundSpiel4.vue'
 import GrundSpiel5 from '../components/schueler/GrundSpiel5.vue'
 import GrundSpiel6 from '../components/schueler/GrundSpiel6.vue'
+import WinkelSpiel from '../components/schueler/WinkelSpiel.vue'
 import GrundSpiel7 from '../components/schueler/GrundSpiel7.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
@@ -1748,6 +1749,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
         <AlltagSpiel v-if="istAlltag(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <UmformSpiel v-else-if="istUmform(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
+        <WinkelSpiel v-else-if="istWinkel(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel v-else-if="istStufe1(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel3 v-else-if="istStufe3(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel4 v-else-if="istStufe4(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
@@ -2293,7 +2295,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 18px;
   height: var(--hoehe-aufg-antwort);
   box-sizing: border-box;
-  padding: 0 22px;
+  /* Rechts bleibt Platz für das Häkchen oder Kreuz */
+  padding: 0 72px 0 22px;
   border: 2px solid var(--aufg-gold-rand);
   border-radius: 12px;
   background: var(--aufg-zweit-flaeche);
@@ -2762,7 +2765,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
   .bruchfeld:has(.bruchfeld__name) { margin-right: 0; }
-  .antwort { height: auto; min-height: 64px; padding: 8px 46px 8px 14px; gap: 12px; font-size: 22px; }
+  .antwort { height: auto; min-height: 64px; padding: 8px 56px 8px 14px; gap: 12px; font-size: 22px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
   .antworten--bilder .antwort { height: 100%; padding: 8px; }
   .antwort__bild { max-height: min(36vw, 150px); }

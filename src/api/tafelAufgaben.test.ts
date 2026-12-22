@@ -29,8 +29,8 @@ it('zeigt die Lücke und beide Teile der Rechnung', () => {
   expect(tafelFrage(a).antworten).toEqual([])
 })
 
-it('behält das breite Bild eines Geodreiecks beim Speichern und Teilen bei', () => {
-  const a = aufgabenPool.find(a => fuerTafel(a) && a.bild?.breit)!
+it('behält das breite Bild einer Winkel-Aufgabe beim Speichern und Teilen bei', () => {
+  const a = tafelAuswahl().find(a => fuerTafel(a) && a.bild?.breit)!
   const karte = { ...tafelFrage(a), art: 'aufgabe', id: 'test', x: 0, y: 0, breite: 600 }
   const [neu] = teileAus(JSON.parse(JSON.stringify([karte])))
   expect(neu?.art === 'aufgabe' && neu.bild?.breit).toBe(true)
