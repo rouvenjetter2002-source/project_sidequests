@@ -5,11 +5,11 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen } from '../api'
+import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen } from '../api'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
-interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number }
+interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number; materialien: number }
 interface FachMitThemen { fachId: string; name: string; farbe: KursFarbe; themen: ThemaMitLektionen[] }
 
 const start = inject(startKey)
@@ -24,7 +24,8 @@ async function laden(kind: string) {
   if (faecher.value.length === 0) geladen.value = false
   fehler.value = false
   try {
-    const laeufe = await api.getLektionLaeufe(kind)
+    /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
+    const [laeufe, materialien] = await Promise.all([api.getLektionLaeufe(kind), lernMaterialienLaden().catch((): LernMaterial[] => [])])
     /* Eine Lektion zeigt den weitesten Stand über alle Niveaus */
     const stand = (lektionId: string) => Math.max(0, ...NIVEAUS.map((n) => laeufe.find((x) => x.lektionId === lektionId && x.niveau === n.id)?.prozent ?? 0))
     const ergebnis = await Promise.all(
@@ -41,13 +42,22 @@ async function laden(kind: string) {
               anzahl: lektionen.length,
               angefangen: staende.filter((x) => x > 0).length,
               prozent: lektionen.length ? Math.round(summe / lektionen.length) : 0,
+              materialien: 0,
             }
           }),
         )
-        return { fachId: k.fachId, name: k.name, farbe: k.farbe, themen: themen.filter((t) => t.anzahl > 0) }
+        return { fachId: k.fachId, name: k.name, farbe: k.farbe, themen }
       }),
     )
-    faecher.value = ergebnis.filter((f) => f.themen.length > 0)
+    /* Material der Lehrperson: zählt beim Thema dazu, eigene Themen (und eigene Kurse) kommen als weitere Kacheln */
+    for (const m of materialien) {
+      let f = ergebnis.find((x) => x.fachId === m.fachId)
+      if (!f && m.fachName && m.fachFarbe) ergebnis.push((f = { fachId: m.fachId, name: m.fachName, farbe: m.fachFarbe, themen: [] }))
+      let t = f?.themen.find((x) => x.themaId === m.themaId)
+      if (f && !t && m.themaName) f.themen.push((t = { themaId: m.themaId, name: m.themaName, anzahl: 0, angefangen: 0, prozent: 0, materialien: 0 }))
+      if (t) t.materialien++
+    }
+    faecher.value = ergebnis.map((f) => ({ ...f, themen: f.themen.filter((t) => t.anzahl || t.materialien) })).filter((f) => f.themen.length)
     weiter.value = (await api.getZuletzt(kind).catch(() => [])).find(istLernen) ?? null
   } catch {
     faecher.value = []
@@ -109,7 +119,7 @@ async function farbeStandard() {
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
 /** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
-const standText = (t: ThemaMitLektionen) => (t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
+const standText = (t: ThemaMitLektionen) => (!t.anzahl ? materialienText(t.materialien) : t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
 const anzahlLektionen = computed(() => alle.value.reduce((a, t) => a + t.anzahl, 0))
 const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefangen, 0))
 </script>

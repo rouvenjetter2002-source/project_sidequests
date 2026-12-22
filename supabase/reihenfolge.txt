@@ -95,3 +95,4 @@
 20270210_duell_einsatz.sql
 20270210_chatfigur.sql
 20270210_standard_einstellungen.sql
+20270211_materialien.sql

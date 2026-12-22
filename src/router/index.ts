@@ -108,6 +108,7 @@ export const router = createRouter({
           meta: { titel: 'Thema', menu: 'kurse' },
         },
         /* Alte Adresse */
+        { path: 'kurse/:fachId/material/:themaId', component: () => import('../pages/HubMaterialPage.vue'), meta: { titel: 'Material', menu: 'kurse' } },
         { path: 'themen', redirect: '/lehrperson/kurse' },
       ],
     },
