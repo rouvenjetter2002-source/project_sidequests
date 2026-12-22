@@ -9,6 +9,7 @@ import AppInput from '../ui/AppInput.vue'
 import HubZufall from './HubZufall.vue'
 import HubWhiteboardReiter from './HubWhiteboardReiter.vue'
 import HubAktuellesReiter from './HubAktuellesReiter.vue'
+import HubBeamerReiter from './HubBeamerReiter.vue'
 
 const symbole = ['raute', 'stern', 'abzeichen', 'gluehbirne', 'buch', 'zufall'] as const
 const props = defineProps<{ klasse: HubKlasse }>()
@@ -20,6 +21,7 @@ const werkzeuge = [
   { id: 'gruppen', name: 'Gruppen bilden', icon: 'gruppe' },
   { id: 'zufall', name: 'Zufallsauswahl', icon: 'zufall' },
   { id: 'whiteboard', name: 'Whiteboard', icon: 'tafel' },
+  { id: 'beamer', name: 'Einstieg am Beamer', icon: 'vollbild' },
   { id: 'aktuelles', name: 'Aktuelles', icon: 'glocke' },
 ] as const
 type Werkzeug = typeof werkzeuge[number]['id']
@@ -227,6 +229,7 @@ function loeschen(id: string) {
       </div>
       <KeepAlive>
         <HubWhiteboardReiter v-if="werkzeug === 'whiteboard'" :klasse="klasse" :startblatt="startblatt" />
+        <HubBeamerReiter v-else-if="werkzeug === 'beamer'" @oeffnen="dialog?.close()" />
         <HubAktuellesReiter v-else-if="werkzeug === 'aktuelles'" :klasse="klasse" />
       </KeepAlive>
       <p v-if="mitKlassenliste && laedt" role="status">Klassenliste wird geladen …</p>
