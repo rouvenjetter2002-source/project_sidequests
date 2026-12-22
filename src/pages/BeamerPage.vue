@@ -1,0 +1,152 @@
+<script setup lang="ts">
+/* Einstieg am Beamer: die Theorie eines Schritts gross für die ganze Klasse. Die Lehrperson steuert; bei einer Frage überlegt zuerst die Klasse,
+   dann deckt die Lehrperson auf. Es wird nichts gespeichert und nichts von Kindern gezeigt. Die Bühne hat feste Masse und wird als Ganzes vergrössert. */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { LEKTIONEN } from '../api'
+import { lektionSchritte } from '../api/lektionSchritte'
+import TheorieBildAnsicht from '../components/schueler/TheorieBildAnsicht.vue'
+
+const BREITE = 960, HOEHE = 540
+const route = useRoute()
+const router = useRouter()
+const lektionId = computed(() => String(route.params.lektionId))
+const niveau = computed(() => (['leicht', 'mittel', 'schwer'] as const).find((n) => n === route.params.niveau) ?? 'mittel')
+const schrittNr = computed(() => Number(route.params.schritt) || 1)
+const samen = ref(1)
+const lektion = computed(() => LEKTIONEN.find((l) => l.id === lektionId.value))
+const schritt = computed(() => lektionSchritte(lektionId.value, niveau.value, 'beamer', samen.value, undefined, undefined, {})[schrittNr.value - 1])
+const theorie = computed(() => schritt.value?.stationen.find((s) => s.theorie)?.theorie)
+const saetze = computed(() => theorie.value?.schritte ?? [])
+
+const nr = ref(0)
+const offenGelegt = ref(false)
+const tippDa = ref(false)
+const amSchluss = computed(() => nr.value >= saetze.value.length)
+const jetzt = computed(() => saetze.value[Math.min(nr.value, saetze.value.length - 1)])
+const frageOffen = computed(() => !amSchluss.value && !!jetzt.value?.frage && !offenGelegt.value)
+const bildVon = (i: number, l: boolean) => (l && saetze.value[i].geloest?.bild) || saetze.value[i].bild
+const bild = computed(() => bildVon(Math.min(nr.value, saetze.value.length - 1), offenGelegt.value))
+const vorher = computed(() => (nr.value > 0 ? bildVon(nr.value - 1, true) : null))
+const tafel = computed(() => (offenGelegt.value && jetzt.value.geloest?.tafel) || jetzt.value.tafel || [])
+
+function gehe(i: number, gelegt = false) { nr.value = i; offenGelegt.value = gelegt; tippDa.value = false }
+function weiter() {
+  if (frageOffen.value) { offenGelegt.value = true; tippDa.value = false } else if (!amSchluss.value) gehe(nr.value + 1)
+}
+function zurueck() {
+  if (!amSchluss.value && jetzt.value?.frage && offenGelegt.value) offenGelegt.value = false
+  else if (nr.value > 0) gehe(nr.value - 1, !!saetze.value[nr.value - 1].frage)
+}
+function andereZahlen() { samen.value += 1; gehe(0) }
+function schliessen() { if (window.history.state?.back) router.back(); else router.push('/lehrperson') }
+
+/** «Figur 3» bleibt auf einer Zeile */
+const text = computed(() => jetzt.value.text.replace(/(Figur|n =) (\d)/g, '$1\u00a0$2'))
+const alleBilder = computed(() => saetze.value.flatMap((s) => (s.geloest?.bild ? [s.bild, s.geloest.bild] : [s.bild])))
+/** Alle Bilder werden unsichtbar gemessen: Das höchste bestimmt den Massstab, darum springt die Zeichnung nie */
+const messung = ref<HTMLElement | null>(null)
+const rahmen = ref<HTMLElement | null>(null)
+const massstab = ref(1)
+async function einpassen() {
+  massstab.value = 1
+  await nextTick()
+  await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)))
+  const hoch = Math.max(1, ...[...(messung.value?.children ?? [])].map((e) => (e as HTMLElement).offsetHeight))
+  massstab.value = Math.min(1.08, ((rahmen.value?.clientHeight ?? 260) - 24) / hoch)
+}
+watch([theorie], einpassen, { immediate: true, flush: 'post' })
+
+const zoom = ref(1)
+const messen = () => { zoom.value = Math.min(window.innerWidth / BREITE, window.innerHeight / HOEHE) }
+function taste(e: KeyboardEvent) {
+  if (e.key === 'Escape') return schliessen()
+  const vor = ['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)
+  if (!vor && !['ArrowLeft', 'PageUp'].includes(e.key)) return
+  /* Ein angewählter Knopf reagiert selbst auf Leertaste und Enter */
+  if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).closest('button')) return
+  e.preventDefault()
+  if (vor) weiter(); else zurueck()
+}
+onMounted(() => { messen(); window.addEventListener('resize', messen); window.addEventListener('keydown', taste) })
+onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.removeEventListener('keydown', taste) })
+</script>
+
+<template>
+  <main class="bm" data-thema="schueler">
+    <div v-if="theorie" class="bm__buehne" :style="{ zoom }">
+      <header class="bm__kopf"><span>{{ lektion?.name }}</span><b>Schritt {{ schrittNr }}: {{ schritt.titel }}</b></header>
+
+      <section v-if="amSchluss" class="bm__schluss">
+        <p class="bm__marke">Merke dir</p>
+        <p class="bm__merke">{{ theorie.merke }}</p>
+        <div class="bm__auftrag"><p class="bm__marke">Jetzt du</p><p>Öffne «Lernen», dann «{{ lektion?.name }}». Starte mit Schritt {{ schrittNr }}.</p></div>
+      </section>
+
+      <template v-else>
+        <p :key="nr" class="bm__satz">{{ text }}</p>
+        <section ref="rahmen" class="bm__bild" :aria-label="theorie.bildText">
+          <div class="bm__zeichnung" :style="{ zoom: massstab }"><TheorieBildAnsicht :key="samen" :bild="bild" :vorher="vorher" /></div>
+          <div ref="messung" class="bm__messen" aria-hidden="true"><div v-for="(b, i) in alleBilder" :key="`${samen}-${i}`"><TheorieBildAnsicht :bild="b" still /></div></div>
+        </section>
+        <div class="bm__unten">
+          <div v-if="jetzt.frage" class="bm__frage">
+            <p class="bm__luecke">{{ jetzt.frage.vor }}<b :class="{ 'bm__loesung': offenGelegt }">{{ offenGelegt ? jetzt.frage.richtig : '?' }}</b>{{ jetzt.frage.nach }}</p>
+            <p v-if="tippDa" class="bm__tipp">{{ jetzt.frage.tipp }}</p>
+          </div>
+          <ul v-if="tafel.length" class="bm__tafel" :class="{ 'bm__tafel--drei': tafel.length === 3, 'bm__tafel--vier': tafel.length > 3 }"><li v-for="t in tafel" :key="t">{{ t }}</li></ul>
+        </div>
+      </template>
+
+      <footer class="bm__fuss">
+        <button type="button" class="bm__knopf bm__knopf--leise" @click="schliessen">Schliessen</button>
+        <button type="button" class="bm__knopf bm__knopf--leise" @click="andereZahlen">Andere Zahlen</button>
+        <span class="bm__punkte" :aria-label="`Seite ${nr + 1} von ${saetze.length + 1}`"><i v-for="i in saetze.length + 1" :key="i" :class="{ an: i <= nr + 1 }" /></span>
+        <button v-if="frageOffen && !tippDa" type="button" class="bm__knopf" @click="tippDa = true">Tipp</button>
+        <button type="button" class="bm__knopf" :disabled="nr === 0 && !offenGelegt" @click="zurueck">Zurück</button>
+        <button v-if="!amSchluss" type="button" class="bm__knopf bm__knopf--haupt" @click="weiter">{{ frageOffen ? 'Antwort zeigen' : 'Weiter' }}</button>
+      </footer>
+    </div>
+    <div v-else class="bm__leer"><p>Zu diesem Schritt gibt es noch keinen Einstieg.</p><button type="button" class="bm__knopf" @click="schliessen">Schliessen</button></div>
+  </main>
+</template>
+
+<style scoped>
+.bm { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--farbe-seite); color: var(--aufg-frage-text); }
+.bm__buehne { box-sizing: border-box; width: 960px; height: 540px; padding: 16px 32px 14px; display: flex; flex-direction: column; gap: 10px; }
+.bm__kopf { display: flex; justify-content: space-between; font-size: 14px; color: var(--aufg-text-klein); }
+.bm__kopf b { font-weight: 700; }
+.bm__satz { display: grid; align-items: center; min-height: 72px; margin: 0; font-size: 27px; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; animation: bm-da 0.35s ease-out; }
+.bm__bild { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; background: var(--aufg-karte); }
+.bm__zeichnung, .bm__messen > div { flex: none; width: 780px; }
+.bm__messen { position: absolute; left: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; }
+.bm__tafel { margin: 0; padding: 0; list-style: none; text-align: center; color: var(--aufg-gold-text); font-size: 24px; font-weight: 700; line-height: 1.35; }
+.bm__tafel--drei { font-size: 21px; }
+.bm__tafel--vier { font-size: 18px; line-height: 1.25; }
+.bm__zeichnung :deep(:is(.hrr__name, .hrr__anzahl, .th-name)), .bm__messen :deep(:is(.hrr__name, .hrr__anzahl, .th-name)) { font-size: 22px; }
+.bm__zeichnung :deep(.hrr__anzahl b), .bm__messen :deep(.hrr__anzahl b) { font-size: 28px; }
+.bm__tafel li { animation: bm-da 0.4s ease-out; }
+.bm__unten { display: flex; align-items: center; justify-content: center; gap: 40px; height: 92px; }
+.bm__frage { display: grid; justify-items: center; gap: 6px; }
+.bm__frage p { margin: 0; text-align: center; }
+.bm__luecke { font-size: 27px; font-weight: 700; }
+.bm__luecke b { display: inline-block; min-width: 54px; padding: 2px 10px; border: 2px dashed var(--aufg-gold-rand); border-radius: 10px; color: var(--aufg-gold-text); }
+.bm__luecke b.bm__loesung { border-style: solid; background: var(--aufg-gold-flaeche); color: var(--farbe-seite); animation: bm-da 0.35s ease-out; }
+.bm__tipp { font-size: 19px; color: var(--st-hinweis-text); }
+.bm__fuss { display: flex; align-items: center; gap: 8px; }
+.bm__knopf { min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--knopf-kopf-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 14px; font-weight: 700; }
+.bm__knopf--leise { background: none; color: var(--aufg-text-klein); }
+.bm__knopf--haupt { min-width: 132px; background: var(--aufg-gold-flaeche); color: var(--farbe-seite); }
+.bm__knopf:disabled { opacity: 0.35; }
+.bm__punkte { flex: 1; display: flex; justify-content: center; gap: 6px; }
+.bm__punkte i { width: 8px; height: 8px; border-radius: 50%; background: var(--knopf-kopf-flaeche); }
+.bm__punkte i.an { background: var(--aufg-gold-1); }
+.bm__schluss { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; animation: bm-da 0.4s ease-out; }
+.bm__schluss p { margin: 0; }
+.bm__marke { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); }
+.bm__merke { font-size: 34px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.bm__auftrag { margin-top: 22px; padding: 16px; border-radius: 14px; background: var(--aufg-karte); font-size: 23px; font-weight: 700; }
+.bm__leer { display: grid; justify-items: center; gap: 12px; }
+@keyframes bm-da { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .bm * { animation: none !important; } }
+</style>
