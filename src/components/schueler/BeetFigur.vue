@@ -15,21 +15,47 @@ const props = defineProps<{
   tippbar?: boolean
   hell?: 'feld' | 'reihe' | 'plus' | 'rand' | 'flaeche'
   klein?: boolean
+  /** Schnur zum Teilen: steht so viele Meter rechts vom türkisen Teil (−1 = mitten im türkisen Teil) */
+  schnur?: number
+  /** Hier ist das Beet geteilt, die Teile liegen getrennt. «teilbar» hält den Platz dafür frei */
+  luecke?: number
+  teilbar?: boolean
+  /** Nur der Platz für die Lücke, ohne Platz für den Griff der Schnur */
+  teilbarPlatz?: boolean
+  /** Flächen, die in den beiden Teilen stehen */
+  texte?: string[]
+  /** Ein graues Beet, das rechts angelegt ist (darf eine andere Breite haben) */
+  anhang?: { breit: number; kurz: number }
 }>()
-const emit = defineEmits<{ ziehen: [b: BeetMass]; tipp: [wo: 'rand' | 'flaeche'] }>()
+const emit = defineEmits<{ ziehen: [b: BeetMass]; tipp: [wo: 'rand' | 'flaeche']; schnur: [bei: number] }>()
 
 /* Ein Meter ist 40 Einheiten breit. n ist absichtlich kein Vielfaches davon: Man kann seine Länge nicht abzählen. */
-const M = 40, LI = 46
-const OB = props.klein ? 58 : 50, RE = props.klein ? 4 : 24, UN = RE
+const M = 40, LI = 46, SPALT = 22
+/** Griff der Schnur: auf der kleinen Zeichnung grösser, damit ihn ein Finger trifft */
+const GR = props.klein ? 30 : 21
+const OB = props.klein ? 58 : 50, RE = props.anhang !== undefined ? 46 : props.klein ? 4 : 24, UN = props.teilbar ? 2 * GR + 12 : props.klein ? 4 : 24
 /* Auf der Wiese ist bei 2n jedes n kürzer gezeichnet, damit die Wiese gleich gross bleibt */
 const N = computed(() => (props.wiese !== undefined && props.beet.lang > 1 ? 92 : 144))
 const wieseLang = computed(() => (props.wiese ?? 0) - (props.beet.lang > 1 ? 1 : 0))
 const nTeil = computed(() => props.beet.lang * N.value)
+const graue = computed(() => props.anhang ?? { breit: props.beet.breit, kurz: props.beet.kurz })
+/** Linker Rand des Meters s (0 = gleich rechts vom türkisen Teil); nach dem Teilen rückt der rechte Teil weg */
+const stelle = (s: number, rechts = true) => nTeil.value + s * M + (props.luecke !== undefined && (s > props.luecke || (s === props.luecke && rechts)) ? SPALT : 0)
+/** Beschriftung oben: jedes n, dann die Meter. Eine Schnur teilt die Meter in zwei Zahlen */
+const segmente = computed(() => {
+  const k = graue.value.kurz, bei = props.luecke ?? props.schnur ?? 0
+  const grenzen = bei > 0 && bei < k ? [0, bei, k] : [0, k]
+  return [
+    ...Array.from({ length: props.beet.lang }, (_, l) => ({ x: l * N.value, b: N.value, t: 'n', n: true })),
+    ...(k ? grenzen.slice(1).map((g, i) => ({ x: stelle(grenzen[i]), b: (g - grenzen[i]) * M, t: String(g - grenzen[i]), n: false })) : []),
+  ]
+})
+const schnurX = computed(() => (props.schnur === undefined ? 0 : props.schnur < 0 ? nTeil.value - N.value / 2 : nTeil.value + props.schnur * M))
 const w = computed(() => nTeil.value + props.beet.kurz * M)
 const h = computed(() => props.beet.breit * M)
-const breite = computed(() => (props.wiese !== undefined ? nTeil.value + wieseLang.value * M : (props.platz ?? 0) * M || w.value))
+const breite = computed(() => (props.wiese !== undefined ? nTeil.value + wieseLang.value * M : (props.platz ?? 0) * M || w.value) + (props.teilbar || props.teilbarPlatz ? SPALT : 0))
 const hoehe = computed(() => props.reihen * M)
-const felder = computed(() => Array.from({ length: props.beet.breit * props.beet.kurz }, (_, i) => ({ r: Math.floor(i / props.beet.kurz), s: i % props.beet.kurz })))
+const felder = computed(() => Array.from({ length: graue.value.breit * graue.value.kurz }, (_, i) => ({ r: Math.floor(i / graue.value.kurz), s: i % graue.value.kurz })))
 const feldHell = (f: { r: number; s: number }) => (props.hell === 'feld' ? f.r === 0 && f.s === 0 : props.hell === 'reihe' ? f.r === 0 : props.hell === 'plus' || props.hell === 'flaeche')
 const reiheHell = (r: number) => (props.hell === 'reihe' && r === 0) || props.hell === 'flaeche'
 
@@ -40,25 +66,33 @@ function setze(breit: number, kurz: number) {
   const neu = { ...props.beet, breit: grenze(breit, 1, props.reihen), kurz: grenze(kurz, 0, wieseLang.value) }
   if (neu.breit !== props.beet.breit || neu.kurz !== props.beet.kurz) emit('ziehen', neu)
 }
+/** Die Schnur springt von Meter zu Meter; im türkisen Teil gibt es nur eine Stelle, dort kennt man die Meter nicht */
+function spanne(x: number) {
+  const s = props.beet.lang && x < -M / 2 ? -1 : grenze(Math.round(x / M), props.beet.lang ? 0 : 1, props.beet.kurz)
+  if (s !== props.schnur) emit('schnur', s)
+}
+const lebt = () => !!props.griff || props.schnur !== undefined
 function punkt(e: PointerEvent | MouseEvent) {
   const k = svg.value!.getBoundingClientRect(), mass = (LI + breite.value + RE) / k.width
   return { x: (e.clientX - k.left) * mass - LI - nTeil.value, y: (e.clientY - k.top) * mass - OB }
 }
-function start(e: PointerEvent) { if (!props.griff) return; zieht.value = true; svg.value?.setPointerCapture?.(e.pointerId); e.preventDefault() }
-function bewege(e: PointerEvent) { if (!zieht.value || !props.griff) return; const p = punkt(e); setze(Math.round(p.y / M), Math.round(p.x / M)) }
+function start(e: PointerEvent) { if (!lebt()) return; zieht.value = true; svg.value?.setPointerCapture?.(e.pointerId); e.preventDefault() }
+function bewege(e: PointerEvent) { if (!zieht.value || !lebt()) return; const p = punkt(e); if (props.schnur !== undefined) spanne(p.x); else setze(Math.round(p.y / M), Math.round(p.x / M)) }
 let eben = false
 function ende() { if (zieht.value) { zieht.value = false; eben = true; window.setTimeout(() => { eben = false }, 0) } }
 /** Statt zu ziehen, darf man auch auf die Wiese tippen: Dorthin geht die Ecke */
-function klick(e: MouseEvent) { if (!props.griff || eben) return; const p = punkt(e); if (p.y < 0 || p.y > hoehe.value) return; setze(Math.ceil(p.y / M), Math.ceil(p.x / M)) }
+function klick(e: MouseEvent) { if (!lebt() || eben) return; const p = punkt(e); if (props.schnur !== undefined) { spanne(p.x); return } if (p.y < 0 || p.y > hoehe.value) return; setze(Math.ceil(p.y / M), Math.ceil(p.x / M)) }
 function taste(e: KeyboardEvent) {
   const d = ({ ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] } as Record<string, [number, number]>)[e.key]
-  if (!d || !props.griff) return
-  e.preventDefault(); setze(props.beet.breit + d[0], props.beet.kurz + d[1])
+  if (!d || !lebt()) return
+  e.preventDefault()
+  if (props.schnur !== undefined) { if (d[1]) emit('schnur', grenze(props.schnur + d[1], props.beet.lang ? -1 : 1, props.beet.kurz)); return }
+  setze(props.beet.breit + d[0], props.beet.kurz + d[1])
 }
 </script>
 
 <template>
-  <svg ref="svg" class="bf" :class="{ 'bf--klein': klein, 'bf--zieht': zieht, 'bf--griff': griff }" :viewBox="`0 0 ${LI + breite + RE} ${OB + hoehe + UN}`" :style="{ '--b': LI + breite + RE }" @pointermove="bewege" @pointerup="ende" @pointercancel="ende" @click="klick">
+  <svg ref="svg" class="bf" :class="{ 'bf--klein': klein, 'bf--zieht': zieht, 'bf--griff': griff || schnur !== undefined }" :viewBox="`0 0 ${LI + breite + RE} ${OB + hoehe + UN}`" :style="{ '--b': LI + breite + RE }" @pointermove="bewege" @pointerup="ende" @pointercancel="ende" @click="klick">
     <g :transform="`translate(${LI} ${OB})`">
       <g v-if="wiese !== undefined" class="bf__wiese">
         <rect x="0" y="0" :width="breite" :height="hoehe" rx="8" />
@@ -69,24 +103,37 @@ function taste(e: KeyboardEvent) {
       <template v-if="beet.lang">
         <g v-for="r in beet.breit" :key="`n${r}`">
           <rect v-for="l in beet.lang" :key="l" class="bf__n" :class="{ 'bf__hell': reiheHell(r - 1) }" :x="(l - 1) * N + 1.5" :y="(r - 1) * M + 1.5" :width="N - 3" :height="M - 3" rx="5" />
-          <path v-for="l in beet.lang" :key="`f${l}`" class="bf__furche" :d="`M${(l - 1) * N + 14} ${(r - 0.5) * M}H${l * N - 14}`" />
+          <path v-for="l in texte ? 0 : beet.lang" :key="`f${l}`" class="bf__furche" :d="`M${(l - 1) * N + 14} ${(r - 0.5) * M}H${l * N - 14}`" />
         </g>
       </template>
-      <g v-for="f in felder" :key="`${f.r}-${f.s}`" class="bf__feld" :transform="`translate(${nTeil + f.s * M} ${f.r * M})`">
+      <g v-for="f in felder" :key="`${f.r}-${f.s}`" class="bf__feld" :transform="`translate(${stelle(f.s)} ${f.r * M})`">
         <rect class="bf__z" :class="{ 'bf__hell': feldHell(f) }" x="1.5" y="1.5" :width="M - 3" :height="M - 3" rx="5" />
-        <path v-if="!klein" class="bf__spross" d="M20 29V19M20 21C14 21 12 17 12 13C17 13 20 16 20 21C20 16 23 13 28 13C28 17 26 21 20 21" />
+        <path v-if="!klein && !texte" class="bf__spross" d="M20 29V19M20 21C14 21 12 17 12 13C17 13 20 16 20 21C20 16 23 13 28 13C28 17 26 21 20 21" />
       </g>
-      <rect class="bf__rand" :class="{ 'bf__rand--hell': hell === 'rand' }" x="0" y="0" :width="w" :height="h" rx="7" />
+      <template v-if="luecke !== undefined">
+        <rect class="bf__rand" x="0" y="0" :width="stelle(luecke, false)" :height="h" rx="7" />
+        <rect class="bf__rand" :x="stelle(luecke)" y="0" :width="(beet.kurz - luecke) * M" :height="h" rx="7" />
+      </template>
+      <rect v-else class="bf__rand" :class="{ 'bf__rand--hell': hell === 'rand' }" x="0" y="0" :width="w" :height="h" rx="7" />
+      <rect v-if="anhang?.kurz" class="bf__rand" :x="nTeil" y="0" :width="anhang.kurz * M" :height="anhang.breit * M" rx="7" />
+      <template v-if="texte">
+        <text class="bf__text" :class="{ 'bf__text--n': beet.lang }" :x="stelle(luecke ?? 0, false) / 2" :y="h / 2">{{ texte[0] }}</text>
+        <text class="bf__text" :x="(stelle(luecke ?? 0) + stelle(beet.kurz)) / 2" :y="h / 2">{{ texte[1] }}</text>
+      </template>
       <!-- Masse: links die Breite, oben die Länge -->
       <g class="bf__masse">
         <path :d="`M-12 3V${h - 3}M-18 3H-6M-18 ${h - 3}H-6`" /><text class="bf__zahl" x="-32" :y="h / 2">{{ beet.breit }}</text>
-        <template v-for="l in beet.lang" :key="l"><path :d="`M${(l - 1) * N + 3} -12H${l * N - 3}M${(l - 1) * N + 3} -18V-6M${l * N - 3} -18V-6`" /><text class="bf__zahl bf__zahl--n" :x="(l - 0.5) * N" :y="klein ? -40 : -34">n</text></template>
-        <template v-if="beet.kurz"><path :d="`M${nTeil + 3} -12H${w - 3}M${nTeil + 3} -18V-6M${w - 3} -18V-6`" /><text class="bf__zahl" :x="nTeil + (beet.kurz * M) / 2" :y="klein ? -40 : -34">{{ beet.kurz }}</text></template>
+        <template v-if="anhang?.kurz"><path :d="`M${nTeil + anhang.kurz * M + 12} 3V${anhang.breit * M - 3}M${nTeil + anhang.kurz * M + 6} 3h12M${nTeil + anhang.kurz * M + 6} ${anhang.breit * M - 3}h12`" /><text class="bf__zahl" :x="nTeil + anhang.kurz * M + 32" :y="(anhang.breit * M) / 2">{{ anhang.breit }}</text></template>
+        <template v-for="(g, i) in segmente" :key="i"><path :d="`M${g.x + 3} -12H${g.x + g.b - 3}M${g.x + 3} -18V-6M${g.x + g.b - 3} -18V-6`" /><text class="bf__zahl" :class="{ 'bf__zahl--n': g.n }" :x="g.x + g.b / 2" :y="klein ? -40 : -34">{{ g.t }}</text></template>
       </g>
       <template v-if="tippbar">
         <rect class="bf__tipp" role="button" tabindex="0" aria-label="Die Fläche des Beets" x="12" y="12" :width="w - 24" :height="h - 24" rx="4" @click.stop="emit('tipp', 'flaeche')" @keydown.enter="emit('tipp', 'flaeche')" />
         <rect class="bf__tipp bf__tipp--rand" role="button" tabindex="0" aria-label="Der Rand des Beets" x="0" y="0" :width="w" :height="h" rx="7" @click.stop="emit('tipp', 'rand')" @keydown.enter="emit('tipp', 'rand')" />
       </template>
+      <g v-if="schnur !== undefined" class="bf__griff" role="button" tabindex="0" aria-label="Schnur ziehen, Pfeiltasten verschieben sie" :transform="`translate(${schnurX} 0)`" @pointerdown="start" @touchstart.prevent @keydown="taste" @click.stop>
+        <path class="bf__schnur" :d="`M0 -6V${h + 14}`" /><rect class="bf__fang" :x="-2 * GR" y="-6" :width="4 * GR" :height="h + 2 * GR + 18" />
+        <circle :cy="h + GR + 8" :r="GR" /><path :transform="`translate(0 ${h + GR + 8}) scale(${GR / 15})`" d="M-7 0H7M-4 -4L-8 0L-4 4M4 -4L8 0L4 4" />
+      </g>
       <g v-if="griff" class="bf__griff" role="button" tabindex="0" :aria-label="`Ecke des Beets ziehen: ${beet.breit} Meter breit, Pfeiltasten ändern die Grösse`" :transform="`translate(${w} ${h})`" @pointerdown="start" @touchstart.prevent @keydown="taste" @click.stop>
         <circle class="bf__fang" r="30" /><circle r="15" /><path d="M-5 -5L5 5M5 0V5H0M-5 0V-5H0" />
       </g>
@@ -120,9 +167,14 @@ function taste(e: KeyboardEvent) {
 .bf__griff { cursor: grab; touch-action: none; }
 .bf--zieht .bf__griff, .bf--zieht { cursor: grabbing; }
 .bf__griff circle { fill: var(--aufg-gold-1); stroke: var(--farbe-kopf); stroke-width: 2.5; }
+.bf__griff .bf__schnur { stroke: var(--aufg-gold-1); stroke-width: 5; stroke-dasharray: 9 6; }
+.bf__text { font-size: 34px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-frage-text); stroke: var(--st-einmal); stroke-width: 9; paint-order: stroke; stroke-linejoin: round; }
+.bf__text--n { fill: var(--farbe-kopf); stroke: var(--st-jedes); }
 .bf__griff .bf__fang { fill: transparent; stroke: none; }
 .bf__griff path { fill: none; stroke: var(--farbe-kopf); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .bf__griff:hover circle:not(.bf__fang) { filter: brightness(1.12); }
-@media (max-width: 760px) { .bf__zahl { font-size: 33px; } .bf--klein .bf__zahl { font-size: 44px; } }
+@media (max-width: 760px) { .bf__zahl { font-size: 33px; } }
+.bf--klein .bf__zahl { font-size: 44px; }
+.bf--klein .bf__text { font-size: 48px; }
 @media (prefers-reduced-motion: reduce) { .bf__feld { animation: none; } .bf__rand, .bf__n, .bf__z { transition: none; } }
 </style>
