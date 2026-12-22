@@ -2,6 +2,7 @@
    Jede Station ist eine Erklärung zum Mitmachen oder eine Aufgabe mit mehreren Teilen (Eingabe, Lückentext, Regler, Antippen, Karten).
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
+import type { Beweis } from './lernenL5Beweis'
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
 import type { Beet, Garten, Legen, RandFlaeche, Trick, TrickBau, Verbinden, Zerlegen } from './lernenL5'
 import type { Aufgabe, AufgabeTeil } from './types'
@@ -75,6 +76,7 @@ export interface Station {
   trick?: Trick
   legenTisch?: Legen
   trickBau?: TrickBau
+  beweis?: Beweis
   /** Satz über den Teilen */
   intro?: string
   lernziel: string

@@ -1,5 +1,6 @@
 /* Lektion 5 «Rechtecke und Zahlentricks» (1. Sek). Schritt 1: Gartenbeete. Die Fläche ist Breite mal Länge, auch wenn die Länge n unbekannt ist.
    n steht immer für eine Zahl (Meter). Türkis gehört zu n, Grau zu den Zahlen, wie in Lektion 3 und 4. Alle Zahlen hängen vom Kind ab. */
+import { STATIONEN_4 } from './lernenL5Beweis'
 import { hash, zufall } from './plaettchen'
 import { termGleich } from './termPruefen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
@@ -385,7 +386,7 @@ function trickBau(r: Zufall, niveau: Niveau): TrickBau {
   return { aufgaben, bildText: 'Karten mit Anweisungen und vier leere Zeilen für deinen Trick', rede: 'Jetzt erfindest du selbst einen Trick. Ziehe die Karten in die richtige Reihenfolge.', lob: 'Merke dir: Mit dem Term kannst du einen Trick planen, bevor du ihn jemandem zeigst.' }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche' | 'zerlegen' | 'verbinden' | 'trick' | 'legenTisch' | 'trickBau'> }
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche' | 'zerlegen' | 'verbinden' | 'trick' | 'legenTisch' | 'trickBau' | 'beweis'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'f1', titel: 'Ein Beet abstecken', bau: (r, n) => ({ beet: abstecken(r, n) }) },
   { id: 'f2', titel: 'Vom Term zum Beet', bau: (r, n) => ({ beet: termZumBeet(r, n) }) },
@@ -414,6 +415,8 @@ export function lektion5Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
       zusammenfassung: ['Teilst du ein Rechteck, bleibt die Fläche gleich: 4(n+3) = 4n+12.', 'Die Breite gilt für beide Teile. Umgekehrt kommt die gemeinsame Breite vor die Klammer.'] },
     { id: 'schritt-3', lernziel: 'tv-7-7', titel: 'Zahlentricks erklären', stationen: stationen(STATIONEN_3, 'tv-7-7'),
       zusammenfassung: ['Nenne die gedachte Zahl n und schreibe zu jeder Anweisung den Term.', 'Der letzte Term zeigt, warum der Trick mit jeder Zahl klappt.'] },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: 'tv-7-1', titel: 'Stimmt das immer?', stationen: stationen(STATIONEN_4, 'tv-7-1'),
+      zusammenfassung: ['Ein einziges Gegenbeispiel widerlegt eine Behauptung.', 'Mit einem Term beweist du sie für alle Zahlen: 3n+3 = 3(n+1) ist immer durch 3 teilbar.'] }]),
   ]
 }
 /** Die Lernkontrolle kommt, wenn alle Schritte stehen */

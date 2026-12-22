@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gleicherStand, immerGleich, standTerm, trickEnde, trickStaende, trickWert, flaecheTerm, flaecheTipp, flaecheWert, gleicheFlaeche, KURZ_MAX, laengeTerm, lektion5Niveau, klammerFaktor, klammerTipp, randTerm, randWert, summeTerm, REIHEN_MAX, seedsFuerPlatzL5 } from './lernenL5'
+import { fachVon, stimmtImmer, summeVon, testen } from './lernenL5Beweis'
 import { klassenKind } from './lernenL1'
 import { istKurzerTerm, termGleich, termWert } from './termPruefen'
 
@@ -134,6 +135,36 @@ describe('Lektion 5, Schritt 3', () => {
           sauber(a.loesung!.map((i) => a.karten[i]))
         }
         if (a.art === 'luecke') { expect(standTerm(trickStaende(a.karten).at(-1)!)).toBe('n'); expect(a.karten[a.fehlt!]).toEqual({ art: 'minus', z: Number(a.richtig) }); verraetNicht(a, a.richtig!) }
+      }
+    })
+  }
+})
+
+describe('Lektion 5, Schritt 4', () => {
+  it('leicht hat nur drei Schritte', () => { expect(lektion5Niveau('leicht', 'kind1')).toHaveLength(3); expect(lektion5Niveau('mittel', 'kind1')).toHaveLength(4) })
+  for (const niveau of ['mittel', 'schwer'] as const) {
+    it(`${niveau}: Behauptungen: zwei falsche mit Gegenbeispiel, eine richtige`, () => {
+      for (const kind of KINDER) {
+        const t = st(niveau, kind, 3)[0].beweis!.aufgaben.filter((a) => a.art === 'testen')
+        expect(t.map((a) => a.bild.art === 'tests' && stimmtImmer(a.bild.b))).toEqual([false, true, false])
+      }
+      expect(testen({ art: 'prim', p: 11 }, 10)).toEqual({ ok: false, text: '10 ⋅ 10 + 10 + 11 = 121 = 11 ⋅ 11' })
+      expect(testen({ art: 'quadrat' }, 1).ok).toBe(false)
+    })
+    it(`${niveau}: Terme, Klammern, Zahlen und Karten stimmen und werden nicht verraten`, () => {
+      for (const kind of KINDER) for (const nr of [0, 1, 2, 3]) for (const a of st(niveau, kind, 3)[nr].beweis!.aufgaben) {
+        const b = a.bild
+        expect(a.text).not.toMatch(/Das \w+(Doppeltes|faches)|Das Doppeltes/)
+        if (a.art === 'verteilen' && b.art === 'reihen') { const s = summeVon(b.teile); expect(s.b % b.teile.length).toBe(0) }
+        if (b.art === 'reihen') { for (const x of b.teile) expect(x.b).toBeLessThanOrEqual(6); if (a.art === 'term') expect(termGleich(a.richtig!, standTerm(summeVon(b.teile)))).toBe(true) }
+        if (a.art === 'term') { expect(istKurzerTerm(a.richtig!)).toBe(true); if (b.art === 'tafel') expect(termGleich(b.text, a.richtig!)).toBe(true) }
+        for (const [w] of a.falsch ?? []) expect(termGleich(w, a.richtig!), `${w} ${a.richtig}`).toBe(false)
+        if (a.art === 'klammer') { expect(klammerFaktor(a.richtig!)).not.toBeNull(); if (b.art === 'tafel') expect(termGleich(b.text, a.richtig!)).toBe(true) }
+        if (a.richtig && a.richtig.length > 1) verraetNicht(a, a.richtig)
+        for (const m of a.danach.matchAll(/(\d*n(?:\+\d*n)*\+\d+) = (\d+\([^)]*\)|\d*n\+\d+)/g)) expect(termGleich(m[1], m[2]), a.danach).toBe(true)
+        if (a.antworten) { expect(a.antworten).toHaveLength(4); expect(a.antworten.filter((x) => x.richtig)).toHaveLength(1) }
+        if (b.art === 'faecher') for (const z of [0, 1, 2]) expect(b.terme.filter((x) => fachVon(x) === z)).toHaveLength(2)
+        if (b.art === 'karten') { expect(b.karten[b.loesung[0]]).toMatch(/^Die Zahl heisst n/); expect(b.karten[b.loesung[4]]).toContain('teilbar'); expect(new Set(b.loesung).size).toBe(5) }
       }
     })
   }
