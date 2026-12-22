@@ -112,6 +112,10 @@ export interface KursStand {
   prozent: number
   sterne: number
   sterneMax: number
+  /** Bonussterne aus allen Themen, zusätzlich zu «sterne» */
+  bonus: number
+  /** In so vielen Themen kann das Kind gerade einen Bonusstern holen */
+  bonusBereit: number
 }
 
 /** Ein Bereich, den das Kind zuletzt geöffnet hat (für «Zuletzt» auf der Startseite) */
@@ -155,6 +159,10 @@ export interface ThemaStand {
   prozent: number
   /** Verdiente Sterne, 0 bis 7 (ein Stern pro geschaffte Stufe) */
   sterne: number
+  /** Bonussterne in diesem Thema (zählen nicht für den Rang im Fach) */
+  bonus?: number
+  /** Ab diesem Tag («2026-12-29») gibt es den nächsten Bonusstern. Leer = noch nicht alle 7 Sterne */
+  bonusAb?: string | null
 }
 
 /** Ein Kurs auf der Seite «Alle Kurse» */
@@ -169,6 +177,10 @@ export interface KursUebersicht {
   rang: Rang | null
   sterne: number
   sterneMax: number
+  /** Bonussterne aus allen Themen, zusätzlich zu «sterne» */
+  bonus: number
+  /** In so vielen Themen kann das Kind gerade einen Bonusstern holen */
+  bonusBereit: number
 }
 
 /** Alles, was die Fach-Seite eines Kindes braucht */
@@ -181,6 +193,10 @@ export interface SchuelerFach {
   rang: Rang | null
   sterne: number
   sterneMax: number
+  /** Bonussterne aus allen Themen, zusätzlich zu «sterne» */
+  bonus: number
+  /** In so vielen Themen kann das Kind gerade einen Bonusstern holen */
+  bonusBereit: number
   themen: ThemaStand[]
 }
 
@@ -1344,6 +1360,10 @@ export interface Runde {
   alleGeloest: boolean
   /** Mix: zählt für Coins, aber nicht für Sterne */
   istMix: boolean
+  /** Bonusrunde: Aufgaben aus allen Levels, am Ende gibt es den Bonusstern */
+  istBonus?: boolean
+  /** Alle 7 Sterne sind da und der Bonusstern ist noch nicht bereit: so viele Tage dauert es noch */
+  bonusIn?: number
   /** Die Aufgaben reichen zum Üben, aber nicht für einen Levelaufstieg. */
   nurUebung?: boolean
 }
@@ -1359,6 +1379,8 @@ export interface RundenErgebnis {
   /** Bei wie vielen Aufgaben erst der zweite Versuch richtig war (dann gibt es keinen Stern) */
   nachtraeglich: number
   stern: boolean
+  /** Der Stern war ein Bonusstern */
+  bonus?: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null
   /** Neuer Rang im Fach, wenn er sich geändert hat */
