@@ -74,10 +74,7 @@ onBeforeUnmount(() => {
     <TafelKachel :titel="liste[0].titel" :zusatz="info(liste[0])" @click="laden(liste[0].id)" />
     <details v-if="liste.length > 1">
       <summary>Weitere Whiteboards ({{ liste.length - 1 }}) <AppIcon name="pfeil-unten" :size="16" /></summary>
-      <button v-for="b in liste.slice(1)" :key="b.id" type="button" @click="laden(b.id)">
-        <span><strong>{{ b.titel }}</strong><small>{{ info(b) }}</small></span>
-        <AppIcon name="winkel-rechts" :size="20" />
-      </button>
+      <TafelKachel v-for="b in liste.slice(1)" :key="b.id" :titel="b.titel" :zusatz="info(b)" @click="laden(b.id)" />
     </details>
   </div>
   <p v-if="ladefehler" role="alert">
@@ -99,12 +96,18 @@ onBeforeUnmount(() => {
 <style scoped>
 dialog { background: var(--farbe-flaeche); color: var(--farbe-text); }
 details { margin-top: var(--abstand-2); color: var(--farbe-text-hell); }
-summary, details button { display: flex; gap: var(--abstand-3); align-items: center; padding: var(--abstand-4); cursor: pointer; }
-summary { font-weight: bold; color: var(--farbe-text-hell); border-radius: var(--radius-kachel); }
-summary svg:last-child { margin-left: auto; }
-details[open] summary svg:last-child { transform: rotate(180deg); }
-details button { width: 100%; background: transparent; color: inherit; border: 0; border-top: var(--linie-duenn) solid var(--farbe-rand-sanft); justify-content: space-between; text-align: left; font: inherit; }
-details button:hover, summary:hover { background: var(--farbe-flaeche-hover); }
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--hoehe-bedienelement);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-gross);
+  text-decoration: underline;
+  cursor: pointer;
+}
+details[open] summary svg { transform: rotate(180deg); }
+details button { margin-top: var(--abstand-4); }
 span { display: grid; gap: var(--abstand-1); overflow-wrap: anywhere; }
 small { color: var(--farbe-text-leise); }
 .titel { flex: 1; min-width: 0; }
