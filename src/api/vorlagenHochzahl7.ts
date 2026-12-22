@@ -31,8 +31,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -78,7 +78,7 @@ export function wuerfelFolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     } else {
       e.push(zahl({
         id: `wuerfel-folge-2-${i}-dazu-${k}`, vorlage: 'wuerfel-folge', schw: 2, themaId, stufe, frage: `Du baust zuerst einen Würfel mit ${k} Kleinwürfeln an jeder Kante, danach einen mit ${k + 1} Kleinwürfeln an jeder Kante. Wie viele Kleinwürfel hat der zweite Würfel mehr?`, etikett: 'Mehr:', wert: (k + 1) ** 3 - k ** 3,
-        fehler: [{ wert: (k + 1) ** 3, text: 'Das sind alle Kleinwürfel des zweiten Würfels. Es wird die Differenz gesucht.' }, { wert: 1, text: 'Der Unterschied ist viel grösser.' }, { wert: (k + 1) ** 2, text: 'Das ist nur eine Schicht des zweiten Würfels.' }],
+        fehler: [{ wert: (k + 1) ** 3, text: 'Das sind alle Kleinwürfel des zweiten Würfels. Es wird die Differenz gesucht.' }, { wert: 1, text: 'Das ist nur der Unterschied der Kanten. Rechne beide Würfel aus.' }, { wert: (k + 1) ** 2, text: 'Das ist nur eine Schicht des zweiten Würfels.' }],
         weg: `${k + 1} ⋅ ${k + 1} ⋅ ${k + 1} = ${(k + 1) ** 3} und ${k} ⋅ ${k} ⋅ ${k} = ${k ** 3}. Unterschied: ${(k + 1) ** 3 - k ** 3}.`, hinweise: H_WUERFEL, erklaerung: erkl(v++),
       }, 4))
     }
@@ -155,11 +155,12 @@ export function hochzahlTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 200
   const gleich = (a: Koef, b: Koef) => folgeWerte(a, 5).join() === folgeWerte(b, 5).join()
+  const passtNicht = (f: Koef, r: Koef) => { const a = folgeWerte(f, 5), b = folgeWerte(r, 5), k = a.findIndex((x, j) => x !== b[j]); return `Setze ${k + 1} ein: Dieser Term gibt ${a[k]}. Das ${k + 1}. Glied ist aber ${b[k]}.` }
   const wahlVon = (r: Koef, pool: Koef[], L: string, i: number, vorlage: string, s: S, frage: string): Aufgabe | null => {
     const falsch = rot(pool.filter((p) => !gleich(p, r)), i % pool.length).slice(0, 3)
     return auswahl({
       id: `${vorlage}-${s}-${i}-${L}-${r.join('_')}`, vorlage, s, themaId, stufe, frage, richtig: polyT(r, L), dreh: i, hinweise: H_TERM, v: v++,
-      antworten: wahl([[polyT(r, L), 'Setze 1, 2, 3 und 4 ein: Es kommen die Glieder der Folge heraus.'], ...falsch.map((f): [string, string] => [polyT(f, L), `Setze 1 ein und vergleiche mit dem ersten Glied. Dann das zweite Glied.`])]),
+      antworten: wahl([[polyT(r, L), 'Setze 1, 2, 3 und 4 ein: Es kommen die Glieder der Folge heraus.'], ...falsch.map((f): [string, string] => [polyT(f, L), passtNicht(f, r)])]),
     })
   }
   const Q: Koef[] = [[0, 1, 0, 1], [0, 1, 0, 2], [0, 1, 0, 3], [0, 1, 0, -1], [0, 2, 0, 0], [0, 2, 0, 1], [0, 1, 1, 0], [0, 1, 1, 1], [0, 3, 0, 0]]

@@ -1,5 +1,6 @@
 /* Level 5: Lernziel 5.5 «Formeln lesen und Zahlen einsetzen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht (Rechteck bei «Was bedeuten die Buchstaben?»). */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { rechteck, type Bild } from './figur'
@@ -17,7 +18,6 @@ const H_LESEN = ['Schau dir an, wo der Buchstabe im Bild oder im Text vorkommt.'
 const H_EINS = ['Ersetze jeden Buchstaben durch seine Zahl.', 'Zwei Buchstaben nebeneinander bedeuten Mal. Zuerst kommt das Mal, danach das Plus.', 'Schreibe die Formel mit den Zahlen auf und rechne den ersten Schritt.']
 const H_ALLTAG = ['Setze die Zahl für den Buchstaben ein.', 'Zuerst kommt das Mal, danach das Plus oder Minus.', 'Rechne zuerst das Mal mit der eingesetzten Zahl.']
 const H_FEHLER = ['Setze die Zahlen selbst in die Formel ein und vergleiche mit dem Ergebnis.', 'Zwei Buchstaben nebeneinander bedeuten Mal. Zuerst kommt das Mal, danach das Plus.', 'Rechne zuerst den ersten Teil der Formel.']
-const falschText = 'Prüfe, ob diese Beschreibung zum Ergebnis passt.'
 
 interface Wahl { text: string; feedback: string }
 function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; bild?: Bild; antworten: Wahl[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
@@ -51,10 +51,11 @@ export function formelLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const gefragt = frage === 'breit' ? b : frage === 'hoch' ? h : art
     const richtig = frage === 'breit' ? 'die Breite des Rechtecks' : frage === 'hoch' ? 'die Höhe des Rechtecks' : art === 'U' ? 'der Umfang des Rechtecks' : 'die Fläche des Rechtecks'
     const alle = ['die Breite des Rechtecks', 'die Höhe des Rechtecks', 'der Umfang des Rechtecks', 'die Fläche des Rechtecks']
-    const fb = frage === 'ergebnis' ? 'Überlege, was die Formel ausrechnet.' : 'Schau im Bild, an welcher Seite dieser Buchstabe steht.'
+    const fb = (t: string) => frage !== 'ergebnis' ? (t === alle[0] || t === alle[1] ? `Schau im Bild: ${gefragt} steht an der anderen Seite.` : `${gefragt} steht im Bild an einer einzelnen Seite. Es ist nicht die ganze Figur gemeint.`)
+      : t === alle[0] || t === alle[1] ? `Die Seiten sind ${b} und ${h}. ${art} ist das, was die Formel ausrechnet.` : art === 'U' ? 'Hier werden alle vier Seiten zusammengezählt, nicht die Breite mal die Höhe.' : 'Hier wird die Breite mal die Höhe gerechnet, nicht rundherum gezählt.'
     const x = auswahl({
       id: `formel-lesen-1-${i}-${formel}-${frage}`, vorlage: 'formel-lesen', s: 1, themaId, stufe, frage: `Was bedeutet ${gefragt} in der Formel ${formel}?`, bild: rechteck(b, h), richtig, dreh: i, hinweise: H_LESEN, v: v++,
-      antworten: alle.map((t) => ({ text: t, feedback: t === richtig ? 'Das stimmt.' : fb })),
+      antworten: alle.map((t) => ({ text: t, feedback: t === richtig ? 'Das stimmt.' : fb(t) })),
     })
     if (x) e.push(x)
   })
@@ -67,7 +68,7 @@ export function formelLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const richtig = was === 'grund' ? k.grund : k.pro
     const x = auswahl({
       id: `formel-lesen-2-${i}-${ctx}-${g}-${p}-${was}`, vorlage: 'formel-lesen', s: 2, themaId, stufe, frage: `${k.satz(f)} Was bedeutet die ${zahl}?`, richtig, dreh: i, hinweise: H_LESEN, v: v++,
-      antworten: [k.grund, k.pro, k.zahl, 'der ganze Preis'].map((t) => ({ text: t, feedback: t === richtig ? 'Das stimmt.' : 'Überlege, was sich ändert, wenn man den Buchstaben grösser macht.' })),
+      antworten: [k.grund, k.pro, k.zahl, 'der ganze Preis'].map((t) => ({ text: t, feedback: t === richtig ? 'Das stimmt.' : t === k.zahl ? `Dafür steht ${k.L}, nicht die ${zahl}.` : t === 'der ganze Preis' ? `Der ganze Preis ist P. Die ${zahl} ist nur ein Teil davon.` : was === 'grund' ? `Die ${zahl} steht ohne ${k.L}. Sie zählt nur einmal.` : `Die ${zahl} steht vor dem ${k.L}. Sie zählt jedes Mal.` })),
     })
     if (x) e.push(x)
   })
@@ -97,7 +98,7 @@ export function formelEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const id = `formel-einsetzen-${s}-${key}-${off + i}-${w.join('-')}`
     if (s === 1) {
       const richtig = String(fo.f(w))
-      const x = auswahl({ id, vorlage: 'formel-einsetzen', s, themaId, stufe, frage, richtig, dreh: i, hinweise: H_EINS, v: v++, antworten: [{ text: richtig, feedback: 'Das stimmt.' }, ...fo.fehler.map((f) => ({ text: String(f.f(w)), feedback: f.text.startsWith('Die Zahlen wurden nebeneinander') ? 'Zwei Buchstaben nebeneinander bedeuten Mal.' : 'Prüfe, was zuerst gerechnet wird.' }))] })
+      const x = auswahl({ id, vorlage: 'formel-einsetzen', s, themaId, stufe, frage, richtig, dreh: i, hinweise: H_EINS, v: v++, antworten: [{ text: richtig, feedback: 'Das stimmt.' }, ...fo.fehler.map((f) => ({ text: String(f.f(w)), feedback: f.text.startsWith('Die Zahlen wurden nebeneinander') ? 'Zwei Buchstaben nebeneinander bedeuten Mal.' : f.text }))] })
       if (x) e.push(x)
       return
     }
@@ -121,7 +122,7 @@ export function formelAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const r = String(preis(g, p, k))
     const x = auswahl({
       id: `formel-alltag-1-${i}-${ctx}-${g}-${p}-${k}`, vorlage: 'formel-alltag', s: 1, themaId, stufe, frage: `${kt.satz(f)} Wie viel Franken kostet es bei ${kt.L} = ${k}?`, richtig: r, dreh: i, hinweise: H_ALLTAG, v: v++,
-      antworten: [{ text: r, feedback: 'Das stimmt.' }, { text: String((g + p) * k), feedback: 'Prüfe, was zuerst gerechnet wird.' }, { text: String(g + p + k), feedback: 'Zwischen der Zahl und dem Buchstaben steht ein Mal.' }, { text: String(p * k), feedback: 'Es fehlt noch ein Teil der Formel.' }],
+      antworten: [{ text: r, feedback: 'Das stimmt.' }, { text: String((g + p) * k), feedback: `Zuerst kommt das Mal: ${p} ⋅ ${k}. Erst dann kommt ${g} dazu.` }, { text: String(g + p + k), feedback: `${p}${kt.L} heisst ${p} ⋅ ${k}, nicht ${p} + ${k}.` }, { text: String(p * k), feedback: `Das ist nur ${p} ⋅ ${k}. Die ${g} Franken kommen noch dazu.` }],
     })
     if (x) e.push(x)
   })
@@ -146,7 +147,7 @@ export function formelAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const L = kt.L
     e.push(schwerZahl({
       id: `formel-alltag-3-${i}-${ctx}-${g1}-${p1}-${g2}-${p2}-${k}`, vorlage: 'formel-alltag', schw: 3, themaId, stufe, frage: `Angebot A kostet P = ${g1}+${p1}${L} Franken, Angebot B kostet P = ${g2}+${p2}${L} Franken. ${L} ist ${kt.zahl}. Um wie viel Franken unterscheiden sich die Preise bei ${L} = ${k}?`, etikett: 'Unterschied:', wert: Math.abs(A - B),
-      fehler: [{ wert: A, text: 'Das ist der Preis von Angebot A. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Preis von Angebot B. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Der Unterschied ergibt sich durch Abziehen.' }],
+      fehler: [{ wert: A, text: 'Das ist der Preis von Angebot A. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Preis von Angebot B. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' }],
       weg: `A: ${g1} + ${p1} ⋅ ${k} = ${A}. B: ${g2} + ${p2} ⋅ ${k} = ${B}. Unterschied: ${Math.abs(A - B)}.`, hinweise: H_ALLTAG, erklaerung: erkl(v++),
     }))
   })
@@ -165,7 +166,7 @@ export function formelFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const X = ok ? fo.f(w) : tat!.f(w)
     const richtigText = ok ? RICHTIG : tat!.text
     const falsch = [...(ok ? [] : [RICHTIG]), ...fo.fehler.filter((f) => f !== tat).map((f) => f.text)].filter((t) => t !== richtigText).slice(0, 3)
-    const x = auswahl({ id: `formel-fehler-${s}-${key}-${off + i}-${w.join('-')}-${X}`, vorlage: 'formel-fehler', s, themaId, stufe, frage: `${NAMEN[i % 4]} setzt ${einsetzText(fo.vars, w)} in ${fo.links} = ${fo.rechts} ein und sagt: «${fo.links} ist ${X}.» Was stimmt?`, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: falschText }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
+    const x = auswahl({ id: `formel-fehler-${s}-${key}-${off + i}-${w.join('-')}-${X}`, vorlage: 'formel-fehler', s, themaId, stufe, frage: `${NAMEN[i % 4]} setzt ${einsetzText(fo.vars, w)} in ${fo.links} = ${fo.rechts} ein und sagt: «${fo.links} ist ${X}.» Was stimmt?`, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: t === RICHTIG ? dochFalsch(fo.f(w), X) : beiDiesemFehler(fo.fehler.find((f) => f.text === t)!.f(w), X) }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
     if (x) e.push(x)
   })
   auswahlen('A', 9, 2, 9, 1, 0); auswahlen('S', 8, 2, 9, 1, 100)

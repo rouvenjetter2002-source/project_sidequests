@@ -1,5 +1,6 @@
 /* Level 6: Lernziel 6.3 «Gemeinsame Faktoren aus einem Term herausziehen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht (zwei Flächen). */
+import { beiDiesemFehler } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { L5, falscherTeiler, faktorParameter, flaechenBild, lin5, waehle5, type Bild, type FPar } from './faktor'
@@ -31,8 +32,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -44,7 +45,7 @@ const ant = (z: [string, string][]): Wahl[] => z.map(([text, feedback]) => ({ te
 const plain = (p: FPar, L: string, sb: 1 | -1 = 1) => lin5(p.g * p.a, sb * p.g * p.b, L)
 const prod = (p: FPar, L: string, sb: 1 | -1 = 1) => `${p.g}(${lin5(p.a, sb * p.b, L)})`
 const WIE_GROSS = 'Beide Teile lassen sich durch eine grössere Zahl teilen.'
-const PASST_NICHT = 'Diese Zahl passt nicht in beide Teile.'
+const teilerRueck = (k: number, p: FPar) => (p.g * p.a) % k ? `${p.g * p.a} lässt sich nicht durch ${k} teilen.` : (p.g * p.b) % k ? `${p.g * p.b} lässt sich nicht durch ${k} teilen.` : WIE_GROSS
 
 /* ═══════ Vorlage 1: «Was haben beide Teile gemeinsam?» ═══════ */
 export function faktorGemeinsamAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -57,7 +58,7 @@ export function faktorGemeinsamAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const B = String(p.g * p.b)
     const x = auswahl({
       id: `faktor-gemeinsam-1-${i}-${A}-${B}`, vorlage: 'faktor-gemeinsam', s: 1, themaId, stufe, frage: 'Welches ist die grösste Zahl, durch die sich beide Flächen teilen lassen?', bild: flaechenBild(A, B), richtig: String(p.g), dreh: i, hinweise: H_GEM, v: v++,
-      antworten: ant([[String(p.g), 'Beide Teile lassen sich durch diese Zahl teilen.'], [String(p.g * p.a), PASST_NICHT], [String(p.g * p.b), PASST_NICHT], [String(falscherTeiler(p.g)), WIE_GROSS]]),
+      antworten: ant([[String(p.g), 'Beide Teile lassen sich durch diese Zahl teilen.'], [String(p.g * p.a), teilerRueck(p.g * p.a, p)], [String(p.g * p.b), teilerRueck(p.g * p.b, p)], [String(falscherTeiler(p.g)), teilerRueck(falscherTeiler(p.g), p)]]),
     })
     if (x) e.push(x)
   })
@@ -69,7 +70,7 @@ export function faktorGemeinsamAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const kand = [p.g * p.a, p.g * p.b, falscherTeiler(p.g), p.g + 2].filter((x) => x !== p.g)
     const x = auswahl({
       id: `faktor-gemeinsam-2-${i}-${t}`, vorlage: 'faktor-gemeinsam', s: 2, themaId, stufe, frage: `Durch welche grösste Zahl lassen sich beide Teile von ${t} teilen?`, richtig: String(p.g), dreh: i, hinweise: H_GEM, v: v++,
-      antworten: ant([[String(p.g), 'Beide Teile lassen sich durch diese Zahl teilen.'], ...Array.from(new Set(kand)).slice(0, 3).map((k): [string, string] => [String(k), k === falscherTeiler(p.g) ? WIE_GROSS : PASST_NICHT])]),
+      antworten: ant([[String(p.g), 'Beide Teile lassen sich durch diese Zahl teilen.'], ...Array.from(new Set(kand)).slice(0, 3).map((k): [string, string] => [String(k), teilerRueck(k, p)])]),
     })
     if (x) e.push(x)
   })
@@ -79,7 +80,7 @@ export function faktorGemeinsamAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const t = plain(p, L, minus ? -1 : 1)
     e.push(schwerZahl({
       id: `faktor-gemeinsam-3-${i}-${t}`, vorlage: 'faktor-gemeinsam', schw: 3, themaId, stufe, frage: `Welche grösste Zahl lässt sich aus ${t} herausziehen?`, etikett: 'Zahl:', wert: p.g,
-      fehler: [{ wert: falscherTeiler(p.g), text: WIE_GROSS }, { wert: p.g * p.a, text: PASST_NICHT }, { wert: p.g * p.b, text: PASST_NICHT }, { wert: 1, text: WIE_GROSS }],
+      fehler: [{ wert: falscherTeiler(p.g), text: teilerRueck(falscherTeiler(p.g), p) }, { wert: p.g * p.a, text: teilerRueck(p.g * p.a, p) }, { wert: p.g * p.b, text: teilerRueck(p.g * p.b, p) }, { wert: 1, text: WIE_GROSS }],
       weg: `${p.g * p.a} = ${p.g} ⋅ ${p.a} und ${p.g * p.b} = ${p.g} ⋅ ${p.b}. Beide Teile lassen sich durch ${p.g} teilen.`, hinweise: H_GEM, erklaerung: erkl(v++),
     }))
   })
@@ -136,11 +137,14 @@ export function faktorPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const T = plain(p, L, sb)
     const art = i % 4
     const texte = [JA, `Nein, die Zahl hinter dem ${vorzeichen} wurde nicht geteilt.`, s === 1 ? 'Nein, die Zahl beim Buchstaben wurde nicht geteilt.' : 'Nein, das Minus wurde vergessen.', 'Nein, die Zahl vor der Klammer ist falsch.']
-    const behauptung = [prod(p, L, sb), `${p.g}(${lin5(p.a, sb * p.g * p.b, L)})`, s === 1 ? `${p.g}(${lin5(p.g * p.a, p.b, L)})` : `${p.g}(${lin5(p.a, p.b, L)})`, `${p.g + 1}(${lin5(p.a, sb * p.b, L)})`][art]
+    const gaebe = [prod(p, L, sb), `${p.g}(${lin5(p.a, sb * p.g * p.b, L)})`, s === 1 ? `${p.g}(${lin5(p.g * p.a, p.b, L)})` : `${p.g}(${lin5(p.a, p.b, L)})`, `${p.g + 1}(${lin5(p.a, sb * p.b, L)})`]
+    const behauptung = gaebe[art]
+    /* Die behauptete Klammer aufgelöst */
+    const aufgeloest = [T, lin5(p.g * p.a, sb * p.g * p.g * p.b, L), s === 1 ? lin5(p.g * p.g * p.a, p.g * p.b, L) : lin5(p.g * p.a, p.g * p.b, L), lin5((p.g + 1) * p.a, sb * (p.g + 1) * p.b, L)][art]
     const richtig = texte[art]
     const x = auswahl({
       id: `faktor-pruefen-${s}-${i}-${T}-${art}`, vorlage: 'faktor-pruefen', s, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: «${T} = ${behauptung}». Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEFEN, v: v++,
-      antworten: texte.map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Multipliziere die Klammer aus und vergleiche mit dem Term.' })),
+      antworten: texte.map((t, k) => ({ text: t, feedback: k === art ? 'So ist es.' : k === 0 ? `Löse die Klammer auf: Es gibt ${aufgeloest}, nicht ${T}.` : k === 3 ? `Die ${p.g} vor der Klammer passt: ${p.g * p.a} und ${p.g * p.b} lassen sich durch ${p.g} teilen.` : beiDiesemFehler(gaebe[k], behauptung) })),
     })
     if (x) e.push(x)
   })

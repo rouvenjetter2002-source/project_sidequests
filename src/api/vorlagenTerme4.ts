@@ -492,8 +492,8 @@ export function zusammenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       antworten: [{ text: richtig, feedback: weg }], richtig: 0, mischen: false,
       zahl: {
         wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg,
-        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-        zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
         term: {
           richtig,
           fehler: zusammenFehler(z).map((f) => ({ term: f.term, text: ART_FEEDBACK[f.art] })),

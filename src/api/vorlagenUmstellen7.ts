@@ -30,8 +30,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 14, etikett: `${p.links} =`, weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -246,7 +246,7 @@ export function umstellenPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const richtig = stimmt ? JA : plus ? ABGEZ : GETEILT
     const o = auswahl({
       id: `umstellen-pruefen-1-${i}-${R}-${f1}${f2}-${ziel}-${art}`, vorlage: 'umstellen-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} hat ${formel} nach ${gesucht} umgestellt und bekommt ${gesucht} = ${beh}. Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEFEN, v: v++,
-      antworten: [JA, GETEILT, ABGEZ, ADD].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Mache die Probe mit einfachen Zahlen und vergleiche.' })),
+      antworten: [JA, GETEILT, ABGEZ, ADD].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Probe mit ${gesucht} = 5 und ${bekannt} = 2: ${R} ist dann ${plus ? 7 : 10}. Wieder auf 5 kommst du mit ${plus ? '7 − 2' : '10 : 2'}.` })),
     })
     if (o) e.push(o)
   })

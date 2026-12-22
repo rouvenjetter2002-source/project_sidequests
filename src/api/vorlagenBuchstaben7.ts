@@ -51,8 +51,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 12, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -222,7 +222,7 @@ export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufg
     const W = WAREN[w]
     const o = auswahl({
       id: `mehr-buchstaben-situation-1-${i}-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 1, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du kaufst ${stueck(W, p, q)}. Welcher Term gibt den Preis?`, richtig: ta(p, q), dreh: i, hinweise: H_SITUATION, v: v++,
-      antworten: wahl([[ta(p, q), 'Anzahl mal Preis, für jede Sorte einzeln.'], [ta(q, p), 'Die Anzahlen sind vertauscht.'], [`${p + q}ab`, 'Die Preise a und b werden nicht zusammengezählt.'], [ta(1, 1, p + q), 'Die Anzahlen gehören zu den Preisen.']]),
+      antworten: wahl([[ta(p, q), 'Anzahl mal Preis, für jede Sorte einzeln.'], [ta(q, p), 'Die Anzahlen sind vertauscht. Lies nach, von welcher Sorte es wie viele sind.'], [`${p + q}ab`, 'Die Preise a und b werden nicht zusammengezählt.'], [ta(1, 1, p + q), 'Die Anzahlen gehören zu den Preisen.']]),
     })
     if (o) e.push(o)
   })
@@ -240,7 +240,7 @@ export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufg
       const r = 1 + ((p + q) % 3)
       e.push(termAufgabe({
         id: `mehr-buchstaben-situation-2-${i}-1-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 2, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du kaufst ${stueck(W, p, q)} und bekommst ${r} Franken Rabatt. Wie heisst der Term für den Preis, den du zahlst?`, richtig: `${p}a+${mitB(q)}−${r}`,
-        fehler: [{ term: `${p}a+${mitB(q)}+${r}`, text: 'Ein Rabatt macht es billiger, nicht teurer.' }, { term: ta(p, q), text: 'Der Rabatt wird noch abgezogen.' }, { term: `${q === 1 ? '' : q}a+${p}b−${r}`, text: 'Die Anzahlen sind vertauscht.' }],
+        fehler: [{ term: `${p}a+${mitB(q)}+${r}`, text: 'Ein Rabatt macht es billiger, nicht teurer.' }, { term: ta(p, q), text: 'Der Rabatt wird noch abgezogen.' }, { term: `${q === 1 ? '' : q}a+${p}b−${r}`, text: 'Die Anzahlen sind vertauscht. Lies nach, von welcher Sorte es wie viele sind.' }],
         weg: `Preis: ${ta(p, q)}. Mit Rabatt: ${p}a+${mitB(q)}−${r}.`, tipp: `Der Preis ohne Rabatt ist ${ta(p, q)}. Davon ziehst du den Rabatt ab.`, hinweise: H_SITUATION, v: v++,
       }))
     }
@@ -253,7 +253,7 @@ export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufg
     if (art === 0) {
       e.push(zahl({
         id: `mehr-buchstaben-situation-3-${i}-0-${p}-${q}-${x}-${y}-${w}`, vorlage: 'mehr-buchstaben-situation', schw: 3, themaId, stufe, frage: `${preis(W, String(x), String(y))} Wie viel Franken kosten ${stueck(W, p, q)} zusammen?`, etikett: 'Franken:', wert,
-        fehler: [{ wert: (p + q) * (x + y), text: 'Jede Sorte hat ihren eigenen Preis. Rechne die Sorten einzeln.' }, { wert: q * x + p * y, text: 'Die Anzahlen sind vertauscht.' }, { wert: p + q + x + y, text: 'Rechne Anzahl mal Preis, für jede Sorte einzeln.' }],
+        fehler: [{ wert: (p + q) * (x + y), text: 'Jede Sorte hat ihren eigenen Preis. Rechne die Sorten einzeln.' }, { wert: q * x + p * y, text: 'Die Anzahlen sind vertauscht. Lies nach, von welcher Sorte es wie viele sind.' }, { wert: p + q + x + y, text: 'Rechne Anzahl mal Preis, für jede Sorte einzeln.' }],
         weg: `${p} ⋅ ${x} + ${q} ⋅ ${y} = ${p * x} + ${q * y} = ${wert}. Als Term: ${ta(p, q)} mit a = ${x} und b = ${y}.`, hinweise: H_SITUATION, erklaerung: erkl(v++),
       }, 3))
     } else {
@@ -261,7 +261,7 @@ export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufg
       if (wert >= bezahlt) return
       e.push(zahl({
         id: `mehr-buchstaben-situation-3-${i}-1-${p}-${q}-${x}-${y}-${w}`, vorlage: 'mehr-buchstaben-situation', schw: 3, themaId, stufe, frage: `${preis(W, String(x), String(y))} Du zahlst mit ${bezahlt} Franken und kaufst ${stueck(W, p, q)}. Wie viel Franken Rückgeld bekommst du?`, etikett: 'Rückgeld:', wert: bezahlt - wert,
-        fehler: [{ wert, text: 'Das ist der Preis. Gefragt ist das Rückgeld.' }, { wert: bezahlt - (q * x + p * y), text: 'Die Anzahlen sind vertauscht.' }, { wert: bezahlt + wert, text: 'Das Rückgeld ist weniger als das bezahlte Geld.' }],
+        fehler: [{ wert, text: 'Das ist der Preis. Gefragt ist das Rückgeld.' }, { wert: bezahlt - (q * x + p * y), text: 'Die Anzahlen sind vertauscht. Lies nach, von welcher Sorte es wie viele sind.' }, { wert: bezahlt + wert, text: 'Das Rückgeld ist weniger als das bezahlte Geld.' }],
         weg: `Preis: ${p} ⋅ ${x} + ${q} ⋅ ${y} = ${wert}. Rückgeld: ${bezahlt} − ${wert} = ${bezahlt - wert}.`, hinweise: H_SITUATION, erklaerung: erkl(v++),
       }, 3))
     }

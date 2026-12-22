@@ -36,8 +36,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig && !f.term.includes('?')), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -109,7 +109,7 @@ export function potenzMalAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     if (n1 >= 14) break
     const x = auswahl({
       id: `potenz-mal-1-${n1}-${L}-${a}-${b}`, vorlage: 'potenz-mal', s: 1, themaId, stufe, frage: `${pot(L, a)} mal ${pot(L, b)} ist gleich …`, richtig: pot(L, a + b), dreh: n1, hinweise: H_MAL, v: v++,
-      antworten: wahl([[pot(L, a + b), 'Alle Buchstaben stehen zusammen in einer Malkette.'], [`${a + b}${L}`, 'Das wäre Addieren. Hier wird malgenommen.'], ...[a * b, a + b - 1, a + b + 1, Math.abs(a - b), a, b].filter((k, j, arr) => k >= 1 && k <= 6 && k !== a + b && arr.indexOf(k) === j).slice(0, 2).map((k): [string, string] => [pot(L, k), 'Zähle alle Buchstaben, die zusammen malgenommen werden.'])]),
+      antworten: wahl([[pot(L, a + b), 'Alle Buchstaben stehen zusammen in einer Malkette.'], [`${a + b}${L}`, 'Das wäre Addieren. Hier wird malgenommen.'], ...[a * b, a + b - 1, a + b + 1, Math.abs(a - b), a, b].filter((k, j, arr) => k >= 1 && k <= 6 && k !== a + b && arr.indexOf(k) === j).slice(0, 2).map((k): [string, string] => [pot(L, k), `Ausgeschrieben steht ${L} zuerst ${a}-mal, dann ${b}-mal. Zähle zusammen.`])]),
     })
     if (x) { e.push(x); n1++ }
   }
@@ -149,7 +149,7 @@ export function potenzPotenzAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const frage = art === 'a' ? `(${pot(L, a)})${SUP[b]} ist gleich …` : `Wie schreibt man ${Array.from({ length: b }, () => pot(L, a)).join(' mal ')} kürzer?`
     const x = auswahl({
       id: `potenz-potenz-1-${i}-${art}-${L}-${a}-${b}`, vorlage: 'potenz-potenz', s: 1, themaId, stufe, frage, richtig: pot(L, r), dreh: i, hinweise: H_POT, v: v++,
-      antworten: wahl([[pot(L, r), 'Alle Buchstaben aller Päckchen stehen in einer Malkette.'], ...kand.map((k): [string, string] => [pot(L, k), 'Das stimmt nicht. Schreibe die Klammer in Päckchen aus.'])]),
+      antworten: wahl([[pot(L, r), 'Alle Buchstaben aller Päckchen stehen in einer Malkette.'], ...kand.map((k): [string, string] => [pot(L, k), `Es sind ${b} Päckchen, in jedem steht ${L} ${a}-mal. Zähle alle ${L}.`])]),
     })
     if (x) e.push(x)
   })
@@ -196,7 +196,7 @@ export function potenzPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const richtig = art === 0 ? JA : B
     const x = auswahl({
       id: `potenz-pruefen-1-${i}-${L}-${a}-${b}-${art}`, vorlage: 'potenz-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${pot(L, a)} mal ${pot(L, b)} ist ${pot(L, beh)}. Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEF, v: v++,
-      antworten: [JA, B, C, D].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Schreibe beide Potenzen als Malkette aus und zähle den Buchstaben.' })),
+      antworten: [JA, B, C, D].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Ausgeschrieben steht ${L} zuerst ${a}-mal, dann ${b}-mal. Zusammen steht es ${a + b}-mal.` })),
     })
     if (x) e.push(x)
   })
