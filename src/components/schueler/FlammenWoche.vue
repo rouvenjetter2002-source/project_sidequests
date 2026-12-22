@@ -49,7 +49,7 @@ const auftrag = computed(() => {
         <span class="klein__bild"><FlammenBild :stufe="stufe" /></span>
         <div>
           <h2 id="woche-titel">{{ flamme.wochen > 0 ? wochenText(flamme.wochen) : FLAMMEN_GROESSEN[stufe]!.name }}</h2>
-          <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">Wochenziel: {{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
+          <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
         </div>
       </div>
       <div v-else class="ziel__kopf">
