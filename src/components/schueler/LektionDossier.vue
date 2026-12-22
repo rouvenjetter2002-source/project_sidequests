@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* «Mein Dossier»: alle Zusammenfassungen einer Lektion als ein Ausdruck.
+/* Dossier: alle Zusammenfassungen einer Lektion als ein Ausdruck.
    Titelblatt mit Name, Inhalt und Selbsteinschätzung, danach pro Schritt eine A4-Seite: das Plakat und darunter Platz für ein eigenes Beispiel und Notizen.
    Aussehen im Druck (weisser Grund, dunkle Farben) kommt aus ZusammenfassungBlatt.vue (Klasse zb-druck). */
 import { nextTick, ref } from 'vue'
@@ -48,8 +48,7 @@ async function drucken() {
     <div ref="wurzel" class="zb-druck do" aria-hidden="true">
       <section class="do__seite">
         <p class="do__fach">{{ fach }}</p>
-        <h1 class="do__titel">Mein Dossier</h1>
-        <p class="do__lektion">{{ titel }}</p>
+        <h1 class="do__titel">{{ titel }}</h1>
         <div class="do__felder"><span>Name</span><i /><span>Klasse</span><i /></div>
         <h2 class="do__h">Inhalt</h2>
         <ol class="do__inhalt"><li v-for="(s, i) in schritte" :key="s.id"><b>{{ s.titel }}</b><i /><span>Seite {{ i + 2 }}</span></li></ol>
@@ -81,8 +80,7 @@ async function drucken() {
 .do__seite { display: flex; flex-direction: column; gap: 5mm; box-sizing: border-box; width: 210mm; height: 296.5mm; padding: 10mm 12mm; overflow: hidden; break-after: page; break-inside: avoid; }
 .do__seite:last-child { break-after: auto; }
 .do__fach { margin: 14mm 0 0; font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); }
-.do__titel { margin: 0; font-size: 60px; line-height: 1.1; }
-.do__lektion { margin: 0 0 6mm; padding-bottom: 6mm; border-bottom: 3px double var(--farbe-akzent-dunkel); font-size: 28px; font-weight: 700; color: var(--farbe-akzent-dunkel); }
+.do__titel { margin: 0 0 6mm; padding-bottom: 6mm; border-bottom: 3px double var(--farbe-akzent-dunkel); font-size: 54px; line-height: 1.1; }
 .do__felder { display: grid; grid-template-columns: auto 2fr auto 1fr; align-items: end; gap: 4mm; margin-bottom: 8mm; font-size: 18px; font-weight: 700; }
 .do__felder i { height: 9mm; border-bottom: 1.5px solid var(--aufg-text-klein); }
 .do__h { margin: 0 0 2mm; font-size: 17px; font-weight: 700; color: var(--farbe-akzent-dunkel); }
