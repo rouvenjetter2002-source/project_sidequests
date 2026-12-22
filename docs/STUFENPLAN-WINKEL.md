@@ -1,6 +1,7 @@
 # Stufenplan «Winkel und Konstruktionen»
 
-7 Level mit je 2 Lernzielen und je 2 Aufgabentypen. Pro Aufgabentyp und Schwierigkeit gibt es bis zu 40 gewürfelte Aufgaben (rund 480 pro Level).
+7 Level mit je 2 Lernzielen und je 2 Aufgabentypen. Pro Aufgabentyp und Schwierigkeit gibt es bis zu 40 gewürfelte Aufgaben, davon mindestens 12 mit wirklich anderem Inhalt (eine nur gedrehte Zeichnung zählt nicht).
+In einer Runde kommt nie zweimal die gleiche Aufgabe (`gleicheAufgabe.ts`, Prüfung `gleicheAufgabe.test.ts`, gilt für alle Themen).
 Jede Aufgabe hat drei Hinweise und eine Mitmach-Erklärung mit ihren eigenen Zahlen. Plakate gibt es hier keine.
 
 Dateien: Zeichnungen `winkelFigur.ts`, Spielregeln `winkelSpiel.ts`, Aufgaben `winkelStufe1.ts` bis `winkelStufe67.ts`, Zusammenbau `winkelAufgaben.ts`, Prüfung `winkel.test.ts` (alle in `src/api`).
