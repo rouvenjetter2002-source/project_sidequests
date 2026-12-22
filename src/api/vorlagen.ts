@@ -7411,7 +7411,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { text: `${k} Schachteln mit je n Stiften, ${r} Stifte werden weggenommen`, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Das − ${r} heisst: ${r} Stifte kommen weg.` },
         { text: `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`, feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
         { text: `${r} Schachteln mit je n Stiften, ${k} Stifte werden weggenommen`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
-        { text: `${k - r} Schachteln mit je n Stiften`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+        { text: k - r > 1 ? `${k - r} Schachteln mit je n Stiften` : `${k + r} Schachteln mit je n Stiften`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
         { text: `${k} Schachteln mit je n−${r} Stiften`, feedback: `In den Schachteln liegen n Stifte. Die ${r} werden ausserhalb weggenommen.` },
       ], ['Was zählt die Zahl vor dem n?', 'Ein Minus heisst: Es wird etwas weggenommen.', 'Prüfe, was zuerst da ist und was dann wegkommt.'], k + r * 2)
     } else if (z % 3 === 1) {
@@ -7590,7 +7590,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       { text: satz(k, w, 'kommen dazu'), feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
       { text: satz(w, k, 'werden weggenommen'), feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
       { text: schachteln(k - w), feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
-      { text: `${schachteln(k)} mit je ${stifte(w)}`, feedback: `In jeder Schachtel liegen n Stifte. Die ${w} werden weggenommen.` },
+      { text: `${schachteln(k)} mit je ${w === 1 ? '1 Stift' : `${w} Stiften`}`, feedback: `In jeder Schachtel liegen n Stifte. Die ${w} werden weggenommen.` },
     ], ['Die Zahl vor dem n zählt die Schachteln.', hinweisMinus, 'Prüfe, was zuerst da ist und was weggenommen wird.'], k + w * 2)
   }
   return ergebnis
@@ -8560,7 +8560,7 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         weg: `${y3} + ${schritte} ⋅ ${a} = ${wert}.`,
         hinweise: [
           'Wie viele Hölzchen kommen von Punkt zu Punkt dazu?',
-          `Von Figur ${punkte} bis Figur ${n} sind es ${schritte} Sprünge. Bei jedem kommen gleich viele Hölzchen dazu.`,
+          `Von Figur ${punkte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Sprung' : `sind es ${schritte} Sprünge`}. Bei jedem kommen gleich viele Hölzchen dazu.`,
           `Rechne ${schritte} ⋅ ${a}.`,
         ],
         erklaerung: erkl(v),

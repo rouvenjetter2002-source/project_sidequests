@@ -319,7 +319,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
       </div>
 
-      <p v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
+      <p v-if="karte.art === 'term' && /[²³⁴-⁹]/.test(karte.richtig) && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
         <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp"><BruchText :text="jetzt.tipp" /></p>

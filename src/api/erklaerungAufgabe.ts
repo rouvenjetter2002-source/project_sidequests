@@ -20,6 +20,9 @@ import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './er
 import { heftJetztDu } from './erklaerungHeft'
 import { BRUCH2_WEGE } from './erklaerungBruch2'
 import { BRUCH5_WEGE } from './erklaerungBruch5'
+import { TERM_WEGE } from './erklaerungTerm'
+import { TERM5_WEGE } from './erklaerungTerm5'
+import { gleicherTerm } from './termRechner'
 import { ALLTAG_ERKLAERT, alltagWeg } from './erklaerungAlltag'
 import { spielLoesungA, spielTextA } from './alltagSpiel'
 import type { AlltagSpiel } from './types'
@@ -27,7 +30,7 @@ import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
 /** Wege mit dem gemeinsamen Bildbaustein (Bild und Rechenzeilen) */
-export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH2_WEGE, ...BRUCH5_WEGE }
+export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH2_WEGE, ...BRUCH5_WEGE, ...TERM_WEGE, ...TERM5_WEGE }
 const hatHeft = (a: Aufgabe) => (a.vorlage ?? '') in HEFT_WEGE
 export type ErkLernziel = string & {} | 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
@@ -92,7 +95,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const heftArt = (a: Aufgabe) => `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
+const heftArt = (a: Aufgabe) => `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
 const artVon = (a: Aufgabe) => (hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 let heftNach: Map<string, Aufgabe[]> | null = null
@@ -112,6 +115,8 @@ export function geschwister(a: Aufgabe): Aufgabe | undefined {
   if (hatHeft(a) && liste.length < 3) {
     if (!heftNach) { heftNach = new Map(); for (const x of aufgabenPool) if (hatHeft(x)) heftNach.set(heftArt(x), [...(heftNach.get(heftArt(x)) ?? []), x]) }
     liste = heftNach.get(heftArt(a)) ?? liste
+    /* In manchen Kennungen steckt der ganze Term: Dann zählt jede Aufgabe derselben Vorlage und Schwierigkeit mit gleicher Antwortart */
+    if (liste.length < 2) liste = aufgabenPool.filter((x) => x.vorlage === a.vorlage && x.schwierigkeit === a.schwierigkeit && !x.zahl === !a.zahl)
   }
   const i = liste.findIndex((x) => x.id === a.id)
   const meine = antwortDer(a).richtig
@@ -274,7 +279,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   }
   if (hatHeft(a)) {
     const andere = geschwister(a)
-    return { lernziel: lernzielVon(a.vorlage)?.id ?? '', karten: [...HEFT_WEGE[a.vorlage!](a), ...(andere ? [heftJetztDu(andere)] : [])] }
+    return { lernziel: lernzielVon(a.vorlage)?.id ?? '', karten: [...HEFT_WEGE[a.vorlage!](a), ...(andere ? [heftJetztDu(andere, HEFT_WEGE[andere.vorlage!](andere))] : [])] }
   }
   const karten = weg(a)
   const { art, richtig } = antwortDer(a)
@@ -290,9 +295,10 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 /** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'wahl' || karte.art === 'mehr' || karte.art === 'spiel' || karte.art === 'bruch') return eingabe === karte.richtig || !!karte.auch?.includes(eingabe)
-  if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)
+  if (karte.art === 'term' && karte.richtig.includes('²') && termStimmt(eingabe, karte.richtig)) return true
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   /* Grosse Zahlen auch mit Apostroph: 6'000 */
   if (karte.art === 'zahl') return t.replace(/['’]/g, '').replace('−', '-') === karte.richtig.replace('−', '-')
+  if (karte.art === 'term' && gleicherTerm(t, karte.richtig)) return true
   return t.toLowerCase() === karte.richtig.replace(/\s+/g, '').toLowerCase()
 }

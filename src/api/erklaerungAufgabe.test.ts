@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
-import { antwortDer, aufgabenBild, eingabeStimmt, erklaerungFuer, hatMitmachErklaerung } from './erklaerungAufgabe'
+import { antwortDer, aufgabenBild, eingabeStimmt, erklaerungFuer, hatMitmachErklaerung, HEFT_WEGE } from './erklaerungAufgabe'
 import { lernzielVon } from './lernziele'
 
-const mit = aufgabenPool.filter((a) => a.themaId === 'm6' && hatMitmachErklaerung(a))
+const alleMit = aufgabenPool.filter((a) => a.themaId === 'm6' && hatMitmachErklaerung(a))
+/* Erklärungen im gemeinsamen Heft-Rahmen prüft erklaerungHeft.test.ts */
+const mit = alleMit.filter((a) => !((a.vorlage ?? '') in HEFT_WEGE))
 
 describe('Mitmach-Erklärung (Terme und Variablen)', () => {
   it('jede Aufgabe der vier Lernziele hat Zahlen für die Erklärung', () => {
@@ -12,7 +14,7 @@ describe('Mitmach-Erklärung (Terme und Variablen)', () => {
     expect(alle.filter((a) => !hatMitmachErklaerung(a)).map((a) => a.id)).toEqual([])
   })
   it('die Erklärung gehört zum Lernziel der Aufgabe', () => {
-    for (const a of mit) expect(erklaerungFuer(a)?.lernziel, a.id).toBe(lernzielVon(a.vorlage ?? '')?.id)
+    for (const a of alleMit) expect(erklaerungFuer(a)?.lernziel, a.id).toBe(lernzielVon(a.vorlage ?? '')?.id)
   })
   /* Die feste Regel für jede Lektion: Die Erklärung passt zur Aufgabe */
   it('am Ende des Wegs steht die Frage der Aufgabe: gleiche Art, gleiche Antwort, gleiche Auswahl', () => {

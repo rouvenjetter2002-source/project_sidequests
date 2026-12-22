@@ -6,6 +6,9 @@ const props = defineProps<{ text: string }>()
 
 type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nenner: string }
 
+/* «3-mal» und «n = 4» bleiben am Zeilenende beisammen */
+const fest = (t: string) => t.replace(/(\d)-mal/g, '$1-\u2060mal').replace(/\b([A-Za-z]) = (?=\S)/g, '$1\u00a0=\u00a0')
+
 const teile = computed<Teil[]>(() => {
   const ergebnis: Teil[] = []
   const muster = /\{([^|{}]+)\|([^|{}]+)\}/g
@@ -24,7 +27,7 @@ const teile = computed<Teil[]>(() => {
 <template>
   <span class="bruchtext">
     <template v-for="(t, i) in teile" :key="i">
-      <span v-if="t.art === 'text'" class="bruchtext__text">{{ t.text }}</span>
+      <span v-if="t.art === 'text'" class="bruchtext__text">{{ fest(t.text) }}</span>
       <span v-else class="bruch" role="math" :aria-label="`${t.zaehler} durch ${t.nenner}`">
         <span class="bruch__oben">{{ t.zaehler }}</span>
         <span class="bruch__strich" />
