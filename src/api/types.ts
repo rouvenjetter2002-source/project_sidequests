@@ -991,9 +991,25 @@ export interface Aufgabe {
   ohneLevel?: boolean
 }
 
-/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe4.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe5.ts. */
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5
 type GrundZeichen = '+' | '−' | '·' | ':'
+/** «rechnung» ist immer die Rechnung zur Geschichte, «einheit» steht hinter der Antwort */
+export type GrundSpiel5 =
+  /** Unnötige Angaben (in eckigen Klammern im Text) durchstreichen, dann rechnen */
+  | { art: 'detektiv'; text: string; frage: string; unnoetig: number[]; rechnung: string; einheit: string }
+  /** Eine Angabe fehlt: die passende Frage wählen. «schon»: diese Antworten stehen schon im Text */
+  | { art: 'luecke'; text: string; frage: string; fragen: { frage: string; angabe: string }[]; fehlt: number; schon: number[]; rechnung: string; einheit: string }
+  /** Schritte als Karten ordnen, dann rechnen */
+  | { art: 'plan'; text: string; frage: string; karten: string[]; loesung: number[]; rechnung: string; einheit: string }
+  /** Die Geschichte als eine Rechnung bauen */
+  | { art: 'bauen'; text: string; frage: string; zahlen: number[]; muster: string; einheit: string }
+  /** Kassenzettel. «fleck»: was in der Zeile «fleckBei» verschmiert ist. «bezahlt»: 0 = kein Rückgeld */
+  | { art: 'kasse'; laden: string; posten: { name: string; jedes: string; einzeln: string; anzahl: number; preis: number }[]; aktion: '' | 'dritte' | 'abfuenf' | 'rabatt'; rabatt: number; bezahlt: number; fleck: '' | 'preis' | 'anzahl'; fleckBei: number }
+  /** Kosten mit der Kasse vergleichen. «genau»: gefragt ist der Unterschied. «irr»: typische falsche Zahlen mit Tipp */
+  | { art: 'ausflug'; text: string; rechnung: string; kasse: number; genau: boolean; wahl: string[]; irr: [number, string][] }
+  /** Angebote wählen, bis das Geld genau aufgebraucht ist */
+  | { art: 'auswahl'; kinder: number; kasse: number; angebote: { name: string; preis: number }[] }
 export type GrundSpiel4 =
   /** Schritt für Schritt ausrechnen, was zuerst drankommt */
   | { art: 'schrumpfen'; text: string }
