@@ -121,7 +121,6 @@ const LERNEN_ZIEL = '/schueler/lernen'
     <p class="frage">Was möchtest du heute tun?</p>
     <div class="wahl">
       <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
-        <span class="kurs__innen"></span>
         <img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="kurs__bild" />
         <span class="kurs__text">
           <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
@@ -134,7 +133,6 @@ const LERNEN_ZIEL = '/schueler/lernen'
         </span>
       </button>
       <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
-        <span class="kurs__innen"></span>
         <svg class="kurs__bild kurs__bild--buch" viewBox="0 0 100 100" aria-hidden="true">
           <path d="M50 24C38 15 22 15 10 19v58c12-4 28-4 40 4 12-8 28-8 40-4V19c-12-4-28-4-40 5z M50 24v57" fill="color-mix(in srgb, var(--farbe-text-hell) 22%, transparent)" stroke="color-mix(in srgb, var(--farbe-text-hell) 90%, transparent)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
         </svg>
@@ -154,7 +152,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
             <span class="streifen__titel">{{ z.titel }}</span>
             <span class="streifen__unter">{{ z.unter }}</span>
           </span>
-          <span class="streifen__knopf">Weiter <AppIcon name="winkel-rechts" :size="18" /></span>
+          <span class="stein-knopf">Weiter <AppIcon name="winkel-rechts" :size="18" /></span>
         </RouterLink>
       </div>
     </section>
@@ -174,11 +172,7 @@ h1 {
   font-size: 72px;
   line-height: 1.05;
   font-weight: 700;
-  background: linear-gradient(180deg, var(--farbe-text-hell) 30%, var(--farbe-akzent) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--farbe-akzent) 35%, transparent));
+  color: var(--farbe-text-hell);
 }
 
 .frage {
@@ -236,37 +230,25 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-kachel);
-  overflow: hidden;
+  border-radius: var(--stein-radius);
   color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--kachel-schatten-aussen);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 
 .kurs:hover,
 .kurs:focus-visible {
-  transform: translateY(-3px);
-  filter: brightness(1.05);
+  transform: translateY(-4px);
+  filter: brightness(1.06);
 }
 
 .kurs--zu,
 .kurs--zu:hover,
 .kurs--zu:focus-visible {
   filter: grayscale(1) brightness(0.55);
-  box-shadow: var(--kachel-schatten-aussen);
   transform: none;
   cursor: not-allowed;
-}
-
-.kurs__innen {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--kachel-schatten-innen);
 }
 
 .kurs__bild {
@@ -298,21 +280,21 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   font-size: 18px;
   font-weight: 700;
   opacity: 0.95;
-  text-shadow: var(--kachel-text-schatten);
+  text-shadow: var(--stein-text-schatten);
 }
 
 .kurs__name {
   font-size: 60px;
   line-height: 1.05;
   font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
+  text-shadow: var(--stein-text-schatten);
 }
 
 .kurs__zeile {
   font-size: 20px;
   font-weight: 600;
   opacity: 0.95;
-  text-shadow: var(--kachel-text-schatten);
+  text-shadow: var(--stein-text-schatten);
 }
 
 .stats {
@@ -327,9 +309,8 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   align-items: center;
   gap: 8px;
   padding: 6px 14px 6px 10px;
-  border-radius: var(--radius-rund);
-  background: rgba(0, 0, 0, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--k3) 84%, #000);
   font-size: 18px;
   font-weight: 600;
 }
@@ -362,12 +343,10 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   gap: var(--abstand-4);
   min-width: 0;
   padding: var(--abstand-4) var(--abstand-5);
-  border: var(--linie-duenn) solid var(--karte-rand);
-  border-left: var(--abstand-2) solid var(--k1);
-  border-radius: var(--radius-karte);
-  background: var(--karte-flaeche);
-  box-shadow: var(--karte-schatten);
-  color: var(--farbe-text);
+  border-radius: var(--stein-radius);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
+  color: var(--farbe-text-hell);
   text-decoration: none;
 }
 
@@ -395,20 +374,11 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
 }
 
 .streifen__unter {
-  color: var(--karte-text-leise);
   font-size: var(--text-normal);
+  font-weight: var(--gewicht-halbfett);
 }
 
-.streifen__knopf {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--abstand-1);
-  padding: var(--abstand-3) var(--abstand-4);
-  border-radius: var(--radius);
-  background: var(--k1);
-  color: var(--farbe-seite);
-  font-weight: var(--gewicht-fett);
-}
+.stein-knopf { gap: var(--abstand-1); }
 
 @media (max-width: 760px) {
   .wahl-seite { gap: 18px; padding-top: 24px; }

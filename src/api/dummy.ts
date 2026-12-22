@@ -599,13 +599,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
   const rang = rangAusThemen(themenStand(s, 'mathe'))
-  const kurse = faecherFuer(s).map((f, i) => ({
-    fachId: f.id,
-    name: f.name,
-    istEigenerKurs: f.istEigenerKurs,
-    farbe: f.farbe,
-    prozent: vorgabe && i < 4 ? vorgabe.kurse[i] : kursProzent(s, f.id),
-  }))
+  const kurse = erzeugeKurse(s)
   const zuletzt = vorgabe
     ? vorgabe.zuletzt.map(([themaId, prozent, sterne]) => ({ themaId, prozent, sterne }))
     : themen

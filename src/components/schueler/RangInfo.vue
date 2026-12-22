@@ -20,8 +20,6 @@ const themen = computed(() =>
     .sort((a, b) => b.noch - a.noch),
 )
 const summe = computed(() => themen.value.reduce((a, t) => a + t.noch, 0))
-const gesamt = computed(() => props.fach.themen.length * proThema.value)
-const prozent = computed(() => (gesamt.value ? Math.round(((gesamt.value - summe.value) / gesamt.value) * 100) : 0))
 
 const taste = (e: KeyboardEvent) => e.key === 'Escape' && emit('zu')
 onMounted(() => window.addEventListener('keydown', taste))
@@ -58,9 +56,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
             </span>
           </div>
           <h2 id="ri-titel" class="ri__titel">Noch {{ summe }} {{ summe === 1 ? 'Stern' : 'Sterne' }} bis {{ ziel }}</h2>
-          <div class="ri__balken" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent geschafft`">
-            <span class="ri__fuell" :style="{ width: `${prozent}%` }" />
-          </div>
           <p class="ri__text">Für {{ ziel }} braucht jedes Thema in {{ fachName }} mindestens {{ proThema }} {{ proThema === 1 ? 'Stern' : 'Sterne' }}.</p>
         </div>
 
@@ -100,8 +95,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .ri__leer { color: var(--farbe-text-leise); margin: 17px 0; }
 .ri__pfeil { color: var(--farbe-text-leise); }
 .ri__titel { margin: 0; font-size: 28px; font-weight: 800; }
-.ri__balken { width: 100%; height: 12px; border-radius: 999px; background: var(--sammlung-bild-flaeche); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); overflow: hidden; }
-.ri__fuell { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--aufg-richtig-1, var(--aufg-richtig-2)), var(--aufg-richtig-2)); box-shadow: 0 0 10px var(--aufg-richtig-2); transition: width 600ms ease; }
 .ri__text { margin: 0; color: var(--farbe-text-leise); }
 .ri__liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ri__thema { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border-radius: var(--sammlung-radius); background: var(--sammlung-bild-flaeche); border: 1px solid var(--sammlung-rand); }

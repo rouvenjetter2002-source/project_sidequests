@@ -126,7 +126,7 @@ h1 { margin: 0; font-size: var(--text-titel); }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .name { font-size: var(--text-gross); font-weight: 700; overflow-wrap: anywhere; }
 .satz { font-size: var(--text-klein); color: var(--farbe-text-leise); }
-.ueben { flex: none; min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-5); border: 0; border-radius: var(--radius-rund); font-family: inherit; font-size: var(--text-normal); font-weight: var(--gewicht-fett); cursor: pointer; background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); box-shadow: var(--aufg-knopf-schatten); }
+.ueben { flex: none; min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-5); border: 0; border-radius: var(--stein-radius); font-family: inherit; font-size: var(--text-normal); font-weight: var(--gewicht-fett); cursor: pointer; background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); box-shadow: var(--aufg-knopf-schatten); }
 .ueben:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
 .leer { margin: 0; color: var(--farbe-text-leise); }
 @media (max-width: 760px) {

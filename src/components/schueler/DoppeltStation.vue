@@ -139,7 +139,7 @@ defineExpose({ richtigEinsetzen })
 .dp__ware { flex: none; width: 34px; height: 34px; }
 .dp__bahn { position: relative; height: 42px; border-radius: 8px; background: var(--aufg-chip-flaeche); }
 .dp__balken { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
-.dp__balken--ziel { background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); transition: width 0.45s ease-out; }
+.dp__balken--ziel { background: var(--aufg-gold-flaeche); transition: width 0.45s ease-out; }
 .dp__marke { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 4px dashed var(--aufg-gold-1); }
 .dp__preis { text-align: right; white-space: nowrap; }
 .dp__regler { width: calc(100% - 306px); margin: 0 0 0 182px; height: 40px; accent-color: var(--aufg-gold-1); cursor: pointer; touch-action: pan-y; }

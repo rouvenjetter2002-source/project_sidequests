@@ -99,7 +99,7 @@ defineExpose({ richtigEinsetzen })
 .kp__bahn { display: flex; height: 44px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); }
 .kp__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 1px solid var(--farbe-kopf); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); transition: width 0.25s ease-out; }
 .kp__teil--weg { border-right-width: 0; }
-.kp__teil--grund { background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
+.kp__teil--grund { background: var(--aufg-gold-flaeche); }
 .kp__preis { text-align: right; white-space: nowrap; }
 .kp__zeichen { margin: 0; font-size: 16px; font-weight: 600; text-align: center; }
 .kp__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 12px; border-radius: 4px; vertical-align: -2px; background: var(--aufg-antwort-a-2); }

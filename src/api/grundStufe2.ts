@@ -14,7 +14,7 @@ type Art<A extends GrundSpiel2['art']> = Extract<GrundSpiel2, { art: A }>
 const rechne = (a: number, op: string, b: number) => (op === '+' ? a + b : a - b)
 export const kartenText = (k: Rechenkarte) => k.zahlen.map(t).join(` ${k.op} `)
 export const kartenWert = (k: Rechenkarte) => k.zahlen.slice(1).reduce((x, y) => rechne(x, k.op, y), k.zahlen[0])
-const runde = (n: number, auf: number) => Math.round(n / auf) * auf
+export const runde = (n: number, auf: number) => Math.round(n / auf) * auf
 /** Das Ergebnis mit gerundeten Zahlen */
 export const ueberschlag = (k: Rechenkarte, auf: number) => kartenWert({ op: k.op, zahlen: k.zahlen.map((z) => runde(z, auf)) })
 
@@ -25,7 +25,7 @@ export function sprungZeilen(ein: string[]): string[][] {
 }
 const andere = (op: string) => (op === '+' ? '−' : '+')
 /** Zwei geschickte Sprünge: zur nächsten runden Zahl, oder etwas zu weit und zurück */
-function sprungWeg(s: Art<'spruenge'>): [string, number][] {
+export function sprungWeg(s: Art<'spruenge'>): [string, number][] {
   const rund = s.weite < 100 ? 10 : 100
   const bis = s.op === '+' ? (rund - (s.start % rund)) % rund : s.start % rund
   const ueber = (rund - (s.weite % rund)) % rund
@@ -172,7 +172,7 @@ export function pruefeSpiel2(s: GrundSpiel2, ein: string[]): SpielPruefung {
   return { richtig: false, marken, rueck: `Eine Karte hast du gefunden. Prüfe bei den anderen ${falschDurchEiner(s.karten[gefunden]) ? 'den Überschlag: Runde auf Tausender' : 'nur die Einer'}.` }
 }
 /** Das falsche Ergebnis verrät sich durch die Einer, sonst durch den Überschlag */
-const falschDurchEiner = (k: Rechenkarte) => (kartenWert(k) - (k.ergebnis ?? 0)) % 10 !== 0
+export const falschDurchEiner = (k: Rechenkarte) => (kartenWert(k) - (k.ergebnis ?? 0)) % 10 !== 0
 
 /* ---------- Aufgaben ---------- */
 type Zufall = () => number
@@ -273,7 +273,7 @@ function ueberschlaege(s: Schwierigkeit): GrundSpiel2[] {
 const ERZEUGER: Record<Grund2Vorlage, (s: Schwierigkeit) => GrundSpiel2[]> = { 'grund2-sprung': spruenge, 'grund2-gleich': gleich, 'grund2-klecks': klecks, 'grund2-ueberschlag': ueberschlaege }
 
 /** Die Einer-Rechnung einer Karte: «6 + 8 = 14» oder «14 − 8 = 6» */
-function einerRechnung(k: Rechenkarte): string {
+export function einerRechnung(k: Rechenkarte): string {
   const e = k.zahlen.map((n) => n % 10)
   if (k.op === '+') return `${e.join(' + ')} = ${e.reduce((a, b) => a + b, 0)}`
   const oben = e[0] < e[1] ? e[0] + 10 : e[0]

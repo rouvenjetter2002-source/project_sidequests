@@ -5,6 +5,8 @@ import { computed } from 'vue'
 import SchachtelBild from './SchachtelBild.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import QuadratReihe from './QuadratReihe.vue'
+import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
+import type { ErkBild } from '../../api/erklaerungKarte'
 
 const props = defineProps<{ lernziel: string; druck?: boolean }>()
 const emit = defineEmits<{ drucken: [] }>()
@@ -12,7 +14,13 @@ const emit = defineEmits<{ drucken: [] }>()
 interface Schritt { text: string; rechnung?: string }
 interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten'; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+/** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
+type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag'; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+
+const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
+const ABO = { name: 'Abo', preis: 3, grund: 7 }
+const besuche = (n: number) => ({ bild: { art: 'balken' as const, a: EINZELN, b: ABO, n, danach: 10, viele: 'Besuche', eins: 'Besuch' } })
 
 const INHALT: Record<string, Inhalt> = {
   'tv-1-1': {
@@ -143,6 +151,74 @@ const INHALT: Record<string, Inhalt> = {
       { nein: '3n² schreiben.', ja: 'Die Zusatzreihen sind keine Quadrate. Jede hat n Plättchen.' },
     ],
   },
+  'tv-3-6': {
+    titel: 'Der Preis pro Stück',
+    satz: 'Kostet jedes Stück gleich viel, dann schreibst du: Preis pro Stück mal Anzahl.',
+    chips: ['4n'],
+    bild: 'alltag',
+    alltag: [{ bild: { art: 'zettel', ware: 'heft', stueck: 3, zeilen: [{ l: '1 Heft', r: '4 Fr.' }, { l: '2 Hefte', r: '8 Fr.' }, { l: '3 Hefte', r: '12 Fr.' }, { l: 'n Hefte', r: '4n Fr.', offen: true }] } }],
+    schritte: [
+      { text: '3 Hefte kosten 12 Franken. Wie viel kostet 1 Heft?', rechnung: '12 ÷ 3 = 4' },
+      { text: 'n Hefte kosten n mal so viel.', rechnung: '4n' },
+      { text: 'Setze für n die Anzahl ein, zum Beispiel 5 Hefte.', rechnung: '4 ⋅ 5 = 20' },
+    ],
+    fehler: [
+      { nein: '12n schreiben.', ja: '12 Franken kosten 3 Hefte zusammen. Vor n steht der Preis für 1 Heft.' },
+      { nein: 'n+4 schreiben.', ja: 'Dann zählt der Preis nur einmal. Man bezahlt ihn aber für jedes Heft: 4n.' },
+    ],
+  },
+  'tv-3-7': {
+    titel: 'Einmal oder jedes Mal?',
+    satz: 'Was man jedes Mal bezahlt, steht vor n. Was man nur einmal bezahlt, steht allein.',
+    chips: ['6n+10'],
+    bild: 'alltag',
+    alltag: [{ bild: { art: 'turm', fuss: 10, block: 6, anzahl: 3, namen: ['Grundgebühr', 'pro Stunde'] } }],
+    bildText: 'Ein Velo 3 Stunden lang mieten',
+    schritte: [
+      { text: 'Was bezahlt man für jede Stunde?', rechnung: '6n' },
+      { text: 'Was bezahlt man nur einmal? Das ist die Grundgebühr.', rechnung: '+10' },
+      { text: 'Mache die Probe mit 3 Stunden.', rechnung: '6 ⋅ 3 + 10 = 28' },
+    ],
+    fehler: [
+      { nein: '10n+6 schreiben.', ja: 'Die Zahlen sind vertauscht. Die 6 kommt jede Stunde dazu, die 10 nur einmal.' },
+      { nein: '16n schreiben.', ja: 'Dann bezahlt man die Grundgebühr jede Stunde neu.' },
+    ],
+  },
+  'tv-3-8': {
+    titel: 'Vorwärts und rückwärts rechnen',
+    satz: 'Von der Anzahl zum Preis rechnest du vorwärts. Vom Preis zur Anzahl rechnest du rückwärts.',
+    chips: ['6n+10'],
+    bild: 'alltag',
+    alltag: [
+      { name: 'Vorwärts: Was kosten 4 Stunden?', bild: { art: 'maschine', kaesten: ['⋅ 6', '+ 10'], werte: [4, 24, 34], gesucht: 2, namen: ['Stunden', 'Franken'] } },
+      { name: 'Rückwärts: Wie viele Stunden für 52 Franken?', bild: { art: 'maschine', kaesten: ['÷ 6', '− 10'], werte: [7, 42, 52], gesucht: 0, namen: ['Stunden', 'Franken'], rueck: true } },
+    ],
+    schritte: [
+      { text: 'Was kosten 4 Stunden? Zuerst mal, dann plus.', rechnung: '6 ⋅ 4 = 24, 24 + 10 = 34' },
+      { text: 'Wie viele Stunden bekommt man für 52 Franken? Zuerst minus, dann geteilt.', rechnung: '52 − 10 = 42, 42 ÷ 6 = 7' },
+      { text: 'Geht es nicht auf, zählen nur die ganzen Stunden. Bei 50 Franken sind es 6 Stunden.', rechnung: '50 − 10 = 40, 40 ÷ 6 = 6 Rest 4' },
+    ],
+    fehler: [
+      { nein: '52 gleich durch 6 teilen.', ja: 'Zuerst die Grundgebühr abziehen: 52 − 10 = 42.' },
+      { nein: '6 + 10 = 16 und dann 16 ⋅ 4 rechnen.', ja: 'Die 10 bezahlt man nur einmal: 6 ⋅ 4 + 10 = 34.' },
+    ],
+  },
+  'tv-3-9': {
+    titel: 'Zwei Angebote vergleichen',
+    satz: 'Welches Angebot günstiger ist, hängt von der Anzahl ab.',
+    chips: ['Einzeln: 4n', 'Abo: 3n+7'],
+    bild: 'alltag',
+    alltag: [besuche(4), besuche(7), besuche(10)],
+    schritte: [
+      { text: 'Setze in beide Terme dieselbe Zahl ein, zum Beispiel 4.', rechnung: '4 ⋅ 4 = 16, 3 ⋅ 4 + 7 = 19' },
+      { text: 'Suche die Anzahl, bei der beide gleich viel kosten. Hier ist es 7.', rechnung: '4 ⋅ 7 = 28, 3 ⋅ 7 + 7 = 28' },
+      { text: 'Bei weniger als 7 Besuchen ist «Einzeln» günstiger, bei mehr als 7 das Abo.', rechnung: 'Bei 10: 40 und 37' },
+    ],
+    fehler: [
+      { nein: 'Das Abo ist immer günstiger, weil 3 kleiner ist als 4.', ja: 'Der Grundpreis 7 kommt dazu. Bei 4 Besuchen kostet das Abo mehr.' },
+      { nein: 'Nur eine Anzahl ausprobieren.', ja: 'Bei 4 und bei 10 Besuchen gewinnt nicht dasselbe Angebot.' },
+    ],
+  },
 }
 const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 </script>
@@ -162,6 +238,9 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
         <HoelzchenReihe v-else-if="inhalt.bild === 'gruppen'" :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
         <QuadratReihe v-else-if="inhalt.bild === 'quadrate'" :seiten="[1, 2, 3, 4]" alt="Quadrate aus Plättchen mit 1, 2, 3 und 4 Plättchen pro Seite" />
         <QuadratReihe v-else-if="inhalt.bild === 'zusatz'" :seiten="[4]" :zusatz="2" alt="Ein Quadrat aus 4 mal 4 Plättchen mit 2 Zusatzreihen" />
+        <div v-else-if="inhalt.bild === 'alltag'" class="lp__alltag">
+          <div v-for="(x, i) in inhalt.alltag" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><AlltagErklaerungBild :bild="x.bild" fertig still /></div>
+        </div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
             <p class="lp__kname">{{ k.name }}</p>
@@ -180,7 +259,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
       </div>
       <p v-if="inhalt.bildText" class="lp__unter">{{ inhalt.bildText }}</p>
       <ol class="lp__schritte">
-        <li v-for="(st, i) in inhalt.schritte" :key="i"><span class="lp__nr">{{ i + 1 }}</span><p>{{ st.text }}</p><b v-if="st.rechnung" class="lp__rechnung">{{ st.rechnung }}</b></li>
+        <li v-for="(st, i) in inhalt.schritte" :key="i"><span class="lp__nr">{{ i + 1 }}</span><p>{{ st.text }}</p><b v-if="st.rechnung" class="lp__rechnung"><template v-for="(t, k) in st.rechnung.split(', ')" :key="k">{{ k ? ', ' : '' }}<span>{{ t }}</span></template></b></li>
       </ol>
     </section>
 
@@ -218,11 +297,16 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__kblock { display: grid; gap: var(--abstand-2); justify-items: center; width: 100%; }
 .lp__kname { margin: 0; text-align: center; font-weight: 700; color: var(--aufg-gold-text); }
 .lp__bild { display: flex; justify-content: center; margin-bottom: var(--abstand-3); }
+.lp__alltag { display: grid; gap: var(--abstand-4); width: 100%; max-width: 480px; }
+.lp__alltag .lp__kname { margin-bottom: var(--abstand-2); }
 .lp__schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--abstand-3); }
 .lp__schritte li { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; }
 .lp__schritte p { margin: 0; font-size: 17px; line-height: 1.4; }
 .lp__nr { width: 32px; height: 32px; border-radius: var(--radius-rund); display: grid; place-items: center; font-weight: 700; color: var(--farbe-kopf); background: linear-gradient(160deg, var(--aufg-chip-akzent), var(--farbe-akzent-dunkel)); }
 .lp__rechnung { font-size: 20px; white-space: nowrap; }
+/* Eine einzelne Rechnung wird nie getrennt */
+.lp__rechnung span { white-space: nowrap; }
+.lp__unter { margin: 0 0 var(--abstand-3); text-align: center; }
 .lp__achtung { display: grid; gap: var(--abstand-3); }
 .lp__achtung .lp__h { margin-bottom: 0; }
 .lp__achtung p { margin: 0; padding-left: var(--abstand-3); border-left: 4px solid var(--aufg-falsch); font-size: 17px; line-height: 1.5; }
@@ -261,6 +345,11 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 /* Bilder im Druck: nie umbrechen, etwas kleiner, damit alle Figuren in einer Zeile Platz haben */
 .lp--druck .lp__bild { zoom: 0.8; }
 .lp--druck .lp__bild :deep(.hrr), .lp--druck .lp__bild :deep(.qr) { flex-wrap: nowrap; }
+/* Alltagsbilder im Druck: dunkle Schrift, weisser Grund, überall ein Rand (Farbflächen bleiben hell und unterscheiden sich auch in Grau) */
+.lp--druck .lp__alltag { --farbe-kopf: #111; --farbe-text: #fff; }
+.lp--druck .lp__alltag :deep(.ab-wert), .lp--druck .lp__alltag :deep(.ab-zettel) { border: 1.5px solid #176f60; }
+.lp--druck .lp__alltag :deep(.ab-wert small), .lp--druck .lp__alltag :deep(.ab-pfeil) { color: #333; }
+.lp--druck .lp__alltag :deep(.ab-balken) { border: 1px solid #111; }
 .lp--druck .lp__zahl { background: #fff; border: 1.5px solid #176f60; }
 .lp--druck .lp__plus { color: #7a4b00; }
 .lp--druck .lp__achtung p { padding: 2.5mm 4mm; margin-bottom: 2mm; border: 1.5px solid #bbb; border-left: 4px solid #b3001b; border-radius: 3mm; break-inside: avoid; }

@@ -46,8 +46,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .ff__text { margin: 0; color: var(--farbe-text-leise); text-align: center; }
 .ff__waehler { max-width: none; }
 .ff__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
-.ff__knopf { min-height: 48px; padding: 0 22px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: transparent; color: var(--farbe-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.ff__knopf { min-height: 44px; padding: 0 var(--abstand-5); border: 0; border-radius: var(--stein-radius); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font: inherit; font-weight: 700; cursor: pointer; }
 .ff__knopf:hover:not(:disabled) { background: var(--sammlung-bild-flaeche); }
 .ff__knopf:disabled { opacity: 0.45; cursor: default; }
-.ff__knopf--haupt { border-color: transparent; background: linear-gradient(180deg, #8ff0d0, #45d3ae); color: var(--feier-gewoehnlich-dunkel); }
+.ff__knopf--haupt { background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); }
 </style>

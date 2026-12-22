@@ -24,15 +24,12 @@ defineProps<{ klein: string; titel: string }>()
   min-height: 140px;
   padding: 20px 40px;
   box-sizing: border-box;
-  border-radius: var(--radius-held);
-  background: var(--fach-kopf-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--fach-kopf-schatten);
+  border-radius: var(--stein-radius);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
 }
-.lk__klein { font-size: 16px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-h1 { margin: 4px 0 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); }
+.lk__klein { font-size: 16px; font-weight: 700; color: var(--farbe-text-hell); }
+h1 { margin: 4px 0 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--farbe-text-hell); text-shadow: var(--stein-text-schatten); }
 .lk__rechts { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) { .lk { padding: 16px 18px; } h1 { font-size: 36px; } }
 </style>

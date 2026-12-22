@@ -8,7 +8,7 @@ import { alltagTerm } from '../../api'
 import WareBild from './WareBild.vue'
 
 type Bild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-const props = defineProps<{ bild: Bild; vorher?: ErkBild | null; fertig: boolean }>()
+const props = defineProps<{ bild: Bild; vorher?: ErkBild | null; fertig: boolean; /** Lernplakat: ohne Bewegung, kompakt, nichts hervorgehoben */ still?: boolean }>()
 const b = computed(() => props.bild)
 /** Dasselbe Bild auf der Karte davor (sonst nichts) */
 const alt = computed(() => (props.vorher?.art === props.bild.art ? (props.vorher as Bild) : null))
@@ -20,7 +20,7 @@ const warenVorher = computed(() => { const [x, y] = [b.value, alt.value]; return
 const zeig = (gesucht: boolean, wert: number | string) => (gesucht && !props.fertig ? '?' : String(wert))
 
 /* ---------- Turm: Die Höhen stimmen zueinander, der ganze Turm hat immer Platz ---------- */
-const TURM_HOEHE = 220
+const TURM_HOEHE = props.still ? 150 : 220
 type Turm = Extract<Bild, { art: 'turm' }>
 /* Bei «wird weniger» ist der Start die ganze Säule, davon gehen oben Blöcke weg */
 const massstab = (t: Turm) => Math.min(TURM_HOEHE / (t.minus ? t.fuss : t.fuss + Math.max(t.anzahl, t.platz ?? 1) * t.block), 14)
@@ -62,7 +62,7 @@ const laengste = computed(() => {
 /* ---------- Maschine: Die Zahl fährt in den Kasten und kommt verändert heraus ---------- */
 const fahrt = computed(() => {
   const x = b.value
-  if (x.art !== 'maschine' || typeof x.gesucht !== 'number' || !props.fertig) return null
+  if (x.art !== 'maschine' || typeof x.gesucht !== 'number' || !props.fertig || props.still) return null
   const von = x.rueck ? x.gesucht + 1 : x.gesucht - 1
   return { rein: x.werte[von], raus: x.werte[x.gesucht], spalte: Math.min(von, x.gesucht) * 4 + 1, rueck: !!x.rueck }
 })
@@ -73,7 +73,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 
 <template>
   <!-- Zettel -->
-  <div v-if="b.art === 'zettel'" class="ab ab--zettel">
+  <div v-if="b.art === 'zettel'" class="ab ab--zettel" :class="{ 'ab--still': still }">
     <div class="ab-waren"><span v-for="i in b.stueck" :key="i" class="ab-ware" :class="{ 'ab-faellt': i > warenVorher }" :style="spaeter(Math.max(0, i - 1 - warenVorher), 0.1)"><WareBild :bild="b.ware" /></span></div>
     <ul class="ab-zettel">
       <li v-for="(z, i) in b.zeilen" :key="i" class="ab-zeile" :class="{ 'ab-zeile--jetzt': z.offen }" :style="spaeter(i + 1, 0.3)">
@@ -84,7 +84,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
   </div>
 
   <!-- Preisturm -->
-  <div v-else-if="b.art === 'turm' && turm" class="ab ab--turm">
+  <div v-else-if="b.art === 'turm' && turm" class="ab ab--turm" :class="{ 'ab--still': still }">
     <div class="ab-turm" :style="{ height: `${TURM_HOEHE + 24}px` }">
       <div
         v-for="x in turm.bloecke" :key="x.i" class="ab-block"
@@ -101,7 +101,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
   </div>
 
   <!-- Maschine -->
-  <div v-else-if="b.art === 'maschine'" class="ab ab--maschine" :class="{ 'ab--rueck': b.rueck }">
+  <div v-else-if="b.art === 'maschine'" class="ab ab--maschine" :class="{ 'ab--rueck': b.rueck, 'ab--still': still }">
     <template v-for="i in [0, 1, 2]" :key="i">
       <div class="ab-wert" :class="{ 'ab-wert--ende': i === 2, 'ab-wert--jetzt': b.gesucht === i, 'ab-wert--fertig': b.gesucht === i && fertig }">
         <b :key="String(fertig)" :class="{ 'ab-kommt': fertig && b.gesucht === i }">{{ b.gesucht === i ? zeig(true, b.werte[i]) : (b.gesucht === 'mal' && i === 1) || (typeof b.gesucht === 'number' && (b.rueck ? i < b.gesucht : i > b.gesucht)) ? '' : b.werte[i] }}</b>
@@ -118,7 +118,8 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
   </div>
 
   <!-- Zwei Balken -->
-  <div v-else-if="b.art === 'balken'" class="ab ab--balken">
+  <div v-else-if="b.art === 'balken'" class="ab ab--balken" :class="{ 'ab--still': still }">
+    <p v-if="still" class="ab-titel">{{ n }} {{ n === 1 ? b.eins : b.viele }}</p>
     <div v-for="x in balken" :key="x.k" class="ab-angebot">
       <p><b>{{ x.x.name }}</b> <span>{{ alltagTerm(x.x.preis, x.x.grund) }}</span></p>
       <div class="ab-schiene">
@@ -129,7 +130,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
         <b :key="`${x.k}${fertig}`" class="ab-preis" :class="{ 'ab-preis--jetzt': b.gesucht === x.k, 'ab-loest': fertig && b.gesucht === x.k }">{{ b.gesucht && !(b.gesucht === 'b' && x.k === 'a') ? (b.gesucht === x.k ? zeig(true, kosten(x.x, n)) : '…') : kosten(x.x, n) }} Fr.</b>
       </div>
     </div>
-    <div class="ab-anzahl">
+    <div v-if="!still" class="ab-anzahl">
       <button v-if="b.schieben" type="button" class="st-knopf ab-knopf" :disabled="fertig || n <= b.n" @click="n -= 1">−1</button>
       <b>{{ n }} {{ n === 1 ? b.eins : b.viele }}</b>
       <button v-if="b.schieben" type="button" class="st-knopf ab-knopf" :disabled="fertig || n >= grenze" @click="n += 1">+1</button>
@@ -188,6 +189,22 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab-preis--jetzt { color: var(--aufg-gold-text); }
 .ab-anzahl { display: flex; align-items: center; justify-content: center; gap: var(--abstand-3); min-height: 56px; }
 .ab-anzahl b { min-width: 7.5em; text-align: center; }
+
+/* ---------- Im Lernplakat: steht still und braucht wenig Platz ---------- */
+.ab--still { min-height: 0; }
+.ab--still, .ab--still * { animation: none !important; transition: none !important; }
+.ab--still .ab-turm { width: 96px; }
+.ab--still.ab--turm { gap: var(--abstand-3); }
+.ab--still .ab-wert--jetzt, .ab--still .ab-wert--fertig { border-color: transparent; }
+.ab--still.ab--maschine { min-height: 0; padding-bottom: var(--abstand-5); }
+.ab--still .ab-rest { display: none; }
+.ab--still .ab-kasten { height: 64px; background: var(--aufg-gold-1); color: var(--farbe-kopf); }
+.ab--still.ab--balken { gap: var(--abstand-1); align-items: stretch; }
+.ab--still .ab-angebot { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; }
+.ab--still .ab-angebot p span { display: none; }
+.ab--still .ab-schiene { height: 30px; }
+.ab--still .ab-balken { height: 24px; }
+.ab--still .ab-titel { color: var(--aufg-gold-text); }
 
 /* ---------- Bewegung ---------- */
 .ab-faellt { animation: ab-fall 0.45s cubic-bezier(0.4, 0, 0.7, 1.15) both; }

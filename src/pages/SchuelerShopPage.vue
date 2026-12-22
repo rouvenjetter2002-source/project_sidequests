@@ -188,8 +188,8 @@ async function feierAusruesten() {
 .feld { display: flex; flex-direction: column; gap: 16px; }
 .filterzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .filter { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--sammlung-rand); background: var(--sammlung-bild-flaeche); color: var(--farbe-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.chip--aktiv { background: var(--farbe-text-hell); color: var(--farbe-seite); border-color: var(--farbe-text-hell); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; border: 0; background: var(--stein-ruhig); box-shadow: 0 3px 0 var(--stein-ruhig-kante); color: var(--farbe-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip--aktiv { background: var(--farbe-text-hell); color: var(--farbe-seite); }
 .punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--seltenheit-gewoehnlich); }
 .chip--selten .punkt { background: var(--seltenheit-selten); }
 .chip--episch .punkt { background: var(--seltenheit-episch); }
@@ -197,7 +197,7 @@ async function feierAusruesten() {
 .zaehler { color: var(--farbe-text-leise); font-weight: 600; font-size: 14px; }
 .meldung { margin: 0; color: var(--aufg-falsch-2); font-weight: 600; }
 .karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
-.ware { display: flex; flex-direction: column; border-radius: var(--radius-karte); overflow: hidden; background: var(--sammlung-karte); border: 1px solid var(--sammlung-rand); border-top: 3px solid var(--seltenheit-gewoehnlich); box-shadow: var(--karte-schatten); transition: transform 180ms ease, box-shadow 180ms ease; }
+.ware { display: flex; flex-direction: column; border-radius: var(--stein-radius); overflow: hidden; background: var(--sammlung-karte); border: 0; border-top: 4px solid var(--seltenheit-gewoehnlich); box-shadow: var(--karte-schatten); transition: transform 180ms ease, box-shadow 180ms ease; }
 .ware:hover { transform: translateY(-3px); }
 .ware--selten { border-top-color: var(--seltenheit-selten); }
 .ware--episch { border-top-color: var(--seltenheit-episch); }
@@ -215,14 +215,13 @@ async function feierAusruesten() {
 .seltenheit--episch { color: var(--seltenheit-episch); }
 .seltenheit--legendaer { color: var(--seltenheit-legendaer); }
 .ware__preis { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px 8px; font-size: 24px; font-weight: 800; }
-.zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--sammlung-rand); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 700; cursor: pointer; }
-.zurueck:hover { color: var(--farbe-text); border-color: var(--farbe-text-leise); }
+.zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: var(--stein-radius); border: 0; background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font: inherit; font-weight: 700; cursor: pointer; }
 .ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
-.knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--radius); background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
+.knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: var(--aufg-knopf-schatten); }
 .ware__probe { margin: 6px 16px; }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
-.knopf--rand { background: transparent; border: 2px solid var(--sammlung-rand); color: var(--farbe-text); box-shadow: none; }
-.knopf--aktiv { border-color: var(--sammlung-aktiv); color: var(--sammlung-aktiv); cursor: default; }
+.knopf--rand { background: var(--knopf-kopf-flaeche); color: var(--farbe-text-hell); box-shadow: var(--knopf-kopf-schatten); }
+.knopf--aktiv { background: none; box-shadow: inset 0 0 0 2px var(--sammlung-aktiv); color: var(--sammlung-aktiv); cursor: default; }
 .leer { margin: 0; text-align: center; color: var(--farbe-text-leise); }
 @media (max-width: 760px) {
   .karten, .karten--breit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -233,7 +232,7 @@ async function feierAusruesten() {
 @media (max-width: 760px) {
   /* Auf dem Handy: alle Reiter sind sichtbar (3 pro Zeile), nichts wird seitlich geschoben */
   .reiter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; border-bottom: 0; padding: 4px 0 12px; }
-  .reiter__eintrag { margin: 0; padding: 11px 6px; border: 1px solid var(--sammlung-rand); border-radius: var(--radius-rund); text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
+  .reiter__eintrag { margin: 0; padding: 11px 6px; border: 0; border-radius: 8px; text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
   .reiter__eintrag--aktiv { border-color: var(--farbe-akzent); box-shadow: inset 0 0 0 1px var(--farbe-akzent); }
   .titelzeile { border-bottom: 0; }
 }

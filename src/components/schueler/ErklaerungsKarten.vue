@@ -325,7 +325,7 @@ const UMFANG = 2 * Math.PI * 15
 .erk__karte--merke .erk__text { padding: 14px 18px; }
 .erk__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; color: var(--aufg-frage-text); }
 .erk__titel { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
-.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; }
+.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-flaeche); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; }
 .erk__text p { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: balance; white-space: pre-line; }
 .erk__text--merke { padding: 16px 20px; border-radius: 14px; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); }
 .erk__text p.erk__kontrolle { font-size: 20px; font-weight: 500; opacity: 0.8; }
@@ -333,8 +333,8 @@ const UMFANG = 2 * Math.PI * 15
 .erk__fuss { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }
 .zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
-.weiter { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 24px 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.95; border: 2px solid var(--aufg-gold-rand); transition: background 0.25s, color 0.25s, opacity 0.25s; }
-.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); animation: bereit 0.4s ease-out; }
+.weiter { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 24px 0 14px; border: 0; border-radius: var(--stein-radius); font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.95; border: 2px solid var(--aufg-zweit-rand); transition: background 0.25s, color 0.25s, opacity 0.25s; }
+.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); animation: bereit 0.4s ease-out; }
 .ring { position: relative; flex: none; width: 38px; height: 38px; display: grid; place-items: center; }
 .ring svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring__bahn { fill: none; stroke: var(--aufg-gold-rand); stroke-opacity: 0.35; stroke-width: 4; }
