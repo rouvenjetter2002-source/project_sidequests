@@ -7,6 +7,7 @@ import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
 import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
+import EffektProbe from './EffektProbe.vue'
 import SoundProbe from './SoundProbe.vue'
 import { useHandy } from '../../composables/handy'
 
@@ -86,8 +87,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
         <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
-      <div v-else class="kauf__bild" :class="{ 'kauf__bild--sound': gegenstand.kategorie === 'sound' }"><GegenstandBild :id="gegenstand.id" /></div>
+      <div v-else class="kauf__bild" :class="{ 'kauf__bild--sound': ['sound', 'effekt'].includes(gegenstand.kategorie) }"><GegenstandBild :id="gegenstand.id" /></div>
       <SoundProbe v-if="gegenstand.kategorie === 'sound' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
+      <EffektProbe v-if="gegenstand.kategorie === 'effekt' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
 
       <div v-if="imBesitz" class="kauf__fuss">
         <div class="kauf__preis">

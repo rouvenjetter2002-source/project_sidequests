@@ -1275,7 +1275,7 @@ export interface Runde {
   /** Wie der Fortschritt gezeigt wird: schlichte Leiste (Basis) oder Weg mit Figur */
   fortschritt: 'leiste' | 'weg'
   /** Was am Ende einer Runde mit Stern passiert */
-  effekt: 'keiner' | 'konfetti'
+  effekt: SternEffekt
   /** Ausgerüstetes Sound-Paket (Ordner in src/assets/sounds). null = keine Töne */
   sound: string | null
   /** Kontostand zu Beginn der Runde */
@@ -1764,3 +1764,6 @@ export type AufgabeMitmachen =
   | { art: 'reihe'; s: number; z: number }
   | { art: 'term'; a: number; b: number; form?: HoelzchenForm }
   | { art: 'einsetzen'; k: number; n: number; r: number; minus?: boolean; mitN?: boolean }
+
+/** Effekt am Ende einer Runde mit Stern */
+export type SternEffekt = 'keiner' | 'konfetti' | 'feuerwerk' | 'muenzregen' | 'blitzschlag' | 'schwarzes-loch'

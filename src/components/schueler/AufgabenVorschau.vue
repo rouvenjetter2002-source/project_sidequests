@@ -3,11 +3,12 @@ import { bewegungAus } from '../../composables/bewegung'
 /* Vorschau der Aufgabenseite im Fenster der Sammlung: Der Fortschritt läuft in einer Schleife durch zehn Aufgaben.
    Man sieht so, wie Figur, Hintergrund, Fortschritt mit der gewählten Ausrüstung aussehen. */
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
+import type { SternEffekt } from '../../api/types'
 import { figurAnimation } from '../../assets/design'
 import AufgabeBuehne from './AufgabeBuehne.vue'
 import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
-const props = defineProps<{ look: { figur: string | null; hintergrund: string | null; fortschritt: 'weg' | 'leiste'; effekt: 'konfetti' | 'keiner' } }>()
+const props = defineProps<{ look: { figur: string | null; hintergrund: string | null; fortschritt: 'weg' | 'leiste'; effekt: SternEffekt } }>()
 
 const ruhig = bewegungAus()
 const position = ref(ruhig ? 3 : 0)
