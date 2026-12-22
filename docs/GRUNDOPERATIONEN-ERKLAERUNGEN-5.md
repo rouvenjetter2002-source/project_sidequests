@@ -1,6 +1,6 @@
-# Erklärungen zu Grundoperationen, Level 5 (zur Freigabe)
+# Erklärungen zu Grundoperationen, Level 5 (gebaut und animiert)
 
-Rahmen und Ablauf sind wie bei Level 1 bis 4: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen. Animiert wird erst nach der Freigabe.
+Rahmen und Ablauf sind wie bei Level 1 bis 4: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 **Zwei Bilder tragen das ganze Level:**
 - **Streifen:** Die Geschichte wird zu einem Streifen. 8 Kisten sind 8 gleiche Stücke. Was kaputt ist, wird abgeschnitten. Was verteilt wird, teilt den Streifen in gleiche Teile. So sieht das Kind, **warum** es mal, minus oder geteilt rechnet.
@@ -133,8 +133,10 @@ Ist die Anzahl verschmiert, heisst Karte 4: «Alle Säfte kosten 18 Fr., einer k
 
 Sind es drei Angebote, heisst Karte 3: «Welche zwei kosten zusammen genau 20 Fr.?» (Museum und Picknick, Museum und Schiff oder Schiff und Seilbahn)
 
-# Was sich später bewegt
-- **Detektiv:** Die Zahl im Text wechselt von 57 auf 67, der Streifen bleibt gleich. Bei 9 auf 10 Wagen wächst er um ein Stück. Danach streicht sich die unnötige Angabe selbst durch.
-- **Plan legen:** Die gewählte Karte fährt in den Plan. Im Streifen wird abgeschnitten, angehängt oder geteilt. Bei schwer schliesst sich die Tüte um das Stück.
-- **Kassenzettel:** Die Preisschilder fliegen in die Zeile. Der Fleck wird weggewischt. Gratis-Stücke werden blass.
+# Was sich bewegt
+- **Detektiv:** Die Zahl im Text wechselt von 57 auf 67, der Streifen bleibt gleich. Bei 9 auf 10 Wagen wächst er um ein Stück. Danach ist die unnötige Angabe durchgestrichen.
+- **Plan legen:** Die Rechnung der gewählten Karte erscheint im Plan. Im Streifen wird abgeschnitten, angehängt oder geteilt. Bei schwer schliesst sich die Tüte um das Stück.
+- **Kassenzettel:** Die Preisschilder fliegen in die Zeile. Der Fleck verschwindet, die Zahl erscheint. Gratis-Stücke werden blass.
 - **Schulreise:** Der Streifen der Kosten wächst neben der Kasse. Was übrig bleibt oder fehlt, leuchtet auf.
+
+Code: Texte und Wege in `src/api/erklaerungGrund5.ts`, Bilder in `GrundErkBild5.vue` und `GrundStreifen.vue`, Tests in `src/api/erklaerungGrund5.test.ts`.
