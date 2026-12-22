@@ -666,7 +666,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h2>Zusammenfassungen</h2>
         <div class="zus__knoepfe">
           <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : schritte.length === 1 ? 'Zusammenfassung öffnen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
-          <LektionDossier v-if="lektion" :titel="lektion.name" :fach="`${fach?.name ?? ''} · ${lektion.klasse}`" :schritte="schritte" />
+          <LektionDossier v-if="lektion" :titel="lektion.name" :fach="`${fach?.name ?? ''} · ${lektion.klasse}`" :schritte="schritte" :kind-id="kind" :samen="[kindEff, platz, klasse, samen, lektion.id, niveau].join('-')" />
         </div>
         <div v-if="zusAlle" class="zus">
           <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
