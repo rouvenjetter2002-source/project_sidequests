@@ -2,6 +2,7 @@
    Regeln (docs/STATIONS-STANDARD.md): Jeder Schritt läuft Theorie → Erarbeiten → Üben. Die Theorie zeigt dieselbe Reihe, dieselbe Ware oder dieselben Bretter wie die erste Station danach. */
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 import type { ErkBild } from './erklaerungKarte'
+import type { BeetMass } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
@@ -15,6 +16,8 @@ export type TheorieBild =
   | { art: 'reihen'; reihen: { name: string; zahlen: number[]; bis: number; bogen: number; blass?: boolean }[] }
   /** Latten aus Brettern im gleichen Massstab. n: So lang ist ein langes Brett gerade (in cm) */
   | { art: 'latten'; latten: { teile: TheorieBrett[]; term: string }[]; n: number; platz: number; mass?: boolean }
+  /** Gartenbeet: lang 0 = alle Längen sind bekannt. platz: Breite der Zeichnung in Metern */
+  | { art: 'beet'; beet: BeetMass; platz: number; hell?: 'feld' | 'reihe' | 'plus' }
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -600,6 +603,42 @@ function klammer(k: number, c: number, niveau: string): Theorie {
   }
 }
 
+/* ---------- Lektion 5 ---------- */
+function flaecheAlsTerm(k: number, c: number): Theorie {
+  const L = k === 5 ? 6 : 5, n = [4, 6, 7, 8].find((x) => x !== k && x !== c && x !== L)!
+  const b = (lang: number, kurz: number, hell?: 'feld' | 'reihe' | 'plus'): TheorieBild => ({ art: 'beet', beet: { breit: k, lang, kurz }, platz: Math.max(L, 3.6 + c), hell })
+  const T = `${k}(n+${c})`, t1 = `Fläche: ${k} ⋅ ${L} = ${k * L}`, t2 = `Mit n: ${k}n`, t3 = `Länger: ${T}`
+  return {
+    bildText: 'Ein rechteckiges Gartenbeet. Links steht die Breite, oben die Länge in Metern.',
+    schritte: [
+      { text: `Das ist ein Gartenbeet. Es ist ${k} Meter breit und ${L} Meter lang.`, bild: b(0, L) },
+      { text: 'Ein Feld ist 1 Meter breit und 1 Meter lang. Seine Fläche heisst 1 Quadratmeter.', bild: b(0, L, 'feld') },
+      { text: `Das Beet hat ${k} Reihen. In jeder Reihe liegen ${L} Felder.`, bild: b(0, L, 'reihe'), frage: zahl(`${k} ⋅ ${L} = `, k * L, ' Quadratmeter', `Es sind ${k} Reihen mit je ${L} Feldern. Zähle Reihe für Reihe zusammen.`, 'Genau. Die Fläche ist Breite mal Länge.'), geloest: { bild: b(0, L), tafel: [t1] } },
+      { text: 'Jetzt kennst du die Länge nicht. Du nennst sie n.', bild: b(1, 0), tafel: [t1] },
+      { text: `Du rechnest gleich wie vorher: ${k} mal n. Kurz schreibst du ${k}n.`, bild: b(1, 0), tafel: [t1, t2] },
+      { text: `Nun wird das Beet um ${c} Meter länger. Die ganze Länge ist jetzt n+${c}.`, bild: b(1, c, 'plus'), tafel: [t1, t2] },
+      { text: `Alle ${k} Reihen werden länger. Darum rechnest du ${k} mal die ganze Länge.`, bild: b(1, c, 'reihe'), tafel: [t1, t2] },
+      { text: `Die ganze Länge gehört zusammen. Das zeigst du mit einer Klammer: ${T}.`, bild: b(1, c), tafel: [t1, t2, t3] },
+      { text: `Jemand misst nach: n ist ${n} Meter. Dann ist das Beet ${n} + ${c} = ${n + c} Meter lang.`, bild: b(1, c), tafel: [t1, t2, t3], frage: zahl(`${k} ⋅ ${n + c} = `, k * (n + c), ' Quadratmeter', `Rechne Breite mal Länge: ${k} Reihen mit je ${n + c} Feldern.`, 'Ja. Mit dem Term geht das für jede Länge.') },
+    ],
+    merke: 'Die Fläche eines Rechtecks ist Breite mal Länge. Besteht die Länge aus zwei Teilen, kommt sie in eine Klammer.',
+    plakat: {
+      bilder: [{ bild: b(1, c) }],
+      schritte: [
+        { text: 'Lies die Breite ab. So viele Reihen hat das Beet.', rechnung: String(k) },
+        { text: 'Lies die ganze Länge ab.', rechnung: `n+${c}` },
+        { text: 'Schreibe Breite mal Länge. Die ganze Länge kommt in die Klammer.', rechnung: T },
+        { text: `Setze für n eine Zahl ein, zum Beispiel ${n}.`, rechnung: `${k} ⋅ ${n + c} = ${k * (n + c)}` },
+      ],
+      spaeter: [{ text: 'Für den Umfang (den Rand) zählst du alle vier Seiten zusammen.', rechnung: `2n+${2 * (k + c)}` }],
+      fehler: [
+        { nein: `Die Klammer vergessen: ${k}n+${c}.`, ja: `Die ${c} m gibt es in jeder Reihe, nicht nur einmal. Richtig ist ${T}.` },
+        { nein: 'Breite und Länge zusammenzählen.', ja: `So bekommst du keine Fläche. Es sind ${k} Reihen, darum rechnest du mal ${k}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -627,6 +666,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Wann sind zwei Terme gleich?', erarbeiten: 2, bauen: (s) => gleicheTerme(Math.min(4, s.zweiLatten!.aufgaben[0].oben.find((x) => x > 0) ?? 2)) },
     'schritt-3': { titel: 'Was darfst du zusammenzählen?', erarbeiten: 2, bauen: (s) => { const z = s.sortieren!.aufgaben[0].teile.map(Number).filter((x) => x > 0); const c = Math.min(4, Math.max(2, z[0] ?? 3)); return zusammenfassen(c, c === 4 ? 3 : c + 1) } },
     'schritt-4': { titel: 'Was bedeutet die Klammer?', erarbeiten: 2, bauen: (s, n) => { const a = s.auspacken!.aufgaben[0]; return klammer(a.anzahl, a.inhalt.kurz === 2 ? 5 : 2, n) } },
+  },
+  'm6-6-rechtecke-zahlentricks': {
+    'schritt-1': { titel: 'Wie gross ist ein Beet?', erarbeiten: 2, bauen: (s) => { const b = s.beet!.aufgaben[0].soll; return flaecheAlsTerm(b.breit, b.kurz) } },
   },
 }
 
