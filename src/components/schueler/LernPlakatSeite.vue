@@ -1,11 +1,18 @@
 <script setup lang="ts">
 /* Das Lernplakat neben der Aufgabe: Das Kind liest es, während es rechnet. Es deckt die Aufgabe nie zu.
    Computer und Tablet: eigene Spalte rechts. Handy: untere Hälfte des Bildschirms, die Aufgabe bleibt oben bedienbar. */
+import { onMounted } from 'vue'
 import type { Theorie } from '../../api/lernenTheorie'
 import ZusammenfassungBlatt from './ZusammenfassungBlatt.vue'
 
 defineProps<{ lernziel: string; niveau: string; /** In den Lektionen ist die Theorie eines Schritts sein Plakat */ theorien: (Theorie | undefined)[] }>()
 const emit = defineEmits<{ zu: [] }>()
+/* Handy: Die Aufgabe rückt in die obere Hälfte, damit beides gleich zu sehen ist */
+onMounted(() => {
+  if (window.innerWidth > 760) return
+  const aufgabe = document.querySelector('.st-aufgabe--aktiv') ?? document.querySelector('.lek__aufgabe, .karte')
+  aufgabe?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+})
 </script>
 
 <template>
@@ -19,7 +26,7 @@ const emit = defineEmits<{ zu: [] }>()
 
 <style scoped>
 .ps { position: sticky; top: var(--st-abstand); align-self: start; min-width: 0; }
-.ps__inhalt { display: grid; gap: var(--st-abstand); max-height: 680px; overflow-x: hidden; overflow-y: auto; border-radius: var(--radius-gross); }
+.ps__inhalt { display: grid; gap: var(--st-abstand); max-height: var(--plakat-hoehe, 680px); overflow-x: hidden; overflow-y: auto; border-radius: var(--radius-gross); }
 .ps__inhalt:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .ps__zu { display: none; }
 /* Drucken kann man das Plakat auf der Übersicht; hier zählt der Platz */
