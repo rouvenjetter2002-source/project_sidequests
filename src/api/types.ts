@@ -1222,6 +1222,12 @@ export interface AufgabeTeil {
   kurz?: boolean
   /** Bei «term»: gleich viel wie dieser Term, aber anders geschrieben */
   anders?: string
+  /** Bei «term»: jede Schreibweise zählt, mit oder ohne Klammer */
+  gleichwertig?: boolean
+  /** Bei «term»: muss als Zahl mal Klammer dastehen, mit derselben Zahl vor der Klammer */
+  klammer?: boolean
+  /** Bei «zahl»: jede ganze Zahl ist richtig, bei der dieser Term nicht durch diese Zahl teilbar ist */
+  nichtTeilbar?: [string, number]
   /** Bei «zahl»: jede Zahl ist richtig, bei der die beiden Terme nicht dasselbe ergeben */
   gegenbeispiel?: [string, string]
   etikett?: string
@@ -1231,6 +1237,8 @@ export interface AufgabeTeil {
   fehler?: { antwort: string; text: string }[]
   /** Bild über dem Teil: ein Plättchen-Streifen mit s festen Plättchen und n Gruppen mit je k Plättchen */
   streifen?: { s: number; k: number; n: number; neu?: boolean }
+  /** Bild: ein Beet, «breit» Meter breit und «lang» mal n plus «kurz» Meter lang */
+  beet?: { breit: number; lang: number; kurz: number }
   /** Bild: die ersten Quadrate aus Plättchen (Figur n hat n Reihen mit je n Plättchen), auf Wunsch mit farbigen Zusatzreihen darunter */
   quadrate?: { bis: number; zusatz?: number }
   /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */

@@ -6,7 +6,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
-import { istKurzerTerm, termGleich, termWert } from '../../api/termPruefen'
+import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
+import BeetFigur from './BeetFigur.vue'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
@@ -90,8 +91,10 @@ function stimmt(): boolean {
   if (t.art === 'karten') { const an = (s: string) => s.split(',').map((k) => (t.karten ?? [])[Number(k)] ?? '#').join('|'); return an(antwort.value) === an(t.richtig) }
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
-  if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || !!t.anders) && termGleich(eingabe.value, t.richtig))
+  if (t.klammer) return termGleich(eingabe.value, t.richtig) && klammerFaktor(eingabe.value) === klammerFaktor(t.richtig)
+  if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || t.gleichwertig || !!t.anders) && termGleich(eingabe.value, t.richtig))
   if (t.gegenbeispiel) { const [a, b] = t.gegenbeispiel.map((x) => termWert(x, Number(norm(eingabe.value)))); return /^\d+(\.\d+)?$/.test(norm(eingabe.value)) && a !== b }
+  if (t.nichtTeilbar) { const w = /^\d+$/.test(norm(eingabe.value)) ? termWert(t.nichtTeilbar[0], Number(norm(eingabe.value))) : null; return w !== null && w % t.nichtTeilbar[1] !== 0 }
   if (t.art === 'rechnung') return erlaubteRechnungen(t).some(r => rechnungStimmt(eingabe.value, r))
   return norm(eingabe.value) === norm(t.richtig)
 }
@@ -105,7 +108,7 @@ function anzeigeRichtig(i: number): string {
   return t.art === 'wahl' ? (t.antworten ?? [])[Number(t.richtig)] ?? '' : t.richtig
 }
 /** Gibt es viele richtige Antworten, ist die gezeigte nur ein Beispiel */
-const beispiel = (t: AufgabeTeil) => (t.gegenbeispiel || t.anders ? 'zum Beispiel ' : '')
+const beispiel = (t: AufgabeTeil) => (t.gegenbeispiel || t.nichtTeilbar || t.anders ? 'zum Beispiel ' : '')
 function geschrieben(): string {
   const t = teil.value
   if (t.art === 'luecke') return antwort.value.split('|').join(' und ')
@@ -143,6 +146,7 @@ function nochNicht(): string {
   const t = teil.value
   if (t.art !== 'term') return ''
   if (t.anders && norm(eingabe.value) === norm(t.anders)) return 'Das ist genau derselbe Term. Schreibe ihn anders auf.'
+  if (t.klammer && !stimmt() && termGleich(eingabe.value, t.richtig)) return 'Der Wert stimmt. Schreibe ihn als Zahl mal Klammer, mit der grössten Zahl vor der Klammer.'
   if (t.kurz && stimmt() && !istKurzerTerm(eingabe.value)) return eingabe.value.includes('(') ? 'Das stimmt, aber die Klammer soll weg.' : 'Das stimmt, aber es geht noch kürzer.'
   return ''
 }
@@ -181,7 +185,7 @@ function eintippen(e: Event) {
   const w = t.art === 'term' ? bereinigeTermFeld(el.value) : t.art === 'zahl' ? el.value.replace(/[^0-9.,\-−]/g, '').slice(0, 8) : el.value
   el.value = w
   eingabe.value = w
-  if (t.kurz || t.anders) tipp.value = ''
+  if (t.kurz || t.klammer || t.anders) tipp.value = ''
 }
 /** Für die Lehrperson: setzt die richtige Antwort des aktuellen Teils ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
@@ -217,6 +221,7 @@ void feldWahl
           </span>
           <span class="teil__frage">{{ t.frage }}</span>
         </div>
+        <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
           <template v-else>Richtig ist: {{ beispiel(t) }}<b>{{ anzeigeRichtig(i) }}</b></template>
@@ -293,7 +298,7 @@ void feldWahl
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Antworten in den Farben von Sidequests: weiche Verläufe, dünne Kante; die gewählte bekommt einen weissen Ring */
-.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 8px 18px; border-radius: 12px; border: 0; background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
 .teil__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .teil__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .teil__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
@@ -304,6 +309,7 @@ void feldWahl
 .teil__option--falsch { box-shadow: 0 0 0 3px var(--aufg-falsch-ring); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: var(--stein-radius); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
+.teil__beet { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__quadrate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 10px 0 0 42px; }
 .teil__quadrat { margin: 0; }
@@ -325,7 +331,7 @@ void feldWahl
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }
