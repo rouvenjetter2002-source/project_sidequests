@@ -163,7 +163,7 @@ export function rundeBeginnt(paket: string | null, effekt: string | null = null)
   paketJetzt = paket && hatSounds(paket) ? paket : null
   if (!soundsErlaubt.value) return
   if (paketJetzt) vorladen(paketJetzt)
-  if (effekt && hatGeraeusch(effekt)) void ladeDatei(geraeusch(effekt))
+  if (effekt) effektVorladen(effekt)
 }
 export function antwortTon(antwort: Antwort) {
   const { ton, nachher } = comboSchritt(serie, antwort)
@@ -174,6 +174,10 @@ export function sternTon() {
   if (!still()) void spiele(paketJetzt!, [{ ton: 'stern', nach: 0 }])
 }
 
+/** Lädt das Geräusch im Voraus, damit es genau mit dem Bild beginnt */
+export function effektVorladen(effekt: string) {
+  if (soundsErlaubt.value && hatGeraeusch(effekt)) void ladeDatei(geraeusch(effekt))
+}
 /** Geräusch eines Effekts: auch ohne Sound-Paket zu hören, aber nicht, wenn der Ton aus oder von der Lehrperson gesperrt ist */
 export function effektTon(effekt: string) {
   if (!stumm.value && soundsErlaubt.value) void spieleGeraeusch(effekt)

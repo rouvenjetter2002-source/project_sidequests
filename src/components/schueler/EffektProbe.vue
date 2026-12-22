@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /* Knopf «Ansehen» für einen Stern-Effekt im Shop: spielt ihn einmal mit Geräusch. Nochmals tippen stoppt. */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { sternEffektVon } from '../../api/garderobe'
-import { probeStoppen } from '../../composables/sound'
+import { effektVorladen, probeStoppen } from '../../composables/sound'
 import { effektLaeuft, effektStoppen, sternEffekt } from '../../effekte'
 
 const props = defineProps<{ id: string }>()
@@ -20,6 +20,7 @@ function umschalten() {
   sternEffekt(sternEffektVon(props.id))
   gestartet.value = true
 }
+onMounted(() => effektVorladen(sternEffektVon(props.id)))
 onBeforeUnmount(() => { if (laeuft.value) beenden() })
 </script>
 
