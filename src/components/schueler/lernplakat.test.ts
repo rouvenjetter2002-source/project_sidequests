@@ -6,7 +6,7 @@ import { PLAKAT_ZIELE } from '../../api/plakatZiele'
 import { LERNZIELE } from '../../api/lernziele'
 
 describe('Lernplakate', () => {
-  for (const z of PLAKAT_ZIELE.filter((x) => x.startsWith('tv-6-'))) {
+  for (const z of PLAKAT_ZIELE.filter((x) => /^tv-(6-|3-[6-9])/.test(x))) {
     it(`${z}: Titel, So geht es, Häufige Fehler mit ✗ und ✓, keine Malzeichen bei Buchstaben`, async () => {
       const html = await renderToString(createSSRApp(Lernplakat, { lernziel: z }))
       expect(html).toContain('So geht es')
@@ -18,6 +18,20 @@ describe('Lernplakate', () => {
       expect(text, z).not.toMatch(/undefined/)
     })
   }
+  it('Lektion 3: jede Rechnung auf den Plakaten stimmt', async () => {
+    let n = 0
+    for (const z of ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9']) {
+      expect(PLAKAT_ZIELE).toContain(z)
+      const text = (await renderToString(createSSRApp(Lernplakat, { lernziel: z }))).replace(/<[^>]+>/g, '|')
+      for (const m of text.matchAll(/(\d+) ([⋅÷+−]) (\d+)(?: \+ (\d+))? = (\d+)(?: Rest (\d+))?/g)) {
+        n++
+        const [a, b, plus, soll, rest] = [m[1], m[3], m[4] ?? 0, m[5], m[6] ?? 0].map(Number)
+        const ist = m[2] === '⋅' ? a * b : m[2] === '÷' ? (a - rest) / b : m[2] === '+' ? a + b : a - b
+        expect(ist + plus, `${z}: ${m[0]}`).toBe(soll)
+      }
+    }
+    expect(n).toBeGreaterThanOrEqual(14)
+  })
   it('jedes Lernziel der Lektion 2 hat ein Plakat', () => {
     for (const id of ['tv-6-1', 'tv-6-6', 'tv-6-8', 'tv-6-7']) {
       expect(LERNZIELE.some((l) => l.id === id)).toBe(true)
