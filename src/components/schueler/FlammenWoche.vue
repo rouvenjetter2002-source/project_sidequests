@@ -70,7 +70,7 @@ const auftrag = computed(() => {
 .woche--3 { --an: var(--flamme-3a); --leuchten: var(--flamme-3s); }
 .woche--4 { --an: var(--flamme-4a); --leuchten: var(--flamme-4s); }
 .flamme { display: flex; align-items: center; gap: 20px; min-width: 0; }
-.flamme__bild { flex: none; width: 84px; }
+.flamme__bild { flex: none; width: 104px; margin: -6px 0; }
 .flamme__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 0; }
 .flamme__zahl { font-size: 20px; color: var(--an); }
@@ -87,7 +87,7 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 .tag__kreis { display: grid; place-items: center; width: 54px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--an) var(--anteil), var(--woche-ring) 0); }
 .tag__innen { display: grid; place-items: center; width: calc(100% - 8px); aspect-ratio: 1; border-radius: 50%; background: var(--woche-aus); font-size: 18px; }
 .tag--voll .tag__kreis { box-shadow: 0 0 18px var(--leuchten); }
-.tag__flamme { width: 24px; }
+.tag__flamme { width: 30px; }
 .tag--kommt { opacity: 0.55; }
 .tag__name { font-size: var(--text-klein); font-weight: 700; color: var(--farbe-text-leise); }
 .tag--heute .tag__name { padding: 1px 8px; margin: -1px 0; border-radius: 99px; background: var(--woche-heute); color: var(--woche-aus); }
@@ -104,7 +104,7 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
   .ziel__kopf { flex-direction: column; align-items: flex-start; gap: 0; }
   .ziel__titel { font-size: 20px; }
   .flamme { gap: 12px; }
-  .flamme__bild { width: 58px; }
+  .flamme__bild { width: 76px; }
   .truhe { width: 84px; }
   h2 { font-size: 20px; }
   .flamme__zahl { font-size: 17px; }
@@ -113,6 +113,6 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
   .tag { flex: 1 1 0; min-width: 0; }
   .tag__kreis { width: min(44px, 100%); }
   .tag__innen { width: calc(100% - 6px); font-size: 15px; }
-  .tag__flamme { width: 18px; }
+  .tag__flamme { width: 24px; }
 }
 </style>

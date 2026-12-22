@@ -611,27 +611,12 @@
   --quest-fertig-dunkel: #279e50;
   --quest-fertig-kante: #125a2b;
   --quest-fertig-balken: rgba(255, 255, 255, 0.3);
-  /* Flamme: a/b aussen oben/unten, c/d Mitte, e Kern, s Schein */
-  --flamme-0a: #3a4966;
-  --flamme-0b: #2a3650;
-  --flamme-0c: #44546f;
+  /* Flamme (1 orange, 3 blau, 4 violett): a Schrift und Ring, s Schein */
   --flamme-1a: #ffa53d;
-  --flamme-1b: #f2440c;
-  --flamme-1c: #ffd45e;
-  --flamme-1d: #ff8a1f;
-  --flamme-1e: #fff3c4;
   --flamme-1s: rgba(255, 130, 40, 0.55);
   --flamme-3a: #45c8ff;
-  --flamme-3b: #1450e6;
-  --flamme-3c: #a5efff;
-  --flamme-3d: #2f9dff;
-  --flamme-3e: #f1fdff;
   --flamme-3s: rgba(50, 150, 255, 0.65);
   --flamme-4a: #d78bff;
-  --flamme-4b: #6a1be0;
-  --flamme-4c: #ffb8f6;
-  --flamme-4d: #b44dff;
-  --flamme-4e: #fff0ff;
   --flamme-4s: rgba(180, 80, 255, 0.7);
   --woche-heute: #7ff0d6;
   /* Rangliste */
