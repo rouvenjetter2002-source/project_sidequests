@@ -4,6 +4,15 @@
   [data-thema="schueler"] = Schüler-Thema (kommt später, überschreibt nur Variablen)
 */
 :root {
+  /* Emotes im Live-Quiz */
+  --emote-name: #ffffff;
+  --emote-rand: #0a1024;
+  --emote-mal: #ffd23f;
+  --emote-schatten: rgba(0, 0, 0, 0.5);
+  --emote-leiste: #131d3d;
+  --emote-leiste-rand: #3a4a80;
+  --emote-knopf: #22305a;
+  --emote-knopf-kante: #0d1530;
   /* Farben */
   /* Farbwähler (Fläche, Farbband, Regler) */
   --farbwahl-weiss: #ffffff;
