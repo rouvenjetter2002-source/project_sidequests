@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Die eigenen Materialien eines Themas (für «Lernen»): Liste mit Abschnitten, verschieben, veröffentlichen, pro Klasse ausblenden */
 import { computed, ref, watch } from 'vue'
+import HubMaterialAuftrag from './HubMaterialAuftrag.vue'
 import HubMaterialFenster from './HubMaterialFenster.vue'
 import HubSichtbarkeit from './HubSichtbarkeit.vue'
 import MaterialAnsehen from '../MaterialAnsehen.vue'
@@ -11,8 +12,8 @@ import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
 import AppModal from '../ui/AppModal.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
-  abschnitteVon, hubMaterialAendern, hubMaterialienLaden, hubMaterialLoeschen, hubMaterialOrdnen, hubMaterialSpeicher, MATERIAL_ABSCHNITT_MAX, MATERIAL_ARTNAMEN, materialVerschieben, mbText,
-  type HubMaterial, type MaterialSpeicher, type MaterialZiel,
+  abschnitteVon, anzeigename, hubMaterialAendern, hubMaterialienLaden, hubMaterialLoeschen, hubMaterialOrdnen, hubMaterialSpeicher, hubMaterialStand, hubMaterialWer, MATERIAL_ABSCHNITT_MAX, MATERIAL_ARTNAMEN, materialVerschieben, mbText,
+  type HubMaterial, type MaterialKlasse, type MaterialSpeicher, type MaterialStand, type MaterialZiel,
 } from '../../api'
 
 const props = defineProps<{ ziel: MaterialZiel }>()
@@ -21,6 +22,7 @@ const emit = defineEmits<{ anzahl: [n: number] }>()
 const liste = ref<HubMaterial[] | null>(null)
 const speicher = ref<MaterialSpeicher | null>(null)
 const fehler = ref('')
+const stand = ref(new Map<string, MaterialStand>())
 const schluessel = computed(() => JSON.stringify(props.ziel))
 
 async function laden() {
@@ -30,7 +32,10 @@ async function laden() {
     if (fuer !== schluessel.value) return
     liste.value = neu
     emit('anzahl', neu.length)
-    speicher.value = await hubMaterialSpeicher().catch(() => speicher.value)
+    const [s, st] = await Promise.all([hubMaterialSpeicher().catch(() => speicher.value), hubMaterialStand(neu.map((m) => m.id)).catch(() => stand.value)])
+    if (fuer !== schluessel.value) return
+    speicher.value = s
+    stand.value = st
   } catch (e) {
     fehler.value = (e as Error).message
   }
@@ -83,6 +88,7 @@ function menue(m: HubMaterial): MenuePunkt[] {
   const g = gleiche(m)
   const i = g.indexOf(m)
   return [
+    ...(m.veroeffentlicht ? [{ id: 'auftrag', text: 'Als Auftrag geben', icon: 'plus' } as const] : []),
     { id: 'bearbeiten', text: 'Bearbeiten', icon: 'stift' },
     ...(i > 0 ? [{ id: 'hoch', text: 'Nach oben', icon: 'pfeil-oben' } as const] : []),
     ...(i < g.length - 1 ? [{ id: 'runter', text: 'Nach unten', icon: 'pfeil-unten' } as const] : []),
@@ -97,9 +103,11 @@ function waehle(id: string, m: HubMaterial) {
   if (id === 'bearbeiten') {
     bearbeitet.value = m
     fensterOffen.value = true
-  } else if (id === 'hoch') setzen(m.id, m.abschnitt, g[i - 1]!.id)
+  } else if (id === 'auftrag') auftragVon.value = m
+  else if (id === 'hoch') setzen(m.id, m.abschnitt, g[i - 1]!.id)
   else if (id === 'runter') setzen(m.id, m.abschnitt, g[i + 2]?.id ?? null)
-  else if (id === 'entwurf') void tun(() => hubMaterialAendern(m.id, { veroeffentlicht: false }))
+  else if (id === 'entwurf' && laufende(m)) zuEntwurf.value = m
+  else if (id === 'entwurf') alsEntwurf(m)
   else if (id === 'sichtbar') sichtbar.value = m
   else zuLoeschen.value = m
 }
@@ -111,6 +119,36 @@ async function loeschen() {
   zuLoeschen.value = null
   await tun(() => hubMaterialLoeschen(m))
 }
+
+/* ---------- Auftrag geben, und wer hat es angesehen? ---------- */
+const laufende = (m: HubMaterial | null) => (m ? (stand.value.get(m.id)?.auftraege ?? 0) : 0)
+const auftragVon = ref<HubMaterial | null>(null)
+const auftragGegeben = ref(false)
+function gegeben() {
+  auftragVon.value = null
+  auftragGegeben.value = true
+  void laden()
+}
+const zuEntwurf = ref<HubMaterial | null>(null)
+function alsEntwurf(m: HubMaterial) {
+  zuEntwurf.value = null
+  void tun(() => hubMaterialAendern(m.id, { veroeffentlicht: false }))
+}
+const werVon = ref<HubMaterial | null>(null)
+const wer = ref<MaterialKlasse[] | null>(null)
+const werFehler = ref('')
+async function werZeigen(m: HubMaterial) {
+  werVon.value = m
+  wer.value = null
+  werFehler.value = ''
+  try {
+    const neu = await hubMaterialWer(m.id)
+    if (werVon.value === m) wer.value = neu
+  } catch (e) {
+    if (werVon.value === m) werFehler.value = (e as Error).message
+  }
+}
+const namen = (k: MaterialKlasse, gesehen: boolean) => k.kinder.filter((x) => x.gesehen === gesehen).map(anzeigename)
 
 /* ---------- Abschnitt umbenennen ---------- */
 const abschnittAlt = ref<string | null>(null)
@@ -127,6 +165,7 @@ function umbenennen() {
 <template>
   <div class="mat">
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
+    <p v-if="auftragGegeben" class="leise" role="status">Der Auftrag ist gegeben. Du findest ihn in der Klasse unter «Aktuelles».</p>
     <p v-if="!liste && !fehler" class="leise">Wird geladen …</p>
     <AppLeer v-if="liste && !liste.length" icon="buch" titel="Noch kein Material" text="Füge ein Arbeitsblatt, einen Link oder einen Text hinzu. Deine Schüler finden es in «Lernen».">
       <AppButton text="Erstes Material hinzufügen" icon="plus" @click="neu" />
@@ -148,6 +187,7 @@ function umbenennen() {
             <span class="entwurf">Entwurf</span>
             <AppButton text="Veröffentlichen" groesse="klein" variante="sekundaer" @click="tun(() => hubMaterialAendern(m.id, { veroeffentlicht: true }))" />
           </template>
+          <AppButton v-else-if="stand.get(m.id)?.von" :text="`${stand.get(m.id)!.gesehen} von ${stand.get(m.id)!.von} angesehen`" :title="`Wer hat «${m.name}» angesehen?`" groesse="klein" variante="sekundaer" @click="werZeigen(m)" />
           <AppMenue :label="`Weitere Aktionen: ${m.name}`" :punkte="menue(m)" @waehle="waehle($event, m)" />
         </li>
       </ul>
@@ -166,8 +206,28 @@ function umbenennen() {
     </AppModal>
     <AppModal :offen="zuLoeschen !== null" titel="Material löschen?" @update:offen="zuLoeschen = null">
       <div class="fenster">
-        <p>«{{ zuLoeschen?.name }}» verschwindet auch bei den Schülern. Das kann man nicht rückgängig machen.</p>
+        <p>«{{ zuLoeschen?.name }}» verschwindet auch bei den Schülern. <template v-if="laufende(zuLoeschen)">Der Auftrag dazu wird auch gelöscht. </template>Das kann man nicht rückgängig machen.</p>
         <div class="knoepfe"><AppButton text="Abbrechen" variante="sekundaer" @click="zuLoeschen = null" /><AppButton text="Ja, löschen" variante="gefahr" @click="loeschen" /></div>
+      </div>
+    </AppModal>
+    <AppModal :offen="zuEntwurf !== null" titel="Zurück zu Entwurf?" @update:offen="zuEntwurf = null">
+      <div v-if="zuEntwurf" class="fenster">
+        <p>Zu «{{ zuEntwurf.name }}» läuft ein Auftrag. Solange das Material ein Entwurf ist, sehen die Schüler auch den Auftrag nicht.</p>
+        <div class="knoepfe"><AppButton text="Abbrechen" variante="sekundaer" @click="zuEntwurf = null" /><AppButton text="Ja, zu Entwurf" @click="alsEntwurf(zuEntwurf)" /></div>
+      </div>
+    </AppModal>
+    <AppModal :offen="auftragVon !== null" :titel="`«${auftragVon?.name ?? ''}» als Auftrag geben`" breite="breit" @update:offen="auftragVon = null">
+      <HubMaterialAuftrag v-if="auftragVon" :key="auftragVon.id" :material-id="auftragVon.id" @fertig="gegeben" @abbrechen="auftragVon = null" />
+    </AppModal>
+    <AppModal :offen="werVon !== null" :titel="werVon?.name ?? ''" @update:offen="werVon = null">
+      <div class="fenster">
+        <p v-if="werFehler" class="fehler" role="alert">{{ werFehler }}</p>
+        <p v-else-if="!wer" class="leise">Wird geladen …</p>
+        <section v-for="k in (wer ?? []).filter((x) => x.kinder.length)" :key="k.id" class="wer">
+          <h3>{{ k.name }}</h3>
+          <p v-if="namen(k, false).length"><b>Noch nicht angesehen: {{ namen(k, false).length }}</b><br />{{ namen(k, false).join(', ') }}</p>
+          <p v-if="namen(k, true).length"><b>Angesehen: {{ namen(k, true).length }}</b><br />{{ namen(k, true).join(', ') }}</p>
+        </section>
       </div>
     </AppModal>
     <AppModal :offen="abschnittAlt !== null" titel="Abschnitt umbenennen" @update:offen="abschnittAlt = null">
@@ -195,6 +255,8 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
 .name b, .name small { display: block; }
 .name b { font-weight: var(--gewicht-halbfett); }
 .entwurf { flex: none; padding: var(--abstand-1) var(--abstand-2); border-radius: var(--radius-klein); background: var(--farbe-warn-sanft); color: var(--farbe-warn); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.wer { display: flex; flex-direction: column; gap: var(--abstand-2); }
+h3 { margin: 0; font-size: var(--text-gross); }
 .fenster { display: flex; flex-direction: column; gap: var(--abstand-4); }
 .knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--abstand-2); }
 @media (max-width: 640px) {

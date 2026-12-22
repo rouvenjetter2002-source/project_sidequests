@@ -329,6 +329,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         <p>
           Möchtest du das Thema <strong>{{ bearbeitet.name }}</strong> wirklich löschen?
           <template v-if="bearbeitet.anzahlAufgaben > 0">Auch seine {{ aufgabenText(bearbeitet.anzahlAufgaben) }} werden gelöscht.</template>
+          <template v-if="bearbeitet.anzahlMaterialien > 0">Seine {{ materialienText(bearbeitet.anzahlMaterialien) }} verschwinden auch bei den Schülern, Aufträge dazu werden gelöscht.</template>
           Es kommt in den Papierkorb, dort kannst du es zurückholen.
         </p>
         <p v-if="fensterFehler" class="meldung" role="alert">

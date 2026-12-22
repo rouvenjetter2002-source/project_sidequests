@@ -17,6 +17,7 @@ const lektionen = ref<Lektion[]>([])
 const laeufe = ref<LektionLauf[]>([])
 const geladen = ref(false)
 const materialien = ref<LernMaterial[]>([])
+const zeigen = ref<LernMaterial | null>(null)
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const KLASSEN = ['1. Sek', '2. Sek', '3. Sek'] as const
@@ -31,6 +32,12 @@ watch(
     /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
     materialien.value = (await lernMaterialienLaden().catch(() => [])).filter((m) => m.fachId === f && m.themaId === t)
     geladen.value = true
+    /* Von einem Auftrag her: das Material gleich öffnen. Links brauchen dort noch einen Klick, sonst blockiert der Browser den neuen Tab. */
+    const m = materialien.value.find((x) => x.id === route.query.material)
+    if (route.query.material) void router.replace({ path: route.path })
+    if (!m) return
+    zeigen.value = m
+    if (!m.url) angesehen(m)
   },
   { immediate: true },
 )
@@ -62,10 +69,12 @@ const kopf = computed(() => {
   const name = fach.value?.name ?? m?.fachName
   return titel && name ? { titel, name, farbe: fach.value?.farbe ?? m?.fachFarbe ?? ('tuerkis' as const) } : null
 })
-const zeigen = ref<LernMaterial | null>(null)
 function materialOeffnen(m: LernMaterial) {
   if (m.url) window.open(m.url, '_blank', 'noopener,noreferrer')
   else zeigen.value = m
+  angesehen(m)
+}
+function angesehen(m: LernMaterial) {
   m.gesehen = true
   void materialGesehen(m.id).catch(() => undefined)
 }
@@ -102,7 +111,7 @@ function materialOeffnen(m: LernMaterial) {
     </section>
     <p v-if="geladen && !lektionen.length && !materialien.length" class="lekt__bald">Hier gibt es noch nichts.</p>
   </div>
-  <MaterialAnsehen v-if="zeigen" :key="zeigen.id" :material="zeigen" @zu="zeigen = null" />
+  <MaterialAnsehen v-if="zeigen" :key="zeigen.id" :material="zeigen" @zu="zeigen = null" @geoeffnet="angesehen(zeigen)" />
   <AuswahlPopup v-if="fach && offen" :anker="offen.anker" titel="Niveau wählen" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
     <button v-for="(n, i) in NIVEAUS" :key="n.id" type="button" class="ap-zeile" @click="starte(offen.lektion, n.id)">
       <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
