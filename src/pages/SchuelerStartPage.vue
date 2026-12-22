@@ -99,21 +99,18 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
-    <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
-    <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
-
-    <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
-
-    <FlammenWoche :flamme="start.flamme" class="flammen" />
-
-    <QuestListe v-if="quests" :quests="quests" :booster="!!booster && boosterPlatz(booster)" class="quests" />
-
+    <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
     <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
       <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>
       <span class="quiz-banner__knopf">Mitmachen</span>
     </RouterLink>
 
     <WeiterStreifen v-if="weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
+
+    <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
+    <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
+
+    <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
 
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
@@ -129,6 +126,10 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
         <KursKachel v-for="(k, i) in kurse" :key="k.fachId" :kurs="k" :style="{ '--i': i }" />
       </div>
     </section>
+
+    <FlammenWoche :flamme="start.flamme" class="flammen" />
+
+    <QuestListe v-if="quests" :quests="quests" :booster="!!booster && boosterPlatz(booster)" class="quests" />
 
     <div v-if="zuletzt.length || !weiter" class="unten">
       <section class="abschnitt" aria-labelledby="zuletzt-titel">

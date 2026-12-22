@@ -418,8 +418,8 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   .streifen { padding: var(--abstand-3) var(--abstand-4); }
   .streifen--lernen { grid-column: auto; }
   .streifen__titel { font-size: var(--text-gross); }
-  .kurs { height: 300px; }
-  .kurs__bild { width: 104px; height: 104px; top: 18px; right: 18px; }
+  .kurs { height: 316px; }
+  .kurs__bild { width: 84px; height: 84px; top: 12px; right: 14px; }
   .kurs__text { left: 20px; right: 20px; bottom: 20px; }
   .kurs__name { font-size: 44px; }
   .kurs__zeile { font-size: 18px; }

@@ -2,11 +2,14 @@
 /* Die Flamme mit dem Wochenziel: an 3 Tagen je 10 Aufgaben richtig lösen. */
 import { computed } from 'vue'
 import { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from '../../api'
+import { useHandy } from '../../composables/handy'
 import FlammenBild from './FlammenBild.vue'
 import TruhenBild from './TruhenBild.vue'
 
 const props = defineProps<{ flamme: FlammenStand }>()
 
+/* Handy: Flamme und Wochenziel stehen in einer Karte */
+const handy = useHandy()
 const stufe = computed(() => flammenStufe(props.flamme.wochen))
 const fertig = computed(() => wochenzielGeschafft(props.flamme))
 const geschafft = computed(() => Math.min(ZIEL_TAGE, geschaffteTage(props.flamme)))
@@ -31,7 +34,7 @@ const auftrag = computed(() => {
 
 <template>
   <section class="woche" :class="`woche--${stufe}`" aria-labelledby="woche-titel">
-    <div class="karte flamme">
+    <div v-if="!handy" class="karte flamme">
       <span class="flamme__bild"><FlammenBild :stufe="stufe" /></span>
       <div class="flamme__text">
         <h2 id="woche-titel">{{ FLAMMEN_GROESSEN[stufe]!.name }}</h2>
@@ -42,7 +45,14 @@ const auftrag = computed(() => {
     </div>
     <div class="karte ziel">
       <TruhenBild art="silber" class="truhe" />
-      <div class="ziel__kopf">
+      <div v-if="handy" class="klein">
+        <span class="klein__bild"><FlammenBild :stufe="stufe" /></span>
+        <div>
+          <h2 id="woche-titel">{{ flamme.wochen > 0 ? wochenText(flamme.wochen) : FLAMMEN_GROESSEN[stufe]!.name }}</h2>
+          <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
+        </div>
+      </div>
+      <div v-else class="ziel__kopf">
         <span class="ziel__titel">Wochenziel</span>
         <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
       </div>
@@ -79,6 +89,9 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 .ziel > * { grid-column: 1; min-width: 0; }
 .ziel > .truhe { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
 .ziel__kopf { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.klein { display: flex; align-items: center; gap: 12px; }
+.klein .ziel__stand { font-size: 15px; white-space: nowrap; }
+.klein__bild { flex: none; width: 54px; margin: -6px 0; }
 .ziel__titel { font-size: var(--text-titel); font-weight: 800; }
 .ziel__stand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--farbe-text-leise); }
 .ziel__stand--fertig { color: var(--an); }
@@ -98,7 +111,7 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 @media (max-width: 820px) {
   .woche { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .karte { padding: 14px; }
-  .ziel { grid-template-columns: minmax(0, 1fr) 84px; column-gap: 12px; }
+  .ziel { grid-template-columns: minmax(0, 1fr) 68px; column-gap: 12px; }
   .ziel > .truhe { grid-row: 1; }
   .ziel > .tage, .ziel > .auftrag { grid-column: 1 / -1; }
   .ziel__kopf { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -106,6 +119,7 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
   .flamme { gap: 12px; }
   .flamme__bild { width: 76px; }
   .truhe { width: 84px; }
+  .ziel > .truhe { width: 68px; }
   h2 { font-size: 20px; }
   .flamme__zahl { font-size: 17px; }
   .leise, .auftrag { font-size: 15px; }

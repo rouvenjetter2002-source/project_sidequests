@@ -1986,7 +1986,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg || bonusGeholt }" aria-live="polite">
       <div class="ende-kopf">
-        <span class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
+        <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
+        <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
           <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
           <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
@@ -2040,7 +2041,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
       </div>
 
-      <div v-if="naechsteQuest" class="flamme-heute">Quest: {{ questText(naechsteQuest) }} ({{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }})</div>
+      <div v-if="naechsteQuest" class="quest-heute">
+        <span>Quest: {{ questText(naechsteQuest) }}</span>
+        <span class="quest-heute__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
+      </div>
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
@@ -2634,6 +2638,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .flamme-heute__bild { flex: none; width: 20px; }
+.quest-heute { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto; font-size: 18px; font-weight: 600; text-align: center; }
+.quest-heute__balken { position: relative; display: grid; place-items: center; height: 26px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
+.quest-heute__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); }
+.quest-heute__balken b { position: relative; font-size: 15px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
+.ende-stern { width: 120px; animation: stern-herein 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes stern-herein { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .ende-stern { animation: none; } }
 .ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .kachel {
   flex: 1 1 200px;

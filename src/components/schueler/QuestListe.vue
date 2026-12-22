@@ -59,5 +59,21 @@ h2 { grid-column: 1 / -1; margin: 0; font-size: var(--text-abschnitt); font-weig
   .ziel { grid-row: 1; grid-column: 2; flex-direction: row; gap: 10px; font-size: 17px; white-space: nowrap; }
   .ziel__truhe { order: 2; width: 84px; }
 }
-@media (max-width: 820px) { h2 { font-size: 21px; white-space: nowrap; } .quest { padding: 13px 14px; gap: 10px 12px; } .quest__text { font-size: 17px; } .quest__lohn { font-size: 19px; } .balken { height: 26px; } }
+/* Handy: ein Kasten mit drei schmalen Zeilen, Geschafftes ist durchgestrichen */
+@media (max-width: 820px) {
+  .quests { gap: 8px 10px; }
+  h2 { font-size: 21px; white-space: nowrap; }
+  .ziel__truhe { width: 64px; }
+  .liste { gap: 0; padding: 4px 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+  .quest, .quest--fertig { gap: 7px 12px; padding: 11px 0; border-radius: 0; background: none; box-shadow: none; }
+  .quest + .quest { border-top: 1px solid var(--quest-trenner); }
+  .quest__text { font-size: 16px; }
+  .quest__lohn { font-size: 17px; }
+  .balken { height: 22px; }
+  .balken b { font-size: 14px; }
+  .quest--fertig .quest__text { color: var(--quest-text); text-decoration: line-through; }
+  .quest--fertig .quest__lohn { color: var(--quest-fertig-hell); }
+  .quest--fertig .quest__lohn svg { width: 24px; height: 24px; }
+  .quest--fertig .balken { display: none; }
+}
 </style>
