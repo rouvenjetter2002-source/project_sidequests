@@ -11,14 +11,27 @@ export const FACH_NAME_MAX = 30
 export const UMFRAGE_OPTIONEN_MAX = 5
 export const PRUEFUNG_THEMEN_MAX = 12
 
-export type AktuellesArt = 'mitteilung' | 'termin' | 'pruefung' | 'umfrage'
-export const BEITRAG_NAME: Record<AktuellesArt, string> = { mitteilung: 'Mitteilung', pruefung: 'Prüfung', umfrage: 'Umfrage', termin: 'Termin' }
+export type AktuellesArt = 'auftrag' | 'mitteilung' | 'termin' | 'pruefung' | 'umfrage'
+export const BEITRAG_NAME: Record<AktuellesArt, string> = { auftrag: 'Auftrag', mitteilung: 'Mitteilung', pruefung: 'Prüfung', umfrage: 'Umfrage', termin: 'Termin' }
+
+/** Ein Auftrag gehört entweder zu «Sidequests» (ein Level schaffen) oder zu «Lernen» (eine Lektion machen), nie zu beiden */
+export type Auftrag =
+  | { bereich: 'sidequests'; fach: string; thema: string; name: string; stufe: number }
+  | { bereich: 'lernen'; lektion: string; name: string }
+/** Ein offener Auftrag, wie ihn das Kind sieht */
+export interface AuftragFuerKind {
+  id: string
+  datum: string
+  auftrag: Auftrag
+}
 
 /** Ein Übungsthema zu einer Prüfung */
 export interface PruefungsThema {
   fach: string
   thema: string
   name: string
+  /** Bis zu diesem Level soll man für die Prüfung kommen (fehlt: nur üben, ohne Ziel) */
+  bis?: number
 }
 /** Beim Schüler kommt sein Stand dazu */
 export interface PruefungsStand extends PruefungsThema {
@@ -43,6 +56,8 @@ export interface AktuellesEintrag {
   empfaenger: string[] | null
   themen: PruefungsThema[] | null
   optionen: string[] | null
+  /** Nur bei der Art «auftrag» */
+  auftrag: Auftrag | null
 }
 
 /** So kommt ein Eintrag für ein Kind an (mit dem Namen der Klasse) */
@@ -78,6 +93,7 @@ export interface AktuellesEingabe {
   empfaenger?: string[] | null
   themen?: PruefungsThema[] | null
   optionen?: string[] | null
+  auftrag?: Auftrag | null
 }
 
 interface Zeile {
@@ -95,15 +111,16 @@ interface Zeile {
   empfaenger?: string[] | null
   themen?: PruefungsThema[] | null
   optionen?: string[] | null
+  auftrag?: Auftrag | null
 }
 
-const SPALTEN = 'id, art, text, datum, fach_name, fach_farbe, erstellt_am, sichtbar_ab, sichtbar_bis, angeheftet, bestaetigen, empfaenger, themen, optionen'
+const SPALTEN = 'id, art, text, datum, fach_name, fach_farbe, erstellt_am, sichtbar_ab, sichtbar_bis, angeheftet, bestaetigen, empfaenger, themen, optionen, auftrag'
 
 function zuEintrag(z: Zeile): AktuellesEintrag {
   return {
     id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am,
     sichtbarAb: z.sichtbar_ab ?? null, sichtbarBis: z.sichtbar_bis ?? null, angeheftet: z.angeheftet === true, bestaetigen: z.bestaetigen === true,
-    empfaenger: z.empfaenger ?? null, themen: z.themen ?? null, optionen: z.optionen ?? null,
+    empfaenger: z.empfaenger ?? null, themen: z.themen ?? null, optionen: z.optionen ?? null, auftrag: z.auftrag ?? null,
   }
 }
 
@@ -133,14 +150,18 @@ function meldung(fehler: { code?: string; message?: string }): string {
   return 'Etwas hat nicht geklappt. Bitte versuche es nochmals.'
 }
 
-const hatDatum = (art: AktuellesArt) => art === 'termin' || art === 'pruefung'
+const hatDatum = (art: AktuellesArt) => art === 'termin' || art === 'pruefung' || art === 'auftrag'
 
 /** Die Antworten einer Umfrage ohne Leerzeilen */
 export const optionenBereinigen = (liste: string[]) => liste.map((o) => o.replace(/\s+/g, ' ').trim()).filter(Boolean)
 
 export function beitragFehler(daten: AktuellesEingabe): string | null {
-  const text = aktuellesTextFehler(daten.text)
-  if (text) return text
+  if (daten.art === 'auftrag') {
+    if (!daten.auftrag) return 'Bitte wähle, was die Kinder machen sollen.'
+  } else {
+    const text = aktuellesTextFehler(daten.text)
+    if (text) return text
+  }
   if (hatDatum(daten.art)) {
     const datum = terminDatumFehler(daten.datum ?? '')
     if (datum) return datum
@@ -163,9 +184,10 @@ function pruefe(daten: AktuellesEingabe): void {
 
 function zuSpalten(daten: AktuellesEingabe) {
   const datum = hatDatum(daten.art)
-  const fach = datum && daten.fachName && daten.fachFarbe
+  const auftrag = daten.art === 'auftrag' ? (daten.auftrag ?? null) : null
+  const fach = datum && !auftrag && daten.fachName && daten.fachFarbe
   return {
-    text: aktuellesTextBereinigen(daten.text),
+    text: auftrag ? auftragTitel(auftrag) : aktuellesTextBereinigen(daten.text),
     datum: datum ? daten.datum : null,
     fach_name: fach ? daten.fachName : null,
     fach_farbe: fach ? daten.fachFarbe : null,
@@ -176,6 +198,7 @@ function zuSpalten(daten: AktuellesEingabe) {
     empfaenger: daten.empfaenger ?? null,
     themen: (daten.art === 'pruefung' || daten.art === 'mitteilung') && daten.themen?.length ? daten.themen.slice(0, PRUEFUNG_THEMEN_MAX) : null,
     optionen: daten.art === 'umfrage' ? optionenBereinigen(daten.optionen ?? []) : null,
+    auftrag,
   }
 }
 
@@ -183,10 +206,10 @@ const tagHeute = (heute: Date) => `${heute.getFullYear()}-${String(heute.getMont
 
 export type BeitragStand = 'sichtbar' | 'geplant' | 'archiv'
 
-/** Sieht man den Beitrag jetzt, erst später, oder ist er vorbei? */
-export function beitragStand(e: Pick<AktuellesEintrag, 'datum' | 'sichtbarAb' | 'sichtbarBis'>, heute: Date = new Date()): BeitragStand {
+/** Sieht man den Beitrag jetzt, erst später, oder ist er vorbei? Ein Auftrag bleibt auch nach dem Datum, bis die Lehrperson ihn beendet. */
+export function beitragStand(e: Pick<AktuellesEintrag, 'datum' | 'sichtbarAb' | 'sichtbarBis'> & { art?: AktuellesArt }, heute: Date = new Date()): BeitragStand {
   const h = tagHeute(heute)
-  if ((e.sichtbarBis && e.sichtbarBis < h) || (e.datum && e.datum < h)) return 'archiv'
+  if ((e.sichtbarBis && e.sichtbarBis < h) || (e.art !== 'auftrag' && e.datum && e.datum < h)) return 'archiv'
   return e.sichtbarAb && e.sichtbarAb > h ? 'geplant' : 'sichtbar'
 }
 
@@ -217,6 +240,37 @@ export function termineSortieren(liste: AktuellesEintrag[], heute: Date = new Da
 export function themaMaxStufe(themaId: string, sonst = 7): number {
   const stufen = aufgabenPool.filter((a) => a.themaId === themaId && !a.ohneLevel).map((a) => a.stufe)
   return stufen.length ? Math.max(...stufen) : sonst
+}
+
+/** Höchstes Level eines Themas, auch bei eigenen Themen der Lehrperson */
+export async function hubMaxStufeLaden(themaId: string): Promise<number> {
+  if (aufgabenPool.some((a) => a.themaId === themaId)) return themaMaxStufe(themaId)
+  const { data } = await supabase().from('aufgaben').select('stufe').eq('thema_id', themaId).order('stufe', { ascending: false }).limit(1)
+  return Number((data as { stufe: number }[] | null)?.[0]?.stufe ?? 7)
+}
+
+export const auftragTitel = (a: Auftrag): string => (a.bereich === 'sidequests' ? `${a.name}, Level ${a.stufe}` : a.name)
+export const auftragPfad = (a: Auftrag): string => (a.bereich === 'sidequests' ? `/schueler/aufgabe/${a.fach}/${a.thema}` : `/schueler/lektion/${a.lektion}`)
+
+/** «bis heute», «bis Fr, 8.1.» (vorbei: «war bis Fr, 8.1.») */
+export function auftragBisText(datum: string, heute: Date = new Date()): string {
+  const abstand = terminAbstandText(datum, heute)
+  if (abstand === 'heute' || abstand === 'morgen') return `bis ${abstand}`
+  return `${datum < tagHeute(heute) ? 'war bis' : 'bis'} ${terminDatumText(datum)}`
+}
+
+/** Die einzelnen Level, die man für eine Prüfung können soll */
+export function pruefungsZiele<T extends PruefungsThema>(themen: T[] | null): { thema: T; stufe: number }[] {
+  return (themen ?? []).flatMap((thema) => Array.from({ length: thema.bis ?? 0 }, (_, i) => ({ thema, stufe: i + 1 })))
+}
+
+/** Pro Auftrag die Kinder, die ihn geschafft haben */
+export async function hubAuftraegeStandLaden(klasseId: string): Promise<Map<string, Set<string>>> {
+  const { data, error } = await supabase().rpc('hub_auftraege_stand', { p_klasse: klasseId })
+  if (error) throw new Error(meldung(error))
+  const pro = new Map<string, Set<string>>()
+  for (const z of data as { eintrag_id: string; schueler_id: string }[]) pro.set(z.eintrag_id, (pro.get(z.eintrag_id) ?? new Set()).add(z.schueler_id))
+  return pro
 }
 
 /** Alle Beiträge einer Klasse */
@@ -285,6 +339,20 @@ function zuKindBeitrag(z: KindZeile): AktuellesFuerKind {
 let ansichtBeitraege: AktuellesFuerKind[] | null = null
 export function ansichtBeitraegeSetzen(zeilen: unknown[] | null) {
   ansichtBeitraege = zeilen ? (zeilen as KindZeile[]).map(zuKindBeitrag) : null
+}
+
+/* «Als Schüler ansehen»: die Aufträge dieses Kindes */
+let ansichtAuftraegeVon: string | null = null
+export function ansichtAuftraegeSetzen(schuelerId: string | null) {
+  ansichtAuftraegeVon = schuelerId
+}
+/** Für das Kind: seine offenen Aufträge, der nächste zuerst */
+export async function kindAuftraege(): Promise<AuftragFuerKind[]> {
+  const { data, error } = ansichtAuftraegeVon
+    ? await supabase().rpc('hub_ansicht_auftraege', { p_schueler: ansichtAuftraegeVon })
+    : await supabase().rpc('hub_kind_auftraege')
+  if (error) throw new Error(meldung(error))
+  return data as AuftragFuerKind[]
 }
 
 /** Für das Kind: die sichtbaren Beiträge aller seiner Klassen */

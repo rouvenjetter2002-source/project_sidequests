@@ -7,6 +7,8 @@ import AppSelect from '../ui/AppSelect.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AktuellesListe from '../schueler/AktuellesListe.vue'
+import AuftragKarte from '../schueler/AuftragKarte.vue'
+import HubAuftragFelder from './HubAuftragFelder.vue'
 import {
   AKTUELLES_TEXT_MAX,
   GRUNDKURSE,
@@ -26,6 +28,7 @@ import {
   type AktuellesEingabe,
   type AktuellesEintrag,
   type AktuellesFuerKind,
+  type Auftrag,
   type HubKlasse,
   type HubKurs,
   type HubSchueler,
@@ -44,8 +47,9 @@ const emit = defineEmits<{ fertig: []; abbrechen: [] }>()
 
 const e = props.eintrag
 const start = e ?? props.entwurf
-const art = ref<string>(start?.art ?? 'mitteilung')
+const art = ref<string>(start?.art ?? 'auftrag')
 const ARTEN: { id: AktuellesArt; label: string }[] = [
+  { id: 'auftrag', label: 'Auftrag' },
   { id: 'mitteilung', label: 'Mitteilung' },
   { id: 'pruefung', label: 'Prüfung' },
   { id: 'umfrage', label: 'Umfrage' },
@@ -64,6 +68,7 @@ const gewaehlt = ref<PruefungsThema[]>(start?.themen ? [...start.themen] : [])
 const einzelne = ref(!!start?.empfaenger)
 const empfaenger = ref<string[]>(start?.empfaenger ? [...start.empfaenger] : [])
 const weitereKlassen = ref<string[]>([])
+const auftrag = ref<Auftrag | null>(start?.auftrag ?? null)
 
 const kurse = ref<HubKurs[]>([])
 const themen = ref<(PruefungsThema & { kurs: string })[] | null>(null)
@@ -108,8 +113,8 @@ onMounted(async () => {
   }
 })
 
-const hatDatum = computed(() => art.value === 'pruefung' || art.value === 'termin')
-const TEXT_LABEL: Record<AktuellesArt, string> = { mitteilung: 'Mitteilung', pruefung: 'Titel der Prüfung', umfrage: 'Frage', termin: 'Titel' }
+const hatDatum = computed(() => art.value === 'pruefung' || art.value === 'termin' || art.value === 'auftrag')
+const TEXT_LABEL: Record<AktuellesArt, string> = { auftrag: '', mitteilung: 'Mitteilung', pruefung: 'Titel der Prüfung', umfrage: 'Frage', termin: 'Titel' }
 const textLabel = computed(() => TEXT_LABEL[art.value as AktuellesArt])
 
 const themaDa = (t: PruefungsThema) => gewaehlt.value.some((x) => x.thema === t.thema)
@@ -133,8 +138,17 @@ const eingabe = computed<AktuellesEingabe>(() => {
     empfaenger: einzelne.value && !weitereKlassen.value.length ? empfaenger.value : null,
     themen: gewaehlt.value,
     optionen: optionen.value,
+    auftrag: auftrag.value,
   }
 })
+
+/** Bis zu welchem Level man für die Prüfung kommen soll */
+const zielOptionen = (t: PruefungsThema) => Array.from({ length: themaMaxStufe(t.thema) }, (_, i) => ({ wert: String(i + 1), label: `bis Level ${i + 1}` }))
+function zielSetzen(t: PruefungsThema, wert: string) {
+  gewaehlt.value = gewaehlt.value.map((x) => (x.thema === t.thema ? { fach: x.fach, thema: x.thema, name: x.name, ...(wert ? { bis: Number(wert) } : {}) } : x))
+}
+/* Übungen zu einer Mitteilung gibt es nur noch bei alten Beiträgen: Neu ist das ein Auftrag */
+const mitThemen = computed(() => art.value === 'pruefung' || (art.value === 'mitteilung' && !!start?.themen?.length))
 
 /** So sieht es der Schüler (noch ohne eigenen Stand) */
 const vorschau = computed<AktuellesFuerKind[]>(() => {
@@ -171,18 +185,19 @@ async function speichern() {
 <template>
   <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
-      <AppPillGroup v-if="!eintrag" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
-      <AppInput v-model="text" :label="textLabel"
-        :platzhalter="art === 'mitteilung' ? 'Zum Beispiel «Übe bis Freitag eine Runde Brüche.»' : undefined"
+      <AppPillGroup v-if="!eintrag && entwurf?.art !== 'auftrag'" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
+      <HubAuftragFelder v-if="art === 'auftrag'" v-model="auftrag" :themen="themen" />
+      <AppInput v-else v-model="text" :label="textLabel"
+        :platzhalter="art === 'mitteilung' ? 'Zum Beispiel «Bringt morgen den Zirkel mit.»' : undefined"
         :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
 
       <div v-if="hatDatum" class="zweier">
-        <AppInput v-model="datum" typ="date" label="Datum" pflicht />
-        <AppSelect v-model="fachWahl" label="Fach" platzhalter="Ohne Fach" :optionen="fachOptionen" />
+        <AppInput v-model="datum" typ="date" :label="art === 'auftrag' ? 'Bis wann?' : 'Datum'" pflicht />
+        <AppSelect v-if="art !== 'auftrag'" v-model="fachWahl" label="Fach" platzhalter="Ohne Fach" :optionen="fachOptionen" />
       </div>
 
-      <component :is="kompakt ? 'details' : 'div'" v-if="art === 'pruefung' || art === 'mitteilung'" class="gruppe">
-        <summary v-if="kompakt">Übungen verlinken <span v-if="gewaehlt.length">({{ gewaehlt.length }})</span></summary>
+      <component :is="kompakt ? 'details' : 'div'" v-if="mitThemen" class="gruppe">
+        <summary v-if="kompakt">Das kann man dazu üben <span v-if="gewaehlt.length">({{ gewaehlt.length }})</span></summary>
         <fieldset>
           <legend v-if="!kompakt">Das kann man dazu üben</legend>
           <p v-if="themen === null" class="leise">Themen werden geladen …</p>
@@ -196,6 +211,12 @@ async function speichern() {
                 <span>{{ t.name }} <small class="leise">{{ t.kurs }}</small></span>
               </label>
             </div>
+            <template v-if="art === 'pruefung' && gewaehlt.length">
+              <p class="leise">Was sollen die Kinder bis zur Prüfung schaffen? Dann siehst du, wer schon bereit ist.</p>
+              <div class="zweier">
+                <AppSelect v-for="t in gewaehlt" :key="t.thema" :label="t.name" platzhalter="Kein Ziel, nur üben" :optionen="zielOptionen(t)" :model-value="t.bis ? String(t.bis) : ''" @update:model-value="zielSetzen(t, $event)" />
+              </div>
+            </template>
           </template>
         </fieldset>
       </component>
@@ -206,10 +227,10 @@ async function speichern() {
         <AppButton v-if="optionen.length < UMFRAGE_OPTIONEN_MAX" text="Antwort hinzufügen" icon="plus" variante="sekundaer" groesse="klein" @click="optionen.push('')" />
       </fieldset>
 
-      <AppToggle v-if="kompakt && !eintrag" v-model="angeheftet" label="Oben anheften" />
+      <AppToggle v-if="kompakt && !eintrag && art !== 'auftrag'" v-model="angeheftet" label="Oben anheften" />
 
-      <component :is="kompakt ? 'details' : 'div'" class="gruppe gruppe--optionen">
-        <summary v-if="kompakt">Weitere Optionen</summary>
+      <component :is="kompakt ? 'details' : 'div'" class="gruppe gruppe--optionen" :open="kompakt && art === 'auftrag' ? true : undefined">
+        <summary v-if="kompakt">{{ art === 'auftrag' ? 'Für wen und ab wann?' : 'Weitere Optionen' }}</summary>
         <fieldset>
           <legend>Für wen?</legend>
           <AppToggle v-if="!weitereKlassen.length" v-model="einzelne" label="Nur einzelne Schüler" />
@@ -232,9 +253,9 @@ async function speichern() {
           <legend>Wann und wie?</legend>
           <div class="zweier">
             <AppInput v-model="sichtbarAb" typ="date" label="Sichtbar ab (leer: sofort)" />
-            <AppInput v-model="sichtbarBis" typ="date" :label="hatDatum ? 'Sichtbar bis (leer: bis zum Datum)' : 'Sichtbar bis (leer: ohne Ende)'" />
+            <AppInput v-model="sichtbarBis" typ="date" :label="art === 'auftrag' ? 'Sichtbar bis (leer: bis du ihn beendest)' : hatDatum ? 'Sichtbar bis (leer: bis zum Datum)' : 'Sichtbar bis (leer: ohne Ende)'" />
           </div>
-          <AppToggle v-if="!kompakt || eintrag" v-model="angeheftet" label="Oben anheften" />
+          <AppToggle v-if="(!kompakt || eintrag) && art !== 'auftrag'" v-model="angeheftet" label="Oben anheften" />
           <AppToggle v-if="art === 'mitteilung' || art === 'pruefung'" v-model="bestaetigen" label="Lesebestätigung verlangen" />
         </fieldset>
       </component>
@@ -242,14 +263,18 @@ async function speichern() {
       <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
       <div class="knoepfe">
         <AppButton text="Abbrechen" variante="sekundaer" :gesperrt="laeuft" @click="emit('abbrechen')" />
-        <AppButton :text="laeuft ? 'Einen Moment …' : eintrag ? 'Änderung speichern' : 'Veröffentlichen'" typ="submit" :gesperrt="laeuft" />
+        <AppButton :text="laeuft ? 'Einen Moment …' : eintrag ? 'Änderung speichern' : art === 'auftrag' ? 'Auftrag geben' : 'Veröffentlichen'" typ="submit" :gesperrt="laeuft" />
       </div>
     </form>
 
     <aside v-if="!kompakt" class="vorschau">
       <h3>Schülervorschau</h3>
       <div data-thema="schueler" class="vorschau__flaeche">
-        <AktuellesListe :eintraege="vorschau" vorschau />
+        <AuftragKarte v-if="art === 'auftrag' && auftrag" :auftrag="auftrag" :datum="datum || null">
+          <AppButton text="Los" gesperrt />
+        </AuftragKarte>
+        <p v-else-if="art === 'auftrag'" class="leise">Wähle links, was die Kinder machen sollen.</p>
+        <AktuellesListe v-else :eintraege="vorschau" vorschau />
       </div>
     </aside>
   </div>

@@ -132,3 +132,22 @@ p { margin: 0; }
 }
 
 .karte--bearbeitet .inhalt { grid-template-columns: minmax(0, 1fr); padding: var(--abstand-4); }
+
+/* Vorbereitung auf eine Prüfung: ein Kästchen pro Level */
+.karte:has(.vorbereitung) { grid-column: 1 / -1; }
+.vorbereitung { grid-column: 1 / -1; display: grid; gap: var(--abstand-3); }
+.ziele { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--abstand-3); }
+.ziele li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  min-height: calc(var(--hoehe-bedienelement) + var(--abstand-4));
+  box-sizing: border-box;
+  padding: var(--abstand-2) var(--abstand-4);
+  border-radius: var(--radius-kachel);
+  background: color-mix(in srgb, var(--beitrag-grund) 55%, transparent);
+  font-size: var(--text-gross);
+  font-weight: var(--gewicht-fett);
+}
+.ziel__haken { display: grid; place-items: center; padding: var(--abstand-1); border-radius: var(--radius-rund); color: var(--farbe-auf-akzent); background: var(--farbe-akzent); }

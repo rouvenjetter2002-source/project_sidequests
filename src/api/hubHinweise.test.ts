@@ -14,6 +14,12 @@ describe('Hinweise auf der Klassenkarte', () => {
     expect(texte({})).toEqual(['4 Schüler haben 7 Tage nicht geübt'])
     expect(texte({ anzahl: 6, von: 6 })).toEqual(['Seit 7 Tagen hat niemand geübt'])
   })
+  it('fällige Aufträge stehen zuoberst', () => {
+    const tag = (n: number) => { const d = new Date(Date.now() + n * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+    const a = { art: 'auftrag', titel: 'Brüche, Level 2' } as const
+    expect(texte({ art: 'kontrolle' }, { ...a, anzahl: 6, datum: tag(1) })[0]).toBe('Morgen fällig: Brüche, Level 2. 6 Schüler sind noch nicht fertig')
+    expect(texte({ ...a, anzahl: 1, datum: tag(0) })).toEqual(['Heute fällig: Brüche, Level 2. 1 Schüler ist noch nicht fertig'])
+  })
   it('nennt das Lernziel und führt an den richtigen Ort', () => {
     const lz = LERNZIELE[0]!
     const h = hinweiseProKlasse([zeile({ art: 'fehler', ziel: `lz:${lz.id}` })]).get('a')![0]!
