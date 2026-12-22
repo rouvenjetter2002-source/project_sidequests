@@ -1,6 +1,6 @@
-# Erklärungen zu Grundoperationen, Level 6 (zur Freigabe)
+# Erklärungen zu Grundoperationen, Level 6 (gebaut und animiert)
 
-Rahmen und Ablauf sind wie bei Level 1 bis 5: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen. Animiert wird erst nach der Freigabe.
+Rahmen und Ablauf sind wie bei Level 1 bis 5: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 **Zwei Bilder tragen das ganze Level:**
 - **Der Film läuft rückwärts:** Die Zahl fährt durch die Maschine zurück. Jede Station macht das Gegenteil. So sieht das Kind, **warum** aus Mal ein Geteilt wird.
@@ -41,8 +41,8 @@ Der Trick: **Ein Satz siebt die Zahlen.** Zuerst bleiben ein paar übrig, dann n
 
 | Karte | Auftrag | Antwort | Tipp nach dem ersten Fehler |
 |---|---|---|---|
-| 1 | «Mit welchem Satz findest du schnell nur wenige Zahlen?» («Der Code ist durch 7 teilbar» oder «Der Code liegt zwischen 70 und 100») | Der Code ist durch 7 teilbar | «Zwischen 70 und 100 liegen 29 Zahlen.» |
-| 2 | «Die Zahlen von 71 bis 99 liegen im Sieb. Tippe alle an, die durch 7 teilbar sind.» | 77, 84, 91, 98 | «Beginne bei 70 und zähle immer 7 dazu.» |
+| 1 | «Welches ist die erste Zahl nach 70, die durch 7 teilbar ist?» | 77 | «Welche Zahl aus der 7er-Reihe kommt nach 70?» |
+| 2 | «Die Zahlen von 71 bis 99 liegen im Sieb. Tippe alle an, die durch 7 teilbar sind.» | 77, 84, 91, 98 | «Beginne bei 77 und zähle immer 7 dazu.» |
 | 3 | «Teile 77 durch 9. Welcher Rest bleibt?» | 5 | «Die nächste Neunerzahl darunter ist 72.» |
 | 4 | «Der Satz verlangt Rest 8. Welche Zahl passt?» (84, 91 oder 98) | 98 | «Suche zu jeder Zahl die nächste Neunerzahl darunter.» |
 
@@ -123,8 +123,10 @@ Der Trick: **Beginne dort, wo nur ein Zeichen vorkommt.** Gibt es keine solche Z
 | ● + ● + ▲ = 62, ● + ▲ = 38 | «Was hat Zeile 1 mehr als Zeile 2?» (ein ●) → «Welche Zahl ist also ●?» (24) → «Welche Zahl ist ▲?» (14) |
 | ● + ▲ + ▲ = 44, ● + ● + ▲ = 25 | «Lege beide Zeilen zusammen. Wie viel gibt das?» (69) → «Jedes Zeichen ist dreimal da. Wie viel geben ein ● und ein ▲?» (23) → «Zeile 1 hat ein ▲ mehr als ● + ▲. Welche Zahl ist ▲?» (21) → «Welche Zahl ist ●?» (2) |
 
-# Was sich später bewegt
+# Was sich bewegt
 - **Rechenmaschine:** Die Zahl fährt rückwärts durch die Station, das Zeichen dreht sich um. Am Schluss läuft die Probe einmal vorwärts.
 - **Zahlenschloss:** Zahlen, die nicht passen, fallen durch das Sieb. Die Ziffern tauschen in einem Bogen den Platz. Zum Schluss springt das Schloss auf.
 - **Waage:** Würfel und Gewichte heben auf beiden Seiten gleichzeitig ab. Beim Tauschen fliegt der Würfel weg, und Kugeln rollen hinein.
 - **Symbolrätsel:** Die gefundene Zahl springt in jedes gleiche Zeichen. Beim Zusammenlegen rutschen die Zeilen übereinander.
+
+Code: Texte und Wege in `src/api/erklaerungGrund6.ts`, Bilder in `GrundErkBild6.vue`, Tests in `src/api/erklaerungGrund6.test.ts`.

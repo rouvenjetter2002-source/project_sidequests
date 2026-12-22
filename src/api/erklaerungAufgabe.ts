@@ -14,20 +14,21 @@ import { grundBauart2, grundWeg2, hatGrund2 } from './erklaerungGrund2'
 import { grundBauart3, grundWeg3, hatGrund3 } from './erklaerungGrund3'
 import { grundBauart4, grundWeg4, hatGrund4 } from './erklaerungGrund4'
 import { grundBauart5, grundWeg5, hatGrund5 } from './erklaerungGrund5'
+import { grundBauart6, grundWeg6, hatGrund6 } from './erklaerungGrund6'
 import { ALLTAG_ERKLAERT, alltagWeg } from './erklaerungAlltag'
 import { spielLoesungA, spielTextA } from './alltagSpiel'
 import type { AlltagSpiel } from './types'
 import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
-export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag'
+export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
 const REGEL = ['figur-rueckwaerts', 'regel-waehlen', 'zwei-angaben', 'zahlenreihe']
 const LEKTION_1 = [...DAZU, ...REGEL, 'term-entwickeln', 'einsetzen']
 
-const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGrund3(a) || hatGrund4(a) || hatGrund5(a)
+const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGrund3(a) || hatGrund4(a) || hatGrund5(a) || hatGrund6(a)
 
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
@@ -83,7 +84,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const artVon = (a: Aufgabe) => (hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
+const artVon = (a: Aufgabe) => (hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
 export function geschwister(a: Aufgabe): Aufgabe | undefined {
@@ -250,7 +251,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   if (!hatMitmachErklaerung(a)) return null
   if (hatGrundErklaerung(a)) {
     const andere = geschwister(a)
-    return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...(hatGrund5(a) ? grundWeg5(a) : hatGrund4(a) ? grundWeg4(a) : hatGrund3(a) ? grundWeg3(a) : hatGrund2(a) ? grundWeg2(a) : grundWeg(a)), ...(andere ? [grundJetztDu(andere)] : [])] }
+    return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...(hatGrund6(a) ? grundWeg6(a) : hatGrund5(a) ? grundWeg5(a) : hatGrund4(a) ? grundWeg4(a) : hatGrund3(a) ? grundWeg3(a) : hatGrund2(a) ? grundWeg2(a) : grundWeg(a)), ...(andere ? [grundJetztDu(andere)] : [])] }
   }
   const karten = weg(a)
   const { art, richtig } = antwortDer(a)
