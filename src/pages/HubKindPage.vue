@@ -169,12 +169,12 @@ async function uebungZuweisen(ziel: { fach: string; thema: string; name: string 
   }
   zuweisen.value = {
     klasse,
-    entwurf: { art: 'mitteilung', text: `Übe bitte «${ziel.name}».`, themen: [{ fach: ziel.fach, thema: ziel.thema, name: ziel.name }], empfaenger: [schuelerId.value] },
+    entwurf: { art: 'auftrag', text: '', auftrag: { bereich: 'sidequests', fach: ziel.fach, thema: ziel.thema, name: ziel.name, stufe: 1 }, empfaenger: [schuelerId.value] },
   }
 }
 function beitragFertig() {
   zuweisen.value = null
-  zugewiesen.value = 'Die Übung steht jetzt unter «Aktuelles».'
+  zugewiesen.value = 'Der Auftrag steht jetzt unter «Aktuelles».'
 }
 </script>
 
@@ -226,7 +226,7 @@ function beitragFertig() {
       />
     </template>
 
-    <AppModal v-model:offen="zuweisenOffen" titel="Übung zuweisen" breite="breit">
+    <AppModal v-model:offen="zuweisenOffen" titel="Neuer Auftrag" breite="breit">
       <HubBeitragFenster v-if="zuweisen" :klasse="zuweisen.klasse" :eintrag="null" :entwurf="zuweisen.entwurf" @fertig="beitragFertig" @abbrechen="zuweisen = null" />
     </AppModal>
   </section>

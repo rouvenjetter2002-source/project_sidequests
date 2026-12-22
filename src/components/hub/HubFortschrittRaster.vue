@@ -8,6 +8,9 @@ import HubStationenUebersicht from './HubStationenUebersicht.vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppSelect from '../ui/AppSelect.vue'
 import AppLeer from '../ui/AppLeer.vue'
+import AppButton from '../ui/AppButton.vue'
+import AppModal from '../ui/AppModal.vue'
+import HubBeitragFenster from './HubBeitragFenster.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
@@ -41,6 +44,23 @@ const props = defineProps<{
   /** Eingeschaltete Kurse der Klasse (Grundkurse und eigene) */
   kurse: { id: string; name: string; eigen: boolean }[]
 }>()
+
+/* Kinder anwählen und ihnen direkt einen Auftrag geben */
+const angewaehlt = ref<string[]>([])
+const auftragOffen = ref(false)
+const auftragGegeben = ref(false)
+const angewaehlteKinder = computed(() => kinder.value.filter((k) => angewaehlt.value.includes(k.id)))
+const alleAngewaehlt = computed({
+  get: () => kinder.value.length > 0 && angewaehlteKinder.value.length === kinder.value.length,
+  set: (an) => { angewaehlt.value = an ? kinder.value.map((k) => k.id) : [] },
+})
+function auftragFertig() {
+  auftragOffen.value = false
+  angewaehlt.value = []
+  auftragGegeben.value = true
+}
+watch(angewaehlt, (a) => { if (a.length) auftragGegeben.value = false })
+watch(() => props.klasse.id, () => { angewaehlt.value = []; auftragGegeben.value = false })
 
 const router = useRouter()
 const route = useRoute()
@@ -362,7 +382,9 @@ function tippWeg() {
         <table ref="tabelleEl" class="raster">
           <thead>
             <tr>
-              <th class="ecke" rowspan="3" scope="col">Name</th>
+              <th class="ecke" rowspan="3" scope="col">
+                <label class="ecke__wahl"><input v-model="alleAngewaehlt" type="checkbox" aria-label="Alle anwählen" />Name</label>
+              </th>
               <th v-for="t in raster" :key="t.thema.id" :colspan="t.lektionen.reduce((n, l) => n + l.spalten.length, 0) + 1" class="thema anfang thema-anfang" scope="colgroup">
                 <span class="thema__name"><span class="thema__text">{{ t.thema.name }}</span></span>
               </th>
@@ -415,7 +437,10 @@ function tippWeg() {
           <tbody>
             <tr v-for="k in kinder" :key="k.id">
               <th class="name" scope="row">
+                <span class="name__zeile">
+                <input v-model="angewaehlt" type="checkbox" :value="k.id" :aria-label="`${anzeigename(k)} anwählen`" />
                 <button type="button" class="name__knopf" :title="`Seite von ${anzeigename(k)} öffnen`" @click="zumKind(k.id)">{{ anzeigename(k) }}</button>
+                </span>
               </th>
               <td
                 v-for="(z, i) in zellen.get(k.id)"
@@ -444,6 +469,13 @@ function tippWeg() {
         </table>
       </div>
 
+      <div v-if="angewaehlteKinder.length" class="leiste" role="status">
+        <p><strong>{{ angewaehlteKinder.length }} Schüler gewählt</strong><span class="leise leiste__namen">{{ angewaehlteKinder.map(anzeigename).join(', ') }}</span></p>
+        <AppButton text="Abwählen" variante="sekundaer" @click="angewaehlt = []" />
+        <AppButton text="Auftrag geben" @click="auftragOffen = true" />
+      </div>
+      <p v-else-if="auftragGegeben" class="gegeben" role="status"><AppIcon name="haken" :size="18" /> Der Auftrag steht jetzt unter «Aktuelles» und bei den Kindern auf der Startseite.</p>
+
       <ul class="legende" aria-label="Bedeutung der Kästchen">
         <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Grundlagen (keine Bewertung)</li>
         <li><span class="probe probe--gut" aria-hidden="true" />alles richtig</li>
@@ -458,6 +490,14 @@ function tippWeg() {
     </template>
 
     <HubStationenUebersicht v-if="!laedt && !fehler" :kinder="kinder" :lernen="lernen" />
+
+    <AppModal v-model:offen="auftragOffen" titel="Neuer Auftrag" breite="breit">
+      <HubBeitragFenster
+        v-if="auftragOffen" :klasse="klasse" :eintrag="null"
+        :entwurf="{ art: 'auftrag', text: '', empfaenger: alleAngewaehlt ? null : angewaehlteKinder.map((k) => k.id) }"
+        @fertig="auftragFertig" @abbrechen="auftragOffen = false"
+      />
+    </AppModal>
 
     <Teleport to="body">
       <div v-if="tipp" class="tipp" role="tooltip" :style="{ left: `${tipp.x}px`, top: `${tipp.y}px` }">{{ tipp.text }}</div>
@@ -717,8 +757,33 @@ thead tr:last-child th {
   padding-left: var(--abstand-2) !important;
 }
 
+.ecke__wahl, .name__zeile { display: flex; align-items: center; gap: var(--abstand-2); }
+.ecke__wahl { margin-left: calc(var(--abstand-1) * -1); cursor: pointer; }
+.ecke input, .name input { flex: none; width: var(--abstand-4); height: var(--abstand-4); margin: 0; accent-color: var(--farbe-akzent); cursor: pointer; }
+.leiste {
+  position: sticky;
+  bottom: var(--abstand-4);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-3);
+  justify-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: var(--abstand-3) var(--abstand-4);
+  border-radius: var(--radius-flaeche);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--schatten-leiste);
+}
+.leiste p { display: grid; min-width: 0; margin: 0 var(--abstand-3) 0 0; }
+.leiste__namen { max-width: 26rem; overflow: hidden; font-size: var(--text-klein); text-overflow: ellipsis; white-space: nowrap; }
+.gegeben { position: sticky; bottom: var(--abstand-4); z-index: 5; display: flex; align-items: center; gap: var(--abstand-2); margin: 0 auto; padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius-flaeche); background: var(--hub-knopf-ruhig); box-shadow: var(--schatten-leiste); color: var(--farbe-akzent); font-weight: var(--gewicht-halbfett); }
+
 .name__knopf {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: var(--abstand-2);
   border: 0;
   border-radius: var(--radius-klein);

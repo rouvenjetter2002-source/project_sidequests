@@ -111,11 +111,18 @@ export {
   hubAktuellesLoeschen,
   kindAktuelles,
   kindAktuellesGesehen,
+  kindAuftraege,
+  auftragTitel,
+  auftragPfad,
+  auftragBisText,
+  pruefungsZiele,
+  hubAuftraegeStandLaden,
+  hubMaxStufeLaden,
   terminDatumText,
   terminAbstandText,
   mitteilungDatumText,
 } from './hubAktuelles'
-export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand } from './hubAktuelles'
+export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand, Auftrag, AuftragFuerKind } from './hubAktuelles'
 
 export {
   hubKindRundenVoll,

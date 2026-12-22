@@ -4,8 +4,9 @@
 */
 import { supabase } from './supabase'
 import { lernzielTitel } from './protokoll'
+import { terminAbstandText } from './hubAktuelles'
 
-export type HinweisArt = 'kontrolle' | 'fehler' | 'pause'
+export type HinweisArt = 'auftrag' | 'kontrolle' | 'fehler' | 'pause'
 export interface HinweisZeile {
   klasse_id: string
   art: HinweisArt
@@ -13,9 +14,12 @@ export interface HinweisZeile {
   anzahl: number
   /** Kinder in der Klasse */
   von: number
-  /** Lektion (kontrolle) oder Vorlage (fehler) */
+  /** Lektion (kontrolle), Vorlage (fehler) oder Auftrag */
   ziel: string | null
   kinder: string[]
+  /** Nur bei «auftrag»: sein Name und wann er fällig ist */
+  titel?: string | null
+  datum?: string | null
 }
 export interface KlassenHinweis {
   art: HinweisArt
@@ -26,9 +30,14 @@ export interface KlassenHinweis {
 }
 
 export const HINWEISE_MAX = 2
-const REIHENFOLGE: HinweisArt[] = ['kontrolle', 'fehler', 'pause']
+const REIHENFOLGE: HinweisArt[] = ['auftrag', 'kontrolle', 'fehler', 'pause']
 
 function hinweisAus(z: HinweisZeile): KlassenHinweis | null {
+  if (z.art === 'auftrag') {
+    if (!z.datum || !z.titel) return null
+    const wann = terminAbstandText(z.datum) === 'heute' ? 'Heute' : 'Morgen'
+    return { art: z.art, text: `${wann} fällig: ${z.titel}. ${z.anzahl} Schüler ${z.anzahl === 1 ? 'ist' : 'sind'} noch nicht fertig`, pfad: 'aktuelles', frage: {} }
+  }
   if (z.art === 'kontrolle') {
     return { art: z.art, text: z.anzahl === 1 ? '1 neue Lernkontrolle' : `${z.anzahl} neue Lernkontrollen`, pfad: 'fortschritt', frage: z.ziel ? { lektion: z.ziel } : {} }
   }
@@ -43,7 +52,7 @@ function hinweisAus(z: HinweisZeile): KlassenHinweis | null {
   return null
 }
 
-/** Pro Klasse die wichtigsten Hinweise: zuerst Lernkontrollen, dann Fehler, dann Kinder ohne Übung */
+/** Pro Klasse die wichtigsten Hinweise: zuerst fällige Aufträge, dann Lernkontrollen, dann Fehler, dann Kinder ohne Übung */
 export function hinweiseProKlasse(zeilen: HinweisZeile[]): Map<string, KlassenHinweis[]> {
   const pro = new Map<string, KlassenHinweis[]>()
   for (const art of REIHENFOLGE) {
