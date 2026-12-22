@@ -41,6 +41,9 @@ export interface Station {
   rueckmaschine?: Rueckmaschine
   budget?: Budget
   termPasst?: TermPasst
+  zweiStaende?: ZweiStaende
+  kipppunkt?: Kipppunkt
+  rat?: Rat
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -269,6 +272,14 @@ export interface Budget { ware: StandWare; grund: number; geld: number; rede: st
 export interface TermTabelle { titel: string; spalten: [string, string]; zeilen: [number, number][]; einheit: string; wahl: StandSchritt & { terme: string[]; richtig: number }; luecken: (StandFrage & { n: number; wert: number; fehlt: 'n' | 'wert' })[] }
 /** Station «Welcher Term passt?»: Term zur Tabelle finden, damit fehlende Zahlen berechnen */
 export interface TermPasst { rede: string; bildText: string; tabellen: TermTabelle[]; lob: string }
+/** Ein Angebot: Preis pro Stück und Grundpreis (0 = keiner) */
+export interface Tarif { name: string; preis: number; grund: number }
+/** Station «Zwei Stände»: beide Preise ausrechnen und die Kundschaft zum günstigeren Stand schicken */
+export interface ZweiStaende { ware: StandWare; staende: [Tarif, Tarif]; rede: string; auftrag: string; bildText: string; kunden: (StandSchritt & { name: string; n: number })[]; lob: string }
+/** Station «Wo kippt es?»: zwei Preisbalken wachsen mit n; gleich = bei dieser Anzahl kosten beide gleich viel */
+export interface Kipppunkt { ware: StandWare; staende: [Tarif, Tarif]; gleich: number; bis: number; rede: string; auftrag: string; bildText: string; finden: StandSchritt; preis: StandFrage; ab: StandFrage; neu: StandFrage & { staende: [Tarif, Tarif] }; lob: string }
+/** Station «Gib einen Rat»: Terme zu einer Situation schreiben, vergleichen, Rat formulieren («einzeln» ohne, «abo» mit Grundpreis) */
+export interface Rat { situation: string; mehrzahl: string; dativ: string; einzeln: Tarif; abo: Tarif; gleich: number; rede: string; auftrag: string; bildText: string; terme: StandSchritt; gleichViel: StandFrage; rat: StandSchritt; sparen: StandFrage; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
 export interface Schritt {
   id: string
   lernziel: string

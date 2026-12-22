@@ -4,7 +4,7 @@
    Alle Zahlen und Dinge hängen vom Kind ab. */
 import type { AufgabeTeil } from './types'
 import { hash, zufall } from './plaettchen'
-import { klassenKind, PLATZ_MAX, type Angebot, type Budget, type Doppelt, type Kasse, type Kunden, type KontrollAufgabe, type Maschine, type Preisschilder, type Rueckmaschine, type Schilder, type Schritt, type Seeds, type StandWare, type Station, type TermPasst, type TermTabelle, type Turm, type ZettelFehler } from './lernenL1'
+import { klassenKind, PLATZ_MAX, type Angebot, type Budget, type Doppelt, type Kasse, type Kipppunkt, type Kunden, type KontrollAufgabe, type Maschine, type Preisschilder, type Rat, type Rueckmaschine, type Schilder, type Schritt, type Seeds, type StandWare, type Station, type TermPasst, type Tarif, type TermTabelle, type Turm, type ZettelFehler, type ZweiStaende } from './lernenL1'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 type Zufall = ReturnType<typeof zufall>
@@ -424,7 +424,105 @@ function termPasst(r: Zufall, niveau: Niveau): TermPasst {
 const TITEL_3 = ['Was kostet das?', 'Die Maschine rückwärts', 'Das Budget', 'Welcher Term passt?']
 const ZUSAMMEN_3 = ['Den Preis berechnest du, indem du die Anzahl für n einsetzt: zuerst ⋅, dann +.', 'Die Anzahl findest du rückwärts: Zieh zuerst den Grundpreis ab und teile dann durch den Preis pro Stück.']
 
-type Bau = Pick<Station, 'kasse' | 'preisschilder' | 'maschine' | 'doppelt' | 'zettelFehler' | 'turm' | 'schilder' | 'angebot' | 'kunden' | 'rueckmaschine' | 'budget' | 'termPasst'>
+/* ====================== Schritt 4: Angebote vergleichen (Lernziel tv-3-9), nur mittel und schwer ====================== */
+/** Zwei Stände, die bei einer ganzen Anzahl «gleich» genau gleich viel kosten. Einer hat den kleineren Preis pro Stück und den grösseren Grundpreis («billig») */
+function zweiTarife(r: Zufall, niveau: Niveau, nichtGleich = 0): { staende: [Tarif, Tarif]; gleich: number; teurerStart: number } {
+  const gleich = r.wahl((niveau === 'mittel' ? [4, 5, 6, 7, 8] : [6, 7, 8, 9, 10, 11]).filter((x) => x !== nichtGleich))
+  const d = niveau === 'mittel' ? r.int(2, 3) : r.int(2, 4)
+  const p = niveau === 'mittel' ? r.int(3, 6) : r.int(4, 9)
+  const g = niveau === 'mittel' ? 0 : r.int(3, 9)
+  const billig = { preis: p, grund: g + d * gleich }
+  const ohne = { preis: p + d, grund: g }
+  const teurerStart = r.int(0, 1)
+  const [x, y] = teurerStart === 0 ? [billig, ohne] : [ohne, billig]
+  return { staende: [{ name: 'Stand A', ...x }, { name: 'Stand B', ...y }], gleich, teurerStart }
+}
+const tarifTerm = (t: Tarif) => (t.grund ? termMit(t.preis, t.grund) : preisTerm(t.preis))
+const kostet = (t: Tarif, n: number) => t.preis * n + t.grund
+const rechnung = (t: Tarif, n: number) => `${t.preis} ⋅ ${n}${t.grund ? ` + ${t.grund}` : ''} = ${kostet(t, n)}`
+
+/** Station v1: Zwei Stände */
+function zweiStaende(r: Zufall, niveau: Niveau): ZweiStaende {
+  /* Nur Waren, zu denen Preise zwischen 3 und 13 Franken passen */
+  const w = r.wahl(WAREN.filter((x) => ['sandwich', 'poster', 'ticket', 'kerze'].includes(x.bild)))
+  const { staende, gleich } = zweiTarife(r, niveau)
+  const namen = r.mischen([...NAMEN])
+  const mengen = r.mischen([r.int(2, gleich - 1), gleich + r.int(1, 5), gleich])
+  return {
+    ware: standWare(w, staende[0].preis), staende, bildText: 'Zwei Marktstände mit ihren Termen auf dem Preisschild',
+    rede: `Gegenüber steht jetzt ein zweiter Stand. Beide verkaufen ${w.viele} und liefern nach Hause, aber sie rechnen anders. Hilf den Leuten, am richtigen Ort zu bestellen.`,
+    auftrag: `${namen[0]} möchte ${stueck(w, mengen[0])}. Wo ist es günstiger?`,
+    kunden: mengen.map((n, i) => {
+      const [x, y] = staende.map((t) => kostet(t, n))
+      return {
+        name: namen[i], n, text: i === 0 ? 'Rechne beide Preise aus. Wähle dann den günstigeren Stand.' : `${namen[i]} möchte ${stueck(w, n)}. Wo ist es günstiger?`,
+        tipp: 'Setze die Anzahl für n ein. Rechne zuerst ⋅, dann +.', hinweise: ['Genügt es, nur die Zahl vor dem n zu vergleichen?', `Setze in beide Terme n = ${n} ein und vergleiche die Ergebnisse.`],
+        danach: `${namen[i]}: ${rechnung(staende[0], n)} und ${rechnung(staende[1], n)}. ${x === y ? 'Beide sind gleich teuer.' : `${staende[x < y ? 0 : 1].name} ist günstiger.`}`,
+      }
+    }),
+    lob: 'Merke dir: Welches Angebot günstiger ist, hängt von der Anzahl ab.',
+  }
+}
+
+/** Station v2: Wo kippt es? */
+function kipppunkt(r: Zufall, niveau: Niveau): Kipppunkt {
+  const { staende, gleich, teurerStart } = zweiTarife(r, niveau)
+  const neu = zweiTarife(r, niveau, gleich)
+  const [bi, oh] = [staende[teurerStart], staende[1 - teurerStart]]
+  const [nb, no] = [neu.staende[neu.teurerStart], neu.staende[1 - neu.teurerStart]]
+  const [dg, dp] = [nb.grund - no.grund, no.preis - nb.preis]
+  return {
+    ware: standWare(WAREN[0], bi.preis), staende, gleich, bis: gleich + 5, bildText: 'Zwei Balken zeigen, wie der Preis an beiden Ständen mit der Anzahl wächst',
+    rede: `Bei wenigen Stück ist der eine Stand günstiger, bei vielen der andere. Dazwischen kippt es.`, auftrag: 'Bei welcher Anzahl kosten beide gleich viel?',
+    finden: { text: 'Schiebe den Regler, bis beide Balken gleich lang sind.', tipp: 'Probiere eine andere Anzahl aus.', hinweise: ['Welcher Balken ist am Anfang länger, und welcher wächst schneller?', 'Gehe Stück für Stück weiter und beobachte die Enden der Balken.'], danach: `Bei n = ${gleich} sind beide Balken gleich lang.` },
+    preis: { text: `Prüfe das mit den Termen. Wie viel kosten ${gleich} Stück?`, felder: [{ vor: 'An beiden Ständen kosten sie ', richtig: kostet(bi, gleich) }], nach: ' Franken.', tipp: `Setze ${gleich} in beide Terme ein. Es muss zweimal dasselbe herauskommen.`, hinweise: ['Was setzt du für n ein?', `Rechne zuerst ${oh.preis} ⋅ ${gleich}.`], danach: `${rechnung(bi, gleich)} und ${rechnung(oh, gleich)}.` },
+    ab: { text: `Ab welcher Anzahl ist ${bi.name} günstiger?`, felder: [{ vor: 'Ab ', richtig: gleich + 1 }], nach: ` Stück ist ${bi.name} günstiger.`, tipp: 'Bei der Anzahl, die du gefunden hast, kosten beide noch gleich viel.', hinweise: ['Was passiert, wenn noch ein Stück dazukommt?', `Bei jedem weiteren Stück bezahlt man an ${bi.name} ${oh.preis - bi.preis} Franken weniger dazu.`], danach: `Bis ${gleich - 1} Stück ist ${oh.name} günstiger, ab ${gleich + 1} Stück ${bi.name}.` },
+    neu: { staende: neu.staende, text: 'Zwei neue Angebote, diesmal ohne Balken. Bei welcher Anzahl kosten beide gleich viel?', felder: [{ vor: 'Bei ', richtig: neu.gleich }], nach: ' Stück.', tipp: 'Setze deine Zahl in beide Terme ein und vergleiche. Probiere dann eine andere.', hinweise: ['Wie gross ist der Unterschied beim Grundpreis, wie gross beim Preis pro Stück?', `Der Grundpreis ist an ${nb.name} um ${dg} Franken höher. Jedes Stück ist dort ${dp} Franken billiger. Wie viele Stück gleichen das aus?`], danach: `${dg} Franken mehr Grundpreis, ${dp} Franken weniger pro Stück: ${dg} ÷ ${dp} = ${neu.gleich}. Bei ${neu.gleich} Stück kosten beide ${kostet(nb, neu.gleich)} Franken.` },
+    lob: 'Merke dir: Der kleinere Preis pro Stück holt den höheren Grundpreis irgendwann ein.',
+  }
+}
+
+/** Vergleiche ausserhalb des Stands: ohne und mit Grundpreis, mit Artikel für ganze Sätze */
+const VERGLEICHE = [
+  { ort: 'Schwimmbad', einzeln: 'Einzeleintritt', derE: 'der Einzeleintritt', abo: 'Abo', dasA: 'das Abo', mitA: 'dem Abo', viele: 'Besuche', dativ: 'Besuchen', pro: 'pro Besuch', geht: 'ins Schwimmbad' },
+  { ort: 'Kletterhalle', einzeln: 'Einzeleintritt', derE: 'der Einzeleintritt', abo: 'Abo', dasA: 'das Abo', mitA: 'dem Abo', viele: 'Besuche', dativ: 'Besuchen', pro: 'pro Besuch', geht: 'in die Kletterhalle' },
+  { ort: 'Kino', einzeln: 'Einzelticket', derE: 'das Einzelticket', abo: 'Kinokarte', dasA: 'die Kinokarte', mitA: 'der Kinokarte', viele: 'Filme', dativ: 'Filmen', pro: 'pro Film', geht: 'ins Kino' },
+]
+type Vergleich = (typeof VERGLEICHE)[number]
+function vergleichZahlen(r: Zufall, niveau: Niveau) {
+  const gleich = niveau === 'mittel' ? r.int(4, 9) : r.int(8, 14)
+  const d = niveau === 'mittel' ? r.int(3, 5) : r.int(4, 6)
+  const p = niveau === 'mittel' ? r.int(4, 7) : r.int(5, 9)
+  return { gleich, d, p, einzel: p + d, grund: d * gleich }
+}
+const vergleichText = (v: Vergleich, z: ReturnType<typeof vergleichZahlen>) => `${v.derE[0].toUpperCase()}${v.derE.slice(1)} kostet ${z.einzel} Franken. Mit ${v.mitA} bezahlst du einmal ${z.grund} Franken und dann nur noch ${z.p} Franken ${v.pro}.`
+
+/** Station v3: Gib einen Rat */
+function rat(r: Zufall, niveau: Niveau): Rat {
+  const v = r.wahl(VERGLEICHE)
+  const z = vergleichZahlen(r, niveau)
+  const person = r.wahl(NAMEN)
+  const mal = r.wahl([1, 2, 3, 4].filter((x) => x * 6 !== z.gleich))
+  const n = mal * 6
+  const [e, a] = [z.einzel * n, z.p * n + z.grund]
+  const besser = e < a ? v.derE : v.dasA
+  return {
+    situation: v.ort, mehrzahl: v.viele, dativ: v.dativ, gleich: z.gleich, einzeln: { name: v.einzeln, preis: z.einzel, grund: 0 }, abo: { name: v.abo, preis: z.p, grund: z.grund },
+    bildText: 'Zwei Angebote mit ihren Preisen', rede: `Nicht nur am Marktstand muss man Angebote vergleichen. ${vergleichText(v, z)} Was lohnt sich?`,
+    auftrag: 'Schreibe zu jedem Angebot den Term.',
+    terme: { text: `Wie viel kosten n ${v.viele}?`, tipp: 'Was bezahlt man jedes Mal, was nur einmal?', hinweise: ['Welches Angebot hat einen Grundpreis?', 'Der Preis, den man jedes Mal bezahlt, steht vor dem n.'], danach: `${v.einzeln}: ${z.einzel}n. ${v.abo}: ${termMit(z.p, z.grund)}.` },
+    gleichViel: { text: `Bei wie vielen ${v.dativ} kosten beide gleich viel?`, felder: [{ vor: 'Bei ', richtig: z.gleich }], nach: ` ${v.dativ}.`, tipp: 'Setze deine Zahl in beide Terme ein. Kommt dasselbe heraus?', hinweise: [`Wie viel spart man jedes Mal mit ${v.mitA}?`, `Man spart jedes Mal ${z.d} Franken. Wie oft braucht es das, bis die ${z.grund} Franken wieder drin sind?`], danach: `Man spart jedes Mal ${z.d} Franken: ${z.grund} ÷ ${z.d} = ${z.gleich}. Bei ${z.gleich} ${v.dativ} kosten beide ${z.einzel * z.gleich} Franken.` },
+    rat: { text: 'Setze deinen Rat zusammen.', tipp: 'Schau auf die Zahl, bei der beide gleich viel kosten. Was gilt eins davor und eins danach?', hinweise: ['Was ist günstiger, wenn man nur ganz selten geht?', 'Wo beide gleich viel kosten, ist keines günstiger. Nimm die Zahl davor und die Zahl danach.'], danach: `Bis ${z.gleich - 1} ${v.viele} ist ${v.derE} günstiger, ab ${z.gleich + 1} ${v.dativ} ${v.dasA}.` },
+    sparen: { text: `${person} geht ein halbes Jahr lang ${mal === 1 ? 'einmal' : `${mal}-mal`} pro Monat ${v.geht}. Wie viel spart man mit dem günstigeren Angebot?`, felder: [{ vor: 'Man spart ', richtig: Math.abs(e - a) }], nach: ' Franken.', tipp: 'Rechne aus, wie oft das insgesamt ist. Setze diese Zahl in beide Terme ein und vergleiche.', hinweise: ['Wie viele Monate hat ein halbes Jahr?', `Rechne zuerst ${mal} ⋅ 6. Diese Zahl setzt du für n ein.`], danach: `n = ${n}: ${e} Franken und ${a} Franken. Günstiger ist ${besser}, man spart ${Math.abs(e - a)} Franken.` },
+    ...(niveau === 'schwer' ? { frei: { aufgabe: `Jemand sagt: «${v.dasA[0].toUpperCase()}${v.dasA.slice(1)} ist immer günstiger, weil man ${v.pro} weniger bezahlt.» Was antwortest du?`, muster: `Das stimmt nicht immer. Zuerst bezahlt man einmal ${z.grund} Franken. Erst ab ${z.gleich + 1} ${v.dativ} ist ${v.dasA} wirklich günstiger.`, vergleich: 'Sagt deine Antwort dasselbe? Achte darauf, dass der Grundpreis vorkommt.' } } : {}),
+    lob: 'Merke dir: Für einen guten Rat musst du wissen, wie oft jemand geht. Die Terme zeigen dir, wo es kippt.',
+  }
+}
+
+const TITEL_4 = ['Zwei Stände', 'Wo kippt es?', 'Gib einen Rat']
+const ZUSAMMEN_4 = ['Zwei Angebote vergleichst du, indem du die Anzahl in beide Terme einsetzt.', 'Bei wenigen Stück lohnt sich der kleinere Grundpreis, bei vielen der kleinere Preis pro Stück.']
+
+type Bau = Pick<Station, 'kasse' | 'preisschilder' | 'maschine' | 'doppelt' | 'zettelFehler' | 'turm' | 'schilder' | 'angebot' | 'kunden' | 'rueckmaschine' | 'budget' | 'termPasst' | 'zweiStaende' | 'kipppunkt' | 'rat'>
 const BAUER_1: ((r: Zufall, n: Niveau) => Bau)[] = [
   (r, n) => ({ kasse: kasse(r, n) }),
   (r, n) => ({ maschine: maschine(r, n) }),
@@ -445,18 +543,24 @@ const BAUER_3: ((r: Zufall, n: Niveau) => Bau)[] = [
   (r, n) => ({ budget: budget(r, n) }),
   (r, n) => ({ termPasst: termPasst(r, n) }),
 ]
+const BAUER_4: ((r: Zufall, n: Niveau) => Bau)[] = [
+  (r, n) => ({ zweiStaende: zweiStaende(r, n) }),
+  (r, n) => ({ kipppunkt: kipppunkt(r, n) }),
+  (r, n) => ({ rat: rat(r, n) }),
+]
 const station = (id: string, titel: string, lernziel: string, bauer: (r: Zufall, n: Niveau) => Bau, kind: string, samen: number, niveau: Niveau): Station =>
   ({ id, titel, lernziel, ...bauer(zufall(hash(`${kind}|l3-${id}-${niveau}|${samen}`)), niveau) })
-/** Alle Schritte der Lektion 3 (bisher Schritt 1 bis 3) */
+/** Alle Schritte der Lektion 3 (auf leicht ohne Schritt 4) */
 export function lektion3Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   return [
     { id: 'schritt-1', lernziel: 'tv-3-6', titel: 'Preis pro Stück', zusammenfassung: ZUSAMMEN_1, stationen: BAUER_1.map((b, i) => station(`p${i + 1}`, TITEL_1[i], 'tv-3-6', b, kind, seeds[`p${i + 1}`] ?? 1, niveau)) },
     { id: 'schritt-2', lernziel: 'tv-3-7', titel: 'Grundpreis und Preis pro Stück', zusammenfassung: ZUSAMMEN_2, stationen: BAUER_2.map((b, i) => station(`g${i + 1}`, TITEL_2[i], 'tv-3-7', b, kind, seeds[`g${i + 1}`] ?? 1, niveau)) },
     { id: 'schritt-3', lernziel: 'tv-3-8', titel: 'Preis und Anzahl berechnen', zusammenfassung: ZUSAMMEN_3, stationen: BAUER_3.map((b, i) => station(`r${i + 1}`, TITEL_3[i], 'tv-3-8', b, kind, seeds[`r${i + 1}`] ?? 1, niveau)) },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: 'tv-3-9', titel: 'Angebote vergleichen', zusammenfassung: ZUSAMMEN_4, stationen: BAUER_4.map((b, i) => station(`v${i + 1}`, TITEL_4[i], 'tv-3-9', b, kind, seeds[`v${i + 1}`] ?? 1, niveau)) }]),
   ]
 }
 
-/** Lernkontrolle der Lektion 3 (bisher Schritt 1 bis 3): leicht eine Aufgabe pro Schritt, mittel und schwer A und B */
+/** Lernkontrolle der Lektion 3 (alle Schritte): leicht eine Aufgabe pro Schritt, mittel und schwer A und B */
 export function kontrolleL3(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   /* Jeder Platz in der Klasse bekommt eine eigene Kombination aus Ware, Preis und Anzahl */
   const [von, bis] = niveau === 'leicht' ? [6, 12] : niveau === 'mittel' ? [8, 15] : [12, 25]
@@ -508,6 +612,20 @@ export function kontrolleL3(niveau: Niveau, kind: string, samen = 1, platz?: num
     { id: 'k2', station: 'g1', lernziel: 'tv-3-7', titel: 'Grundpreis und Preis pro Stück', teile: [preis2, bed2] },
     { id: 'k3', station: 'r1', lernziel: 'tv-3-8', titel: 'Preis und Anzahl berechnen', teile: [vorw, rueckw] },
   ]
+  /* Schritt 4: zwei Angebote */
+  const tar = zweiTarife(r, niveau)
+  const m9 = r.wahl([tar.gleich - 2, tar.gleich - 1, tar.gleich + 2, tar.gleich + 3])
+  const zwei = `Am Stand A kosten n Stück ${tarifTerm(tar.staende[0])} Franken, am Stand B ${tarifTerm(tar.staende[1])} Franken.`
+  const guenstig = zahl(`${zwei} ${r.wahl(NAMEN)} braucht ${m9} Stück. Wie viel kosten sie am günstigeren Stand?`, Math.min(...tar.staende.map((t) => kostet(t, m9))), 'Franken:', ['Weisst du schon, welcher Stand günstiger ist?', 'Setze die Anzahl in beide Terme ein und vergleiche.', `Der erste Teil am Stand A ist ${tar.staende[0].preis} ⋅ ${m9}.`])
+  const [tb, to] = [tar.staende[tar.teurerStart], tar.staende[1 - tar.teurerStart]]
+  const gleichV = zahl(`${zwei} Bei welcher Anzahl kosten beide gleich viel?`, tar.gleich, 'Anzahl:', ['Was musst du in beiden Termen einsetzen?', 'Vergleiche den Unterschied beim Grundpreis mit dem Unterschied pro Stück.', `Der Unterschied beim Grundpreis ist ${tb.grund} − ${to.grund} Franken.`])
+  const v9 = r.wahl(VERGLEICHE)
+  const z9 = vergleichZahlen(r, niveau)
+  const abAbo = zahl(`${v9.ort}: ${vergleichText(v9, z9)} Ab wie vielen ${v9.dativ} ist ${v9.dasA} günstiger?`, z9.gleich + 1, `${v9.viele}:`, ['Wie viel spart man jedes Mal?', 'Finde zuerst heraus, wann beide gleich viel kosten. Dort ist noch keines günstiger.', `Pro Mal spart man ${z9.einzel} − ${z9.p} Franken.`])
+  const t10 = zweiTarife(r, niveau)
+  const [b10, o10] = [t10.staende[t10.teurerStart], t10.staende[1 - t10.teurerStart]]
+  const gut10 = `Bis ${t10.gleich - 1} Stück ist ${o10.name} günstiger, ab ${t10.gleich + 1} Stück ${b10.name}.`
+  const stimmt = wahlTeil(`Am Stand A kosten n Stück ${tarifTerm(t10.staende[0])} Franken, am Stand B ${tarifTerm(t10.staende[1])} Franken. Welcher Satz stimmt?`, [gut10, `Bis ${t10.gleich - 1} Stück ist ${b10.name} günstiger, ab ${t10.gleich + 1} Stück ${o10.name}.`, `${b10.name} ist immer günstiger, weil ein Stück dort weniger kostet.`, `${o10.name} ist immer günstiger, weil der Grundpreis dort kleiner ist.`], gut10, ['Gilt bei wenigen Stück dasselbe wie bei vielen?', 'Setze eine kleine und eine grosse Zahl in beide Terme ein.', 'Beginne mit n = 1. Welcher Stand ist da günstiger?'])
   return [
     { id: 'k1', station: 'p3', lernziel: 'tv-3-6', titel: 'Preis und Term', teile: [preis, term] },
     { id: 'k2', station: 'p4', lernziel: 'tv-3-6', titel: 'Preis pro Stück', teile: [bedeutung, doppelteAnzahl] },
@@ -515,6 +633,8 @@ export function kontrolleL3(niveau: Niveau, kind: string, samen = 1, platz?: num
     { id: 'k4', station: 'g4', lernziel: 'tv-3-7', titel: 'Was bedeutet was?', teile: [bed2, mehr] },
     { id: 'k5', station: 'r2', lernziel: 'tv-3-8', titel: 'Vorwärts und rückwärts', teile: [vorw, rueckw] },
     { id: 'k6', station: 'r3', lernziel: 'tv-3-8', titel: 'Budget und Tank', teile: [hoechst, tank] },
+    { id: 'k7', station: 'v1', lernziel: 'tv-3-9', titel: 'Zwei Angebote', teile: [guenstig, gleichV] },
+    { id: 'k8', station: 'v3', lernziel: 'tv-3-9', titel: 'Einen Rat geben', teile: [abAbo, stimmt] },
   ]
 }
 

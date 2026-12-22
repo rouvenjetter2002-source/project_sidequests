@@ -19,6 +19,7 @@ export const ICH_KANN: Record<string, string> = {
   'tv-3-6': 'Ich kann einen Preis pro Stück als Term schreiben.',
   'tv-3-7': 'Ich kann Preise mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet.',
   'tv-3-8': 'Ich kann mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden.',
+  'tv-3-9': 'Ich kann zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist.',
   'tv-6-1': 'Ich kann Quadrate aus Plättchen weiterbauen und zählen.',
   'tv-6-6': 'Ich kann den Term n² für die Quadrate finden und einsetzen.',
   'tv-6-7': 'Ich kann Quadrate mit Zusatzreihen mit einem Term beschreiben.',
