@@ -8,6 +8,7 @@ import type { GrundBild5 } from './erklaerungGrund5'
 import type { GrundBild6 } from './erklaerungGrund6'
 import type { GrundBild7 } from './erklaerungGrund7'
 import type { BruchBild, BruchFeld } from './erklaerungBruch1'
+import type { UmformBild } from './erklaerungUmform'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -36,6 +37,8 @@ export type ErkBild =
   | { art: 'grund7'; g: GrundBild7 }
   /** Brüche, Level 1: Figur mit antippbaren Teilen, daneben der Bruch */
   | { art: 'bruch'; b: BruchBild }
+  /** Lektion «Terme umformen»: Latte, zwei Balken, Sortieren, Pakete, Wegnehmen */
+  | { art: 'umform'; u: UmformBild }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */

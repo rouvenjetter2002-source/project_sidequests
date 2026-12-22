@@ -149,7 +149,7 @@ export function klammerMinusAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     e.push(termAufgabe({
       id: `klammer-minus-3-${i}-${x.text}`, vorlage: 'klammer-minus', s: 3, themaId, stufe, frage: `Löse die Klammer auf und fasse zusammen: ${x.text}`, richtig: r,
       fehler: [{ term: lin5(m - k, c, L), text: 'Das Minus dreht auch das Zeichen der Zahl in der Klammer um.' }, { term: lin5(m + k, -c, L), text: 'Das Minus dreht auch das Zeichen des Buchstaben-Teils in der Klammer um.' }, { term: lin5(m - k, 0, L), text: 'Die Zahl in der Klammer fehlt.' }],
-      weg: `Das Minus dreht alle Zeichen um. Zusammengefasst ergibt das ${r}.`, tipp: 'Drehe alle Zeichen in der Klammer um. Fasse dann die Teile mit Buchstaben und die Zahlen getrennt zusammen.', hinweise: H_MINUS, v: v++,
+      weg: `Das Minus dreht alle Zeichen um. Zusammengefasst ergibt das ${r.replace('-', '−')}.`, tipp: 'Drehe alle Zeichen in der Klammer um. Fasse dann die Teile mit Buchstaben und die Zahlen getrennt zusammen.', hinweise: H_MINUS, v: v++,
     }))
   })
   return e
