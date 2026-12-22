@@ -20,6 +20,7 @@ export async function hubFerienLoeschen(id: string): Promise<void> {
 /** Was an der Eingabe nicht stimmt (leer = alles gut) */
 export function ferienFehler(f: Omit<Ferien, 'id'>): string {
   if (!f.name.trim()) return 'Bitte gib den Ferien einen Namen.'
+  if (f.name.trim().length > 40) return 'Bitte wähle einen kürzeren Namen (höchstens 40 Zeichen).'
   if (!f.von || !f.bis) return 'Bitte wähle den ersten und den letzten Ferientag.'
   if (f.bis < f.von) return 'Der letzte Ferientag liegt vor dem ersten.'
   if ((Date.parse(f.bis) - Date.parse(f.von)) / 86_400_000 > 100) return 'Das sind mehr als 100 Tage. Bitte prüfe die Daten.'

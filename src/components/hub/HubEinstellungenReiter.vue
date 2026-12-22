@@ -1,30 +1,35 @@
 <script setup lang="ts">
-/* Reiter «Einstellungen»: Sperren von «Sidequests» und «Lernen» die Handy-Nutzung und die Sounds der Klasse */
-import { ref, watch } from 'vue'
+/* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
+import { computed, ref, watch } from 'vue'
 import HubFerien from './HubFerien.vue'
-import AppPillGroup, { type Pill } from '../ui/AppPillGroup.vue'
-import { ALLES_OFFEN, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type HubKlasse, type SperrBereich, type SperrStand } from '../../api'
+import HubAusnahmen from './HubAusnahmen.vue'
+import HubEinstellZeile from './HubEinstellZeile.vue'
+import HubWahl, { type Wahl } from './HubWahl.vue'
+import AppButton from '../ui/AppButton.vue'
+import { ALLES_OFFEN, anzeigename, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
-const OPTIONEN: Pill[] = [
-  { id: 'hinweis', label: 'Hinweis zeigen' },
-  { id: 'sperren', label: 'Handy sperren' },
-  { id: 'aus', label: 'Aus' },
+const OPTIONEN: Wahl[] = [
+  { id: 'aus', label: 'Offen' },
+  { id: 'hinweis', label: 'Hinweis' },
+  { id: 'sperren', label: 'Gesperrt', zu: true },
 ]
 const ERKLAERUNG: Record<HandyModus, string> = {
-  hinweis: 'Kinder sehen beim Öffnen von «Lernen» auf dem Handy einen Hinweis. Mit «Trotzdem weitermachen» können sie weiterlernen.',
-  sperren: 'Kinder sehen auf dem Handy nur den Hinweis. «Lernen» lässt sich dort nicht öffnen.',
-  aus: 'Es kommt kein Hinweis. «Lernen» geht auf dem Handy wie am Computer.',
+  aus: '«Lernen» geht auf dem Handy wie am Computer.',
+  hinweis: 'Die Kinder sehen einen Hinweis und können trotzdem weitermachen.',
+  sperren: '«Lernen» lässt sich auf dem Handy nicht öffnen. Tablets und Computer gehen.',
 }
 
 /* ---------- Sperren ---------- */
 type SperrArt = 'offen' | 'zeit' | 'manuell'
-const SPERR_OPTIONEN: Pill[] = [
+const SPERR_OPTIONEN: Wahl[] = [
   { id: 'offen', label: 'Offen' },
-  { id: 'zeit', label: 'Gesperrt bis …' },
-  { id: 'manuell', label: 'Gesperrt, bis ich öffne' },
+  { id: 'zeit', label: 'Bis …', zu: true },
+  { id: 'manuell', label: 'Gesperrt', zu: true },
 ]
+/** Orange erst, wenn wirklich gesperrt ist (bei «Bis …» also erst nach dem Speichern) */
+const sperrOptionen = (b: SperrBereich): Wahl[] => SPERR_OPTIONEN.map((o) => ({ ...o, zu: o.zu && sperreGilt(sperren.value[b]) }))
 const sperren = ref<SperrStand>(ALLES_OFFEN)
 const sperrArt = ref<Record<SperrBereich, SperrArt>>({ sidequests: 'offen', lernen: 'offen' })
 const sperrZeit = ref<Record<SperrBereich, string>>({ sidequests: '', lernen: '' })
@@ -80,11 +85,39 @@ async function sperreSpeichern(b: SperrBereich, s: { gesperrt: boolean; bis: str
 }
 const sperrHinweis = (b: SperrBereich): string => {
   const s = sperren.value[b]
-  if (sperrArt.value[b] === 'manuell') return `Kinder kommen nicht in «${SPERR_NAME[b]}», bis du wieder auf «Offen» stellst.`
-  if (sperrArt.value[b] === 'zeit' && sperreGilt(s)) return `${sperreText(s)}. Danach ist es von selbst wieder offen.`
-  if (sperrArt.value[b] === 'zeit') return 'Wähle die Zeit und tippe auf «Speichern».'
-  return `Kinder können «${SPERR_NAME[b]}» öffnen.`
+  if (sperrArt.value[b] === 'manuell') return 'Gesperrt, bis du es wieder öffnest.'
+  if (sperrArt.value[b] === 'zeit' && sperreGilt(s)) return `${sperreText(s)}. Danach öffnet es sich von selbst.`
+  if (sperrArt.value[b] === 'zeit') return 'Noch nicht gesperrt. Wähle die Zeit und klicke auf «Speichern».'
+  return 'Die Kinder können es öffnen.'
 }
+
+/* ---------- Ausnahmen für einzelne Schüler ---------- */
+const schueler = ref<HubSchueler[]>([])
+const ausnahmen = ref<Ausnahme[]>([])
+async function ausnahmenLaden() {
+  const id = props.klasse.id
+  try {
+    const kinder = await hubSchuelerLaden(id)
+    const liste = await hubAusnahmenLaden(kinder.map((k) => k.id))
+    if (id !== props.klasse.id) return
+    schueler.value = [...kinder].sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH'))
+    ausnahmen.value = liste
+  } catch {
+    fehler.value = 'Die Ausnahmen konnten nicht geladen werden. Bitte lade die Seite neu.'
+  }
+}
+/** «Ausnahmen: Nico L., Leon H.» hinter dem Satz zur Klasse, damit keine vergessen geht */
+function mitAusnahmen(text: string, feld: 'sidequests' | 'lernen' | 'handy'): string {
+  const namen = schueler.value.filter((s) => ausnahmen.value.some((a) => a.schuelerId === s.id && a[feld])).map(anzeigename)
+  if (!namen.length) return text
+  const wer = namen.length > 4 ? `${namen.slice(0, 3).join(', ')} und ${namen.length - 3} weitere` : namen.join(', ')
+  return `${text} ${namen.length === 1 ? 'Ausnahme' : 'Ausnahmen'}: ${wer}`
+}
+const klassenStand = computed(() => ({
+  sidequests: sperreGilt(sperren.value.sidequests) ? 'gesperrt' : 'offen',
+  lernen: sperreGilt(sperren.value.lernen) ? 'gesperrt' : 'offen',
+  handy: OPTIONEN.find((o) => o.id === modus.value)!.label,
+}))
 
 const modus = ref<HandyModus>('hinweis')
 const laedt = ref(true)
@@ -96,10 +129,15 @@ watch(
   async (id) => {
     laedt.value = true
     fehler.value = ''
+    gespeichert.value = false
+    sperrGespeichert.value = ''
+    schueler.value = []
+    ausnahmen.value = []
     try {
       modus.value = await hubHandyLaden(id)
       sperrenUebernehmen(await hubSperreLaden(id))
       sounds.value = (await hubSoundsLaden(id)) ? 'an' : 'aus'
+      await ausnahmenLaden()
     } catch {
       fehler.value = 'Die Einstellung konnte nicht geladen werden.'
     } finally {
@@ -110,9 +148,9 @@ watch(
 )
 
 /* ---------- Sounds ---------- */
-const SOUND_OPTIONEN: Pill[] = [
-  { id: 'an', label: 'Sounds erlauben' },
-  { id: 'aus', label: 'Sounds aus' },
+const SOUND_OPTIONEN: Wahl[] = [
+  { id: 'an', label: 'An' },
+  { id: 'aus', label: 'Aus' },
 ]
 const sounds = ref('an')
 const soundsGespeichert = ref(false)
@@ -147,64 +185,60 @@ async function waehlen(neu: string) {
 </script>
 
 <template>
-  <section class="einst">
-    <h2>Sperren</h2>
-    <p class="leise">Wähle, was die Kinder dieser Klasse gerade öffnen dürfen. Der Startbildschirm mit den Nachrichten und das Live-Quiz sind immer offen.</p>
-    <p v-if="laedt" class="leise">Wird geladen …</p>
-    <template v-else>
-      <div v-for="b in SPERR_BEREICHE" :key="b" class="sperre">
-        <h3>{{ SPERR_NAME[b] }}</h3>
-        <AppPillGroup :model-value="sperrArt[b]" :optionen="SPERR_OPTIONEN" :label="`Sperre ${SPERR_NAME[b]}`" @update:model-value="sperreWaehlen(b, $event)" />
-        <div v-if="sperrArt[b] === 'zeit'" class="zeit">
-          <label class="zeit__label" :for="`bis-${b}`">Gesperrt bis</label>
-          <input :id="`bis-${b}`" v-model="sperrZeit[b]" type="datetime-local" class="zeit__feld" />
-          <button type="button" class="zeit__knopf" @click="zeitSpeichern(b)">Speichern</button>
-        </div>
-        <p class="erklaerung">{{ sperrHinweis(b) }}</p>
-        <p v-if="sperrGespeichert === b" class="ok" role="status">Gespeichert.</p>
-      </div>
-    </template>
-
-    <h2 class="abstand">Handy</h2>
-    <p class="leise">Was sehen Kinder, wenn sie «Lernen» auf einem Handy öffnen? Tablets und Computer sind nicht betroffen.</p>
-    <p v-if="laedt" class="leise">Wird geladen …</p>
-    <template v-else>
-      <AppPillGroup :model-value="modus" :optionen="OPTIONEN" label="Handy-Einstellung der Klasse" @update:model-value="waehlen" />
-      <p class="erklaerung">{{ ERKLAERUNG[modus] }}</p>
-      <p v-if="gespeichert" class="ok" role="status">Gespeichert.</p>
-    </template>
-
-    <h2 class="abstand">Sounds</h2>
-    <p class="leise">Kinder können im Shop Sound-Pakete kaufen. Die Töne kommen beim Lösen von Aufgaben.</p>
-    <p v-if="laedt" class="leise">Wird geladen …</p>
-    <template v-else>
-      <AppPillGroup :model-value="sounds" :optionen="SOUND_OPTIONEN" label="Sounds der Klasse" @update:model-value="soundsWaehlen" />
-      <p class="erklaerung">{{ sounds === 'an' ? 'Kinder mit einem Sound-Paket hören Töne. Sie können sie selbst stumm schalten.' : 'In dieser Klasse hört kein Kind Töne, auch wenn es ein Sound-Paket hat.' }}</p>
-      <p v-if="soundsGespeichert" class="ok" role="status">Gespeichert.</p>
-    </template>
+  <div class="einst">
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
+    <p v-if="laedt" class="leise">Wird geladen …</p>
+    <template v-else>
+      <section>
+        <h2>Was dürfen die Kinder öffnen?</h2>
+        <div class="flaeche">
+          <HubEinstellZeile v-for="b in SPERR_BEREICHE" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
+            <span v-if="sperrGespeichert === b" class="leise" role="status">Gespeichert</span>
+            <div v-if="sperrArt[b] === 'zeit'" class="zeit">
+              <input v-model="sperrZeit[b]" type="datetime-local" :aria-label="`${SPERR_NAME[b]} gesperrt bis`" />
+              <AppButton text="Speichern" groesse="klein" @click="zeitSpeichern(b)" />
+            </div>
+            <HubWahl :model-value="sperrArt[b]" :optionen="sperrOptionen(b)" :label="`Sperre ${SPERR_NAME[b]}`" @update:model-value="sperreWaehlen(b, $event)" />
+          </HubEinstellZeile>
+        </div>
+        <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
+      </section>
 
-    <HubFerien />
-  </section>
+      <section>
+        <h2>Geräte</h2>
+        <div class="flaeche">
+          <HubEinstellZeile titel="«Lernen» auf dem Handy" :text="mitAusnahmen(ERKLAERUNG[modus], 'handy')">
+            <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
+            <HubWahl :model-value="modus" :optionen="OPTIONEN" label="Lernen auf dem Handy" @update:model-value="waehlen" />
+          </HubEinstellZeile>
+          <HubEinstellZeile titel="Sounds" :text="sounds === 'an' ? 'Kinder mit einem Sound-Paket hören Töne. Sie können sie selbst stumm schalten.' : 'In dieser Klasse hört kein Kind Töne.'">
+            <span v-if="soundsGespeichert" class="leise" role="status">Gespeichert</span>
+            <HubWahl :model-value="sounds" :optionen="SOUND_OPTIONEN" label="Sounds der Klasse" @update:model-value="soundsWaehlen" />
+          </HubEinstellZeile>
+        </div>
+      </section>
+
+      <section>
+        <h2>Ausnahmen für einzelne Schüler</h2>
+        <div class="flaeche"><HubAusnahmen :schueler="schueler" :ausnahmen="ausnahmen" :klasse="klassenStand" @geaendert="ausnahmenLaden" /></div>
+      </section>
+    </template>
+
+    <section>
+      <h2>Ferien</h2>
+      <div class="flaeche"><HubFerien /></div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.einst { display: flex; flex-direction: column; gap: var(--abstand-3); margin-top: var(--abstand-4); }
-.einst p, .einst h2 { margin: 0; }
-.leise { color: var(--farbe-text-leise); }
-.einst h3 { margin: 0; font-size: var(--text-normal); }
-.sperre { display: flex; flex-direction: column; gap: var(--abstand-2); padding: var(--abstand-3) 0; border-top: var(--linie-duenn) solid var(--farbe-rand); }
-.abstand { margin-top: var(--abstand-4); }
+.einst { display: flex; flex-direction: column; gap: var(--abstand-5); margin-top: var(--abstand-4); }
+h2 { margin: 0 0 var(--abstand-2); font-size: var(--text-gross); }
+p { margin: 0; }
+.flaeche { border-radius: var(--radius-gross); background: var(--flaeche-verlauf); box-shadow: var(--schatten-flaeche); }
+.leise { color: var(--farbe-text-leise); font-size: var(--text-klein); }
+.fuss { margin-top: var(--abstand-3); }
 .zeit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
-.zeit__label { font-weight: var(--gewicht-halbfett); }
-.zeit__feld { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); border: var(--linie-duenn) solid var(--farbe-rand); border-radius: var(--radius-klein); background: var(--farbe-seite); color: var(--farbe-text); font: inherit; }
-.zeit__knopf { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-4); border: 0;    font: inherit; font-weight: var(--gewicht-halbfett); cursor: pointer;
-  background: var(--hub-knopf-flaeche);
-  box-shadow: var(--hub-knopf-schatten);
-  color: var(--hub-knopf-text);
-  border-radius: var(--hub-knopf-radius);
-}
-.erklaerung { font-weight: var(--gewicht-mittel); }
-.ok { color: var(--farbe-text-leise); }
-.meldung { color: var(--farbe-text); font-weight: var(--gewicht-halbfett); }
+.zeit input { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); border: var(--linie-duenn) solid var(--farbe-rand); border-radius: var(--radius-klein); background: var(--farbe-feld); color: var(--farbe-text); font: inherit; color-scheme: dark; }
+.meldung { font-weight: var(--gewicht-halbfett); }
 </style>

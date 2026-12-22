@@ -7,6 +7,7 @@
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
 import { tagText } from './flamme'
+import { boosterAusDb } from './booster'
 import type { TruhenArt } from './truhen'
 import { protokollSenden, type ProtokollNeu } from './protokoll'
 import type { Api } from './index'
@@ -318,6 +319,17 @@ export function mitEchtemKind(basis: Api): Api {
       }
       return neu
     },
+    async getBooster(schuelerId) {
+      if (!echt(schuelerId)) return basis.getBooster(schuelerId)
+      const { data } = await supabase().rpc('hub_booster')
+      return boosterAusDb(data)
+    },
+    async starteBooster(schuelerId, faktor) {
+      if (!echt(schuelerId)) return basis.starteBooster(schuelerId, faktor)
+      const { data, error } = await supabase().rpc('hub_booster_starten', { p_faktor: faktor })
+      if (error) throw new Error('booster')
+      return boosterAusDb(data)
+    },
     async getTruhen(schuelerId) {
       if (!echt(schuelerId)) return basis.getTruhen(schuelerId)
       const { data, error } = await supabase().rpc('hub_truhen')
@@ -326,10 +338,10 @@ export function mitEchtemKind(basis: Api): Api {
     async oeffneTruhe(schuelerId, truheId) {
       if (!echt(schuelerId)) return basis.oeffneTruhe(schuelerId, truheId)
       const { data, error } = await supabase().rpc('hub_truhe_oeffnen', { p_id: Number(truheId) })
-      const inhalt = data as { coins: number; gegenstand: string | null; kontostand: number; besitz: string[] } | null
+      const inhalt = data as { coins: number; gegenstand: string | null; booster: number | null; kontostand: number; besitz: string[] } | null
       if (error || !inhalt) return null
       echteCoinsSetzen(inhalt.kontostand, inhalt.besitz)
-      return { coins: inhalt.coins, gegenstand: inhalt.gegenstand, kontostand: inhalt.kontostand }
+      return { coins: inhalt.coins, gegenstand: inhalt.gegenstand, booster: inhalt.booster === 3 ? 3 : null, kontostand: inhalt.kontostand }
     },
     async getQuests(schuelerId) {
       const da = await basis.getQuests(schuelerId)
