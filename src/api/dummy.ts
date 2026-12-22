@@ -3,7 +3,8 @@
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
 import type { Api } from './index'
-import { flammeAusDb, flammeBerechnen, tagText, type FlammenStand } from './flamme'
+import { flammeAusDb, flammeBerechnen, wochenzielGeschafft, ZIEL_AUFGABEN, tagText, type FlammenStand } from './flamme'
+import { gibtGold, truheZiehen, type Truhe, type TruhenArt } from './truhen'
 import { neueQuests, questAntwort, questRunde, questsAbrechnen, questsAusDb, questTag, type QuestZaehler } from './quests'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
@@ -208,6 +209,21 @@ function markiereUebung(s: Schueler) {
   const heute = tagText(new Date())
   tage[heute] = (tage[heute] ?? 0) + 1
   speichereJson(TAGE_SCHLUESSEL, richtigProTag)
+  if (tage[heute] !== ZIEL_AUFGABEN) return
+  const flamme = flammeVon(s)
+  if (!wochenzielGeschafft(flamme)) return
+  if (truheGeben(s.id, 'silber', flamme.montag) && gibtGold(flamme.wochen)) truheGeben(s.id, 'gold', String(flamme.wochen))
+}
+/* Truhen der Beispiel-Kinder: im Browser gemerkt */
+const TRUHEN_SCHLUESSEL = 'sidequests-test-truhen'
+const truhenStand = ladeJson<Record<string, (Truhe & { offen?: boolean })[]>>(TRUHEN_SCHLUESSEL, {})
+function truheGeben(kind: string, art: TruhenArt, anlass: string): boolean {
+  const liste = (truhenStand[kind] ??= [])
+  const id = `${art}:${anlass}`
+  if (liste.some((t) => t.id === id)) return false
+  liste.push({ id, art })
+  speichereJson(TRUHEN_SCHLUESSEL, truhenStand)
+  return true
 }
 /* Quests der Beispiel-Kinder: im Browser gemerkt */
 const QUEST_SCHLUESSEL = 'sidequests-test-quests'
@@ -224,6 +240,7 @@ function questsZaehlen(s: Schueler, zaehlen: (z: QuestZaehler) => void) {
   const z = questsVon(s)
   zaehlen(z)
   s.coins += questsAbrechnen(z)
+  if (z.wahl.every((w) => w.fertig)) truheGeben(s.id, 'holz', z.tag)
   speichereJson(QUEST_SCHLUESSEL, questStand)
 }
 /** Beispiel-Kinder beginnen mit den Wochen aus den Beispieldaten */
@@ -1126,6 +1143,24 @@ export const dummyApi: Api = {
     if (!s) return kopie(null)
     return kopie(s.id === ECHTES_KIND_ID && echteQuests !== undefined ? questsAusDb(echteQuests) : questTag(questsVon(s)))
   },
+  getTruhen: (schuelerId) => kopie((truhenStand[schuelerId] ?? []).filter((t) => !t.offen).map(({ id, art }) => ({ id, art }))),
+  oeffneTruhe: async (schuelerId, truheId) => {
+    await shopPreiseLaden()
+    const s = schueler.find((x) => x.id === schuelerId)
+    const truhe = truhenStand[schuelerId]?.find((t) => t.id === truheId && !t.offen)
+    if (!s || !truhe) return null
+    const besitz = besitzVon(schuelerId)
+    const waren = KATALOG.filter((g) => g.quelle === 'shop' && !besitz.includes(g.id)).map((g) => ({ id: g.id, preis: preisVon(g) ?? 0 }))
+    const inhalt = truheZiehen(truhe.art, waren)
+    truhe.offen = true
+    speichereJson(TRUHEN_SCHLUESSEL, truhenStand)
+    s.coins += inhalt.coins
+    if (inhalt.gegenstand) {
+      gekauft[schuelerId] = [...(gekauft[schuelerId] ?? []), inhalt.gegenstand]
+      speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+    }
+    return { ...inhalt, kontostand: s.coins }
+  },
   getFlamme: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? flammeVon(s) : null)
@@ -1181,6 +1216,8 @@ export const dummyApi: Api = {
     speichereVerwendet()
     delete richtigProTag[schuelerId]
     speichereJson(TAGE_SCHLUESSEL, richtigProTag)
+    delete truhenStand[schuelerId]
+    speichereJson(TRUHEN_SCHLUESSEL, truhenStand)
     delete questStand[schuelerId]
     speichereJson(QUEST_SCHLUESSEL, questStand)
     delete erklaerungGesehen[schuelerId]

@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from '../../api'
 import FlammenBild from './FlammenBild.vue'
+import TruhenBild from './TruhenBild.vue'
 
 const props = defineProps<{ flamme: FlammenStand }>()
 
@@ -35,13 +36,13 @@ const auftrag = computed(() => {
       <div class="flamme__text">
         <h2 id="woche-titel">{{ FLAMMEN_GROESSEN[stufe]!.name }}</h2>
         <b v-if="flamme.wochen > 0" class="flamme__zahl">{{ wochenText(flamme.wochen) }}</b>
-        <span class="leise">{{ naechste }}</span>
+        <span class="leise flamme__naechste"><TruhenBild v-if="stufe < FLAMMEN_GROESSEN.length - 1" art="gold" class="ziel__truhe" />{{ naechste }}</span>
       </div>
     </div>
     <div class="ziel">
       <div class="ziel__kopf">
         <span class="ziel__titel">Wochenziel</span>
-        <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
+        <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }"><TruhenBild art="silber" class="ziel__truhe" />{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
       </div>
       <ol class="tage">
         <li v-for="t in tage" :key="t.kuerzel" class="tag" :class="{ 'tag--voll': t.voll, 'tag--heute': t.heute, 'tag--kommt': t.kommt }">
@@ -71,9 +72,11 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 .flamme__zahl { font-size: 20px; color: var(--an); }
 .leise { color: var(--farbe-text-leise); font-size: var(--text-normal); }
 .ziel { display: flex; flex-direction: column; gap: 12px; }
-.ziel__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.ziel__kopf { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .ziel__titel { font-weight: 700; }
-.ziel__stand { font-weight: 700; color: var(--farbe-text-leise); }
+.ziel__truhe { flex: none; width: 38px; }
+.flamme__naechste { display: flex; align-items: center; gap: 10px; }
+.ziel__stand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--farbe-text-leise); }
 .ziel__stand--fertig { color: var(--an); }
 .tage { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tag { display: flex; flex-direction: column; align-items: center; gap: 6px; }

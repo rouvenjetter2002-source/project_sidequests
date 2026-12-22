@@ -580,6 +580,17 @@
   --woche-schatten: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
   --woche-aus: #0e1729;
   --woche-ring: #26344f;
+  --truhe-leiste: linear-gradient(90deg, #4a2d10, #2a1d3f);
+  --truhe-rand: #f2b84b;
+  --truhe-schein: rgba(242, 184, 75, 0.35);
+  --truhe-knopf: linear-gradient(180deg, #ffd76a, #f2a52b);
+  --truhe-knopf-text: #3a2203;
+  --truhe-knopf-leise: rgba(255, 255, 255, 0.16);
+  --truhe-grund: #080c18;
+  --truhe-blitz: #ffffff;
+  --truhe-licht-holz: #e8a24a;
+  --truhe-licht-silber: #5fb4ff;
+  --truhe-licht-gold: #b36bff;
   --quest-zeichen: #ffffff;
   --quest-kante-hell: rgba(255, 255, 255, 0.3);
   --quest-kante-dunkel: rgba(0, 0, 0, 0.22);

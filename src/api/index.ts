@@ -6,6 +6,7 @@ import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, 
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { FlammenStand } from './flamme'
 import type { QuestTag } from './quests'
+import type { Truhe, TruhenInhalt } from './truhen'
 import type { AntwortArt } from './types'
 import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
@@ -273,6 +274,10 @@ export interface Api {
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean, mehr?: AntwortArt): Promise<number>
   /** Die drei Quests von heute mit ihrem Stand (null: gerade nicht ladbar) */
   getQuests(schuelerId: Id): Promise<QuestTag | null>
+  /** Verdiente Truhen, die noch zu sind */
+  getTruhen(schuelerId: Id): Promise<Truhe[]>
+  /** Truhe öffnen: Coins und Gegenstand sind danach gutgeschrieben (null: hat nicht geklappt) */
+  oeffneTruhe(schuelerId: Id, truheId: string): Promise<TruhenInhalt | null>
   /** Nur zum Testen und später für das Fortschritt-Panel: wie sicher das Kind jedes Lernziel kann */
   getLernzielStand(schuelerId: Id): Promise<LernzielStand[]>
   /** Das Kind hat die Erklärung einer Aufgabenart angesehen (merkt es sich) */
@@ -310,6 +315,7 @@ export { rasterFuer, zelle } from './formen'
 export * from './garderobe'
 export { RAENGE, NIVEAUS, rangVonStufe } from './types'
 export { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from './flamme'
+export { TRUHEN_GRUND, TRUHEN_NAME, type Truhe, type TruhenArt, type TruhenInhalt } from './truhen'
 export { QUEST_COINS, questText, type Quest, type QuestArt, type QuestTag } from './quests'
 export { hubFerienLaden, hubFerienEintragen, hubFerienLoeschen, ferienFehler, type Ferien } from './hubFerien'
 

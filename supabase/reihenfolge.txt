@@ -80,3 +80,4 @@
 20270130_namen.sql
 20270131_flamme_wochen.sql
 20270201_quests.sql
+20270202_truhen.sql

@@ -8,7 +8,9 @@ import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
 import QuestListe from '../components/schueler/QuestListe.vue'
-import type { QuestTag } from '../api'
+import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
+import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
+import type { QuestTag, Truhe } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
@@ -47,6 +49,17 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
 const quests = ref<QuestTag | null>(null)
 watch(testSchuelerId, async (id) => { quests.value = await api.getQuests(id) }, { immediate: true })
+/* Truhen, die noch zu sind */
+const truhen = ref<Truhe[]>([])
+const truhenOffen = ref(false)
+const truhenLaden = async () => { truhen.value = await api.getTruhen(testSchuelerId.value) }
+watch(testSchuelerId, truhenLaden, { immediate: true })
+async function truhenZu() {
+  truhenOffen.value = false
+  await truhenLaden()
+  /* Coins und vielleicht ein neu ausgerüsteter Gegenstand */
+  if (start) start.value = await api.getSchuelerStart(testSchuelerId.value)
+}
 onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
 /* «Zuletzt» zeigt die aktuelle Fachfarbe */
 const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, start?.value?.kurse ?? [])))
@@ -57,6 +70,9 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <HeldKarte :start="start" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
+
+    <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
+    <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
 
     <FlammenWoche :flamme="start.flamme" class="flammen" />
 

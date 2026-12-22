@@ -7,6 +7,7 @@
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
 import { tagText } from './flamme'
+import type { TruhenArt } from './truhen'
 import { protokollSenden, type ProtokollNeu } from './protokoll'
 import type { Api } from './index'
 import type { LektionLauf } from './types'
@@ -314,6 +315,19 @@ export function mitEchtemKind(basis: Api): Api {
         return aktuell
       }
       return neu
+    },
+    async getTruhen(schuelerId) {
+      if (!echt(schuelerId)) return basis.getTruhen(schuelerId)
+      const { data, error } = await supabase().rpc('hub_truhen')
+      return error || !Array.isArray(data) ? [] : (data as { id: number; art: TruhenArt }[]).map((t) => ({ id: String(t.id), art: t.art }))
+    },
+    async oeffneTruhe(schuelerId, truheId) {
+      if (!echt(schuelerId)) return basis.oeffneTruhe(schuelerId, truheId)
+      const { data, error } = await supabase().rpc('hub_truhe_oeffnen', { p_id: Number(truheId) })
+      const inhalt = data as { coins: number; gegenstand: string | null; kontostand: number; besitz: string[] } | null
+      if (error || !inhalt) return null
+      echteCoinsSetzen(inhalt.kontostand, inhalt.besitz)
+      return { coins: inhalt.coins, gegenstand: inhalt.gegenstand, kontostand: inhalt.kontostand }
     },
     async getQuests(schuelerId) {
       const da = await basis.getQuests(schuelerId)

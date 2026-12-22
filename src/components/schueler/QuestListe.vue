@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { QUEST_COINS, questText, type QuestTag } from '../../api'
 import AppMuenze from '../ui/AppMuenze.vue'
 import QuestSymbol from './QuestSymbol.vue'
+import TruhenBild from './TruhenBild.vue'
 
 const props = defineProps<{ quests: QuestTag }>()
 const fertig = computed(() => props.quests.liste.filter((q) => q.fertig).length)
@@ -13,7 +14,7 @@ const fertig = computed(() => props.quests.liste.filter((q) => q.fertig).length)
   <section class="quests" aria-labelledby="quests-titel">
     <div class="kopf">
       <h2 id="quests-titel">Quests von heute</h2>
-      <span class="kopf__stand">{{ fertig === quests.liste.length ? 'Alle geschafft! Morgen gibt es neue.' : `${fertig} von ${quests.liste.length} geschafft` }}</span>
+      <span class="kopf__stand"><TruhenBild art="holz" class="kopf__truhe" />{{ fertig === quests.liste.length ? 'Alle geschafft! Morgen gibt es neue.' : `${fertig} von ${quests.liste.length} für die Holztruhe` }}</span>
     </div>
     <ul class="liste">
       <li v-for="q in quests.liste" :key="q.art" class="quest" :class="{ 'quest--fertig': q.fertig }">
@@ -31,9 +32,10 @@ const fertig = computed(() => props.quests.liste.filter((q) => q.fertig).length)
 
 <style scoped>
 .quests { display: flex; flex-direction: column; gap: 14px; }
-.kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 0; }
-.kopf__stand { font-weight: 700; color: var(--farbe-text-leise); }
+.kopf__truhe { width: 38px; }
+.kopf__stand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--farbe-text-leise); }
 .liste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .quest { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; gap: 12px 14px; padding: 16px; border-radius: var(--radius-gross); background: var(--woche-flaeche); box-shadow: inset 0 0 0 1px var(--woche-rand), var(--woche-schatten); }
 .quest__text { font-weight: 600; line-height: 1.3; }

@@ -50,8 +50,10 @@ import DuellEnde from '../components/schueler/DuellEnde.vue'
 import { antwortTon, hatGeraeusch, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
 import FlammenBild from '../components/schueler/FlammenBild.vue'
 import FlammenMeldung from '../components/schueler/FlammenMeldung.vue'
+import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
+import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
-import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type FlammenStand, type Quest, type QuestTag } from '../api'
+import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -1280,6 +1282,11 @@ async function questsPruefen() {
   if (!neu || vorher?.tag !== neu.tag) return
   neu.liste.forEach((q, i) => { if (q.fertig && !vorher.liste[i]?.fertig) meldungen.value.push({ nr: meldungNr++, quest: q }) })
 }
+/* Verdiente Truhen: am Ende der Runde gleich öffnen */
+const truhen = ref<Truhe[]>([])
+const truhenOffen = ref(false)
+const truhenLaden = async () => { truhen.value = await api.getTruhen(testSchuelerId.value) }
+async function truhenZu() { truhenOffen.value = false; await truhenLaden() }
 /** Die offene Quest, die am nächsten am Ziel ist (für das Ende der Runde) */
 const naechsteQuest = computed(() => (vertiefen.value ? undefined : [...(quests.value?.liste ?? [])].filter((q) => !q.fertig).sort((a, b) => b.stand / b.ziel - a.stand / a.ziel)[0]))
 
@@ -1372,6 +1379,7 @@ async function abschliessen() {
     /* Eine Quest kann Coins gebracht haben */
     setzeKontostand((await api.getSchuelerStart(testSchuelerId.value))?.schueler.coins ?? kontostand.value)
   }
+  if (!uebung.value && !vorschau.value) await truhenLaden()
   phase.value = 'ende'
   if (ergebnis.value.stern && !vertiefen.value) sternTon()
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
@@ -1981,6 +1989,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
       </div>
+
+      <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" @oeffnen="truhenOffen = true" />
+      <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @stand="setzeKontostand" @zu="truhenZu" />
 
       <div v-if="flamme" class="flamme-heute">
         <span class="flamme-heute__bild"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
