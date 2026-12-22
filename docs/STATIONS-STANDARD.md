@@ -91,4 +91,5 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Deshalb nie «oben», «unten» oder «links» schreiben, wenn das Bild gemeint ist, sondern **«im Bild»**.
 - Bild und aktuelle Aufgabe müssen auf einem kleinen Laptop (1366 × 650) zusammen sichtbar sein.
 - «Zusammenfassung ansehen» und «Lehrperson fragen» stehen in jeder Station oben rechts (`LernHilfe.vue`), ohne die Aufgabe zu verlassen. In der Lernkontrolle gibt es nur die Zusammenfassung.
+- **Das Plakat steht neben der Aufgabe (`LernPlakatSeite.vue`), nie darüber:** Das Kind muss beides gleichzeitig lesen können. Auf dem Handy nimmt es die untere Hälfte ein, die Aufgabe bleibt oben bedienbar. Es bleibt offen, bis das Kind es schliesst.
 - In der Theorie fehlt der Knopf «Zusammenfassung ansehen»: Das Plakat zeigt schon die Antworten auf ihre Fragen und kommt am Schluss.

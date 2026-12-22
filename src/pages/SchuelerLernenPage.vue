@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {chatKontrolle} from '../composables/chat'
+import {chatKontrolle,chatOffen} from '../composables/chat'
 /* Eine Lektion (Modus «Lernen»), neue Fassung: Schritte mit Stationen (Erklärung zum Mitmachen, Aufgaben mit mehreren Teilen) und die Lernkontrolle.
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -57,6 +57,7 @@ import { hatPlakatFuer } from '../api/plakatZiele'
 import StatusSymbol from '../components/schueler/StatusSymbol.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import LernHilfe from '../components/schueler/LernHilfe.vue'
+import LernPlakatSeite from '../components/schueler/LernPlakatSeite.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
@@ -395,6 +396,15 @@ function vertiefenStarten(lz: string) {
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel)
+/** Das Plakat steht neben der Aufgabe und bleibt bei der nächsten Station offen, bis das Kind es schliesst */
+const plakatOffen = ref(false)
+const plakatStation = computed(() => !station.value.theorie && hatBlatt(schritte.value[schrittNr.value].lernziel))
+/** Breiter Bildschirm: Bild, Aufgabe und Plakat haben nebeneinander Platz. Sonst steht das Bild über der Aufgabe. */
+const breit = window.matchMedia('(min-aspect-ratio: 185/100)')
+const plakatPlatz = ref(breit.matches)
+const breitNeu = () => { plakatPlatz.value = breit.matches }
+breit.addEventListener('change', breitNeu)
+onBeforeUnmount(() => breit.removeEventListener('change', breitNeu))
 /** Lernkontrolle: die Plakate der Schritte mit diesem Lernziel (in Lektion 1 gehören zwei Schritte zum ersten Lernziel) */
 const kPlakate = computed(() => { const l = schritte.value.filter((s) => s.lernziel === kAufgabe.value?.lernziel).map((s) => s.stationen[0].theorie); return l.length ? l : [undefined] })
 const zusAlle = ref(false)
@@ -451,7 +461,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
 
     <!-- Station -->
     <template v-else-if="ansicht === 'station'">
-      <section class="lek__seite lek__seite--station">
+      <section class="lek__seite lek__seite--station" :class="{ 'lek__seite--plakat': plakatOffen && plakatStation, 'lek__seite--eng': !plakatPlatz || chatOffen }">
         <div class="lek__kopf">
         <h2>{{ station.titel }}</h2>
         <div class="lek__phasen">
@@ -465,7 +475,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           </div>
         </div>
         <!-- In der Theorie gibt es das Plakat noch nicht: Es zeigt schon die Antworten auf ihre Fragen und kommt am Schluss -->
-        <LernHilfe class="lek__hilfe" :lernziel="schritte[schrittNr].lernziel" :niveau="niveau ?? 'leicht'" :theorien="[schritte[schrittNr].stationen[0].theorie]" :plakat="!station.theorie && hatBlatt(schritte[schrittNr].lernziel)" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
+        <LernHilfe v-model="plakatOffen" class="lek__hilfe" :plakat="plakatStation" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
         </div>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
@@ -531,6 +541,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             </div>
           </div>
         </div>
+        <LernPlakatSeite v-if="plakatOffen && plakatStation" :lernziel="schritte[schrittNr].lernziel" :niveau="niveau ?? 'leicht'" :theorien="[schritte[schrittNr].stationen[0].theorie]" @zu="plakatOffen = false" />
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
@@ -542,7 +553,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
 
     <!-- Lernkontrolle -->
     <template v-else-if="ansicht === 'kontrolle'">
-      <section class="lek__seite lek__seite--station">
+      <section class="lek__seite lek__seite--station" :class="{ 'lek__seite--plakat': plakatOffen && hatBlatt(kAufgabe.lernziel), 'lek__seite--eng': !plakatPlatz || chatOffen }">
         <div class="lek__kopf">
         <h2>{{ kAufgabe.titel }}</h2>
         <ol class="lek__punkte" aria-label="Fortschritt der Lernkontrolle">
@@ -550,7 +561,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="lek__punkt gesperrt" :class="{ jetzt: i === kNr, da: i < kNr || (i === kNr && kFertigAufgabe) }" :aria-current="i === kNr ? 'step' : undefined" />
           </li>
         </ol>
-        <LernHilfe class="lek__hilfe" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" :theorien="kPlakate" :plakat="hatBlatt(kAufgabe.lernziel)" frage="" bild="" />
+        <LernHilfe v-model="plakatOffen" class="lek__hilfe" :plakat="hatBlatt(kAufgabe.lernziel)" frage="" bild="" />
         </div>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
@@ -560,6 +571,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
         </div>
+        <LernPlakatSeite v-if="plakatOffen && hatBlatt(kAufgabe.lernziel)" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" :theorien="kPlakate" @zu="plakatOffen = false" />
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button>
@@ -677,6 +689,11 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite--station { min-height: 0; padding: 16px 24px 24px; }
 .lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
+/* Plakat neben der Aufgabe */
+@media (min-width: 761px) {
+  .lek__seite--plakat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); align-items: start; }
+  .lek__seite--plakat > .lek__kopf { grid-column: 1 / -1; }
+}
 .lek__kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
 .lek__hilfe { margin-left: auto; }
 .lek__phasen { display: flex; flex-wrap: wrap; gap: 8px 26px; }
@@ -780,6 +797,8 @@ button { font-family: inherit; cursor: pointer; }
 .zus__liste { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 20px; line-height: 1.4; }
 @keyframes lek-rein { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 760px) {
+  /* Platz unter der Aufgabe, damit man sie über dem Plakat fertig lesen kann */
+  .lek__seite--plakat { margin-bottom: 48dvh; }
   .lek__titel { font-size: 26px; }
   .lek__seite { padding: 18px; }
   .lek__seite h2 { font-size: 28px; }
