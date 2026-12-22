@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { tafelAuswahl } from './index'
 import { fuerTafel, tafelFrage } from './tafelAufgaben'
 import { teileAus, trifft } from './whiteboard'
 
 it('speichert nur sichtbare Fragen und Antwortmöglichkeiten, auch bei der Live-Übertragung', () => {
-  const liste = aufgabenPool.filter(fuerTafel)
+  const liste = tafelAuswahl()
   expect(new Set(liste.map(a => a.themaId)).size).toBeGreaterThanOrEqual(4)
   for (const a of liste) {
     const karte = { ...tafelFrage(a), art: 'aufgabe' as const, id: 'test', x: 25, y: 30, breite: 600 }
