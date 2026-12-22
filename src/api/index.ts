@@ -392,3 +392,4 @@ import { fuerTafel } from './tafelAufgaben'
 export function tafelAuswahl() {
   return [...grundAuswahl(), ...tafelPool].filter(fuerTafel)
 }
+export * from './hubAusnahmen'

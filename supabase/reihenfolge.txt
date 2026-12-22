@@ -84,3 +84,4 @@
 20270202_truhen.sql
 20270203_klassen_hinweise.sql
 20270204_auftraege.sql
+20270205_ausnahmen.sql
