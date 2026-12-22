@@ -2,6 +2,7 @@
    Jede Station ist eine Erklärung zum Mitmachen oder eine Aufgabe mit mehreren Teilen (Eingabe, Lückentext, Regler, Antippen, Karten).
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
+import type { Latte } from './lernenL4'
 import type { Aufgabe, AufgabeTeil } from './types'
 import { termGleich } from './termPruefen'
 import { hoelzchenErklaerung } from './vorlagen'
@@ -44,6 +45,7 @@ export interface Station {
   zweiStaende?: ZweiStaende
   kipppunkt?: Kipppunkt
   rat?: Rat
+  latte?: Latte
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -245,7 +247,7 @@ export interface Kasse { ware: StandWare; /** Schritt 2: Die Lieferung kostet ei
 /** Station «Die Preismaschine»: aus Kärtchen einen Term bauen und Zahlen durchlaufen lassen */
 export interface MaschinenBau { text: string; preis: number; /** Grundpreis (Schritt 2) */ grund?: number; karten: string[]; /** Zahlen, die durch die Maschine laufen */ proben: number[]; hinweise: string[]; danach: string }
 export interface Maschine { ware: StandWare; rede: string; auftrag: string; bildText: string; bau: MaschinenBau; vorhersage: StandFrage & { n: number }; raetsel: MaschinenBau; lob: string }
-interface StandSchritt { text: string; tipp: string; hinweise: string[]; danach: string }
+export interface StandSchritt { text: string; tipp: string; hinweise: string[]; danach: string }
 /** Eine Ware mit Preisschild: «info» = was man über den Preis weiss, «kopf» = steht auf dem Schild über dem Term */
 export interface SchildWare { bild: StandWare['bild']; name: string; info: string[]; kopf: string; term: string }
 interface SchildAufgabe extends StandSchritt { auftrag: string; waren: SchildWare[] }
