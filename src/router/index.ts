@@ -133,6 +133,8 @@ export const router = createRouter({
       component: () => import('../pages/LehrerNeuesPasswortPage.vue'),
       meta: { titel: 'Neues Passwort' },
     },
+    /* Einstieg am Beamer: ganzer Bildschirm, ohne Menü */
+    { path: '/lehrperson/beamer/:lektionId/:niveau/:schritt', component: () => import('../pages/BeamerPage.vue'), meta: { titel: 'Einstieg am Beamer' } },
     /* Alte Adressen (Lesezeichen): führen in den neuen Lehrer-Hub */
     { path: '/lehrperson-test/:rest(.*)*', redirect: '/lehrperson' },
     { path: '/schueler/waehlen', redirect: '/lehrperson/testen' },

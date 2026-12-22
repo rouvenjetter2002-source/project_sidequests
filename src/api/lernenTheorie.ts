@@ -2,7 +2,8 @@
    Regeln (docs/STATIONS-STANDARD.md): Jeder Schritt läuft Theorie → Erarbeiten → Üben. Die Theorie zeigt dieselbe Reihe, dieselbe Ware oder dieselben Bretter wie die erste Station danach. */
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 import type { ErkBild } from './erklaerungKarte'
-import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt } from './lernenL5'
+import { summeVon, zahlenReihe } from './lernenL5Beweis'
+import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
@@ -20,6 +21,8 @@ export type TheorieBild =
   | { art: 'beet'; beet: BeetMass; platz: number; hell?: 'feld' | 'reihe' | 'plus'; /** Hier geteilt; texte: Flächen in den Teilen */ luecke?: number; texte?: string[] }
   /** Zahlentrick als Tabelle: werte = Zwischenergebnisse für eine Zahl, bilder/terme = so viele Zeilen sind gefüllt */
   | { art: 'trick'; schritte: TrickSchritt[]; werte: string[]; bilder: number; terme: number; hell?: number }
+  /** Summanden untereinander: eine Reihe pro Zahl. kugeln = so liegen die einzelnen Kugeln, da = so viele Reihen sind gefüllt */
+  | { art: 'summanden'; teile: TrickStand[]; kugeln: number[]; da: number; werte?: string[]; hell?: number }
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -711,6 +714,42 @@ function zahlentrick(c: number): Theorie {
   }
 }
 
+function immerWahr(m: number): Theorie {
+  const teile = zahlenReihe(3, 1), w = [m, m + 1, m + 2].map(String), s = 3 * m + 3
+  const b = (da: number, kugeln = [0, 1, 2], hell?: number): TheorieBild => ({ art: 'summanden', teile, werte: kugeln.map((k) => String(m + k)), kugeln, da, hell })
+  const leer: TheorieBild = { art: 'summanden', teile, werte: [], kugeln: [0, 1, 2], da: 0 }
+  const t0 = 'Summe durch 3 teilbar?', t1 = `${w.join(' + ')} = ${s}`, t2 = `Summe: ${standTerm(summeVon(teile))}`, t3 = '3n+3 = 3(n+1)'
+  return {
+    bildText: 'Drei Reihen für drei aufeinanderfolgende Zahlen. In jeder Reihe liegen ein Beutel und einzelne Kugeln.',
+    schritte: [
+      { text: 'Behauptung: Die Summe von drei aufeinanderfolgenden Zahlen ist immer durch 3 teilbar.', bild: leer, tafel: [t0] },
+      { text: `Teste es zuerst mit einem Beispiel: ${w[0]}, ${w[1]} und ${w[2]}.`, bild: b(0), tafel: [t0], frage: zahl(`${w.join(' + ')} = `, s, '', 'Zähle zuerst zwei Zahlen zusammen, dann die dritte dazu.', `${s} ÷ 3 = ${m + 1}. Hier stimmt es.`), geloest: { tafel: [t0, t1] } },
+      { text: 'Ein Beispiel ist noch kein Beweis. Darum nennst du die erste Zahl n.', bild: b(1, [0, 1, 2], 0), tafel: [t0, t1] },
+      { text: 'Die nächste Zahl ist um 1 grösser. Sie heisst n+1.', bild: b(2, [0, 1, 2], 1), tafel: [t0, t1] },
+      { text: 'Die dritte Zahl ist nochmals um 1 grösser.', bild: b(2, [0, 1, 2], 2), tafel: [t0, t1], frage: term('Dritte Zahl: ', 'n+2', '', 'Sie ist um 1 grösser als n+1.', 'Genau. Ein Beutel und 2 Kugeln.'), geloest: { bild: b(3, [0, 1, 2], 2) } },
+      { text: 'Zusammen sind es 3 Beutel und 3 Kugeln. Die Summe ist 3n+3.', bild: b(3), tafel: [t0, t1, t2] },
+      { text: 'Schiebe eine Kugel von der untersten in die oberste Reihe. Jetzt sind alle Reihen gleich: n+1.', bild: b(3, [1, 1, 1]), tafel: [t0, t1, t2] },
+      { text: 'Drei gleiche Reihen sind 3(n+1). Das ist 3 mal eine ganze Zahl, also immer durch 3 teilbar.', bild: b(3, [1, 1, 1]), tafel: [t0, t1, t2, t3] },
+    ],
+    merke: 'Beispiele zeigen nur einzelne Fälle. Ein Term beweist eine Behauptung für alle Zahlen.',
+    plakat: {
+      bilder: [{ bild: b(3) }],
+      schritte: [
+        { text: 'Behauptung: Die Summe von drei aufeinanderfolgenden Zahlen ist immer durch 3 teilbar.' },
+        { text: 'Nenne die erste Zahl n und schreibe die anderen damit.', rechnung: 'n, n+1, n+2' },
+        { text: 'Zähle zusammen und schreibe es kurz.', rechnung: '3n+3' },
+        { text: 'Setze eine Klammer.', rechnung: t3 },
+        { text: 'Zieh den Schluss: 3 mal eine ganze Zahl ist durch 3 teilbar.' },
+      ],
+      spaeter: [{ text: 'Gerade Zahlen haben die Form 2n, ungerade 2n+1.' }],
+      fehler: [
+        { nein: `«${t1}, das ist durch 3 teilbar, also stimmt es immer.»`, ja: 'Ein Beispiel ist kein Beweis. Erst der Term mit n gilt für alle Zahlen.' },
+        { nein: 'Viele Gegenbeispiele suchen, um eine Behauptung zu widerlegen.', ja: 'Ein einziges Gegenbeispiel genügt.' },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -743,6 +782,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Wie gross ist ein Beet?', erarbeiten: 2, bauen: (s) => { const b = s.beet!.aufgaben[0].soll; return flaecheAlsTerm(b.breit, b.kurz) } },
     'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
     'schritt-3': { titel: 'Wie funktioniert ein Zahlentrick?', erarbeiten: 2, bauen: (s) => { const x = s.trick!.schritte[0]; return zahlentrick(x.art === 'plus' ? x.z : 3) } },
+    'schritt-4': { titel: 'Wie beweist man etwas?', erarbeiten: 2, bauen: (s) => immerWahr(s.beweis!.start ?? 4) },
   },
 }
 
