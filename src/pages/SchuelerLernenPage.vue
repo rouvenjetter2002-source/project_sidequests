@@ -394,6 +394,8 @@ function vertiefenStarten(lz: string) {
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel)
+/** Lernkontrolle: die Plakate der Schritte mit diesem Lernziel (in Lektion 1 gehören zwei Schritte zum ersten Lernziel) */
+const kPlakate = computed(() => { const l = schritte.value.filter((s) => s.lernziel === kAufgabe.value?.lernziel).map((s) => s.stationen[0].theorie); return l.length ? l : [undefined] })
 const kPlakatOffen = ref(false)
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
@@ -556,7 +558,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       </section>
       <section v-if="hatBlatt(kAufgabe.lernziel)" class="lek__plakat" aria-label="Zusammenfassung">
         <button type="button" class="lek__zweit" :aria-expanded="kPlakatOffen" @click="kPlakatOffen = !kPlakatOffen">{{ kPlakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
-        <ZusammenfassungBlatt v-if="kPlakatOffen" :key="kAufgabe.lernziel" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" />
+        <div v-if="kPlakatOffen" class="lek__plakate"><ZusammenfassungBlatt v-for="(t, i) in kPlakate" :key="`${kAufgabe.lernziel}${i}`" :lernziel="kAufgabe.lernziel" :theorie="t" :niveau="niveau ?? 'leicht'" /></div>
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button>
@@ -650,7 +652,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
             </button>
             <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
-              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :niveau="niveau ?? 'leicht'" />
+              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :theorie="s.stationen[0].theorie" :niveau="niveau ?? 'leicht'" />
               <template v-else>
                 <div class="zus__blatt-titel">{{ s.titel }}</div>
                 <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
@@ -664,6 +666,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
 </template>
 
 <style scoped>
+.lek__plakate { display: grid; gap: var(--abstand-4); width: 100%; }
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }

@@ -8,9 +8,11 @@ import QuadratReihe from './QuadratReihe.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import type { UmformBild } from '../../api/erklaerungUmform'
+import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
+import type { Theorie } from '../../api/lernenTheorie'
 import type { ErkBild } from '../../api/erklaerungKarte'
 
-const props = defineProps<{ lernziel: string; druck?: boolean }>()
+const props = defineProps<{ lernziel?: string; druck?: boolean; /** In den Lektionen ist die Theorie das Plakat: gleiche Reihe, gleiche Zahlen */ theorie?: Theorie; /** Steht am Schluss der Theorie: ohne das, was erst in den Übungen kommt */ schluss?: boolean }>()
 const emit = defineEmits<{ drucken: [] }>()
 
 interface Schritt { text: string; rechnung?: string }
@@ -18,7 +20,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform'; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'theorie'; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -295,7 +297,13 @@ const INHALT: Record<string, Inhalt> = {
     ],
   },
 }
-const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
+/** Eine Rechnung im Satz wird nie getrennt */
+const fest = (x: string) => x.replace(/ ([⋅+−÷=]) (?=\d)/g, '\u00a0$1\u00a0')
+const inhalt = computed<Inhalt>(() => {
+  const t = props.theorie
+  if (t) return { titel: t.titel ?? '', satz: t.merke, chips: [], bild: 'theorie', schritte: [...t.plakat.schritte, ...(props.schluss ? [] : t.plakat.spaeter ?? [])], fehler: t.plakat.fehler }
+  return INHALT[props.lernziel ?? ''] ?? INHALT['tv-2-4']
+})
 </script>
 
 <template>
@@ -303,13 +311,16 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
     <header class="lp__kopf">
       <h3 class="lp__titel">{{ inhalt.titel }}</h3>
       <p class="lp__satz">{{ inhalt.satz }}</p>
-      <p class="lp__term"><template v-for="(c, i) in inhalt.chips" :key="i"><i v-if="c === 'für'">für</i><span v-else>{{ c }}</span></template></p>
+      <p v-if="inhalt.chips.length" class="lp__term"><template v-for="(c, i) in inhalt.chips" :key="i"><i v-if="c === 'für'">für</i><span v-else>{{ c }}</span></template></p>
     </header>
 
     <section class="lp__teil" aria-label="So geht es">
       <h4 class="lp__h">So geht es</h4>
       <div class="lp__bild">
-        <HoelzchenReihe v-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
+        <div v-if="theorie" class="lp__theorie" :class="{ 'lp__theorie--zwei': theorie.plakat.bilder.length === 2 && theorie.plakat.bilder[0].bild.art === 'latten' }" role="group" :aria-label="theorie.bildText">
+          <div v-for="(x, i) in theorie.plakat.bilder" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><TheorieBildAnsicht :bild="x.bild" still /></div>
+        </div>
+        <HoelzchenReihe v-else-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
         <HoelzchenReihe v-else-if="inhalt.bild === 'gruppen'" :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
         <QuadratReihe v-else-if="inhalt.bild === 'quadrate'" :seiten="[1, 2, 3, 4]" alt="Quadrate aus Plättchen mit 1, 2, 3 und 4 Plättchen pro Seite" />
         <QuadratReihe v-else-if="inhalt.bild === 'zusatz'" :seiten="[4]" :zusatz="2" alt="Ein Quadrat aus 4 mal 4 Plättchen mit 2 Zusatzreihen" />
@@ -343,10 +354,10 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 
     <section class="lp__achtung" aria-label="Häufige Fehler">
       <h4 class="lp__h lp__h--rot">Häufige Fehler</h4>
-      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein"><i aria-hidden="true">✗</i>{{ f.nein }}</span><span class="lp__ja"><i aria-hidden="true">✓</i>{{ f.ja }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
+      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein"><i aria-hidden="true">✗</i>{{ fest(f.nein) }}</span><span class="lp__ja"><i aria-hidden="true">✓</i>{{ fest(f.ja) }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
     </section>
 
-    <button v-if="!druck" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>
+    <button v-if="!druck && !schluss" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>
   </article>
 </template>
 
@@ -379,6 +390,12 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__alltag .lp__kname { margin-bottom: var(--abstand-2); }
 /* Zwei Beispiele zum Vergleichen stehen nebeneinander */
 .lp__umform--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+/* Dasselbe Bild wie in der Theorie */
+.lp__theorie { display: grid; gap: var(--abstand-4); width: 100%; min-width: 0; padding-bottom: var(--abstand-2); }
+.lp__theorie--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp__theorie :deep(.th-latte), .lp__theorie :deep(.st-brett) { height: 44px; min-height: 0; }
+.lp__theorie :deep(.hrr__wort) { display: none; }
+.lp__theorie .lp__kname { margin-bottom: var(--abstand-2); }
 .lp__schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--abstand-3); }
 .lp__schritte li { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; }
 .lp__schritte p { margin: 0; font-size: 17px; line-height: 1.4; }
@@ -395,6 +412,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__ja { display: block; color: var(--aufg-richtig); font-weight: 700; }
 .lp__drucken { justify-self: center; min-height: 44px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--aufg-chip-rand); background: transparent; color: var(--aufg-text-klein); font: inherit; font-size: 15px; font-weight: 700; }
 @media (max-width: 520px) {
+  .lp:not(.lp--druck) .lp__theorie--zwei { grid-template-columns: 1fr; }
   .lp:not(.lp--druck) .lp__umform--zwei { grid-template-columns: 1fr; }
   .lp { padding: var(--abstand-4) var(--abstand-3); }
   .lp__titel { font-size: 28px; }
@@ -435,6 +453,12 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp--druck .lp__umform { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; --aufg-chip-rand: #176f60; --aufg-richtig-2: #176f60; --aufg-gold-hinter: #fff; --aufg-gold-rand: #c99a2e; --aufg-gold-1: #c99a2e; }
 .lp--druck .lp__umform :deep(.ue-brett), .lp--druck .lp__umform :deep(.ue-teil), .lp--druck .lp__umform :deep(.ue-stab), .lp--druck .lp__umform :deep(.ue-seite i) { border: 1.5px solid #111; }
 .lp--druck .lp__umform :deep(.ue-brett--weg) { border-style: dashed; }
+.lp--druck .lp__theorie { --farbe-kopf: #111; --farbe-text: #fff; --aufg-frage-text: #111; --aufg-text-leise: #444; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; }
+.lp--druck .lp__theorie :deep(.st-brett), .lp--druck .lp__theorie :deep(.ue-teil) { border: 1.5px solid #111; }
+.lp--druck .lp__theorie :deep(.ab-wert), .lp--druck .lp__theorie :deep(.ab-zettel) { border: 1.5px solid #176f60; }
+.lp--druck .lp__theorie :deep(.ab-wert small), .lp--druck .lp__theorie :deep(.ab-pfeil) { color: #333; }
+.lp--druck .lp__theorie :deep(.hrr__plus), .lp--druck .lp__theorie :deep(.hrr__plus span) { color: #7a4b00; text-shadow: none; }
+.lp--druck .lp__theorie :deep(.ab-balken) { border: 1px solid #111; }
 .lp--druck .lp__kname { color: #111; }
 .lp--druck .lp__zahl { background: #fff; border: 1.5px solid #176f60; }
 .lp--druck .lp__plus { color: #7a4b00; }

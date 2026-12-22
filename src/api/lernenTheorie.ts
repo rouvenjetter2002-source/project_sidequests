@@ -28,7 +28,15 @@ export interface TheorieSchritt {
   /** Nach der richtigen Antwort: So sieht das Bild und die Tafel aus */
   geloest?: { bild?: TheorieBild; tafel?: string[] }
 }
-export interface Theorie { bildText: string; schritte: TheorieSchritt[]; merke: string }
+/** Das Plakat gehört zur Theorie: dieselbe Reihe, dieselben Zahlen, dasselbe Bild. Es steht am Schluss der Theorie und später bei den Zusammenfassungen */
+export interface TheoriePlakat {
+  bilder: { name?: string; bild: TheorieBild }[]
+  schritte: { text: string; rechnung?: string }[]
+  /** Kommt erst in den Übungen dazu: steht nur auf dem Plakat zum Nachschlagen, noch nicht am Schluss der Theorie */
+  spaeter?: { text: string; rechnung?: string }[]
+  fehler: { nein: string; ja: string }[]
+}
+export interface Theorie { bildText: string; schritte: TheorieSchritt[]; merke: string; plakat: TheoriePlakat; /** Überschrift des Plakats: der Name des Schritts */ titel?: string }
 export type Phase = 'theorie' | 'erarbeiten' | 'ueben'
 
 const zahl = (vor: string, richtig: number, nach: string, tipp: string, danach: string): TheorieFrage => ({ vor, nach, art: 'zahl', richtig: String(richtig), tipp, danach })
@@ -52,6 +60,18 @@ function reiheAusHoelzchen(form: HoelzchenForm): Theorie {
         geloest: { bild: { ...b, bis: 4, plus: true, anzahl: true, neu: 4 }, tafel: [`Zuwachs: ${z}`, `Figur 4: ${A(3)} + ${z} = ${A(4)}`] } },
     ],
     merke: 'Eine Reihe wächst immer gleich weiter. Der Zuwachs sagt, wie viel bei jeder neuen Figur dazukommt.',
+    plakat: {
+      bilder: [{ bild: { ...b, bis: 4, plus: true, anzahl: true } }],
+      schritte: [
+        { text: 'Zähle die Hölzchen jeder Figur.', rechnung: `${A(1)}, ${A(2)}, ${A(3)}` },
+        { text: 'Vergleiche zwei Figuren nebeneinander. Das Neue ist der Zuwachs.', rechnung: `${A(3)} − ${A(2)} = ${z}` },
+        { text: 'Für die nächste Figur zählst du den Zuwachs dazu.', rechnung: `${A(3)} + ${z} = ${A(4)}` },
+      ],
+      fehler: [
+        { nein: 'Die Zahl von Figur 1 als Zuwachs nehmen.', ja: `Der Zuwachs ist nur das Neue. Hier sind es ${z} Hölzchen.` },
+        { nein: 'Figur 1 mit Figur 3 vergleichen.', ja: `Dann ist der Zuwachs zweimal dabei: ${A(3)} − ${A(1)} = ${2 * z}. Vergleiche Figuren, die nebeneinander stehen.` },
+      ],
+    },
   }
 }
 
@@ -70,6 +90,18 @@ function startUndZuwachs(s: number, k: number): Theorie {
         frage: zahl('Figur 4 hat ', A(4), ' Plättchen.', `Es kommt eine Spalte dazu. Rechne ${A(3)} + ${k}.`, `Genau, ${A(3)} + ${k} = ${A(4)}.`), geloest: { bild: { ...b, bis: 4, zahlen: [3, 4], leuchte: 'neu', dran: 4 } } },
     ],
     merke: 'Das Startstück bleibt in jeder Figur gleich. Der Zuwachs kommt bei jeder neuen Figur dazu.',
+    plakat: {
+      bilder: [{ bild: { ...b, bis: 4, zahlen: [1, 2, 3, 4] } }],
+      schritte: [
+        { text: 'Was bleibt in jeder Figur gleich? Das ist das Startstück.', rechnung: String(s) },
+        { text: 'Was kommt bei jeder neuen Figur dazu? Das ist der Zuwachs.', rechnung: `+${k}` },
+        { text: 'Für die nächste Figur zählst du den Zuwachs dazu.', rechnung: `${A(3)} + ${k} = ${A(4)}` },
+      ],
+      fehler: [
+        { nein: 'Das Startstück bei jeder Figur nochmals dazuzählen.', ja: `Es ist schon da. Neu kommen nur ${k} Plättchen dazu.` },
+        { nein: 'Die ganze Figur 1 als Startstück nehmen.', ja: `Figur 1 hat ${A(1)} Plättchen. Zum Startstück gehört nur, was grau ist: ${s}.` },
+      ],
+    },
   }
 }
 
@@ -102,6 +134,20 @@ function regelFinden({ E, A, z, bild }: Reihe): Theorie {
         frage: zahl(`Figur 4 hat `, A(4), ` ${E}.`, `Figur 3 hat ${A(3)} ${E}. Wende die Regel an.`, `Genau, ${A(3)} + ${z} = ${A(4)}.`), geloest: { bild: bild({ bis: 4, zahlen: [1, 2, 3, 4], plus: true }) } },
     ],
     merke: 'Die Regel sagt, wie viel von Figur zu Figur dazukommt. Du findest sie, wenn du zwei Zahlen nebeneinander vergleichst.',
+    plakat: {
+      bilder: [{ bild: bild({ bis: 4, zahlen: [1, 2, 3, 4], plus: true }) }],
+      schritte: [
+        { text: `Zähle, wie viele ${E} jede Figur hat.`, rechnung: `${A(1)}, ${A(2)}, ${A(3)}` },
+        { text: 'Rechne die grössere Zahl minus die kleinere.', rechnung: `${A(2)} − ${A(1)} = ${z}` },
+        { text: 'Prüfe, ob es bei den nächsten Figuren gleich ist.', rechnung: `${A(3)} − ${A(2)} = ${z}` },
+        { text: 'Mit der Regel findest du die nächste Figur.', rechnung: `${A(3)} + ${z} = ${A(4)}` },
+      ],
+      spaeter: [{ text: 'Rückwärts nimmst du den Zuwachs wieder weg.', rechnung: `${A(4)} − ${z} = ${A(3)}` }],
+      fehler: [
+        { nein: 'Nur einmal rechnen.', ja: 'Prüfe mindestens zwei Schritte. Erst dann weisst du, ob es immer gleich viel ist.' },
+        { nein: 'Figur 1 mit Figur 3 vergleichen.', ja: `Dann ist der Zuwachs zweimal dabei: ${A(3)} − ${A(1)} = ${2 * z}. Vergleiche Figuren, die nebeneinander stehen.` },
+      ],
+    },
   }
 }
 
@@ -125,6 +171,21 @@ function vomBildZumTerm({ E, A, z, s, bild }: Reihe, weit: number): Theorie {
         frage: zahl(`${z} ⋅ ${weit} + ${s} = `, A(weit), '', 'Rechne zuerst ⋅, danach +.', `Figur ${weit} hat ${A(weit)} ${E}, ganz ohne Zeichnen.`) },
     ],
     merke: 'Ein Term ist eine Rechnung für jede Figur. Die Zahl vor dem n ist der Zuwachs, die Zahl ohne n ist das Startstück.',
+    plakat: {
+      bilder: [{ bild: bild({ bis: 3, gruppen: true }) }],
+      schritte: [
+        { text: 'Was ist in jeder Figur gleich? Das ist das Startstück.', rechnung: String(s) },
+        { text: `Wie viele ${gruppen} hat die Figur? So viele wie die Figurnummer.`, rechnung: f(3) },
+        { text: 'Für die Figurnummer schreibst du n. Der Teil mit n steht zuerst.', rechnung: T },
+        { text: `Setze für n eine Zahl ein, zum Beispiel ${weit}.`, rechnung: `${z} ⋅ ${weit} + ${s} = ${A(weit)}` },
+      ],
+      fehler: [
+        { nein: `Figur 1 als Startstück nehmen: ${kn(z)}+${A(1)}.`, ja: `Dann hätte Figur 1 schon ${z + A(1)} ${E}. Es sind aber nur ${A(1)}.` },
+        s === z
+          ? { nein: `Alles zu ${kn(z + s)} zusammenzählen.`, ja: 'Dann käme auch das Startstück bei jeder Figur neu dazu.' }
+          : { nein: `Die Zahlen vertauschen: ${kn(s)}+${z}.`, ja: `Vor dem n steht der Zuwachs, allein steht das Startstück: ${T}.` },
+      ],
+    },
   }
 }
 
@@ -142,6 +203,19 @@ function einsetzen({ E, A, z, s, bild }: Reihe): Theorie {
         frage: zahl(`Aus ${kn(z)}+${s} wird ${z} ⋅ 3 + ${s} = `, A(3), '', `Rechne zuerst ${z} ⋅ 3. Zähle danach ${s} dazu.`, `Stimmt, Figur 3 hat ${A(3)} ${E}.`), geloest: { bild: bild({ bis: 3, zahlen: [2, 3] }), tafel: [T, `${e(2)} = ${A(2)}`, `${e(3)} = ${A(3)}`] } },
     ],
     merke: 'Einsetzen heisst: Du schreibst eine Zahl an die Stelle von n. Dann rechnest du zuerst ⋅ und danach +.',
+    plakat: {
+      bilder: [{ bild: bild({ bis: 3, zahlen: [1, 2, 3] }) }],
+      schritte: [
+        { text: `Schreibe die Figurnummer an die Stelle von n, zum Beispiel 3. Aus ${kn(z)}+${s} wird:`, rechnung: `${z} ⋅ 3 + ${s}` },
+        { text: 'Rechne zuerst ⋅.', rechnung: `${z} ⋅ 3 = ${3 * z}` },
+        { text: 'Zähle danach das Startstück dazu.', rechnung: `${3 * z} + ${s} = ${A(3)}` },
+      ],
+      spaeter: [{ text: `Welche Figur hat ${A(5)} ${E}? Zieh zuerst das Startstück ab, dann teile.`, rechnung: `${A(5)} − ${s} = ${5 * z}, ${5 * z} ÷ ${z} = 5` }],
+      fehler: [
+        { nein: `Aus ${kn(z)} bei n = 3 die Zahl ${z}3 machen.`, ja: `${kn(z)} heisst ${z} mal n. Du rechnest ${z} ⋅ 3 = ${3 * z}.` },
+        { nein: `Zuerst 3 + ${s} rechnen.`, ja: `Zuerst kommt ⋅, danach +: ${z} ⋅ 3 + ${s} = ${A(3)}.` },
+      ],
+    },
   }
 }
 
@@ -160,6 +234,19 @@ const quadrateWachsen: Theorie = {
       frage: zahl('Bei Figur 4 kommen ', 7, ' Plättchen dazu.', 'Der letzte Zuwachs war 5. Der nächste ist um 2 grösser.', 'Genau. Der neue Rand von Figur 4 hat 7 Plättchen.'), geloest: { bild: { ...Q, bis: 4, leuchte: 'rand', dran: 4 }, tafel: ['Figur 3: 3 ⋅ 3 = 9', 'Zuwachs: + 3, + 5, + 7'] } },
   ],
   merke: 'Ein Quadrat rechnest du so: Reihen ⋅ Plättchen pro Reihe. Der Zuwachs wird bei jeder Figur um 2 grösser.',
+  plakat: {
+    bilder: [{ bild: { ...Q, bis: 4, zahlen: [1, 2, 3, 4], leuchte: 'rand' } }],
+    schritte: [
+      { text: 'Rechne Reihen ⋅ Plättchen pro Reihe.', rechnung: '3 ⋅ 3 = 9' },
+      { text: 'Vergleiche zwei Figuren nebeneinander. Das Neue ist der Zuwachs.', rechnung: '9 − 4 = 5' },
+      { text: 'Der Zuwachs wird jedes Mal um 2 grösser.', rechnung: '+3, +5, +7' },
+      { text: 'Zähle ihn zur letzten Figur.', rechnung: '9 + 7 = 16' },
+    ],
+    fehler: [
+      { nein: 'Immer denselben Zuwachs dazuzählen.', ja: 'Der neue Rand wird jedes Mal länger: 3, 5, 7, 9.' },
+      { nein: 'Die Ecke beim neuen Rand zweimal zählen.', ja: 'Sie gehört nur einmal dazu. Bei Figur 3 kommen 5 dazu, nicht 6.' },
+    ],
+  },
 }
 const quadratTerm: Theorie = {
   bildText: 'Quadrate aus Plättchen, darunter entsteht der Term',
@@ -175,6 +262,19 @@ const quadratTerm: Theorie = {
       frage: zahl('10² = ', 100, ' Plättchen', '10² heisst 10 ⋅ 10.', 'Genau, 10 ⋅ 10 = 100.') },
   ],
   merke: 'Figur n hat n² Plättchen. n² heisst n mal n.',
+  plakat: {
+    bilder: [{ bild: { ...Q, bis: 4, zahlen: [1, 2, 3, 4] } }],
+    schritte: [
+      { text: 'Wie viele Reihen hat die Figur? Wie viele Plättchen liegen in einer Reihe?', rechnung: 'Figur 4: 4 ⋅ 4' },
+      { text: 'Beides ist die Figurnummer. Dafür schreibst du n.', rechnung: 'n mal n' },
+      { text: 'Kurz schreibst du es mit einer Hochzahl.', rechnung: 'n²' },
+      { text: 'Setze für n die Figurnummer ein.', rechnung: '10² = 10 ⋅ 10 = 100' },
+    ],
+    fehler: [
+      { nein: 'Statt 4² die Rechnung 4 ⋅ 2 nehmen.', ja: '4² heisst 4 ⋅ 4 = 16. Die Hochzahl 2 sagt, wie oft die 4 dasteht.' },
+      { nein: 'n² und 2n verwechseln.', ja: 'Bei Figur 10 ist 2n gleich 20, n² aber gleich 100.' },
+    ],
+  },
 }
 function linearQuadratisch(d: number): Theorie {
   const [A, B] = [[1, 2, 3, 4, 5].map((x) => d * x), [1, 4, 9, 16, 25]]
@@ -193,6 +293,18 @@ function linearQuadratisch(d: number): Theorie {
       { text: 'Bei Reihe B wird der Zuwachs immer grösser. Dieses Wachstum heisst quadratisch.', bild: bild(5, 4, 4), tafel: [L, Qu] },
     ],
     merke: 'Linear: Es kommt jedes Mal gleich viel dazu. Quadratisch: Der Zuwachs wird bei jeder Figur grösser.',
+    plakat: {
+      bilder: [{ bild: bild(5, 4, 4) }],
+      schritte: [
+        { text: 'Rechne bei jeder Reihe Zahl minus Nachbarzahl.', rechnung: `${A[1]} − ${A[0]} = ${d}, 4 − 1 = 3` },
+        { text: 'Der Zuwachs bleibt gleich: linear.', rechnung: `+${d}, +${d}, +${d}` },
+        { text: 'Der Zuwachs wird immer grösser: quadratisch.', rechnung: '+3, +5, +7' },
+      ],
+      fehler: [
+        { nein: 'Die Reihe mit den grösseren Zahlen quadratisch nennen.', ja: 'Entscheidend ist der Zuwachs, nicht die Grösse der Zahlen.' },
+        { nein: 'Nur den ersten Sprung anschauen.', ja: 'Vergleiche mehrere Sprünge. Erst dann siehst du, ob der Zuwachs gleich bleibt.' },
+      ],
+    },
   }
 }
 function mitZusatz(z: number): Theorie {
@@ -214,6 +326,19 @@ function mitZusatz(z: number): Theorie {
         frage: zahl(`10 ⋅ 10 + ${z} ⋅ 10 = `, 100 + 10 * z, '', 'Rechne zuerst beide Malrechnungen, danach +.', `Genau, 100 + ${10 * z} = ${100 + 10 * z}.`) },
     ],
     merke: 'Das Quadrat und die Zusatzreihen zählst du getrennt. Darum hat der Term zwei Teile.',
+    plakat: {
+      bilder: [{ bild: { ...b, zahlen: [1, 2, 3] } }],
+      schritte: [
+        { text: 'Rechne zuerst das Quadrat. Bei Figur n sind es n² Plättchen.', rechnung: '3 ⋅ 3 = 9' },
+        { text: eine ? 'Rechne dann die Zusatzreihe. Sie hat n Plättchen.' : `Rechne dann die ${z} Zusatzreihen. Zusammen haben sie ${kn(z)} Plättchen.`, rechnung: `${z} ⋅ 3 = ${3 * z}` },
+        { text: 'Zähle beide Teile zusammen.', rechnung: `9 + ${3 * z} = ${9 + 3 * z}` },
+        { text: 'So heisst der Term für jede Figur.', rechnung: `n²+${kn(z)}` },
+      ],
+      fehler: [
+        { nein: `n²+${z} schreiben.`, ja: `${eine ? 'Die' : 'Jede'} Zusatzreihe hat n Plättchen, nicht nur 1.` },
+        { nein: `${z + 1}n² schreiben.`, ja: `${eine ? 'Die Zusatzreihe ist kein Quadrat. Sie hat' : 'Die Zusatzreihen sind keine Quadrate. Jede hat'} n Plättchen.` },
+      ],
+    },
   }
 }
 
@@ -236,6 +361,19 @@ function preisProStueck(w: StandWare): Theorie {
       { text: `Mit dem Term kannst du jeden Preis ausrechnen, zum Beispiel für 10 ${w.viele}.`, bild: zettel(w, 3, [z(1), z(2), z(3), zn], true), frage: zahl(`${p} ⋅ 10 = `, 10 * p, ' Franken', 'Setze 10 für n ein und rechne.', `Genau, 10 ${w.viele} kosten ${10 * p} Franken.`) },
     ],
     merke: 'Kostet jedes Stück gleich viel, rechnest du Anzahl ⋅ Preis pro Stück. Für die Anzahl steht n.',
+    plakat: {
+      bilder: [{ bild: zettel(w, 3, [z(1), z(2), z(3), zn], true) }],
+      schritte: [
+        { text: 'Suche den Preis für 1 Stück.', rechnung: `${p} Franken` },
+        { text: 'Rechne Anzahl ⋅ Preis pro Stück.', rechnung: `3 ⋅ ${p} = ${3 * p}` },
+        { text: 'Für die Anzahl schreibst du n.', rechnung: `${p}n` },
+        { text: 'Setze für n die Anzahl ein, zum Beispiel 10.', rechnung: `${p} ⋅ 10 = ${10 * p}` },
+      ],
+      fehler: [
+        { nein: `n+${p} schreiben.`, ja: `Dann zählt der Preis nur einmal. Man bezahlt ihn aber für jedes Stück: ${p}n.` },
+        { nein: `${3 * p}n schreiben.`, ja: `${3 * p} Franken kosten 3 Stück zusammen. Vor dem n steht der Preis für 1 Stück.` },
+      ],
+    },
   }
 }
 function grundpreis(w: StandWare, g: number): Theorie {
@@ -254,6 +392,21 @@ function grundpreis(w: StandWare, g: number): Theorie {
       { text: 'Jede Zahl im Term bedeutet etwas.', bild: zettel(w, 3, [L, z(3), tot(3)], true), tafel: [`Grundpreis: ${g}`, `Term: ${p}n+${g}`], frage: zahl('Der Preis pro Stück ist im Term die Zahl ', p, '.', 'Welche Zahl gehört zu jedem einzelnen Stück? Sie steht direkt vor dem n.', `Ja. ${p} bezahlt man für jedes Stück, ${g} nur einmal.`) },
     ],
     merke: 'Die Zahl vor dem n ist der Preis pro Stück. Die Zahl ohne n ist der Grundpreis, den man einmal bezahlt.',
+    plakat: {
+      bilder: [{ bild: zettel(w, 3, [L, z(3), tot(3)], true) }],
+      schritte: [
+        { text: 'Was bezahlt man für jedes Stück? Diese Zahl steht vor dem n.', rechnung: `${p}n` },
+        { text: 'Was bezahlt man nur einmal? Das ist der Grundpreis.', rechnung: `+${g}` },
+        { text: 'Schreibe beides als Term.', rechnung: `${p}n+${g}` },
+        { text: 'Mache die Probe mit 3 Stück.', rechnung: `3 ⋅ ${p} + ${g} = ${3 * p + g}` },
+      ],
+      fehler: [
+        { nein: `${p + g}n schreiben.`, ja: 'Dann bezahlt man den Grundpreis für jedes Stück neu.' },
+        g === p
+          ? { nein: `Nur ${p}n schreiben.`, ja: `Dann fehlt der Grundpreis. Er kommt einmal dazu: ${p}n+${g}.` }
+          : { nein: `Die Zahlen vertauschen: ${g}n+${p}.`, ja: `Die ${p} bezahlt man für jedes Stück, die ${g} nur einmal.` },
+      ],
+    },
   }
 }
 function vorUndZurueck(w: StandWare, g: number): Theorie {
@@ -271,6 +424,22 @@ function vorUndZurueck(w: StandWare, g: number): Theorie {
       { text: `Ein Stück kostet ${p} Franken. Darum teilst du durch ${p}.`, bild: m(b, 0, true, false), tafel: [T, v], frage: zahl(`${b * p} ÷ ${p} = `, b, ` ${w.viele}`, `Wie oft passt ${p} in ${b * p}?`, `Stimmt, es waren ${b} ${w.viele}.`), geloest: { bild: m(b, 0, true, true), tafel: [T, v, `Rückwärts: (${tb} − ${g}) ÷ ${p} = ${b}`] } },
     ],
     merke: 'Vorwärts rechnest du zuerst ⋅, dann +. Rückwärts rechnest du zuerst −, dann ÷.',
+    plakat: {
+      bilder: [
+        { name: 'Vorwärts: von der Anzahl zum Preis', bild: m(a, 2, false, true) },
+        { name: 'Rückwärts: vom Preis zur Anzahl', bild: m(b, 0, true, true) },
+      ],
+      schritte: [
+        { text: 'Vorwärts: Rechne zuerst Anzahl ⋅ Preis pro Stück.', rechnung: `${p} ⋅ ${a} = ${a * p}` },
+        { text: 'Zähle danach den Grundpreis dazu.', rechnung: `${a * p} + ${g} = ${a * p + g}` },
+        { text: 'Rückwärts: Zieh zuerst den Grundpreis ab.', rechnung: `${tb} − ${g} = ${b * p}` },
+        { text: 'Teile danach durch den Preis pro Stück.', rechnung: `${b * p} ÷ ${p} = ${b}` },
+      ],
+      fehler: [
+        { nein: `${tb} gleich durch ${p} teilen.`, ja: `Im Preis steckt noch die Lieferung. Zieh zuerst die ${g} ab.` },
+        { nein: 'Den Grundpreis für jedes Stück dazuzählen.', ja: `Man bezahlt ihn nur einmal: ${p} ⋅ ${a} + ${g} = ${a * p + g}.` },
+      ],
+    },
   }
 }
 function zweiAngebote(viele: string, eins: string, staende: { name: string; preis: number; grund: number }[], gleich: number): Theorie {
@@ -292,6 +461,19 @@ function zweiAngebote(viele: string, eins: string, staende: { name: string; prei
       { text: `Jetzt ist ${bi.name} günstiger. Der hohe Grundpreis lohnt sich erst bei vielen Stück.`, bild: b(viel, undefined, true), tafel: [zeile(2), zeile(viel)] },
     ],
     merke: 'Setze die Anzahl in beide Terme ein und vergleiche. Welcher Stand günstiger ist, hängt von der Anzahl ab.',
+    plakat: {
+      bilder: [{ bild: b(2, undefined, true) }, { bild: b(viel, undefined, true) }],
+      schritte: [
+        { text: 'Setze die Anzahl in den ersten Term ein.', rechnung: `A: ${r(A, 2)} = ${k(A, 2)}` },
+        { text: 'Setze dieselbe Anzahl in den zweiten Term ein.', rechnung: `B: ${r(B, 2)} = ${k(B, 2)}` },
+        { text: `Vergleiche die Preise. Bei 2 Stück ist ${oh.name} günstiger.`, rechnung: `${Math.min(k(A, 2), k(B, 2))} < ${Math.max(k(A, 2), k(B, 2))}` },
+        { text: `Bei einer anderen Anzahl prüfst du neu. Bei ${viel} Stück ist ${bi.name} günstiger.`, rechnung: `${Math.min(k(A, viel), k(B, viel))} < ${Math.max(k(A, viel), k(B, viel))}` },
+      ],
+      fehler: [
+        { nein: 'Nur den Preis pro Stück vergleichen.', ja: 'Der Grundpreis zählt auch. Bei wenigen Stück macht er viel aus.' },
+        { nein: 'Nur eine Anzahl ausprobieren.', ja: `Bei 2 und bei ${viel} Stück ist nicht derselbe Stand günstiger.` },
+      ],
+    },
   }
 }
 
@@ -311,6 +493,18 @@ function laengeAlsTerm(c: number): Theorie {
       { text: 'Nun misst jemand nach: Ein langes Brett ist 8 cm lang. Also ist n = 8.', bild: b(['n', 'n', 'n', c], `3n+${c}`, 8, true), frage: zahl(`3 ⋅ 8 + ${c} = `, 24 + c, ' cm', `Rechne zuerst 3 ⋅ 8. Zähle danach ${c} dazu.`, `Ja, die ganze Latte misst ${24 + c} cm.`), geloest: { bild: b(['n', 'n', 'n', c], `3n+${c} = ${24 + c}`, 8, true) } },
     ],
     merke: 'Eine unbekannte Länge bekommt einen Buchstaben. Gleiche Bretter zählst du, die Zentimeter kommen dazu.',
+    plakat: {
+      bilder: [{ bild: b(['n', 'n', 'n', c], `3n+${c}`) }],
+      schritte: [
+        { text: 'Zähle die langen Bretter. Jedes ist n lang.', rechnung: 'n+n+n = 3n' },
+        { text: 'Zähle die Zentimeter der kurzen Stücke dazu.', rechnung: `3n+${c}` },
+        { text: 'Ist n bekannt, setzt du die Zahl ein, zum Beispiel n = 8.', rechnung: `3 ⋅ 8 + ${c} = ${24 + c}` },
+      ],
+      fehler: [
+        { nein: `Aus 3n+${c} den Term ${3 + c}n machen.`, ja: `Die ${c} sind Zentimeter, keine langen Bretter. Es bleibt 3n+${c}.` },
+        { nein: 'Nur die langen Bretter zählen.', ja: `Das kurze Stück gehört auch zur Latte: 3n+${c}.` },
+      ],
+    },
   }
 }
 function gleicheTerme(c: number): Theorie {
@@ -331,6 +525,18 @@ function gleicheTerme(c: number): Theorie {
       { text: `Die Terme sind also nicht gleich. Die Zahl ${y} zeigt es. Sie heisst Gegenbeispiel.`, bild: b(anders, y), tafel: [`n = ${c}: beide ${3 * c} cm`, `n = ${y}: ${2 * y + c} cm und ${3 * y} cm`] },
     ],
     merke: 'Zwei Terme sind gleich, wenn für jede Zahl dasselbe herauskommt. Ein einziges Gegenbeispiel zeigt, dass sie nicht gleich sind.',
+    plakat: {
+      bilder: [{ name: 'Für jede Zahl gleich', bild: b(gleich, y) }, { name: 'Nicht gleich', bild: b(anders, y) }],
+      schritte: [
+        { text: 'Setze in beide Terme dieselbe Zahl ein.', rechnung: `2 ⋅ ${c} + ${c} = ${3 * c}, 3 ⋅ ${c} = ${3 * c}` },
+        { text: 'Probiere eine zweite Zahl aus. Ist es verschieden, hast du ein Gegenbeispiel.', rechnung: `2 ⋅ ${y} + ${c} = ${2 * y + c}, 3 ⋅ ${y} = ${3 * y}` },
+        { text: 'Sind es dieselben Bretter, nur anders gelegt? Dann sind die Terme für jede Zahl gleich.', rechnung: `${T1} = ${T2}` },
+      ],
+      fehler: [
+        { nein: 'Nur eine Zahl ausprobieren.', ja: `Bei n = ${c} sind 2n+${c} und 3n gleich, bei n = ${y} aber nicht.` },
+        { nein: 'Terme verschieden nennen, weil sie verschieden aussehen.', ja: `${T1} und ${T2} ergeben für jede Zahl dasselbe.` },
+      ],
+    },
   }
 }
 function zusammenfassen(c: number, d: number): Theorie {
@@ -348,9 +554,22 @@ function zusammenfassen(c: number, d: number): Theorie {
       { text: 'Zuletzt sägst du ein langes Brett ab. Dafür schreibst du ein Minus: −n.', bild: b(['n', 'n', c, d], `${zu}−n`), tafel: ['2n+n = 3n', `${c} + ${d} = ${c + d}`, `${lang} = ${zu}`], frage: term('Übrig bleibt ', `2n+${c + d}`, '.', 'Wie viele lange Bretter sind noch da? Die kurzen Stücke bleiben.', `Genau, ${zu}−n = 2n+${c + d}.`), geloest: { bild: b(['n', 'n', c, d], `2n+${c + d}`) } },
     ],
     merke: 'n zählst du nur mit n zusammen, Zahlen nur mit Zahlen. Das Minus gehört zum Teil direkt dahinter.',
+    plakat: {
+      bilder: [{ name: 'Der Reihe nach', bild: b(['n', 'n', c, 'n', d], lang) }, { name: 'Geordnet', bild: b(['n', 'n', 'n', c, d], zu) }],
+      schritte: [
+        { text: 'Zähle alles mit n zusammen.', rechnung: '2n+n = 3n' },
+        { text: 'Zähle die Zahlen zusammen.', rechnung: `${c} + ${d} = ${c + d}` },
+        { text: 'Schreibe beides nebeneinander.', rechnung: zu },
+        { text: 'Bei einem Minus nimmst du das weg, was direkt danach steht.', rechnung: `${zu}−n = 2n+${c + d}` },
+      ],
+      fehler: [
+        { nein: `Aus ${zu} den Term ${3 + c + d}n machen.`, ja: `3n und ${c + d} gehören nicht zusammen. Sie bleiben nebeneinander stehen.` },
+        { nein: 'Ein n allein vergessen.', ja: 'n heisst 1 langes Brett. Darum ist 2n+n = 3n.' },
+      ],
+    },
   }
 }
-function klammer(k: number, c: number): Theorie {
+function klammer(k: number, c: number, niveau: string): Theorie {
   const b = (gesucht: 'n' | 'z' | 'beide', fertig: boolean, rest = false): TheorieBild => ({ art: 'erk', fertig, bild: { art: 'umform', u: { art: 'pakete', v: 'n', k, innen: { a: 1, b: c }, gesucht, rest } } })
   const T = `${k}(n+${c})`
   return {
@@ -365,6 +584,19 @@ function klammer(k: number, c: number): Theorie {
       { text: `Stell dir nun 10 solche Pakete vor: 10(n+${c}).`, bild: b('z', true), tafel: [`${T} = ${k}n+${k * c}`, `Die n: ${k}n`, `Die Zahlen: ${k} ⋅ ${c} = ${k * c}`], frage: term('Ohne Klammer: ', `10n+${10 * c}`, '', `Du nimmst 10-mal das n und 10-mal die ${c}.`, `Genau, 10(n+${c}) = 10n+${10 * c}.`) },
     ],
     merke: 'Die Zahl vor der Klammer gilt für jeden Teil in der Klammer.',
+    plakat: {
+      bilder: [{ bild: b('beide', true) }],
+      schritte: [
+        { text: 'Nimm die n aus allen Paketen.', rechnung: `${k} mal n = ${k}n` },
+        { text: 'Nimm die Zahlen aus allen Paketen.', rechnung: `${k} ⋅ ${c} = ${k * c}` },
+        { text: 'Schreibe beides ohne Klammer auf.', rechnung: `${T} = ${k}n+${k * c}` },
+      ],
+      spaeter: niveau === 'schwer' ? [{ text: 'Steht ein Minus vor der Klammer, nimmst du jeden Teil weg.', rechnung: '20−(n+5) = 15−n' }] : undefined,
+      fehler: [
+        { nein: `Aus ${T} den Term ${k}n+${c} machen.`, ja: `Die ${c} liegt in jedem Paket: ${k} ⋅ ${c} = ${k * c}.` },
+        { nein: 'Zahl und Inhalt zusammenzählen.', ja: `${T} heisst: ${k}-mal der ganze Inhalt der Klammer.` },
+      ],
+    },
   }
 }
 
@@ -394,7 +626,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Warum steht hier ein n?', erarbeiten: 2, bauen: (s) => laengeAlsTerm(s.latte!.stuecke[0]) },
     'schritt-2': { titel: 'Wann sind zwei Terme gleich?', erarbeiten: 2, bauen: (s) => gleicheTerme(Math.min(4, s.zweiLatten!.aufgaben[0].oben.find((x) => x > 0) ?? 2)) },
     'schritt-3': { titel: 'Was darfst du zusammenzählen?', erarbeiten: 2, bauen: (s) => { const z = s.sortieren!.aufgaben[0].teile.map(Number).filter((x) => x > 0); const c = Math.min(4, Math.max(2, z[0] ?? 3)); return zusammenfassen(c, c === 4 ? 3 : c + 1) } },
-    'schritt-4': { titel: 'Was bedeutet die Klammer?', erarbeiten: 2, bauen: (s) => { const a = s.auspacken!.aufgaben[0]; return klammer(a.anzahl, a.inhalt.kurz === 2 ? 5 : 2) } },
+    'schritt-4': { titel: 'Was bedeutet die Klammer?', erarbeiten: 2, bauen: (s, n) => { const a = s.auspacken!.aufgaben[0]; return klammer(a.anzahl, a.inhalt.kurz === 2 ? 5 : 2, n) } },
   },
 }
 
@@ -405,7 +637,7 @@ export function mitTheorie(lektionId: string, niveau: string, schritte: Schritt[
   return schritte.map((s) => {
     const p = plan[s.id]
     if (!p) return s
-    const theorie: Station = { id: `th-${s.id}`, titel: p.titel, lernziel: s.lernziel, phase: 'theorie', theorie: p.bauen(s.stationen[0], niveau) }
+    const theorie: Station = { id: `th-${s.id}`, titel: p.titel, lernziel: s.lernziel, phase: 'theorie', theorie: { ...p.bauen(s.stationen[0], niveau), titel: s.titel } }
     return { ...s, stationen: [theorie, ...s.stationen.map((st, i): Station => ({ ...st, phase: i < p.erarbeiten ? 'erarbeiten' : 'ueben' }))] }
   })
 }

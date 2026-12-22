@@ -4,11 +4,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 import Lernplakat from './Lernplakat.vue'
+import type { Theorie } from '../../api/lernenTheorie'
 import { hatPlakatFuer } from '../../api/plakatZiele'
 
-const props = defineProps<{ lernziel?: string; niveau?: string }>()
+const props = defineProps<{ lernziel?: string; niveau?: string; /** In den Lektionen: Die Theorie des Schritts ist das Plakat */ theorie?: Theorie }>()
 const anzahl = computed(() => (props.lernziel === 'tv-3-2' || ((props.lernziel === 'tv-1-1' || props.lernziel === 'tv-1-2') && props.niveau === 'schwer') ? 4 : 3))
-const hatPlakat = computed(() => hatPlakatFuer(props.lernziel))
+const hatPlakat = computed(() => !!props.theorie || hatPlakatFuer(props.lernziel))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {
@@ -29,7 +30,7 @@ async function drucken() {
 </script>
 
 <template>
-  <Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" @drucken="drucken" />
+  <Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" :theorie="theorie" @drucken="drucken" />
   <div v-else class="zbw">
     <button type="button" class="zb__pfeil zb__pfeil--links zb__keindruck" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
     <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :niveau="niveau" :aktiv="aktiv" />
@@ -41,7 +42,7 @@ async function drucken() {
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
   <Teleport v-if="druckt" to="body">
-    <div class="zb-druck" aria-hidden="true"><Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" druck /><ZusammenfassungInhalt v-else :lernziel="lernziel" :niveau="niveau" :aktiv="-1" /></div>
+    <div class="zb-druck" aria-hidden="true"><Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" :theorie="theorie" druck /><ZusammenfassungInhalt v-else :lernziel="lernziel" :niveau="niveau" :aktiv="-1" /></div>
   </Teleport>
 </template>
 
