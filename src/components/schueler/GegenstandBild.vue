@@ -1,13 +1,22 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { figurKarten, effektBilder, hintergrundBilder, soundBilder } from '../../assets/design'
+import { namenStilVon } from '../../api/garderobe'
+import { startKey } from '../../composables/testSchueler'
+import NamenSchrift from './NamenSchrift.vue'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import AufgabeBuehne from './AufgabeBuehne.vue'
 import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
-defineProps<{ id: string }>()
+const props = defineProps<{ id: string }>()
+/* Namensstile zeigen den eigenen Namen des Kindes; lange Namen werden kleiner */
+const start = inject(startKey, null)
+const eigenerName = computed(() => start?.value?.schueler.spielername || 'Aa')
+/* Breite eines Buchstabens je Schrift (im Verhältnis zur Schriftgrösse) */
+const BREIT: Record<string, number> = { neon: 0.52, eis: 0.46, gold: 0.7, lava: 0.52, galaxie: 0.68 }
+const namenGroesse = computed(() => `${Math.min(27, 84 / ((BREIT[namenStilVon(props.id)] ?? 0.58) * Math.max(3, eigenerName.value.length))).toFixed(1)}cqw`)
 /* Die Leiste wird in der Breite der Aufgabenseite gebaut und verkleinert, damit sie genau so aussieht wie dort (Text links, Felder daneben) */
 const LEISTE_BREITE = 640
 const leistenHuelle = ref<HTMLElement | null>(null)
@@ -43,7 +52,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
     <span v-else-if="id === 'rahmen-keiner'" class="keiner">–</span>
     <span v-else-if="id.startsWith('rahmen-')" class="minikarte" :class="[id.replace('rahmen-', 'rahmen-'), { 'rahmen-linie': id !== 'rahmen-glas' }]"><RahmenLicht /></span>
-    <span v-else-if="id === 'namen-schlicht'" class="namen">Aa</span>
+    <div v-else-if="id.startsWith('namen-')" class="namen"><span :style="{ fontSize: namenGroesse }"><NamenSchrift :text="eigenerName" :stil="namenStilVon(id)" /></span></div>
 
     <span v-else-if="id === 'effekt-keiner'" class="keiner">–</span>
     <div v-else-if="id === 'effekt-konfetti'" class="konfetti"><span /><span /><span /><span /><span /><span /></div>
@@ -75,7 +84,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
 .minikarte { position: relative; height: 70%; aspect-ratio: 1440 / 1980; border-radius: 6% / 4.36%; background: var(--platzhalter-flaeche); --rs: 0.3; overflow: visible; }
-.namen { font-size: 30px; font-weight: 700; color: var(--farbe-text); }
+.namen { container-type: inline-size; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--farbe-text); background: var(--namen-flaeche); }
 .keiner { font-size: 34px; }
 .konfetti { position: relative; width: 70%; height: 60%; }
 .konfetti span { position: absolute; width: 10px; height: 5px; border-radius: 2px; background: var(--aufg-gold-1); }
