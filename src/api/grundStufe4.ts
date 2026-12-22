@@ -131,7 +131,7 @@ function pruefeKlammern(s: Art<'klammern'>, ein: string[]): SpielPruefung {
 /* ---------- Ziel-Zahl: «ein» ist die gebaute Rechnung, Stein für Stein ---------- */
 const offen = (ein: string[]) => ein.filter((x) => x === '(').length - ein.filter((x) => x === ')').length
 /** Darf dieser Stein jetzt kommen? */
-export function steinPasst(s: Art<'zielzahl'>, ein: string[], stein: string): boolean {
+export function steinPasst(s: { zahlen: number[] }, ein: string[], stein: string): boolean {
   const vor = ein.at(-1)
   const nachZahl = vor !== undefined && (/\d/.test(vor) || vor === ')')
   if (/\d/.test(stein)) return !nachZahl && !ein.includes(stein) && s.zahlen.includes(Number(stein))
@@ -314,7 +314,7 @@ function zielzahl(s: Schwierigkeit): GrundSpiel4[] {
 }
 const ERZEUGER: Record<Grund4Vorlage, (s: Schwierigkeit) => GrundSpiel4[]> = { 'grund4-schrumpfen': schrumpfen, 'grund4-fehler': fehlerjagd, 'grund4-klammern': klammern, 'grund4-ziel': zielzahl }
 
-const ketteText = (text: string) => rechenkette(lies(text))!.map(rechenText).join(' = ')
+export const ketteText = (text: string) => rechenkette(lies(text))!.map(rechenText).join(' = ')
 function texte(s: GrundSpiel4): { frage: string; weg: string; hinweise: string[] } {
   if (s.art === 'schrumpfen') return {
     frage: 'Tippe auf das Rechenzeichen, das als nächstes drankommt, und rechne das Stück aus.',
@@ -342,6 +342,9 @@ function texte(s: GrundSpiel4): { frage: string; weg: string; hinweise: string[]
   }
 }
 
+/** Das Stück, das zuerst drankommt */
+export const ersterSchritt = (text: string) => musterSchritte(text)[0].stueck
+
 export function grundStufe4(vorlage: Grund4Vorlage): Aufgabe[] {
   return ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((spiel, i): Aufgabe => {
     const { frage, weg: rechenweg, hinweise } = texte(spiel)
@@ -356,7 +359,7 @@ export function grundStufe4(vorlage: Grund4Vorlage): Aufgabe[] {
 
 /* ---------- Als Frage mit vier Antworten (Live-Quiz und Wandtafel) ---------- */
 /** Falsche Ergebnisse, die durch falsche Reihenfolge entstehen */
-function irrwege(text: string): number[] {
+export function irrwege(text: string): number[] {
   const kette = rechenkette(lies(text))!
   return [...kette.flatMap((z) => denkfehler(z).map((f) => wertVon(f.zeile))), stur(text)]
 }

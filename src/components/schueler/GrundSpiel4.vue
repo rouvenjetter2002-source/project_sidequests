@@ -106,7 +106,7 @@ const lege = (x: string) => { if (kann(x)) emit('aendern', [...props.ein, x]) }
       <div class="gs-bau" :class="{ 'gs-richtig': marken.includes('richtig'), 'gs-loesung': marken.includes('loesung') }" aria-live="polite" aria-label="Deine Rechnung">
         <span v-for="(x, i) in ein" :key="i">{{ x }}</span><i v-if="!gesperrt" class="gs-strich" />
       </div>
-      <p class="gs-ziel">Ziel: {{ spiel.ziel }}</p>
+      <p v-if="spiel.ziel" class="gs-ziel">Ziel: {{ spiel.ziel }}</p>
       <div class="gs-reihe" role="group" aria-label="Zahlenkarten">
         <button v-for="n in spiel.zahlen" :key="n" type="button" class="gs-karte" :disabled="!kann(String(n))" :class="{ 'gs-weg': ein.includes(String(n)) }" @click="lege(String(n))">{{ n }}</button>
       </div>

@@ -1,5 +1,5 @@
+/* Die alten Aufgaben von Level 5: nicht mehr im Spiel, bleiben als Reserve im Code. */
 import { describe, expect, it } from 'vitest'
-import { dummyApi } from './dummy'
 import { leseRechnung, rechenkette } from './grundRechenweg'
 import { grundUmformen, umformung } from './grundUmformen'
 import { lernzielVon } from './lernziele'
@@ -16,8 +16,8 @@ describe('Grundoperationen Level 5', () => {
   const vorlagen = ['grund-passendes-produkt', 'grund-fehlender-faktor', 'grund-fasse-zusammen', 'grund-umformfehler'] as const
   const pool = vorlagen.flatMap(grundUmformen)
 
-  it('sammelt 480 unterschiedliche Aufgaben für beide Lernziele auf der Prüfseite', async () => {
-    const pruefung = (await Promise.all(vorlagen.map(v => dummyApi.getAufgabenZurPruefung(v)))).flat()
+  it('sammelt 480 unterschiedliche Aufgaben für beide Lernziele', () => {
+    const pruefung = pool
     expect(pruefung).toHaveLength(480)
     expect(new Set(pruefung.map(a => a.id)).size).toBe(480)
     const sichtbar = pruefung.map(a => JSON.stringify([a.frage, a.zahl?.rechnung, a.teile?.teile.map(t => t.text)]))
@@ -74,14 +74,5 @@ describe('Grundoperationen Level 5', () => {
     const f = (s: string) => rechnungStimmt(s, '50 · 25 − 2 · 25', undefined, undefined, fehler)
     for (const s of ['25x50 - 25x2', '50*25-25*2']) expect(f(s), s).toBe(true)
     for (const s of ['50*25-2', '2*25-50*25', '(50-2)*25', '50*25-50']) expect(f(s), s).toBe(false)
-  })
-
-  it('prüft beide Lernziele und mindestens vier schwere Aufgaben in der Sternrunde', async () => {
-    const r = await dummyApi.startRunde('1', 'mathe', 'm1', undefined, 5)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.every(a => a.stufe === 5)).toBe(true)
-    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-    expect(new Set(r?.aufgaben.map(a => lernzielVon(a.vorlage)?.id))).toEqual(new Set(['grund-l5-produkte', 'grund-l5-klug-rechnen']))
-    expect(r?.nurUebung).toBe(false)
   })
 })
