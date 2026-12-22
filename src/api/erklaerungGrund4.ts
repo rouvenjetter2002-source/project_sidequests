@@ -49,8 +49,8 @@ export function teileVon(z: Steine, neu = -1): Teil[] {
 const gleich = (z: Steine, r: number): Teil[] => [...teileVon(z), { t: '=', i: 98 }, { t: String(r), i: 99, neu: true }]
 
 /* ---------- Rechentipps: ein Weg, nie das Ergebnis ---------- */
-const ruhig = (tipp: string, r: number, sonst: string) => ((tipp.match(/\d+/g) ?? []).some((x) => x === String(r)) ? sonst : tipp)
-function rechenTipp(a: number, op: string, b: number): string {
+export const ruhig = (tipp: string, r: number, sonst: string) => ((tipp.match(/\d+/g) ?? []).some((x) => x === String(r)) ? sonst : tipp)
+export function rechenTipp(a: number, op: string, b: number): string {
   const [z, e] = [b - (b % 10), b % 10]
   if (op === '+') return z && e ? ruhig(`Rechne zuerst ${a} + ${z}, dann noch + ${e}.`, a + b, `Rechne ${a} + ${b}.`) : `Zähle ${b} zu ${a} dazu.`
   if (op === '−' && b < 10 && a - b > 5) return `Zähle von ${a} um ${b} zurück.`
@@ -74,7 +74,7 @@ function tippFuer(z: Steine): string {
   return s.length === 1 ? rechenTipp(z[s[0].op - 1] as number, z[s[0].op] as string, z[s[0].op + 1] as number) : `Rechne zuerst ${s[0].stueck}.`
 }
 /** Der Rechenweg als Kette, zum Beispiel «13 + 4 · 17 = 13 + 68 = 81» */
-function kette(z: Steine): string {
+export function kette(z: Steine): string {
   const zeilen = [text(z)]
   let jetzt = z
   for (const s of musterSchritte(text(z))) {

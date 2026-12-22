@@ -45,7 +45,11 @@ import {
   type HubThema,
 } from '../api'
 
+import { quizMerken } from '../composables/quizVerlauf'
 const route = useRoute()
+let vorbereitet: { id: string; query: Record<string, string> } | undefined
+let wiederholen = route.query.auswahl === 'nochmals'
+
 const router = useRouter()
 
 /* ---------- Quiz vorbereiten ---------- */
@@ -96,6 +100,12 @@ onMounted(async () => {
   try {
     ;[klassen.value, kurse.value] = await Promise.all([hubKlassenLaden(), hubKurseLaden()])
     klasseId.value = klassen.value.find(k => k.id === route.query.klasse)?.id ?? klassen.value[0]?.id ?? ''
+    if (wiederholen) {
+      const q = route.query
+      if (GRUNDKURSE.some(g => g.id === q.fach)) fachId.value = String(q.fach)
+      if (Number(q.anzahl) >= 1 && Number(q.anzahl) <= 30) anzahl.value = String(q.anzahl)
+      if (sekundenOptionen.some(o => o.id === q.zeit)) sekunden.value = String(q.zeit)
+    }
     /* «Als Live-Quiz spielen» beim Thema: Kurs und Thema sind schon gewählt */
     const wunschKurs = String(route.query.kurs ?? '')
     const wunschThema = String(route.query.thema ?? '')
@@ -149,6 +159,13 @@ watch(
       grundThemen.value = [...normale, ...eigene]
       const id = (grundThemen.value.find((t) => t.id === wunsch) ?? grundThemen.value[0])?.id
       if (id) auswahl.value = [id]
+      if (wiederholen && route.query.themen) {
+        wiederholen = false
+        const ids = String(route.query.themen).split(',')
+        auswahl.value = grundThemen.value.filter(t => ids.includes(t.id)).map(t => t.id)
+        level.value = String(route.query.level ?? '').split(',').map(Number).filter(n => n >= 1 && n <= 7)
+        if (ids.length !== auswahl.value.length) auswahl.value = []
+      }
     } catch (e) {
       ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
     }
@@ -203,6 +220,12 @@ async function starten() {
     await quizBelohnungSetzen(id, [Number(coins1.value), Number(coins2.value), Number(coins3.value)])
     /* Fehlt eine Erklärung oder klappt das Speichern nicht, läuft das Quiz trotzdem */
     if (erklaerungen.some((e) => e)) await quizErklaerungenSetzen(id, erklaerungen).catch(() => undefined)
+    const query: Record<string, string> = {
+      auswahl: 'nochmals', klasse: klasseId.value, zeit: sekunden.value, anzahl: anzahl.value,
+    }
+    if (quelle.value === 'eigen') Object.assign(query, { kurs: kursId.value, thema: themaId.value })
+    else Object.assign(query, { fach: fachId.value, themen: auswahl.value.join(','), level: level.value.join(',') })
+    vorbereitet = { id, query }
     await router.push({ query: { quiz: id } })
   } catch (e) {
     startFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -220,6 +243,10 @@ async function weiter() {
   steuerFehler.value = ''
   try {
     await quizWeiter(quizId.value)
+    if (vorbereitet?.id === quizId.value && stand.value?.status === 'lobby') {
+      quizMerken({ titel: stand.value.thema, anzahl: stand.value.anzahl, zeit: Date.now(), query: vorbereitet.query })
+      vorbereitet = undefined
+    }
     await jetzt()
   } catch (e) {
     steuerFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -405,7 +432,8 @@ watch(
   <section class="quiz">
     <!-- Vorbereiten -->
     <template v-if="!quizId">
-      <h1>Live-Quiz</h1>
+      <RouterLink to="/lehrperson/live-quiz" class="leise">‹ Live-Quiz</RouterLink>
+      <h1>Aus Kursen spielen</h1>
 
       <p v-if="ladeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ ladeFehler }}</p>
       <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Schülern.</p>

@@ -4,6 +4,7 @@ import type { GrundBild } from './erklaerungGrund1'
 import type { GrundBild2 } from './erklaerungGrund2'
 import type { GrundBild3 } from './erklaerungGrund3'
 import type { GrundBild4 } from './erklaerungGrund4'
+import type { GrundBild5 } from './erklaerungGrund5'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -24,6 +25,8 @@ export type ErkBild =
   | { art: 'grund3'; g: GrundBild3 }
   /** Level 4: Stifteschachteln, Bus, Rechnung mit Tüten, Heft, Zahlenlinie, rückwärts denken */
   | { art: 'grund4'; g: GrundBild4 }
+  /** Level 5: Geschichte mit Streifen, Kassenzettel, Kosten und Kasse */
+  | { art: 'grund5'; g: GrundBild5 }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
