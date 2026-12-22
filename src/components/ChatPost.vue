@@ -163,7 +163,21 @@ function anhaengen(){
 }
 </script>
 <template>
-<RouterLink v-if="navigation" class="postfach" active-class="hier" to="/lehrperson/nachrichten">Nachrichten <b v-if="chatZaehler">{{chatZaehler}}</b></RouterLink>
+<Teleport v-if="navigation" to="body">
+  <RouterLink
+    v-if="router.currentRoute.value.meta.menu !== 'nachrichten'"
+    class="chat-zugang"
+    to="/lehrperson/nachrichten"
+    title="Nachrichten"
+    :aria-label="chatZaehler ? 'Nachrichten, ungelesene Unterhaltungen: ' + chatZaehler : 'Nachrichten'"
+  >
+    <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z"/>
+      <path d="M7 9h10M7 13h6"/>
+    </svg>
+    <b v-if="chatZaehler" aria-hidden="true">{{ chatZaehler > 99 ? '99+' : chatZaehler }}</b>
+  </RouterLink>
+</Teleport>
 <button v-else-if="!lehrer&&kontakte.length" type="button" class="postfach" aria-label="Nachrichten" title="Nachrichten" @click="oeffnen">
  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z"/></svg>
  <span v-if="lehrer">Nachrichten</span><b v-if="neu&&!stumm">{{neu}}</b>
@@ -283,7 +297,44 @@ aside{width:100%}
 .chat header{padding:10px 14px}
 .verlauf{padding:12px}
 }
-.postfach.hier{background:var(--hub-knopf-ruhig);color:var(--farbe-akzent)}
+.chat-zugang {
+  position: fixed;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ebene-menue);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--hub-knopf-text);
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten), 0 8px 24px #0004;
+  text-decoration: none;
+}
+.chat-zugang:hover { filter: brightness(1.08); }
+.chat-zugang:focus-visible { outline: 3px solid var(--farbe-text); outline-offset: 5px; }
+.chat-zugang b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 24px;
+  padding: 0 5px;
+  border: 2px solid var(--farbe-seite);
+  border-radius: 16px;
+  background: var(--hub-knopf-ruhig);
+  color: var(--farbe-text);
+  text-align: center;
+  font: 700 13px/20px var(--schrift);
+}
+@media (max-width: 720px) {
+  .chat-zugang {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
+  }
+}
 .chat.hubpost{display:flex;flex-direction:column;width:100%;height:clamp(520px,calc(100dvh - 195px),900px);border:none;border-radius:0;background:none;box-shadow:none}
 .hubpost .spalten{min-width:0;width:100%;gap:var(--abstand-4);position:relative}
 .hubpost aside,.hubpost section,.detail,.hubpost .leer{border:0;border-radius:12px;background:var(--flaeche-verlauf);box-shadow:var(--schatten-flaeche)}
