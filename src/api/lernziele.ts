@@ -78,6 +78,8 @@ export const LERNZIELE_TERME: Lernziel[] = [
   /* Übungsaufgaben kommen, wenn die Schritte der Lektion «Terme im Alltag» stehen */
   { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: [] },
   { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: [] },
+  { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: [] },
+  { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: [] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
