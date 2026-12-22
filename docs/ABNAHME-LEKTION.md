@@ -20,7 +20,7 @@ Fehlt etwas, erscheint das Lernziel beim Kind nur halb. `src/api/lektionKomplett
 - [ ] Fragen in der Lernkontrolle (leicht 3, mittel und schwer 8 Aufgaben), jede mit **drei** Hinweisen, und eine Zeile in der Auswertung (`ICH_KANN`)
 - [ ] Übungsaufgaben: leicht, mittel, schwer, je mindestens 12, auch mit Eingabe
 - [ ] Erklärung zu **jeder** Übungsaufgabe
-- [ ] Plakat: in der Lektion das Feld `plakat` der Theorie, für Vertiefen und Sidequests `Lernplakat.vue` und `plakatZiele.ts`
+- [ ] Plakat: in der Lektion das Feld `plakat` der Theorie, für Vertiefen `Lernplakat.vue` und `plakatZiele.ts`
 - [ ] Schrittzahl in `SCHRITTZAHL` (`src/api/lektionen.ts`) und Lektion in der Liste von `lernenTheorie.test.ts`
 - [ ] Lehrerseiten: `HubStationenUebersicht.vue` und `HubTestenPage.vue`
 
