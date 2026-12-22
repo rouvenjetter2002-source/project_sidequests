@@ -37,6 +37,10 @@ export interface Station {
   turm?: Turm
   schilder?: Schilder
   angebot?: Angebot
+  kunden?: Kunden
+  rueckmaschine?: Rueckmaschine
+  budget?: Budget
+  termPasst?: TermPasst
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -255,6 +259,16 @@ export interface SchilderAufgabe extends StandSchritt { teile: { t: string; schi
 export interface Schilder { rede: string; auftrag: string; bildText: string; situationen: { text: string; aufgabe: SchilderAufgabe }[]; aendern: StandSchritt & { richtig: string }; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
 /** Station «Dein eigenes Angebot»: ein Preisschild zu einem Term schreiben, dann ein ganz eigenes erfinden */
 export interface Angebot { waren: StandWare[]; gruende: string[]; preis: number; grund: number; rede: string; auftrag: string; bildText: string; schild: StandSchritt; kunde: StandFrage & { anzahl: number }; eigenes: StandSchritt; lob: string }
+/** Station «Was kostet das?»: Aus dem, was Kundinnen und Kunden sagen, die Anzahl finden (Zahlen im Satz antippen oder selbst ausrechnen), für n einsetzen und den Preis rechnen */
+export interface Kunden { ware: StandWare; grund: number; rede: string; auftrag: string; bildText: string; kunden: (StandSchritt & { name: string; /** Text und Zahlen, die im Satz stehen */ sagt: (string | number)[]; /** true = die Anzahl steht im Satz und wird angetippt */ antippen: boolean; n: number })[]; lob: string }
+/** Station «Die Maschine rückwärts»: Umkehrrechnungen in die richtige Reihenfolge bringen, dann aus dem Preis die Anzahl rechnen */
+export interface Rueckmaschine { ware: StandWare; grund: number; rede: string; auftrag: string; bildText: string; bauen: StandSchritt & { n: number; karten: string[]; tippReihenfolge: string }; rechnen: StandFrage & { n: number }; andere: StandFrage & { n: number; preis: number; grund: number }; unmoeglich?: StandSchritt & { preise: number[]; richtig: number }; lob: string }
+/** Station «Das Budget»: Wie viele Stück reichen für das Geld? */
+export interface Budget { ware: StandWare; grund: number; geld: number; rede: string; auftrag: string; bildText: string; probieren: StandSchritt & { n: number }; rest: StandFrage; zweites: StandFrage; warum?: StandSchritt & { antworten: string[]; richtig: number }; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
+/** Eine Tabelle mit fehlenden Zahlen und vier Termen («fehlt» = welche Spalte gesucht ist) */
+export interface TermTabelle { titel: string; spalten: [string, string]; zeilen: [number, number][]; einheit: string; wahl: StandSchritt & { terme: string[]; richtig: number }; luecken: (StandFrage & { n: number; wert: number; fehlt: 'n' | 'wert' })[] }
+/** Station «Welcher Term passt?»: Term zur Tabelle finden, damit fehlende Zahlen berechnen */
+export interface TermPasst { rede: string; bildText: string; tabellen: TermTabelle[]; lob: string }
 export interface Schritt {
   id: string
   lernziel: string

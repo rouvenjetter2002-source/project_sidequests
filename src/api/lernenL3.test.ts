@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3, WAREN } from './lernenL3'
+import { termWert } from './termPruefen'
 import { LEKTIONEN } from './lektionen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
+describe('Lektion 3 «Terme im Alltag», Schritt 1 bis 3', () => {
   for (const niveau of NIVEAUS) {
     it(`${niveau}: Aufbau, Sprache und Hinweise`, () => {
       for (let samen = 1; samen <= 60; samen++) {
-        const seeds = Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`p${n}`, samen], [`g${n}`, samen]]))
+        const seeds = Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`p${n}`, samen], [`g${n}`, samen], [`r${n}`, samen]]))
         for (const st of lektion3Niveau(niveau, 'test', seeds).flatMap((x) => x.stationen)) {
           const { id, titel, lernziel, ...inhalt } = st
           expect([id, titel, lernziel].every(Boolean)).toBe(true)
@@ -17,7 +18,7 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
     })
     it(`${niveau}: Lösungen aus den Texten nachgerechnet`, () => {
       for (let samen = 1; samen <= 60; samen++) {
-        const seeds = Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`p${n}`, samen], [`g${n}`, samen]]))
+        const seeds = Object.fromEntries([1, 2, 3, 4, 5].flatMap((n) => [[`p${n}`, samen], [`g${n}`, samen], [`r${n}`, samen]]))
         const [s1, s3, s2, s4, s5] = lektion3Niveau(niveau, 'test', seeds)[0].stationen
         const k = s1.kasse!, pk = k.ware.preis
         expect(k.rede).toContain(`kostet ${pk} Franken`)
@@ -76,6 +77,14 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
       for (let i = 0; i < 60; i++) for (const k of kontrolleL3(niveau, `kind${i}`)) for (const t of k.teile) {
         expect(t.hinweise).toHaveLength(3)
         const x = (t.frage.match(/\d+/g) ?? []).map(Number)
+        if (k.lernziel === 'tv-3-8') {
+          const m = /kostet (\d+)n\+(\d+) Franken/.exec(t.frage)
+          if (!m) expect(termWert(t.richtig, 4)).toBe(x[0] - 4 * x[1])
+          else if (t.frage.includes('Wie viel kosten')) expect(Number(t.richtig)).toBe(x[0] * x[2] + x[1])
+          else { const n = Number(t.richtig); expect(x[0] * n + x[1]).toBeLessThanOrEqual(x[2]); expect(x[0] * (n + 1) + x[1]).toBeGreaterThan(x[2]); if (t.frage.includes('bezahlt')) expect(x[0] * n + x[1]).toBe(x[2]) }
+          for (const h of t.hinweise!) expect(h.replace(/\d+ [−⋅] \d+/g, '').match(/\d+/g) ?? [], h).not.toContain(t.richtig)
+          continue
+        }
         const mitTerm = /kostet (\d+)n\+(\d+) Franken/.exec(t.frage)
         if (mitTerm) { if (t.art === 'zahl') expect(Number(t.richtig)).toBe(Number(mitTerm[1])); else { expect(t.frage).toContain(`Was bedeutet die ${mitTerm[2]}?`); expect(t.antworten![Number(t.richtig)]).toContain('Grundpreis') } }
         else if (k.lernziel === 'tv-3-7') { if (t.art === 'term') expect(t.richtig).toBe(`${x[1]}n+${x[0]}`); else expect(Number(t.richtig)).toBe(x[0] + x[1] * x[2]) }
@@ -111,6 +120,38 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1 und 2', () => {
       expect(!!s.frei).toBe(niveau === 'schwer')
       const an = g5.angebot!
       expect(an.auftrag).toContain(`${an.preis}n+${an.grund} `); expect(an.preis).not.toBe(an.grund); expect(an.kunde.felder[0].richtig).toBe(an.kunde.anzahl * an.preis + an.grund)
+    }
+  })
+  for (const niveau of NIVEAUS) it(`${niveau}: Schritt 3 nachgerechnet`, () => {
+    for (let samen = 1; samen <= 150; samen++) {
+      const [r1, r2, r3, r4] = lektion3Niveau(niveau, 'test', Object.fromEntries([1, 2, 3, 4].map((n) => [`r${n}`, samen])))[2].stationen
+      const ku = r1.kunden!, p = ku.ware.preis
+      expect(ku.rede).toContain(`${p}n+${ku.grund}`); expect(ku.kunden).toHaveLength(niveau === 'leicht' ? 3 : 4)
+      for (const k of ku.kunden) {
+        const satz = k.sagt.join(''), z = satz.match(/\d+/g)!.map(Number)
+        expect(k.n, satz).toBe(k.antippen ? Number(/(\d+) \D+\.$/.exec(satz)![1]) : satz.includes('doppelt') ? 2 * z[0] : z[0] * z[1])
+        if (k.antippen) expect(z.filter((y) => y === k.n)).toHaveLength(1)
+        expect(k.danach).toContain(`= ${p * k.n + ku.grund} Franken`)
+      }
+      const rm = r2.rueckmaschine!, q = rm.ware.preis
+      expect(rm.rede).toContain(`: ${q * rm.bauen.n + rm.grund} Franken`); expect(new Set(rm.bauen.karten).size).toBe(4)
+      expect(rm.rechnen.felder.map((x) => x.richtig)).toEqual([q * rm.rechnen.n, rm.rechnen.n]); expect(rm.rechnen.text).toContain(`${q * rm.rechnen.n + rm.grund} Franken`)
+      expect(rm.andere.text).toContain(`${rm.andere.preis * rm.andere.n + rm.andere.grund} Franken`); expect(rm.andere.felder[0].richtig).toBe(rm.andere.n)
+      expect(!!rm.unmoeglich).toBe(niveau !== 'leicht')
+      if (rm.unmoeglich) { expect(new Set(rm.unmoeglich.preise).size).toBe(4); rm.unmoeglich.preise.forEach((x, i) => expect((x - rm.andere.grund) % rm.andere.preis !== 0).toBe(i === rm.unmoeglich!.richtig)) }
+      const bu = r3.budget!, b = bu.ware.preis, max = (geld: number) => Math.floor((geld - bu.grund) / b)
+      expect(bu.probieren.n).toBe(max(bu.geld)); expect(bu.rest.felder[0].richtig).toBe(bu.geld - b * max(bu.geld) - bu.grund)
+      expect(bu.zweites.felder[0].richtig).toBe(max(Number(/hat (\d+) Franken/.exec(bu.zweites.text)![1])))
+      expect([!!bu.warum, !!bu.frei]).toEqual([niveau === 'mittel', niveau === 'schwer'])
+      const tp = r4.termPasst!
+      expect(tp.tabellen).toHaveLength(niveau === 'leicht' ? 1 : 2)
+      for (const t of tp.tabellen) {
+        /* Genau ein Term stimmt in allen Zeilen */
+        expect(new Set(t.wahl.terme).size).toBe(4)
+        t.wahl.terme.forEach((x, i) => expect(t.zeilen.every(([n, w]) => termWert(x, n) === w), x).toBe(i === t.wahl.richtig))
+        for (const l of t.luecken) { expect(termWert(t.wahl.terme[t.wahl.richtig], l.n)).toBe(l.wert); expect(l.felder[0].richtig).toBe(l.fehlt === 'n' ? l.n : l.wert); expect(t.zeilen.map(([n]) => n)).not.toContain(l.n) }
+      }
+      for (const x of [rm.andere, bu.rest, bu.zweites, ...tp.tabellen.flatMap((t) => t.luecken)]) for (const t of [x.tipp, ...x.hinweise]) expect(t.replace(/\d+ [−⋅] \d+/g, '').match(/\d+/g) ?? [], t).not.toContain(String(x.felder[0].richtig))
     }
   })
   it('Preise passen zur Ware, und die Lektion ist noch «in Arbeit»', () => {
