@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { chatAktiv, fragen } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
+import { ortGesperrt } from '../composables/sperre'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, istAlltag, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, istAlltag, istUmform, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -32,6 +34,7 @@ import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
+import UmformSpiel from '../components/schueler/UmformSpiel.vue'
 import AlltagSpiel from '../components/schueler/AlltagSpiel.vue'
 import GrundSpiel from '../components/schueler/GrundSpiel.vue'
 import GrundSpiel2 from '../components/schueler/GrundSpiel2.vue'
@@ -470,6 +473,8 @@ const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && ro
 const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
+  /* Eine neue Runde gibt es nur, wenn offen ist (eine angefangene darf man fertig machen) */
+  if (!vorschau.value && !liveId.value && ortGesperrt(route)) return void router.replace('/schueler')
   phase.value = 'laden'
   ergebnis.value = null
   uebung.value = false
@@ -1738,6 +1743,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
         <AlltagSpiel v-if="istAlltag(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
+        <UmformSpiel v-else-if="istUmform(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel v-else-if="istStufe1(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel3 v-else-if="istStufe3(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel4 v-else-if="istStufe4(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
@@ -1908,6 +1914,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
+          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="fragen(aufgabe.frage,'.aufgabe .karte')">Lehrperson fragen</button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -1964,7 +1971,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </section>
 
     <!-- Ende des Duells -->
-    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="revanche" @fertig="beenden" />
+    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :gegner-ausruestung="kameradenAusruestung(duell.gegnerId)" :einsatz="duell.einsatz" @revanche="revanche" @fertig="beenden" />
 
     <!-- Live-Duell: ich bin fertig, der andere spielt noch -->
     <section v-else-if="phase === 'ende' && liveId && !duellErgebnis" class="live-wartet" aria-live="polite">
@@ -1983,7 +1990,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg || bonusGeholt }" aria-live="polite">
       <div class="ende-kopf">
-        <span class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
+        <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
+        <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
           <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
           <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
@@ -2037,7 +2045,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
       </div>
 
-      <div v-if="naechsteQuest" class="flamme-heute">Quest: {{ questText(naechsteQuest) }} ({{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }})</div>
+      <div v-if="naechsteQuest" class="quest-heute">
+        <span>Quest: {{ questText(naechsteQuest) }}</span>
+        <span class="quest-heute__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
+      </div>
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
@@ -2631,6 +2642,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .flamme-heute__bild { flex: none; width: 20px; }
+.quest-heute { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto; font-size: 18px; font-weight: 600; text-align: center; }
+.quest-heute__balken { position: relative; display: grid; place-items: center; height: 26px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
+.quest-heute__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); }
+.quest-heute__balken b { position: relative; font-size: 15px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
+.ende-stern { width: 120px; animation: stern-herein 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes stern-herein { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .ende-stern { animation: none; } }
 .ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .kachel {
   flex: 1 1 200px;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatPost from "../components/ChatPost.vue"
 /* Rahmen des neuen Lehrer-Hubs: Kopfzeile mit Logo, Menü, Hilfe und Abmelden */
 import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
@@ -33,6 +34,7 @@ const HILFE = {
 } as const
 
 const hilfeText = computed(() => {
+  if(route.meta.menu==='nachrichten')return ['Aktiviere den Chat in den Klasseneinstellungen. Klicke auf eine mitgeschickte Aufgabe, um sie zu vergrössern.']
   const pfad = route.path
   if (pfad.includes('/thema/')) return HILFE.thema
   if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
@@ -67,6 +69,7 @@ async function abmelden() {
           >
             {{ punkt.label }}
           </RouterLink>
+          <ChatPost lehrer navigation />
         </nav>
 
         <div class="kopf__rechts">

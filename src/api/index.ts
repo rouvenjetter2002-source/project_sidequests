@@ -206,7 +206,8 @@ export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 export { handyModusKind, imShopAusgeblendet } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
-export { echtesKindVerbinden, ansichtVerbinden, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
+export { echtesKindVerbinden, ansichtVerbinden, ansichtWettbewerb, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, kameradenAusruestung, protokollMelden } from './echtesKind'
+export { duellFigur } from './garderobe'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,
@@ -384,6 +385,7 @@ export { mehrPunkte, PUNKTEFELD, type SpielMarke, type SpielPruefung } from './g
 export { sprungStrahl, sprungZeilen, kartenText } from './grundStufe2'
 export { etappenMax, etappenPaare, feldStuecke, restFelder, tafelZahlen } from './grundStufe3'
 export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grundStufe4'
+export { bauLuecken, nachbarn, umTerm, wegFelder } from './umformSpiel'
 export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export { aktionText, kassenWerte, textStuecke } from './grundStufe5'
 export { maschinenZiel, satzText, SYMBOLE } from './grundStufe6'
@@ -400,3 +402,7 @@ export function tafelAuswahl() {
 }
 export * from './hubAusnahmen'
 export * from './hubPassend'
+
+export { quizSammlung, quizOrdnerAnlegen, quizVerschieben, quizKopieren, type QuizKarte, type QuizOrdner } from './quizSammlung'
+export * from './hubZeiten'
+export * from './chat'

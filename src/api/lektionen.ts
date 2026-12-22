@@ -6,7 +6,7 @@
   Nicht alle Niveaus machen alle Lernziele. Welche Seiten ein Kind sieht (Check-In, Grundlagen, Üben, Lernkontrolle),
   die Inhalte der Seiten werden pro Lernziel mit der Lehrperson geplant.
 */
-import type { Lektion, LektionNiveau, Niveau } from './types'
+import type { Lektion, LektionLauf, LektionNiveau, Niveau } from './types'
 
 /** Ein Niveau: seine Lernziele. */
 const niveau = (lernziele: string[]): LektionNiveau => ({ lernziele })
@@ -43,10 +43,10 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9'],
     schwer: ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9'],
   }),
-  lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Strecken mit Buchstaben, fasst Terme zusammen und löst Klammern auf.', {
-    leicht: [strecken, summen],
-    mittel: [strecken, summen, klammern],
-    schwer: [strecken, summen, klammern],
+  lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Längen mit Termen, prüfst, ob zwei Terme gleich sind, fasst zusammen und löst Klammern auf.', {
+    leicht: [strecken, 'tv-4-1', summen],
+    mittel: [strecken, 'tv-4-1', summen, klammern],
+    schwer: [strecken, 'tv-4-1', summen, klammern],
   }),
   lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
@@ -62,3 +62,8 @@ export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
   if (l.id === 'm6-2-wachsende-muster') return niveau === 'leicht' ? 3 : 4
   return l.niveaus[niveau].lernziele.length
 }
+
+/** Stand aus der früheren Seite von Lektion 4 (Check-In und Grundlagen). Er passt nicht zu den neuen Schritten:
+    Das Kind beginnt die neue Lektion frisch, sonst stünde bei ihm zum Beispiel schon ein Haken. */
+export const istAlterStand = (l: LektionLauf): boolean =>
+  l.lektionId === 'm6-3-summen-klammern' && (l.checkin !== 'offen' || !!l.ort || !!l.grundlagen || l.gesehen.some((g) => !g.startsWith('st-')))

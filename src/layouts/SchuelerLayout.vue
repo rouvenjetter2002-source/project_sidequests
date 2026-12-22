@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {chatOffen,chatGesperrt} from '../composables/chat'
+import ChatPost from "../components/ChatPost.vue"
 import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
@@ -9,7 +11,7 @@ import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
-import { jetzt as sperreJetzt, pfadGesperrt, sperreFrischen } from '../composables/sperre'
+import { jetzt as sperreJetzt, darfFertigMachen, ortAus, ortGesperrt, sperreFrischen, wettbewerb } from '../composables/sperre'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
@@ -32,7 +34,7 @@ watch(
   (neu, alt) => {
     const nach = router.resolve(neu)
     const von = router.resolve(alt)
-    const reihenfolge = menu.map((m) => m.id)
+    const reihenfolge = MENU.map((m) => m.id)
     const a = reihenfolge.indexOf(String(von.meta.menu ?? ''))
     const b = reihenfolge.indexOf(String(nach.meta.menu ?? ''))
     richtung.value = a !== b && a >= 0 && b >= 0 ? (b > a ? 'vor' : 'zurueck') : tiefe(nach.path) >= tiefe(von.path) ? 'vor' : 'zurueck'
@@ -42,19 +44,21 @@ watch(
 /** Knöpfe statt Links: so blendet der Browser unten keine Adresse ein. */
 const gehe = (ziel: string) => router.push(ziel)
 
-const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
+const MENU: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
   { id: 'start', label: 'Start', symbol: 'start', to: '/schueler/sidequests' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
 ]
+const menu = computed(() => MENU.filter((p) => p.id !== 'rangliste' || wettbewerb.value.rangliste))
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
 /** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass die Fläche ganz ausgefüllt wird, dass nie gescrollt werden muss. */
 const HOEHE = 900
 const fenster = ref({ b: 1440, h: HOEHE })
 /** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
-const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
+const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.b>=1050?416:0))
+const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
 const HANDY_OK = 'sidequests-handy-ok'
@@ -70,7 +74,7 @@ const buehneStil = computed(() =>
     ? {}
     : {
         zoom: String(massstab.value),
-        width: `${fenster.value.b / massstab.value}px`,
+        width: `${nutzbreite.value / massstab.value}px`,
         /* Seiten mit Fokus (Aufgaben) dürfen länger als das Fenster werden: dann wächst die Seite und man scrollt */
         ...(route.meta.fokus || route.meta.scrollt ? { minHeight: `${fenster.value.h / massstab.value}px` } : { height: `${fenster.value.h / massstab.value}px` }),
       },
@@ -157,7 +161,8 @@ async function sperrePruefen() {
   if (document.hidden) return
   await sperreFrischen(true)
   sperreJetzt.value = Date.now()
-  if (pfadGesperrt(route.path)) void router.replace('/schueler')
+  if (ortGesperrt(route) && !darfFertigMachen(route)) void router.replace('/schueler')
+  else if (ortAus(route)) void router.replace('/schueler/sidequests')
 }
 
 /* «Aktivität»: alle 30 Sekunden ein Lebenszeichen, auch im Hintergrund (dann gilt man als «inaktiv») */
@@ -242,6 +247,8 @@ watch(
         geladen.value = true
         return
       }
+      await sperreFrischen(true)
+      if (ortAus(route)) void router.replace('/schueler/sidequests')
       await api.getKlassenkameraden(ECHTES_KIND_ID).catch(() => [])
     }
     if (echt) {
@@ -316,7 +323,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </script>
 
 <template>
-  <div ref="aussenEl" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
+  <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -349,6 +356,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
+      <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
       <div v-if="!schlicht" class="rechts">
         <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
@@ -409,6 +417,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </template>
 
 <style scoped>
+@media(min-width:1050px){.aussen[data-chat=true]{width:calc(100vw - 416px)}}
 .aussen {
   width: 100vw;
   height: 100vh;

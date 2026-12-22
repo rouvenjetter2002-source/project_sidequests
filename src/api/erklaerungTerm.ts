@@ -4,8 +4,8 @@ import type { Aufgabe } from './types'
 import type { ErkKarte } from './erklaerungKarte'
 import { aufgabenSvg, type HeftBild } from './erklaerungHeft'
 import { hoelzchenAnzahl, type HoelzchenForm } from './hoelzchen'
-import { B, L, abstand, ohneDoppelte, einsetzWahl, einsetzWeg, ende, fasseKarte, gleichKarten, gruppen, gruppenKarten, idZahlen, istFertig, klammerWeg, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, welcheKarte, wertKarte, z, zusammenKarten, zusammenWegText, type Weg } from './erklaerungTermBasis'
-import { bausteine, buchstaben, fasseZusammen, rechenschritte, rechnung, schreibeTerm, wertVon, type Werte } from './termRechner'
+import { B, L, ohneDoppelte, einsetzWahl, einsetzWeg, ende, gleichKarten, gruppen, idZahlen, person, rechenTipp, teileDerId, w, wertKarte, z, type Weg } from './erklaerungTermBasis'
+import { bausteine, buchstaben, rechenschritte, rechnung, wertVon, type Werte } from './termRechner'
 
 const richtigText = (a: Aufgabe) => a.antworten[a.richtig].text
 const rueck = (a: Aufgabe) => a.zahl?.weg ?? a.antworten[a.richtig].feedback ?? ''
@@ -230,164 +230,17 @@ const graphWeiter: Weg = (a) => {
 
 /* ═══════ Terme vergleichen und zusammenfassen ═══════ */
 
-const zweiTerme = (t: string) => (/([\dn+−]*n[\dn+−]*) (?:und|von|zwischen) ([\dn+−]*n[\dn+−]*)/.exec(t) ?? []).slice(1)
-const termeGleich: Weg = (a) => {
-  const [t1, t2] = zweiTerme(a.frage)
-  const n = Number(/bei n = (\d+) sind/.exec(richtigText(a))?.[1] ?? 2)
-  const v = [wertVon(t1, { n }), wertVon(t2, { n })]
-  const f = [fasseZusammen(t1), fasseZusammen(t2)]
-  return [wertKarte(t1, { n }, 'Der erste Term'), wertKarte(t2, { n }, 'Der zweite Term', [`${t1} = ${v[0]}`]), ...(istFertig(t2) ? [] : [fasseKarte(t2, 'Kürzer schreiben')]),
-    ende(a, v[0] === v[1] ? `Bei n = ${n} kommt beide Male dasselbe heraus. Vergleiche nun die Bausteine: gleich viele n und gleiche Zahl?` : 'Vergleiche deine beiden Ergebnisse. Gleich heisst: Es muss für jede Zahl stimmen.', L(`${t1} = ${v[0]} bei n = ${n}`, `${t2} = ${v[1]} bei n = ${n}`), f[0] === f[1] ? `Beide sind zusammengefasst ${f[0]}.` : `Bei n = ${n} ergibt der erste ${v[0]}, der zweite ${v[1]}.`)]
-}
-const gegenbeispiel: Weg = (a) => {
-  if (a.id.includes('gegenbeispiel-g')) {
-    const g = gleichKarten(...(zweiTerme(a.frage) as [string, string]))
-    return [...g.karten, ende(a, g.tipp, L(...g.zeilen), `Bei ${g.v || 'n'} = ${g.n} sind beide gleich gross.`)]
-  }
-  const n = Number(/n = (\d+)/.exec(a.frage)![1])
-  const i = a.richtig === 0 ? 1 : 0
-  const [t1, t2] = zweiTerme(a.antworten[i].text)
-  const [r1, r2] = zweiTerme(richtigText(a))
-  return [wertKarte(t1, { n }, 'Eine Behauptung prüfen'), wertKarte(t2, { n }, 'Der zweite Term', [`${t1} = ${wertVon(t1, { n })}`]),
-    w('Vergleichen', `${t1} und ${t2}: Stimmt diese Behauptung bei n = ${n}?`, ['Ja, beide sind gleich gross.', 'Nein, sie sind verschieden.'], 'Vergleiche die beiden Ergebnisse.', `Beide ergeben ${wertVon(t1, { n })}.`, L(`${t1} = ${wertVon(t1, { n })}`, `${t2} = ${wertVon(t2, { n })}`)),
-    ende(a, 'Prüfe die anderen drei Behauptungen genauso: beide Terme ausrechnen und vergleichen.', null, `Bei n = ${n} ergibt ${r1} den Wert ${wertVon(r1, { n })} und ${r2} den Wert ${wertVon(r2, { n })}.`)]
-}
-const behauptung: Weg = (a) => {
-  const [t1, t2] = zweiTerme(a.frage)
-  const gleich = fasseZusammen(t1) === fasseZusammen(t2)
-  /* Ein n, das zeigt, worum es geht: verschieden, wenn es das gibt */
-  const genannt = [...a.frage.matchAll(/n = (\d+)/g)].map((m) => Number(m[1]))
-  const n = a.id.includes('-1-') && /^1/.test(teileDerId(a)[0]) ? genannt[genannt.length - 1] : genannt.find((x) => wertVon(t1, { n: x }) !== wertVon(t2, { n: x })) ?? [1, 2, 3, 4, 5, 6].find((x) => !genannt.includes(x) && (gleich || wertVon(t1, { n: x }) !== wertVon(t2, { n: x })))!
-  const v = [wertVon(t1, { n }), wertVon(t2, { n })]
-  return [wertKarte(t1, { n }, gleich ? 'Eine Zahl prüfen' : 'Eine andere Zahl prüfen'), wertKarte(t2, { n }, 'Der zweite Term', [`${t1} = ${v[0]}`]),
-    v[0] === v[1] ? w('Was weisst du jetzt?', `Bei n = ${n} sind beide gleich gross. Hast du damit alle Zahlen geprüft?`, ['Nein, nur diese eine.', 'Ja, alle.'], 'Für n gibt es unendlich viele Zahlen.', 'Eine geprüfte Zahl sagt nur etwas über diese Zahl.', L(`n = ${n}: ${v[0]} und ${v[1]}`))
-      : w('Was weisst du jetzt?', `Bei n = ${n} sind die Ergebnisse verschieden. Wie viele solche Zahlen braucht es, damit «immer gleich» falsch ist?`, ['Eine genügt.', 'Mindestens zwei.', 'Man muss alle prüfen.'], '«Immer» heisst: ohne eine einzige Ausnahme.', 'Eine Ausnahme genügt.', L(`n = ${n}: ${v[0]} und ${v[1]}`)),
-    ende(a, v[0] === v[1] ? 'Trenne: Was wurde geprüft, und was gilt für alle Zahlen?' : `Bei n = ${n} hast du ${v[0]} und ${v[1]} erhalten. Was heisst das für «immer gleich»?`, L(`n = ${n}: ${v[0]} und ${v[1]}`), v[0] === v[1] ? undefined : `Bei n = ${n} sind sie verschieden: ${v[0]} und ${v[1]}.`)]
-}
-const gleicheStelle: Weg = (a) => {
-  if (a.id.includes('unterschied')) {
-    const [t1, t2] = zweiTerme(a.frage.replace('zwischen ', ''))
-    const n = Number(/n = (\d+)/.exec(a.frage)![1])
-    return [wertKarte(t1, { n }, 'Der erste Term'), wertKarte(t2, { n }, 'Der zweite Term', [`${t1} = ${wertVon(t1, { n })}`]), ende(a, 'Ziehe das kleinere Ergebnis vom grösseren ab.', L(`${t1} = ${wertVon(t1, { n })}`, `${t2} = ${wertVon(t2, { n })}`))]
-  }
-  const [t1, t2] = zweiTerme(a.frage)
-  const g = gleichKarten(t1, t2)
-  if (!a.id.includes('-wert')) return [...g.karten, ende(a, g.tipp, L(...g.zeilen), `Bei ${g.v || 'n'} = ${g.n} sind beide gleich gross.`)]
-  const f = fasseZusammen(t1)
-  return [...g.karten.slice(-3), z('Die gleiche Stelle', 'Bei welchem n sind beide Terme gleich?', 'n =', g.n, g.tipp, `Bei n = ${g.n} sind beide gleich gross.`, L(...g.zeilen)), ende(a, `Setze n = ${g.n} in einen der beiden Terme ein: ${rechnung(f, { n: g.n })}.`, L(`${f} mit n = ${g.n}`))]
-}
-const zusammenWelche: Weg = (a) => {
-  const term = /(?:in|bei) ([\dn+−]+)/.exec(a.frage)![1]
-  if (/Wie viele n/.test(a.frage)) { const g = gruppenKarten(term); return [welcheKarte(term), ...g, ende(a, 'Zähle nur die n zusammen. Die Zahl ohne n bleibt für sich.', L(abstand(term)), zusammenWegText(term))] }
-  const mitN = bausteine(term).filter((b) => b.v)
-  return [
-    z('Bausteine mit n', `Schau ${term} an. Wie viele Bausteine haben ein n?`, 'Anzahl:', mitN.length, 'Ein Baustein ist eine Zahl mit n oder eine Zahl allein. Zähle nur die mit n.', `Mit n: ${und(mitN.map((b) => b.text))}`, B(a, abstand(term))),
-    w('Was passt zusammen?', 'Stell dir n als Schachtel vor. Was kannst du zusammenzählen?', ['Schachteln mit Schachteln', 'Schachteln mit einzelnen Stiften'], 'Nur gleiche Dinge kann man zusammenzählen.', 'Nur gleiche Dinge: n mit n, Zahlen mit Zahlen.', B(a, abstand(term))),
-    ende(a, 'Nimm alle Bausteine, die ein n haben, und keine anderen.', L(abstand(term)), `${und(mitN.map((b) => b.text))} haben alle ein n.`),
-  ]
-}
-const fassen: Weg = (a) => {
-  const term = /(?:zusammen: |Fasse )([\dn+−]+)/.exec(a.frage)![1]
-  const f = fasseZusammen(term)
-  if (a.id.includes('-zahl-')) return [welcheKarte(term), ...gruppenKarten(term).filter((k) => !k.titel.startsWith('Alle n')), ende(a, `Rechne mit den Zahlen vor dem n: ${gruppen(term)[0].l.map((b, i) => (i ? `${b.k < 0 ? '− ' : '+ '}${Math.abs(b.k)}` : String(b.k))).join(' ')}.`, L(abstand(term)), zusammenWegText(term))]
-  if (a.id.includes('-wert-')) { const n = Number(/n = (\d+)/.exec(a.frage)![1]); const s = rechenschritte(f, { n }); return [...gruppenKarten(term), ...s.slice(0, -1).map((x) => malKarte('Einsetzen', `Zusammengefasst ist es ${f}. Setze n = ${n} ein: Wie viel ist ${x.text}?`, x.a, x.b, L(`${f} mit n = ${n}`))), ende(a, rechenTipp(s[s.length - 1].op, s[s.length - 1].a, s[s.length - 1].b), L(`${f} mit n = ${n}`, [`${s[s.length - 1].vorher} = ?`, `${s[s.length - 1].vorher} = ${wertVon(f, { n })}`]))] }
-  return [...zusammenKarten(term), ende(a, 'Schreibe zuerst die n, dann die Zahl ohne n.', L(abstand(term)), zusammenWegText(term))]
-}
-const zusammenFehler: Weg = (a) => {
-  const [, term, falsch] = /fasst ([\dn+−]+) zu ([\dn+−]+) zusammen/.exec(a.frage)!
-  return [...zusammenKarten(term), ende(a, `Schreibe dein Ergebnis auf und vergleiche es mit ${falsch}. Stimmen die n? Stimmt die Zahl?`, L(`${person(a)}: ${falsch}`), `Richtig ist ${zusammenWegText(term)}.`)]
-}
 
 /* ═══════ Strecken ═══════ */
 
-function streckenKarten(a: Aufgabe, v: string, k: number, c: number): ErkKarte[] {
-  /* Ohne Bild steht der Anfang der Aufgabe dabei, damit klar ist, um welche Stücke es geht */
-  const worum = a.bild ? '' : `${a.frage.split(/(?<=\.) /)[0]} `
-  return [
-    z('Die Stücke mit Buchstaben', `${worum}Wie viele Stücke sind ${v} lang?`, 'Anzahl:', k, `Suche alle Stücke mit dem Buchstaben ${v}. Stehen mehrere zusammen, zählen alle.`, k === 1 ? `1 Stück ist ${v} lang: ${v}` : `${k} Stücke sind ${v} lang: ${k}${v}`, B(a)),
-    z('Die anderen Stücke', `${worum}Wie lang sind die Stücke ohne Buchstaben zusammen?`, 'Länge:', c, 'Zähle alle Längen zusammen, bei denen nur eine Zahl steht.', `Ohne Buchstaben: ${c}`, B(a)),
-  ]
-}
 const seitenKarten = (v: string, k: number, summe: string, c: number, h: HeftBild): ErkKarte[] => [
   z(`Die Seiten mit ${v}`, `Der Umfang geht einmal ganz herum. Wie oft kommt ${v} vor?`, 'So oft:', k, 'Gehe mit dem Finger einmal um die ganze Figur. Gegenüberliegende Seiten sind gleich lang.', k === 1 ? `Einmal: ${v}` : `${k}-mal ${v}: ${k}${v}`, h),
   z('Die Seiten mit Zahlen', `Rechne ${summe}. Das sind alle anderen Stücke am Rand.`, 'Zusammen:', c, 'Zähle Schritt für Schritt zusammen.', `${summe} = ${c}`, h),
 ]
-const streckeGanze: Weg = (a) => {
-  const t = a.zahl?.term?.richtig ?? richtigText(a)
-  const g = gruppen(t)
-  return [...streckenKarten(a, g[0].v, g[0].k, g[1]?.k ?? 0), ende(a, `Lege alles aneinander: zuerst die Stücke mit ${g[0].v}, dann plus die Zahl.`, null, `Zusammen: ${t}`)]
-}
-const streckeFehlt: Weg = (a) => {
-  const ganz = /Strecke ist ([\da-z+]+) lang/.exec(a.frage)![1]
-  const weg = (/(?:Ein Stück ist|Zwei Stücke sind) (.+?) lang/.exec(a.frage)![1]).split(' und ')
-  const v = buchstaben(ganz)[0]
-  const [k, c] = [gruppen(ganz)[0].k, gruppen(ganz)[1]?.k ?? 0]
-  const wk = weg.flatMap(bausteine).filter((b) => b.v).reduce((s, b) => s + b.k, 0), wc = weg.flatMap(bausteine).filter((b) => !b.v).reduce((s, b) => s + b.k, 0)
-  const r = schreibeTerm([[k - wk, v], [c - wc, '']])
-  const h = B(a, `${ganz} ohne ${und(weg)}`)
-  return [
-    z(`Wie viele ${v} bleiben?`, `Die ganze Strecke ${ganz} besteht aus ${k === 1 ? `einem ${v}` : `${k} Stücken ${v}`} und der Zahl ${c}. ${wk ? `Weg kommt ${wk === 1 ? `ein ${v}` : `${wk}${v}`}.` : `Weg kommt kein ${v}.`} Wie viele ${v} bleiben?`, `Anzahl ${v}:`, k - wk, wk ? `Rechne ${k} minus ${wk}.` : `Es wird kein ${v} weggenommen.`, `${k} − ${wk} = ${k - wk}`, h),
-    z('Welche Zahl bleibt?', wc ? `Die Zahl in ${ganz} ist ${c}. Weg ${wc === 1 ? 'kommt' : 'kommen'} ${wc}. Wie viel bleibt?` : `Die Zahl in ${ganz} ist ${c}. Von der Zahl kommt nichts weg. Wie viel bleibt?`, 'Zahl:', c - wc, wc ? `Rechne ${c} minus ${wc}.` : 'Es wird keine Zahl weggenommen.', `${c} − ${wc} = ${c - wc}`, h),
-    ende(a, `Setze deine beiden Ergebnisse zusammen: was mit ${v} bleibt und was ohne ${v} bleibt.`, L(`${ganz} ohne ${und(weg)}`), `Es bleibt ${r}.`),
-  ]
-}
-const streckeWert: Weg = (a) => {
-  if (/Strecke A/.test(a.frage)) {
-    const [t1, t2] = [...a.frage.matchAll(/ist ([\da-z+]*[a-z][\da-z+]*) cm/g)].map((m) => m[1])
-    if (a.id.includes('gleich')) { const g = gleichKarten(t1, t2); return [...g.karten, ende(a, g.tipp, L(...g.zeilen), `Bei ${g.v || 'n'} = ${g.n} sind beide gleich gross.`)] }
-    const m = /Bei ([a-z]) = (\d+)/.exec(a.frage)!
-    const e = { [m[1]]: Number(m[2]) }
-    return [wertKarte(t1, e, 'Strecke A'), wertKarte(t2, e, 'Strecke B', [`A: ${wertVon(t1, e)} cm`]), ende(a, 'Ziehe die kürzere Länge von der längeren ab.', L(`A: ${wertVon(t1, e)} cm`, `B: ${wertVon(t2, e)} cm`))]
-  }
-  const ganz = / ist ([\da-z+]+\+\d+) c?m lang/.exec(a.frage)
-  if (ganz) { const m = /bei ([a-z]) = (\d+)/.exec(a.frage)!; return einsetzWeg(a, ganz[1], { [m[1]]: Number(m[2]) }) }
-  const m = /Stück ([a-z]) ist (\d+) cm/.exec(a.frage)!
-  const n = Number(m[2]), r = a.zahl!.wert - n
-  return [
-    w('Was bedeutet der Buchstabe?', `Das Stück ${m[1]} ist ${n} cm lang. Welche Länge gehört im Bild zu ${m[1]}?`, [`${n} cm`, `${r} cm`, `${n + r} cm`].filter((x, i, l) => l.indexOf(x) === i), `Lies noch einmal: Wie lang ist das Stück ${m[1]}?`, `${m[1]} = ${n}`, B(a)),
-    z('Das andere Stück', `Wie lang ist das Stück ohne Buchstaben?`, 'Länge:', r, 'Lies die Zahl im Bild ab.', `Es ist ${r} cm lang.`, B(a)),
-    ende(a, `Lege beide Stücke aneinander: ${n} cm und ${r} cm.`, null, `${n} + ${r} = ${n + r}`),
-  ]
-}
-const streckeFehler: Weg = (a) => {
-  const id = teileDerId(a)
-  const tip = () => { const f = /ist (\S+?)(?: c?m)?(?: lang)?\.»/.exec(a.frage)?.[1]; return f ? `Vergleiche deine beiden Ergebnisse mit ${f}. Achte auf jedes Zeichen.` : '' }
-  if (id.includes('umfang')) {
-    const v = /\b([abnx])\b(?= (?:cm|und))/.exec(a.frage)![1]
-    const c = Number(/Seite ist (\d+)|(?:Seiten [a-z] und )(\d+)/.exec(a.frage)!.slice(1).find(Boolean))
-    const drei = /Dreieck/.test(a.frage), t = schreibeTerm([[2, v], [drei ? c : 2 * c, '']])
-    return [...seitenKarten(v, 2, drei ? `${c} + 0` : `${c} + ${c}`, drei ? c : 2 * c, L(drei ? `Dreieck mit den Seiten ${v}, ${v} und ${c}` : `Rechteck mit den Seiten ${v} und ${c}`)).map((k) => (drei && k.titel === 'Die Seiten mit Zahlen' ? z('Die dritte Seite', `Wie lang ist die Seite ohne ${v}?`, 'Länge:', c, 'Lies die Länge im Text nach.', `Sie ist ${c} cm lang.`, L(`Dreieck mit den Seiten ${v}, ${v} und ${c}`)) : k)), ende(a, tip() || 'Setze beide Ergebnisse mit Plus zusammen.', null, `Der ganze Rand: ${t}`)]
-  }
-  /* Kennung: Schwierigkeit 1 «Buchstabe-Zahl-…», 2 «Buchstabe-Zahl-Anzahl-…», 3 «Buchstabe-Anzahl-Zahl-…» */
-  const v = id[2], [x, y] = [Number(id[3]), Number(id[4])]
-  const [k, c] = id[0] === '1' ? [1, x] : id[0] === '2' ? [y, x] : [x, y]
-  return [...streckenKarten(a, v, k, c), ende(a, tip(), null, `Richtig ist ${schreibeTerm([[k, v], [c, '']])}.`)]
-}
 
 /* ═══════ Klammern und Reihenfolge ═══════ */
 
 const womit = (k: number, innen: string, h: HeftBild, luecke = false) => { const t = bausteine(innen).map((b) => b.text.replace('−', '')); if (luecke) t[1] = 'die Lücke'; return w('Für wen gilt die Zahl?', `Vor der Klammer steht ${k}. Was wird mit ${k} malgenommen?`, [`${t[0]} und ${t[1]}`, `nur ${t[0]}`, `nur ${t[1]}`], `${k}(…) heisst: ${k} mal die ganze Klammer.`, `Beide Teile: ${t[0]} und ${t[1]}`, h) }
-const nachDemDoppelpunkt = (a: Aufgabe) => /: ?(\S+?)\.?$/.exec(a.frage)?.[1] ?? ''
-const klammerAuf: Weg = (a) => {
-  const term = nachDemDoppelpunkt(a)
-  const o = ohneKlammern(term), f = fasseZusammen(o)
-  const [k] = klammern(term)
-  if (bausteine(term).length === 1) {
-    const [p, q] = bausteine(k.innen)
-    return [womit(k.k, k.innen, L(term)), z('Die Zahl in der Klammer', `Rechne ${k.k} ⋅ ${Math.abs(q.k)}.`, 'Ergebnis:', k.k * Math.abs(q.k), rechenTipp('⋅', k.k, Math.abs(q.k)), mal(k.k, Math.abs(q.k)), L([`${term} = ${k.k * p.k}${p.v} ${q.k < 0 ? '−' : '+'} ?`, `${term} = ${k.k * p.k}${p.v} ${q.k < 0 ? '−' : '+'} ${k.k * Math.abs(q.k)}`])), ende(a, `Nimm beide Teile mit ${k.k} mal. Das Zeichen in der Klammer bleibt.`, L(term), `${term} = ${f}`)]
-  }
-  return [...klammerWeg(term), ende(a, istFertig(o) ? 'Schreibe die Teile ohne Klammer hintereinander.' : 'Schreibe zuerst, was vom Buchstaben bleibt, dann die Zahl.', L(term, `ohne Klammer: ${o}`), `${term} = ${f}`)]
-}
-const klammerFehler: Weg = (a) => {
-  if (a.id.includes('-diff-')) {
-    const [, t1, t2] = /: (\S+) = (\S+)\. Setze/.exec(a.frage)!
-    const m = /Setze ([a-z]) = (\d+)/.exec(a.frage)!, e: Werte = { [m[1]]: Number(m[2]) }
-    return [wertKarte(t1, e, 'Die linke Seite'), wertKarte(t2, e, 'Die rechte Seite', [`${t1} = ${wertVon(t1, e)}`]), ende(a, 'Ziehe das kleinere Ergebnis vom grösseren ab.', L(`${t1} = ${wertVon(t1, e)}`, `${t2} = ${wertVon(t2, e)}`))]
-  }
-  const [, term, falsch] = /: (\S+) = (\S+)\. Was/.exec(a.frage)!
-  const f = fasseZusammen(ohneKlammern(term))
-  return [...klammerWeg(term), ende(a, `Vergleiche dein Ergebnis mit ${falsch}. Welches Stück ist anders?`, L(`${person(a)}: ${term} = ${falsch}`), `Richtig ist ${term} = ${f}.`)]
-}
 const regelKarte = (term: string, e: Werte) => { const kl = term.includes('('); const r = ['Zuerst die Klammer', 'Zuerst Mal, dann Plus und Minus', 'Einfach von links nach rechts']; return w('Die Regel', `Was gilt für ${rechnung(term, e)}?`, kl ? r : [r[1], r[2], 'Zuerst Plus, dann Mal'], kl ? 'Klammern haben immer Vorrang.' : 'Es gibt keine Klammer. Mal hat Vorrang vor Plus und Minus.', kl ? 'Die Klammer kommt immer zuerst.' : 'Mal kommt vor Plus und Minus.', L(rechnung(term, e))) }
 const einsatz = (t: string): Werte => Object.fromEntries([...t.matchAll(/([a-z]) = (\d+)/g)].map((m) => [m[1], Number(m[2])]))
 const reihenfolgeZuerst: Weg = (a) => {
@@ -535,10 +388,6 @@ const formelFehler: Weg = (a) => { const [, t] = formelTerm(/ in ([A-Za-z] = \S+
 export const TERM_WEGE: Record<string, Weg> = ohneDoppelte({
   'tabelle-ausfuellen': tabelleAusfuellen, 'tabelle-fehler': tabelleFehler, 'rechnung-luecke': rechnungLuecke, 'wachstum-erkennen': wachstumErkennen, 'wachstum-zuwachs': wachstumZuwachs, 'mia-fehler': weiteFigur, 'weit-figur': weiteFigur, 'folgen-vergleichen': folgenVergleichen,
   schachtel, 'satz-term': satzTerm, 'term-lesen': termLesen, 'term-rechnen': termRechnen, 'graph-waehlen': graphWaehlen, 'angabe-passt-nicht': angabePasst, 'graph-weiter': graphWeiter,
-  'terme-gleich': termeGleich, 'terme-gegenbeispiel': gegenbeispiel, 'terme-behauptung': behauptung, 'terme-gleiche-stelle': gleicheStelle,
-  'zusammen-welche': zusammenWelche, 'zusammen-fassen': fassen, 'zusammen-eingabe': fassen, 'zusammen-fehler': zusammenFehler,
-  'strecke-ganze': streckeGanze, 'strecke-fehlt': streckeFehlt, 'strecke-wert': streckeWert, 'strecke-fehler': streckeFehler,
-  'klammer-mal': klammerAuf, 'klammer-minus': klammerAuf, 'klammer-zusammen': klammerAuf, 'klammer-fehler': klammerFehler,
   'rechteck-flaeche': rechteckFlaeche, 'rechteck-summe': rechteckSumme, 'rechteck-rechnung': rechteckRechnung, 'rechteck-fehler': rechteckFehler,
   'reihenfolge-zuerst': reihenfolgeZuerst, 'reihenfolge-berechnen': reihenfolgeBerechnen, 'reihenfolge-fehler': reihenfolgeFehler, 'reihenfolge-vergleich': reihenfolgeVergleich,
   'figur-umfang': figurUmfang, 'figur-flaeche': figurFlaeche, 'figur-raum': figurRaum, 'figur-wert': figurWert,

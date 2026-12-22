@@ -16,33 +16,35 @@ insert into public.klassen (id, lehrperson_id, name) values
 select public.hub_intern_schueler_speichern('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000a1','Testeins','P','testeins.p','abcde234','{00000000-0000-0000-0000-00000000aa01}');
 select public.hub_intern_schueler_speichern('00000000-0000-0000-0000-0000000000c2','00000000-0000-0000-0000-0000000000a1','Testzwei','K','testzwei.k','abcde234','{00000000-0000-0000-0000-00000000aa01}');
 select public.hub_intern_schueler_speichern('00000000-0000-0000-0000-0000000000c3','00000000-0000-0000-0000-0000000000b2','Testdrei','M','testdrei.m','abcde234','{00000000-0000-0000-0000-00000000bb01}');
--- Kind 1 hat 100 Coins, Kind 2 hat 8, Kind 3 hat 100
+-- Kind 1 hat 100 Coins, Kind 2 hat 80, Kind 3 hat 100
 select public.hub_intern_spielstand('00000000-0000-0000-0000-0000000000c1');
 select public.hub_intern_spielstand('00000000-0000-0000-0000-0000000000c2');
 select public.hub_intern_spielstand('00000000-0000-0000-0000-0000000000c3');
 update public.kind_spielstand set coins = 100 where schueler_id in ('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c3');
-update public.kind_spielstand set coins = 8 where schueler_id = '00000000-0000-0000-0000-0000000000c2';
+update public.kind_spielstand set coins = 80 where schueler_id = '00000000-0000-0000-0000-0000000000c2';
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 
 -- Einladen: nicht an sich selbst, nicht in fremde Klasse, nicht mit falschem Einsatz, nicht wenn der Gegner zu wenig Coins hat
-do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c1','mathe','m1',5); insert into ergebnis values ('nicht sich selbst einladen', false);
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c1','mathe','m1',57); insert into ergebnis values ('nicht sich selbst einladen', false);
   exception when others then insert into ergebnis values ('nicht sich selbst einladen', sqlerrm = 'kein_gegner'); end $$;
-do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c3','mathe','m1',5); insert into ergebnis values ('nicht Kind aus anderer Klasse', false);
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c3','mathe','m1',57); insert into ergebnis values ('nicht Kind aus anderer Klasse', false);
   exception when others then insert into ergebnis values ('nicht Kind aus anderer Klasse', sqlerrm = 'kein_gegner'); end $$;
-do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',7); insert into ergebnis values ('nur erlaubte Einsätze', false);
-  exception when others then insert into ergebnis values ('nur erlaubte Einsätze', sqlerrm = 'ungueltiges_duell'); end $$;
-do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',10); insert into ergebnis values ('Gegner mit zu wenig Coins', false);
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',9); insert into ergebnis values ('mindestens 10 Coins', false);
+  exception when others then insert into ergebnis values ('mindestens 10 Coins', sqlerrm = 'ungueltiges_duell'); end $$;
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',1001); insert into ergebnis values ('höchstens 1000 Coins', false);
+  exception when others then insert into ergebnis values ('höchstens 1000 Coins', sqlerrm = 'ungueltiges_duell'); end $$;
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',90); insert into ergebnis values ('Gegner mit zu wenig Coins', false);
   exception when others then insert into ergebnis values ('Gegner mit zu wenig Coins', sqlerrm = 'zu_wenig_coins'); end $$;
 
--- Gültige Einladung (Einsatz 5)
+-- Gültige Einladung (Einsatz 57)
 create temp table duell(id uuid);
 grant all on duell to authenticated;
-insert into duell select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5);
+insert into duell select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57);
 insert into ergebnis select 'Einladung ist offen', status = 'offen' and anzahl = 10 and max_stufe = 1 and seed is not null
   from public.live_duelle where id = (select id from duell);
-do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5); insert into ergebnis values ('nicht zwei Duelle gleichzeitig', false);
+do $$ begin perform public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57); insert into ergebnis values ('nicht zwei Duelle gleichzeitig', false);
   exception when others then insert into ergebnis values ('nicht zwei Duelle gleichzeitig', sqlerrm = 'schon_im_duell'); end $$;
 
 -- Einladendes Kind darf nicht selbst annehmen
@@ -80,26 +82,26 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 insert into ergebnis select 'Kind 1 fertig, Duell läuft noch', status = 'laeuft' and fertig_h and not fertig_g from public.hub_live_duell_fertig((select id from duell), 900);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
-insert into ergebnis select 'Beide fertig: Kind 1 gewinnt', status = 'fertig' and ausgang = 'herausforderer' and coins = 5 and punkte_h = 900 and punkte_g = 800
+insert into ergebnis select 'Beide fertig: Kind 1 gewinnt', status = 'fertig' and ausgang = 'herausforderer' and coins = 57 and punkte_h = 900 and punkte_g = 800
   from public.hub_live_duell_fertig((select id from duell), 800);
 reset role;
-insert into ergebnis select 'Coins wurden verschoben', (select coins from public.kind_spielstand where schueler_id = '00000000-0000-0000-0000-0000000000c1') = 105
-  and (select coins from public.kind_spielstand where schueler_id = '00000000-0000-0000-0000-0000000000c2') = 3;
+insert into ergebnis select 'Coins wurden verschoben', (select coins from public.kind_spielstand where schueler_id = '00000000-0000-0000-0000-0000000000c1') = 157
+  and (select coins from public.kind_spielstand where schueler_id = '00000000-0000-0000-0000-0000000000c2') = 23;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into ergebnis select 'Fertiges Duell zählt nicht nochmal', coins = 5 from public.hub_live_duell_fertig((select id from duell), 900);
+insert into ergebnis select 'Fertiges Duell zählt nicht nochmal', coins = 57 from public.hub_live_duell_fertig((select id from duell), 900);
 insert into ergebnis select 'Nach dem Duell keine offene Einladung mehr', count(*) = 0 from public.hub_live_duell_offen();
 
 -- Kind 2 bekommt wieder Coins
 reset role;
-update public.kind_spielstand set coins = 20 where schueler_id = '00000000-0000-0000-0000-0000000000c2';
+update public.kind_spielstand set coins = 200 where schueler_id = '00000000-0000-0000-0000-0000000000c2';
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 
 -- Einladung verfällt nach 60 Sekunden
 create temp table duell2(id uuid);
 grant all on duell2 to authenticated;
-insert into duell2 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5);
+insert into duell2 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57);
 reset role;
 update public.live_duelle set erstellt = now() - interval '2 minutes' where id = (select id from duell2);
 set local role authenticated;
@@ -113,7 +115,7 @@ insert into ergebnis select 'Einladung ist abgelaufen', status = 'abgelaufen' fr
 create temp table duell3(id uuid);
 grant all on duell3 to authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into duell3 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5);
+insert into duell3 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
 insert into ergebnis select 'Ablehnen beendet die Einladung', status = 'abgelehnt' and coins = 0 from public.hub_live_duell_antworten((select id from duell3), false);
 
@@ -121,27 +123,27 @@ insert into ergebnis select 'Ablehnen beendet die Einladung', status = 'abgelehn
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 create temp table duell4(id uuid);
 grant all on duell4 to authenticated;
-insert into duell4 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5);
+insert into duell4 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
 select status from public.hub_live_duell_antworten((select id from duell4), true);
 reset role;
 update public.live_duelle set start_am = now() - interval '10 seconds' where id = (select id from duell4);
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
-insert into ergebnis select 'Aufgeben: Herausforderer gewinnt', status = 'abgebrochen' and ausgang = 'herausforderer' and coins = 5 from public.hub_live_duell_abbrechen((select id from duell4));
+insert into ergebnis select 'Aufgeben: Herausforderer gewinnt', status = 'abgebrochen' and ausgang = 'herausforderer' and coins = 57 from public.hub_live_duell_abbrechen((select id from duell4));
 
 -- Wer 40 Sekunden nichts meldet, verliert
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 create temp table duell5(id uuid);
 grant all on duell5 to authenticated;
-insert into duell5 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',5);
+insert into duell5 select id from public.hub_live_duell_einladen('00000000-0000-0000-0000-0000000000c2','mathe','m1',57);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
 select status from public.hub_live_duell_antworten((select id from duell5), true);
 reset role;
 update public.live_duelle set start_am = now() - interval '100 seconds', zeit_h = now() - interval '5 seconds' where id = (select id from duell5);
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into ergebnis select 'Stilles Kind verliert nach 40 Sekunden', status = 'abgebrochen' and ausgang = 'herausforderer' and coins = 5 from public.hub_live_duell_stand((select id from duell5));
+insert into ergebnis select 'Stilles Kind verliert nach 40 Sekunden', status = 'abgebrochen' and ausgang = 'herausforderer' and coins = 57 from public.hub_live_duell_stand((select id from duell5));
 
 -- Wer sieht was: die Lehrperson des Herausforderers sieht die Duelle, eine fremde Lehrperson nicht
 reset role;

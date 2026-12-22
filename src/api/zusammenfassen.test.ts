@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { koef, lin } from './gleichwertig'
 import { termWert } from './termWert'
 
 /* Rechnet alle Aufgaben «Gleichartige Bausteine zusammenfassen» (Lernziel 4.2) neu nach. */
-const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)
+/* Diese Typen kommen beim Üben nicht mehr vor, sollen aber weiter stimmen */
+const FRUEHER = [...zusammenWelcheAufgaben('m6', 4), ...zusammenFassenAufgaben('m6', 4), ...zusammenFehlerAufgaben('m6', 4)]
+const von = (vorlage: string) => [...aufgabenPool, ...FRUEHER].filter((a) => a.vorlage === vorlage)
 const gleich = (a: string, b: string) => [0, 1, 2, 3, 5, 8].every((n) => termWert(a, n) === termWert(b, n))
 const koeff = (t: string) => ({ a: termWert(t, 1) - termWert(t, 0), b: termWert(t, 0) })
 

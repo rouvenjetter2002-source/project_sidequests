@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { hubKlassenLaden, hubKursErstellen, hubKurseLaden, hubThemaErstellen, hubThemenLaden, themennameFehler, type HubKurs, type HubThema } from '../api'
+import { quizVerschieben, hubKlassenLaden, hubKursErstellen, hubKurseLaden, hubThemaErstellen, hubThemenLaden, themennameFehler, type HubKurs, type HubThema } from '../api'
 import QuizMotiv from '../components/hub/QuizMotiv.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppButton from '../components/ui/AppButton.vue'
@@ -11,7 +11,7 @@ const router = useRouter()
 const karten = [
   { art: 'neu', titel: 'Quiz erstellen', text: 'Eigene Fragen schreiben' },
   { art: 'kurs', titel: 'Aus Kursen spielen', text: 'Vorhandene Aufgaben nutzen' },
-  { art: 'meine', titel: 'Meine Quiz', text: 'Quiz öffnen und bearbeiten' },
+  { art: 'meine', titel: 'Quizsammlung', text: 'Quiz öffnen und bearbeiten' },
 ] as const
 const sammlung = 'Meine Quiz'
 const kurs = ref<HubKurs>()
@@ -22,7 +22,7 @@ const name = computed(() => titel.value.trim().replace(/\s+/g, ' '))
 const fehler = ref('')
 const laden = ref(true)
 const speichern = ref(false)
-const ansicht = ref<'neu' | 'meine'>()
+const ansicht = ref<'neu' | undefined>(router.currentRoute.value.query.neu ? 'neu' : undefined)
 onMounted(async () => {
   try {
     const [kurse, klassen] = await Promise.all([hubKurseLaden(), hubKlassenLaden()])
@@ -33,12 +33,13 @@ onMounted(async () => {
   laden.value = false
 })
 function waehlen(art: typeof karten[number]['art']) {
+  if (art === 'meine') return router.push({ query: { sammlung:'1' } })
   if (art === 'kurs') return router.push({ query: { ...router.currentRoute.value.query, auswahl: 'kurs' } })
   ansicht.value = ansicht.value === art ? undefined : art
   fehler.value = ''
 }
 function bearbeiten(t: HubThema) {
-  return router.push({ query: { editor: t.id } })
+  return router.push({ query: { editor: t.id, von:router.currentRoute.value.query.von } })
 }
 async function erstellen() {
   if (speichern.value || laden.value) return
@@ -51,8 +52,15 @@ async function erstellen() {
     await hubThemaErstellen(kurs.value.id, name.value, liste.value.length)
     liste.value = await hubThemenLaden(kurs.value.id)
     const neu = liste.value.find(t => t.name === name.value)
-    if (neu) await bearbeiten(neu)
-    else fehler.value = 'Öffne das Quiz über «Meine Quiz».'
+    if (neu) {
+      const ordner = router.currentRoute.value.query.ausOrdner
+      if (typeof ordner === 'string') {
+        try { await quizVerschieben(neu.id,ordner) }
+        catch { fehler.value = 'Das Quiz wurde ohne Ordner erstellt. Du findest es in der Quizsammlung.'; return }
+      }
+      await bearbeiten(neu)
+    }
+    else fehler.value = 'Öffne das Quiz über die Quizsammlung.'
   } catch (e) { fehler.value = e instanceof Error ? e.message : 'Das Quiz konnte nicht erstellt werden.' }
   finally { speichern.value = false }
 }
@@ -72,17 +80,8 @@ async function erstellen() {
     <form v-if="ansicht === 'neu'" class="zeile" @submit.prevent="erstellen">
       <label>Titel des Quiz<input v-model="titel" required :disabled="speichern" placeholder="z. B. Rund um die Schweiz" /></label>
       <AppButton text="Fragen erstellen" typ="submit" :gesperrt="speichern || !name"/>
-      <small>Das Quiz wird im Kurs «Meine Quiz» gespeichert.</small>
+      <small>Das Quiz wird in der Quizsammlung gespeichert.</small>
     </form>
-    <template v-else-if="ansicht === 'meine'">
-      <h2>Meine Quiz</h2>
-      <p v-if="!liste.length">Hier erscheinen deine selbst erstellten Quiz.</p>
-      <div v-for="t in liste" :key="t.id" class="zeile">
-        <strong>{{ t.name }}</strong>
-        <AppButton text="Bearbeiten" variante="sekundaer" @click="bearbeiten(t)"/>
-        <AppButton v-if="t.anzahlAufgaben" text="Spielen" @click="router.push({ query: { kurs: kurs?.id, thema: t.id } })"/>
-      </div>
-    </template>
     <template v-else>
       <h2>Zuletzt gespielt</h2>
       <p v-if="!letzte.length && !laden">Hier findest du Quiz, die du in diesem Browser gestartet hast.</p>

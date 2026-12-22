@@ -6,6 +6,8 @@ import SchachtelBild from './SchachtelBild.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import QuadratReihe from './QuadratReihe.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
+import UmformErklaerungBild from './UmformErklaerungBild.vue'
+import type { UmformBild } from '../../api/erklaerungUmform'
 import type { ErkBild } from '../../api/erklaerungKarte'
 
 const props = defineProps<{ lernziel: string; druck?: boolean }>()
@@ -16,11 +18,14 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag'; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform'; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
 const besuche = (n: number) => ({ bild: { art: 'balken' as const, a: EINZELN, b: ABO, n, danach: 10, viele: 'Besuche', eins: 'Besuch' } })
+
+const t = (a: number, b = 0) => ({ a, b })
+const gleichBei = (n: number) => ({ bild: { art: 'paar' as const, v: 'n', l: { text: 'n+4', a: 1, b: 4 }, r: { text: '2n', a: 2, b: 0 }, n, bis: 4, fest: true } })
 
 const INHALT: Record<string, Inhalt> = {
   'tv-1-1': {
@@ -219,6 +224,76 @@ const INHALT: Record<string, Inhalt> = {
       { nein: 'Nur eine Anzahl ausprobieren.', ja: 'Bei 4 und bei 10 Besuchen gewinnt nicht dasselbe Angebot.' },
     ],
   },
+  'tv-4-3': {
+    titel: 'Längen als Term',
+    satz: 'Zähle die Längen n und die Zentimeter getrennt.',
+    chips: ['2n+5'],
+    bild: 'umform',
+    umform: [{ bild: { art: 'latte', v: 'n', teile: [t(1), t(0, 3), t(1), t(0, 2)], ganz: '2n+5', n: '2n', z: '5' } }],
+    schritte: [
+      { text: 'Zähle die Stücke, die n lang sind.', rechnung: 'n + n = 2n' },
+      { text: 'Rechne die Zentimeter zusammen.', rechnung: '3 + 2 = 5' },
+      { text: 'Schreibe beides mit Plus auf.', rechnung: '2n+5' },
+      { text: 'Ist n bekannt, setzt du die Zahl ein, zum Beispiel n = 4.', rechnung: '2 ⋅ 4 + 5 = 13' },
+    ],
+    fehler: [
+      { nein: '2n+5 = 7n', ja: 'Die 5 Zentimeter sind keine Längen n. Es bleibt 2n+5.' },
+      { nein: 'Nur die langen Stücke zählen: 2n.', ja: 'Auch die kurzen Stücke gehören zur ganzen Länge: 2n+5.' },
+    ],
+  },
+  'tv-4-1': {
+    titel: 'Gleich oder nicht?',
+    satz: 'Ein einziges Gegenbeispiel genügt, damit «immer» falsch ist.',
+    chips: ['n+4', '2n'],
+    bild: 'umform',
+    umform: [gleichBei(4), gleichBei(1)],
+    schritte: [
+      { text: 'Setze in beide Terme dieselbe Zahl ein, zum Beispiel 4.', rechnung: '4 + 4 = 8, 2 ⋅ 4 = 8' },
+      { text: 'Probiere eine zweite Zahl aus. Ist es verschieden, hast du ein Gegenbeispiel.', rechnung: '1 + 4 = 5, 2 ⋅ 1 = 2' },
+      { text: 'Fasse beide Terme zusammen. Sind sie dann gleich, stimmt es für jede Zahl.', rechnung: 'n+n+3 = 2n+3' },
+    ],
+    fehler: [
+      { nein: 'Nur eine Zahl ausprobieren.', ja: 'Bei n = 4 sind n+4 und 2n gleich, bei n = 1 aber nicht.' },
+      { nein: 'Verschieden geschrieben heisst verschieden.', ja: 'n+n+3 und 2n+3 ergeben für jede Zahl dasselbe.' },
+    ],
+  },
+  'tv-4-2': {
+    titel: 'Terme zusammenfassen',
+    satz: 'n gehört zu n, Zahl gehört zu Zahl.',
+    chips: ['3n+4+2n−1', '5n+3'],
+    bild: 'umform',
+    umform: [{ bild: { art: 'sortieren', v: 'n', teile: [t(3), t(0, 4), t(2), t(0, -1)], n: '5n', z: '3', gesucht: 'z' } }],
+    schritte: [
+      { text: 'Sortiere: Teile mit n auf eine Seite, Zahlen auf die andere. Das Zeichen davor geht mit.' },
+      { text: 'Fasse die Teile mit n zusammen.', rechnung: '3n + 2n = 5n' },
+      { text: 'Rechne die Zahlen zusammen.', rechnung: '4 − 1 = 3' },
+      { text: 'Schreibe beides nebeneinander.', rechnung: '5n+3' },
+    ],
+    fehler: [
+      { nein: 'Das Minus dem falschen Teil geben: 5n−4+1.', ja: 'Das Zeichen gehört zu dem Teil, der danach kommt: Hier gehört das Minus zur 1.' },
+      { nein: '5n+3 = 8n', ja: '5n und 3 sind verschiedene Teile. Sie bleiben nebeneinander stehen.' },
+    ],
+  },
+  'tv-5-1': {
+    titel: 'Klammern auflösen',
+    satz: 'Was vor der Klammer steht, gilt für jeden Teil darin.',
+    chips: ['3(n+4) = 3n+12', '20−(n+5) = 15−n'],
+    bild: 'umform',
+    umform: [
+      { name: '3(n+4): drei gleiche Pakete', bild: { art: 'pakete', v: 'n', k: 3, innen: t(1, 4), gesucht: 'beide' } },
+      { name: '20−(n+5): zuerst n weg, dann 5', bild: { art: 'weg', v: 'n', start: t(0, 20), weg: t(1, 5), schritt: 2 } },
+    ],
+    schritte: [
+      { text: 'Steht eine Zahl vor der Klammer, rechnest du sie mal jeden Teil.', rechnung: '3(n+4) = 3n+12' },
+      { text: 'Steht ein Minus vor der Klammer, nimmst du jeden Teil weg.', rechnung: '20−(n+5) = 20−n−5' },
+      { text: 'Fasse am Schluss zusammen.', rechnung: '20 − 5 = 15, also 15−n' },
+      { text: 'Steht in der Klammer selbst ein Minus, wird daraus ein Plus.', rechnung: '20−(n−5) = 25−n' },
+    ],
+    fehler: [
+      { nein: '3(n+4) = 3n+4', ja: 'In jedem der 3 Pakete liegt auch eine 4. Das sind 12: 3n+12.' },
+      { nein: '20−(n+5) = 25−n', ja: 'Auch die 5 wird weggenommen: 20 − 5 = 15, also 15−n.' },
+    ],
+  },
 }
 const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 </script>
@@ -240,6 +315,9 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
         <QuadratReihe v-else-if="inhalt.bild === 'zusatz'" :seiten="[4]" :zusatz="2" alt="Ein Quadrat aus 4 mal 4 Plättchen mit 2 Zusatzreihen" />
         <div v-else-if="inhalt.bild === 'alltag'" class="lp__alltag">
           <div v-for="(x, i) in inhalt.alltag" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><AlltagErklaerungBild :bild="x.bild" fertig still /></div>
+        </div>
+        <div v-else-if="inhalt.bild === 'umform'" class="lp__alltag lp__umform" :class="{ 'lp__umform--zwei': inhalt.umform?.[0].bild.art === 'paar' }">
+          <div v-for="(x, i) in inhalt.umform" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><UmformErklaerungBild :bild="x.bild" fertig still /></div>
         </div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
@@ -299,6 +377,8 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__bild { display: flex; justify-content: center; margin-bottom: var(--abstand-3); }
 .lp__alltag { display: grid; gap: var(--abstand-4); width: 100%; max-width: 480px; }
 .lp__alltag .lp__kname { margin-bottom: var(--abstand-2); }
+/* Zwei Beispiele zum Vergleichen stehen nebeneinander */
+.lp__umform--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
 .lp__schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--abstand-3); }
 .lp__schritte li { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; }
 .lp__schritte p { margin: 0; font-size: 17px; line-height: 1.4; }
@@ -315,6 +395,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__ja { display: block; color: var(--aufg-richtig); font-weight: 700; }
 .lp__drucken { justify-self: center; min-height: 44px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--aufg-chip-rand); background: transparent; color: var(--aufg-text-klein); font: inherit; font-size: 15px; font-weight: 700; }
 @media (max-width: 520px) {
+  .lp:not(.lp--druck) .lp__umform--zwei { grid-template-columns: 1fr; }
   .lp { padding: var(--abstand-4) var(--abstand-3); }
   .lp__titel { font-size: 28px; }
   .lp__schritte li { grid-template-columns: 32px 1fr; align-items: start; row-gap: 2px; }
@@ -350,6 +431,11 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp--druck .lp__alltag :deep(.ab-wert), .lp--druck .lp__alltag :deep(.ab-zettel) { border: 1.5px solid #176f60; }
 .lp--druck .lp__alltag :deep(.ab-wert small), .lp--druck .lp__alltag :deep(.ab-pfeil) { color: #333; }
 .lp--druck .lp__alltag :deep(.ab-balken) { border: 1px solid #111; }
+/* Bilder zu «Terme umformen»: heller Grund, dunkle Schrift; n türkis, Zahlen hellgrau mit Rand (auch in Grau verschieden) */
+.lp--druck .lp__umform { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; --aufg-chip-rand: #176f60; --aufg-richtig-2: #176f60; --aufg-gold-hinter: #fff; --aufg-gold-rand: #c99a2e; --aufg-gold-1: #c99a2e; }
+.lp--druck .lp__umform :deep(.ue-brett), .lp--druck .lp__umform :deep(.ue-teil), .lp--druck .lp__umform :deep(.ue-stab), .lp--druck .lp__umform :deep(.ue-seite i) { border: 1.5px solid #111; }
+.lp--druck .lp__umform :deep(.ue-brett--weg) { border-style: dashed; }
+.lp--druck .lp__kname { color: #111; }
 .lp--druck .lp__zahl { background: #fff; border: 1.5px solid #176f60; }
 .lp--druck .lp__plus { color: #7a4b00; }
 .lp--druck .lp__achtung p { padding: 2.5mm 4mm; margin-bottom: 2mm; border: 1.5px solid #bbb; border-left: 4px solid #b3001b; border-radius: 3mm; break-inside: avoid; }

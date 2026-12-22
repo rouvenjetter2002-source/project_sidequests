@@ -59,8 +59,8 @@ describe('Mitmach-Erklärung (Terme und Variablen)', () => {
     for (const a of mit) for (const k of erklaerungFuer(a)!.karten) {
       expect(`${k.auftrag}${k.tipp}${k.loesung}${k.lob}${k.richtig}`, a.id + k.titel).not.toMatch(/NaN|undefined|Infinity/)
       expect(k.tipp, a.id + k.titel).not.toBe('')
-      if (k.art === 'zahl') expect(Number(k.richtig), a.id + k.titel).toBeGreaterThanOrEqual(0)
-      if (k.art === 'wahl') { expect(k.wahl!.length, a.id).toBeGreaterThanOrEqual(lernzielVon(a.vorlage ?? '')?.id === 'tv-3-9' ? 3 : 4); expect(k.wahl, a.id).toContain(k.richtig) }
+      if (k.art === 'zahl') expect(Number(k.richtig), a.id + k.titel).toBeGreaterThanOrEqual(/^(umform|zusammen|klammer)-/.test(a.vorlage ?? '') ? -50 : 0)
+      if (k.art === 'wahl') { expect(k.wahl!.length, a.id).toBeGreaterThanOrEqual(['tv-3-9', 'tv-4-1'].includes(lernzielVon(a.vorlage ?? '')?.id ?? '') ? 3 : 4); expect(k.wahl, a.id).toContain(k.richtig) }
       expect(eingabeStimmt(k, k.richtig), `${a.id} ${k.titel}`).toBe(true)
     }
   })

@@ -608,11 +608,11 @@ export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
   const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: 'tv-4-3', titel: 'Längen als Term', stationen: stationen(STATIONEN_1, 'tv-4-3'),
-      zusammenfassung: ['Eine unbekannte Länge bekommt einen Buchstaben, zum Beispiel n.', 'Gleiche Längen zählst du: n+n+5 ist kurz 2n+5.', 'Setzt du für n eine Zahl ein, bekommst du die Länge in Zentimetern.'] },
+      zusammenfassung: ['Eine unbekannte Länge bekommt einen Buchstaben, zum Beispiel n. Gleiche Längen zählst du: n+n+5 ist kurz 2n+5.', 'Setzt du für n eine Zahl ein, bekommst du die Länge in Zentimetern.'] },
     { id: 'schritt-2', lernziel: 'tv-4-1', titel: 'Gleich oder nicht?', stationen: stationen(STATIONEN_2, 'tv-4-1'),
       zusammenfassung: ['Zwei Terme sind gleich, wenn für jede Zahl dasselbe herauskommt.', 'Ein einziges Gegenbeispiel zeigt, dass sie nicht gleich sind.'] },
     { id: 'schritt-3', lernziel: 'tv-4-2', titel: 'Terme zusammenfassen', stationen: stationen(STATIONEN_3, 'tv-4-2'),
-      zusammenfassung: ['n fasst du mit n zusammen, Zahlen mit Zahlen: 3n+2+n+5 = 4n+7.', 'Ein n allein zählt als 1n.', 'Das Minus gehört zum Teil direkt dahinter: 5n+6−2n−4 = 3n+2.'] },
+      zusammenfassung: ['n fasst du mit n zusammen, Zahlen mit Zahlen: 3n+2+n+5 = 4n+7. Ein n allein zählt als 1n.', 'Das Minus gehört zum Teil direkt dahinter: 5n+6−2n−4 = 3n+2.'] },
     ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: 'tv-5-1', titel: 'Klammern auflösen', stationen: stationen(STATIONEN_4, 'tv-5-1'),
       zusammenfassung: ['Die Zahl vor der Klammer nimmst du mal jeden Teil in der Klammer: 3(n+2) = 3n+6.', ...(niveau === 'schwer' ? ['Steht ein Minus davor, nimmst du jeden Teil weg: 9−(n+2) = 7−n.'] : ['Zuerst die Klammer auflösen, dann zusammenfassen.'])] }]),
   ]

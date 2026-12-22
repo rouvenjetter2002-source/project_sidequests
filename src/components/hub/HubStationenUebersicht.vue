@@ -11,6 +11,7 @@ const LEKTIONEN = [
   { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
   { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
   { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
+  { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
 const lektionName = computed(() => LEKTIONEN.find((l) => l.id === lektion.value)?.name ?? '')

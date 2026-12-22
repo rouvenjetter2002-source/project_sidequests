@@ -1,14 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
 import { aktuelleLehrperson, aktuellesKind } from '../api'
-import { pfadGesperrt, sperreFrischen } from '../composables/sperre'
+import { ortAus, ortGesperrt, sperreFrischen } from '../composables/sperre'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
+    menu?: 'nachrichten' | 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -93,6 +93,7 @@ export const router = createRouter({
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'einstellungen' },
         },
+        { path: 'nachrichten', component: () => import('../components/ChatPost.vue'), props: {lehrer:true}, meta: {titel:'Nachrichten',menu:'nachrichten'} },
         { path: 'live-quiz', component: () => import('../pages/HubQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
         { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
         { path: 'abo', component: () => import('../pages/HubAboPage.vue'), meta: { titel: 'Abo', menu: 'abo' } },
@@ -148,7 +149,7 @@ export const router = createRouter({
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse', scrollt: true } },
         { path: 'thema/:fachId/:themaId', redirect: (to) => `/schueler/kurse/${to.params.fachId}` },
         { path: 'lektionen/:fachId/:themaId', component: () => import('../pages/SchuelerLektionenPage.vue'), meta: { titel: 'Lektionen', menu: 'kurse', schlicht: true } },
-        { path: 'lektion/:lektionId/:niveau?', component: () => import('../pages/SchuelerLektionPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true }, beforeEnter: (to) => (['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag'].includes(String(to.params.lektionId)) && ['leicht', 'mittel', 'schwer'].includes(String(to.params.niveau)) ? { path: `/schueler/lernen/${to.params.lektionId}/${to.params.niveau}`, replace: true } : true) },
+        { path: 'lektion/:lektionId/:niveau?', component: () => import('../pages/SchuelerLektionPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true }, beforeEnter: (to) => (['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern'].includes(String(to.params.lektionId)) && ['leicht', 'mittel', 'schwer'].includes(String(to.params.niveau)) ? { path: `/schueler/lernen/${to.params.lektionId}/${to.params.niveau}`, replace: true } : true) },
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'lernen/:lektionId/:niveau?', component: () => import('../pages/SchuelerLernenPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true } },
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },
@@ -202,5 +203,5 @@ router.afterEach((to) => {
 router.beforeEach(async (to) => {
   if (!to.path.startsWith('/schueler')) return true
   await sperreFrischen()
-  return pfadGesperrt(to.path) ? '/schueler' : true
+  return ortGesperrt(to) ? '/schueler' : ortAus(to) ? '/schueler/sidequests' : true
 })

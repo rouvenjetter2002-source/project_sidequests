@@ -14,7 +14,7 @@ import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe'
 import { shopPreiseLaden } from './shopPreise'
 import { LERNZIELE, lernzielVon } from './lernziele'
-import { LEKTIONEN } from './lektionen'
+import { LEKTIONEN, istAlterStand } from './lektionen'
 import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
@@ -991,7 +991,7 @@ export const dummyApi: Api = {
     return Promise.resolve()
   },
   getLektionen: (fachId, themaId) => kopie(LEKTIONEN.filter((l) => l.fachId === fachId && l.themaId === themaId)),
-  getLektionLaeufe: (schuelerId) => kopie(Object.values(lektionStand).filter((l) => l.schuelerId === schuelerId)),
+  getLektionLaeufe: (schuelerId) => kopie(Object.values(lektionStand).filter((l) => l.schuelerId === schuelerId && !istAlterStand(l))),
   speichereLektionLauf: (lauf) => {
     lektionStand[`${lauf.schuelerId}:${lauf.lektionId}:${lauf.niveau}`] = JSON.parse(JSON.stringify(lauf)) as LektionLauf
     speichereJson(LEKTION_SCHLUESSEL, lektionStand)
@@ -1067,7 +1067,7 @@ export const dummyApi: Api = {
   getKlassenkameraden: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return kopie([])
-    return kopie(schueler.filter((x) => x.klasseId === s.klasseId && x.id !== s.id).map((x) => ({ id: x.id, name: x.name, spielername: x.spielername, coins: x.coins })))
+    return kopie(schueler.filter((x) => x.klasseId === s.klasseId && x.id !== s.id).map((x) => ({ id: x.id, name: x.name, spielername: x.spielername, coins: x.coins, ausruestung: { figur: ausruestungVon(x.id).figur } })))
   },
   startDuellRunde: async (schuelerId, fachId, themaId, maxStufe, anzahl, seed) => {
     const s = schueler.find((x) => x.id === schuelerId)

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { aufloesenZusammen, lin5, malKlammer, minusKlammer, minusMitN, mitZusatz, plusKlammer, zweiKlammern } from './klammer'
 import { termWert } from './termWert'
 
 /* Rechnet alle Aufgaben «Klammern auflösen» (Lernziel 5.1) aus den Termen neu nach. */
-const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)
+/* Diese Typen kommen beim Üben nicht mehr vor, sollen aber weiter stimmen */
+const FRUEHER = [...klammerFehlerAufgaben('m6', 5)]
+const von = (vorlage: string) => [...aufgabenPool, ...FRUEHER].filter((a) => a.vorlage === vorlage)
 const W = (t: string, n: number) => termWert(t.replace(/[ax]/g, 'n'), n)
 const NS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 const gleich = (x: string, y: string) => NS.every((n) => W(x, n) === W(y, n))

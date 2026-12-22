@@ -9,7 +9,7 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern']
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -17,6 +17,11 @@ const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 for (const id of FERTIG) {
   const lektion = LEKTIONEN.find((l) => l.id === id)!
   describe(`Abnahme: ${lektion.name}`, () => {
+    it('Kinder sehen die Lektion, und ihre Lernziele sind pro Niveau genau die der Schritte', () => {
+      expect(lektion.inArbeit).toBeFalsy()
+      /* Lektion 1 zeigt tv-1-2 als Teil von «Muster weiterbauen» */
+      if (id !== 'm6-1-figurenfolgen-terme') for (const niveau of NIVEAUS) expect([...lektion.niveaus[niveau].lernziele].sort()).toEqual([...new Set(lektionSchritte(id, niveau, 'abnahme', 1, undefined, undefined, {}).map((s) => s.lernziel))].sort())
+    })
     for (const niveau of NIVEAUS) {
       const schritte = lektionSchritte(id, niveau, 'abnahme', 1, undefined, undefined, {})
       const ziele = [...new Set(schritte.map((s) => s.lernziel))]
@@ -34,7 +39,7 @@ for (const id of FERTIG) {
       })
       it(`${niveau}: zwei Sätze pro Zusammenfassung, auf schwer schreibt das Kind auch eigene Sätze`, () => {
         for (const s of schritte) expect(s.zusammenfassung, s.titel).toHaveLength(2)
-        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei) || st.zettelFehler?.frei || st.schilder?.frei || st.budget?.frei || st.rat?.frei)).length
+        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei) || st.zettelFehler?.frei || st.schilder?.frei || st.budget?.frei || st.rat?.frei || JSON.stringify(st).includes('"art":"satz"'))).length
         if (niveau === 'schwer') expect(eigene).toBeGreaterThanOrEqual(3)
       })
       it(`${niveau}: jede Frage der Lernkontrolle hat drei verschiedene Hinweise, keiner nennt die Lösung`, () => {
