@@ -113,7 +113,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
         <i class="ab-pfeil">{{ b.rueck ? '←' : '→' }}</i>
       </template>
     </template>
-    <div v-if="fahrt" class="ab-fahrt" :class="{ 'ab-fahrt--rueck': fahrt.rueck }" :style="{ gridColumn: `${fahrt.spalte} / span 5` }" aria-hidden="true"><b class="ab-rein">{{ fahrt.rein }}</b><b class="ab-raus">{{ fahrt.raus }}</b></div>
+    <div v-if="fahrt" class="ab-fahrt" :class="{ 'ab-fahrt--rueck': fahrt.rueck }" :style="{ gridColumn: `${fahrt.spalte} / ${fahrt.spalte + 5}` }" aria-hidden="true"><b class="ab-rein">{{ fahrt.rein }}</b><b class="ab-raus">{{ fahrt.raus }}</b></div>
     <p class="ab-rest"><span v-if="b.rest && b.gesucht === 0 && fertig" class="ab-kommt">Rest: {{ b.rest }} {{ b.namen[1] }}</span></p>
   </div>
 
@@ -196,7 +196,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 /* Der Stein war Teil der Säule. Er fliegt weg, zurück bleibt der gestrichelte Platz */
 .ab-stein { position: absolute; inset: calc(-1 * var(--linie-mittel)); background: var(--aufg-text-leise); border: var(--linie-duenn) solid var(--farbe-kopf); border-radius: var(--radius-klein); animation: ab-weg 0.6s ease-in both; }
 .ab-block--weg { overflow: visible; }
-.ab-fahrt { grid-row: 1; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.ab-fahrt { grid-row: 1 / 2; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .ab-fahrt b { position: absolute; top: 50%; display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--farbe-text); color: var(--farbe-kopf); border-radius: var(--radius-rund); opacity: 0; }
 .ab-rein { animation: ab-fahre 0.6s ease-in; --von: 14%; --bis: 50%; }
 .ab-raus { animation: ab-fahre 0.6s ease-out 0.7s; --von: 50%; --bis: 86%; }
