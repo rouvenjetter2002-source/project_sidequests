@@ -93,6 +93,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['umform-luecke', 'umform-rechteck', 'strecke-ganze', 'strecke-fehlt', 'strecke-wert', ...FRUEHER.strecke] },
   { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['umform-bauen', 'umform-kleckse', 'umform-heft', 'klammer-mal', 'klammer-minus', 'klammer-zusammen', ...FRUEHER.klammer] },
   { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler'] },
+  { id: 'tv-5-6', stufe: 5, name: 'Die Fläche eines Rechtecks als Term schreiben', vorlagen: [] },
   { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: ['reihenfolge-zuerst', 'reihenfolge-berechnen', 'reihenfolge-fehler', 'reihenfolge-vergleich'] },
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: ['figur-umfang', 'figur-flaeche', 'figur-raum', 'figur-wert'] },
   { id: 'tv-5-5', stufe: 5, name: 'Formeln lesen und Zahlen einsetzen', vorlagen: ['formel-lesen', 'formel-einsetzen', 'formel-alltag', 'formel-fehler'] },

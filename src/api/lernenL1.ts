@@ -3,6 +3,7 @@
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
+import type { Beet, Garten, RandFlaeche } from './lernenL5'
 import type { Aufgabe, AufgabeTeil } from './types'
 import { termGleich } from './termPruefen'
 import { hoelzchenErklaerung } from './vorlagen'
@@ -66,6 +67,9 @@ export interface Station {
   auspacken?: Auspacken
   packen?: Packen
   stimmt?: Stimmt
+  beet?: Beet
+  garten?: Garten
+  randFlaeche?: RandFlaeche
   /** Satz über den Teilen */
   intro?: string
   lernziel: string

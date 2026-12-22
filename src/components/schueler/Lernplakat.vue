@@ -433,6 +433,12 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__satz { max-width: none; font-size: 19px; color: #222; }
 .lp--druck .lp__satz b { color: #7a4b00; }
 .lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
+/* Beete: Felder mit dunklem Rand, damit man sie auch in Schwarzweiss sieht */
+.lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
+.lp--druck :deep(.bf__n) { stroke: #0d5a6b; stroke-width: 1.5; }
+.lp--druck :deep(.bf__z) { fill: #ececec; stroke: #444; stroke-width: 1.5; }
+.lp--druck :deep(.bf__spross) { stroke: #176f60; opacity: 1; }
+.lp--druck :deep(.bf__feld) { animation: none; }
 .lp--druck .lp__teil, .lp--druck .lp__achtung { border-top: 0; padding-top: 0; }
 .lp--druck .lp__h { margin-bottom: 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid #176f60; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #176f60; }
 .lp--druck .lp__h--rot { border-bottom-color: #b3001b; color: #b3001b; }

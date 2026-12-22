@@ -5,6 +5,7 @@ import type { TheorieBild } from '../../api/lernenTheorie'
 import { hoelzchenZuwachs } from '../../api/hoelzchen'
 import type { ErkBild } from '../../api/erklaerungKarte'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
+import BeetFigur from './BeetFigur.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
@@ -33,7 +34,7 @@ function qPunkte(m: number, z: number, was: 'rand' | 'zusatz'): number[] {
   return l
 }
 const qLeuchte = (m: number) => { const x = b.value; return x.art === 'quadrat' && x.leuchte && !blass(m) && !(x.leuchte === 'rand' && m === 1) ? qPunkte(m, x.zusatz, x.leuchte) : x.art === 'quadrat' ? qPunkte(m, x.zusatz, 'zusatz') : [] }
-const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
+const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' && b.value.art !== 'beet' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
 /** Alle Figuren im gleichen Massstab, zusammen nie breiter als der Platz (Masse wie in PlaettchenFigur) */
 const figurBreite = (m: number) => { const x = b.value; return ((x.art === 'plaettchen' ? Math.ceil(x.s / 4) : 0) + m) * 24 + 10 }
 const summe = computed(() => nummern.value.reduce((a, m) => a + figurBreite(m), 0))
@@ -74,6 +75,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
     </div>
     <p v-if="b.mass" class="th-n">n = {{ b.n }}</p>
   </div>
+
+  <BeetFigur v-else-if="b.art === 'beet'" :beet="b.beet" :reihen="b.beet.breit" :platz="b.platz" :hell="b.hell" />
 
   <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
   <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
