@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { wettbewerb } from '../../composables/sperre'
 import { tausender } from '../../api/zahlAnzeige'
 /* Ende des Duells: wer hat gewonnen, wie viele Punkte, wie viele Coins. */
 import type { DuellErgebnis } from '../../api'
@@ -36,7 +37,7 @@ defineEmits<{ revanche: []; fertig: [] }>()
     </p>
     <p class="konto">Du hast jetzt {{ ergebnis.neuerKontostand }} Coins.</p>
     <div class="knoepfe">
-      <button type="button" class="knopf knopf--zweit" @click="$emit('revanche')">Revanche</button>
+      <button v-if="wettbewerb.duelle" type="button" class="knopf knopf--zweit" @click="$emit('revanche')">Revanche</button>
       <button type="button" class="knopf" @click="$emit('fertig')">Fertig</button>
     </div>
   </section>
