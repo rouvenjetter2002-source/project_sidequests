@@ -48,6 +48,12 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
 import { antwortTon, hatGeraeusch, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
+import FlammenBild from '../components/schueler/FlammenBild.vue'
+import FlammenMeldung from '../components/schueler/FlammenMeldung.vue'
+import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
+import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
+import QuestMeldung from '../components/schueler/QuestMeldung.vue'
+import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -1106,7 +1112,10 @@ function ordnenKlick(quelle: HTMLElement | null) {
   pruefenOrdnen(quelle)
 }
 
+/* Jede neue Anzeige beendet das laufende Hochzählen, sonst schreibt es einen alten Stand */
+let zaehlung = 0
 function setzeKontostand(coins: number) {
+  zaehlung += 1
   if (start?.value) start.value.schueler.coins = coins
 }
 
@@ -1114,9 +1123,11 @@ function setzeKontostand(coins: number) {
 function zaehle(nach: number, verzoegerung = 0, dauer = 600) {
   const ziel = start?.value?.schueler
   if (!ziel) return
+  const meine = ++zaehlung
   const von = ziel.coins
   const anfang = performance.now() + verzoegerung
   const schritt = (jetzt: number) => {
+    if (meine !== zaehlung) return
     const t = Math.min(1, Math.max(0, (jetzt - anfang) / dauer))
     ziel.coins = Math.round(von + (nach - von) * (1 - Math.pow(1 - t, 3)))
     if (t < 1) requestAnimationFrame(schritt)
@@ -1243,13 +1254,43 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
   protokollieren(a, richtig)
-  const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
+  const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter, { zweiter, vertiefen: vertiefen.value })
+  if (!vorschau.value) { if (richtig) void flammePruefen(); if (!vertiefen.value) void questsPruefen() }
   if (richtig) {
     if (!vertiefen.value) { muenzenFliegen(quelle, coins); zaehle(neu, 650, 700) }
   } else {
     setzeKontostand(neu)
   }
 }
+
+/* Flamme: Fortschritt von heute am Ende der Runde, kurze Meldung beim Erreichen von Tages- und Wochenziel */
+const flamme = ref<FlammenStand | null>(null)
+/* Meldungen oben kommen nacheinander, nie übereinander */
+const meldungen = ref<({ nr: number; flamme: FlammenStand } | { nr: number; quest: Quest })[]>([])
+let meldungNr = 0
+const flammeHeute = computed(() => flamme.value?.tage[wochentag(new Date())] ?? 0)
+async function flammePruefen() {
+  const vorher = flamme.value ? flammeHeute.value : null
+  flamme.value = await api.getFlamme(testSchuelerId.value)
+  if (flamme.value && flammeHeute.value === ZIEL_AUFGABEN && vorher !== ZIEL_AUFGABEN) meldungen.value.push({ nr: meldungNr++, flamme: flamme.value })
+}
+/* Quests: Meldung, sobald eine fertig ist. Beim Öffnen den Stand merken, damit nur neue gemeldet werden. */
+const quests = ref<QuestTag | null>(null)
+onMounted(async () => { if (!vorschau.value) quests.value = await api.getQuests(testSchuelerId.value) })
+async function questsPruefen() {
+  const vorher = quests.value
+  const neu = await api.getQuests(testSchuelerId.value)
+  quests.value = neu
+  if (!neu || vorher?.tag !== neu.tag) return
+  neu.liste.forEach((q, i) => { if (q.fertig && !vorher.liste[i]?.fertig) meldungen.value.push({ nr: meldungNr++, quest: q }) })
+}
+/* Verdiente Truhen: am Ende der Runde gleich öffnen */
+const truhen = ref<Truhe[]>([])
+const truhenOffen = ref(false)
+const truhenLaden = async () => { truhen.value = await api.getTruhen(testSchuelerId.value) }
+async function truhenZu() { truhenOffen.value = false; await truhenLaden() }
+/** Die offene Quest, die am nächsten am Ziel ist (für das Ende der Runde) */
+const naechsteQuest = computed(() => (vertiefen.value ? undefined : [...(quests.value?.liste ?? [])].filter((q) => !q.fertig).sort((a, b) => b.stand / b.ziel - a.stand / a.ziel)[0]))
 
 async function hinweisKaufen() {
   if (!vertiefen.value && hinweisKostetStern.value && !hinweisWarnung.value) {
@@ -1335,6 +1376,12 @@ async function abschliessen() {
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
     void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
+  if (!vertiefen.value && !uebung.value && !vorschau.value) {
+    await questsPruefen()
+    /* Eine Quest kann Coins gebracht haben */
+    setzeKontostand((await api.getSchuelerStart(testSchuelerId.value))?.schueler.coins ?? kontostand.value)
+  }
+  if (!uebung.value && !vorschau.value) await truhenLaden()
   phase.value = 'ende'
   if (ergebnis.value.stern && !vertiefen.value) sternTon()
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
@@ -1950,6 +1997,17 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
+      <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" @oeffnen="truhenOffen = true" />
+      <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @stand="setzeKontostand" @zu="truhenZu" />
+
+      <div v-if="flamme" class="flamme-heute">
+        <span class="flamme-heute__bild"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
+        <template v-if="flammeHeute >= ZIEL_AUFGABEN">Tagesziel für deine Flamme geschafft!</template>
+        <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
+      </div>
+
+      <div v-if="naechsteQuest" class="flamme-heute">Quest: {{ questText(naechsteQuest) }} ({{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }})</div>
+
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
         <button type="button" class="knopf knopf--gross" @click="laden">
@@ -1968,6 +2026,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <ZusammenfassungBlatt v-if="plakatOffen" :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" />
     </section>
   </div>
+
+  <template v-for="m in meldungen.slice(0, 1)" :key="m.nr">
+    <FlammenMeldung v-if="'flamme' in m" :flamme="m.flamme" @fertig="meldungen.shift()" />
+    <QuestMeldung v-else :quest="m.quest" @fertig="meldungen.shift()" />
+  </template>
 
   <!-- Duell: 3, 2, 1 -->
   <div v-if="duell && duellZaehler > 0 && phase === 'frage'" class="duell-start" role="status" aria-live="assertive">
@@ -2526,6 +2589,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .ende-titel--gold { padding-bottom: 0.15em; background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ende-klein { font-size: 24px; font-weight: 500; color: var(--aufg-text-leise); }
 
+.flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.flamme-heute__bild { flex: none; width: 20px; }
 .ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .kachel {
   flex: 1 1 200px;
