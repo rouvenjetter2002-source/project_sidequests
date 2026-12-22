@@ -8,20 +8,29 @@ import { effektLaeuft, effektStoppen, sternEffekt } from '../../effekte'
 const props = defineProps<{ id: string }>()
 const gestartet = ref(false)
 const laeuft = computed(() => gestartet.value && effektLaeuft.value === sternEffektVon(props.id))
+let auftrag = 0
 function beenden() {
+  auftrag++
   gestartet.value = false
   effektStoppen()
   probeStoppen()
 }
-function umschalten() {
+async function umschalten() {
   const warAn = laeuft.value
   beenden()
   if (warAn) return
+  /* Bild und Ton beginnen zusammen: kurz auf den Ton warten, höchstens 1 Sekunde */
+  const nr = auftrag
+  await Promise.race([effektVorladen(sternEffektVon(props.id)), new Promise((r) => setTimeout(r, 1000))])
+  if (nr !== auftrag) return
   sternEffekt(sternEffektVon(props.id))
   gestartet.value = true
 }
-onMounted(() => effektVorladen(sternEffektVon(props.id)))
-onBeforeUnmount(() => { if (laeuft.value) beenden() })
+onMounted(() => void effektVorladen(sternEffektVon(props.id)))
+onBeforeUnmount(() => {
+  auftrag++
+  if (laeuft.value) beenden()
+})
 </script>
 
 <template>
