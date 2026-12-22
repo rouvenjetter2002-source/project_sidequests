@@ -1,6 +1,6 @@
-# Erklärungen zu Grundoperationen, Level 2 (zur Freigabe: Inhalt und Aussehen)
+# Erklärungen zu Grundoperationen, Level 2 (gebaut)
 
-Animiert wird erst nach der Freigabe. Rahmen und Ablauf sind wie bei Level 1: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
+Rahmen und Ablauf sind wie bei Level 1: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 # Lernziel A: Plus und Minus geschickt rechnen
 
@@ -105,7 +105,7 @@ Eine Spalte ohne Klecks fragt nur, ob etwas weiterwandert oder geholt wird.
 | 2 | «Rechts steht der Überschlag. Welches Ergebnis passt nicht dazu? Tippe es an.» | 996 + 2'009 + 2'991 = 4'996 | «Hier ist der Überschlag 6'000. Das passt zu 5'742.» (mit der angetippten Karte) |
 | 3 | «Ein Ergebnis ist noch falsch, aber nur wenig. Rechne bei jeder Karte nur die Einer. Welche passt nicht?» | 5'872 − 1'901 = 3'978 | «5 + 7 = 12. Hinten muss eine 2 stehen, das stimmt.» (mit der angetippten Karte) |
 
-# Was sich später bewegt (erst nach der Freigabe)
+# Was sich bewegt
 - **Sprungweg:** Ein Punkt hüpft auf dem Bogen, die Zahl zählt mit.
 - **Gleich viel:** Bei Plus gleitet das orange Stück zum anderen Balken. Bei Minus rutscht der Balken auf dem Strahl.
 - **Tintenklecks:** Zehn Einer werden zu einem Zehner, der in die nächste Spalte wandert. Beim Holen geht es umgekehrt. Der Klecks verschwindet, und die Ziffer erscheint.
