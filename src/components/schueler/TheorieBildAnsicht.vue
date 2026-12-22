@@ -9,7 +9,7 @@ import HoelzchenReihe from './HoelzchenReihe.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 
-const props = defineProps<{ bild: TheorieBild; vorher?: TheorieBild | null }>()
+const props = defineProps<{ bild: TheorieBild; vorher?: TheorieBild | null; /** Plakat: ohne Bewegung, nichts hervorgehoben */ still?: boolean }>()
 const b = computed(() => props.bild)
 const erkVorher = computed(() => (props.vorher?.art === 'erk' ? props.vorher.bild : null))
 type Alltag = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
@@ -75,8 +75,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
     <p v-if="b.mass" class="th-n">n = {{ b.n }}</p>
   </div>
 
-  <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" />
-  <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" />
+  <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
+  <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
 </template>
 
 <style scoped>

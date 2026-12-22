@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Lehrer-Hub: «Seite testen». Hier öffnest du die Kinder-Seite wie ein Schüler sie sieht, ohne dass etwas in der Datenbank landet. */
+import { anzahlSchritte, LEKTIONEN } from '../api/lektionen'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, pruefstandLaden, typStand, type AufgabenTyp, type BeispielKind, type PruefEintrag } from '../api'
@@ -43,24 +44,16 @@ async function oeffneLektion(lektion: string, niveau: 'leicht' | 'mittel' | 'sch
   testSchuelerId.value = '8'
   router.push(`/schueler/lernen/${lektion}/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
 }
-const LEKTIONEN_TESTEN: { id: string; name: string; fertig?: number }[] = [
+const LEKTIONEN_TESTEN: { id: string; name: string }[] = [
   { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
   { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
-  { id: 'm6-5-terme-alltag', name: 'Terme im Alltag', fertig: 4 },
-  { id: 'm6-3-summen-klammern', name: 'Terme umformen', fertig: 4 },
+  { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
+  { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
 ]
-const SCHRITTE = [
-  { nr: 1, name: 'Schritt 1' },
-  { nr: 2, name: 'Schritt 2' },
-  { nr: 3, name: 'Schritt 3' },
-  { nr: 4, name: 'Schritt 4' },
-]
-
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-/** «leicht» hat nur 3 Schritte */
-const lektionPunkte = (n: (typeof NIVEAUS)[number], fertig = 4) => [
-  ...(fertig > 1 ? [{ id: '0', text: 'Ganze Lektion' }] : []),
-  ...SCHRITTE.filter((x) => (x.nr < 4 || n !== 'leicht') && x.nr <= fertig).map((x) => ({ id: String(x.nr), text: x.name })),
+const lektionPunkte = (id: string, n: (typeof NIVEAUS)[number]) => [
+  { id: '0', text: 'Ganze Lektion' },
+  ...Array.from({ length: anzahlSchritte(LEKTIONEN.find((l) => l.id === id)!, n) }, (_, i) => ({ id: String(i + 1), text: `Schritt ${i + 1}` })),
 ]
 
 const zurueckgesetzt = ref(false)
@@ -101,7 +94,7 @@ async function verlaufZuruecksetzen() {
       <li v-for="l in LEKTIONEN_TESTEN" :key="l.id">
         <strong>{{ l.name }}</strong>
         <div class="niveaus">
-          <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(n, l.fertig)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
+          <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(l.id, n)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
         </div>
       </li>
     </ul>

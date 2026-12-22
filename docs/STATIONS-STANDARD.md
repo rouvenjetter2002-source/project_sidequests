@@ -6,7 +6,7 @@ Der Standard steht in `src/styles/station.css` (Klassen mit `st-`) und `src/styl
 
 ## Ablauf eines Schritts (immer): Theorie → Erarbeiten → Üben
 Wie im Unterricht: Zuerst erklärt die Lehrperson, dann macht das Kind dasselbe mit Führung selbst, erst danach übt es mit neuen Zahlen.
-1. **Theorie** (`TheorieStation.vue`, Inhalte in `src/api/lernenTheorie.ts`): die erste Station jedes Schritts. Ein Satz pro «Weiter», **ein einziges Bild**, das mitwächst, Rechnungen auf der Tafel darunter, mindestens zwei Fragen zum Mitdenken, am Schluss «Merke dir».
+1. **Theorie** (`TheorieStation.vue`, Inhalte in `src/api/lernenTheorie.ts`): die erste Station jedes Schritts. Ein Satz pro «Weiter», **ein einziges Bild**, das mitwächst, Rechnungen auf der Tafel darunter, mindestens zwei Fragen zum Mitdenken, am Schluss **das Plakat**. Theorie und Plakat sind dasselbe: gleiche Reihe, gleiche Zahlen, gleiches Bild (`plakat` in jeder Theorie). Genau dieses Plakat steht später bei den Zusammenfassungen und in der Lernkontrolle. Was erst in den Übungen dazukommt, steht unter `spaeter` und erscheint nur dort.
 2. **Erarbeiten:** Die ersten Stationen arbeiten mit **derselben Reihe, Ware oder denselben Brettern** wie die Theorie (`GLEICH_WIE` in `lernenTheorie.ts`).
 3. **Üben:** neue Zahlen und andere Aufgabenformen.
 
@@ -91,3 +91,4 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Deshalb nie «oben», «unten» oder «links» schreiben, wenn das Bild gemeint ist, sondern **«im Bild»**.
 - Bild und aktuelle Aufgabe müssen auf einem kleinen Laptop (1366 × 650) zusammen sichtbar sein.
 - «Zusammenfassung ansehen» und «Lehrperson fragen» stehen in jeder Station oben rechts (`LernHilfe.vue`), ohne die Aufgabe zu verlassen. In der Lernkontrolle gibt es nur die Zusammenfassung.
+- In der Theorie fehlt der Knopf «Zusammenfassung ansehen»: Das Plakat zeigt schon die Antworten auf ihre Fragen und kommt am Schluss.

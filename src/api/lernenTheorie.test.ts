@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lektionSchritte, lektionSeedsFuerPlatz } from './lektionSchritte'
+import { anzahlSchritte, LEKTIONEN as ALLE } from './lektionen'
 import { leitStation, type Theorie, type TheorieBild } from './lernenTheorie'
 import { rechnungenStimmen } from './rechnungTest'
 import { termGleich } from './termPruefen'
@@ -8,11 +9,13 @@ const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-te
 /* Neue Lektion? Hier eintragen, dann prüft der Test sie mit */
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const alle = (id: string, n: (typeof NIVEAUS)[number], platz: number) => lektionSchritte(id, n, 'klasse-t', 1, platz, 't', lektionSeedsFuerPlatz(id, n, 't', platz))
-const texte = (t: Theorie) => [t.merke, ...t.schritte.flatMap((s) => [s.text, ...(s.tafel ?? []), ...(s.geloest?.tafel ?? []), ...(s.frage ? [s.frage.vor + s.frage.richtig + s.frage.nach, s.frage.tipp, s.frage.danach] : [])])]
+const texte = (t: Theorie) => [t.merke, ...[...t.plakat.schritte, ...(t.plakat.spaeter ?? [])].flatMap((s) => [s.text, ...(s.rechnung?.split(', ') ?? [])]), ...t.plakat.fehler.flatMap((f) => [f.nein, f.ja]), ...t.schritte.flatMap((s) => [s.text, ...(s.tafel ?? []), ...(s.geloest?.tafel ?? []), ...(s.frage ? [s.frage.vor + s.frage.richtig + s.frage.nach, s.frage.tipp, s.frage.danach] : [])])]
 
 describe('Jeder Schritt läuft Theorie → Erarbeiten → Üben', () => {
   for (const id of LEKTIONEN) for (const n of NIVEAUS) {
     it(`${id} ${n}: Theorie zuerst, Reihenfolge stimmt`, () => {
+      /* Auswahl «Leicht, Mittel, Schwer» und Testseite schreiben diese Zahl an */
+      expect(anzahlSchritte(ALLE.find((l) => l.id === id)!, n)).toBe(alle(id, n, 0).length)
       for (const s of alle(id, n, 0)) {
         expect(s.stationen[0].phase, `${s.titel}: Theorie fehlt`).toBe('theorie')
         expect(s.stationen[0].theorie).toBeTruthy()
@@ -38,6 +41,11 @@ describe('Jeder Schritt läuft Theorie → Erarbeiten → Üben', () => {
           expect(`${x.text} ${f.tipp} ${(x.tafel ?? []).join(' ')}`).not.toContain(`= ${f.richtig}`+'.')
           if (f.art === 'term') expect(f.tipp + x.text).not.toContain(f.richtig)
         }
+        /* Das Plakat ist die Theorie: dieselbe Art Bild, Schritte und Fehler vollständig */
+        expect(t.titel).toBe(s.titel)
+        expect(t.plakat.schritte.length).toBeGreaterThanOrEqual(3)
+        expect(t.plakat.fehler).toHaveLength(2)
+        for (const x of t.plakat.bilder) expect(art(x.bild)).toBe(art(t.schritte[0].bild))
         for (const x of texte(t)) {
           expect(x).not.toMatch(/undefined|NaN|ß|\*|·/)
           expect(x).not.toMatch(/\d ⋅ n\b|\bn ⋅/)

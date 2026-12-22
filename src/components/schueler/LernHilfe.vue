@@ -3,9 +3,10 @@
    «Lehrperson fragen» erscheint nur, wenn der Chat eingeschaltet und nicht gesperrt ist (in der Lernkontrolle ist er gesperrt). */
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { chatAktiv, chatGesperrt, fragen } from '../../composables/chat'
+import type { Theorie } from '../../api/lernenTheorie'
 import ZusammenfassungBlatt from './ZusammenfassungBlatt.vue'
 
-const props = defineProps<{ lernziel: string; niveau: string; plakat: boolean; frage: string; bild: string }>()
+const props = defineProps<{ lernziel: string; /** Die Plakate der Schritte (in den Lektionen ist die Theorie das Plakat) */ theorien: (Theorie | undefined)[]; niveau: string; plakat: boolean; frage: string; bild: string }>()
 const offen = ref(false)
 const zuKnopf = ref<HTMLButtonElement | null>(null)
 const aufKnopf = ref<HTMLButtonElement | null>(null)
@@ -32,7 +33,7 @@ watch(() => props.lernziel, () => { offen.value = false })
     <div v-if="offen" class="hilfe__fenster" @click.self="schliessen">
       <div class="hilfe__box" role="dialog" aria-modal="true" aria-label="Zusammenfassung">
         <button ref="zuKnopf" type="button" class="hilfe__knopf hilfe__zu" @click="schliessen">Zurück zur Aufgabe</button>
-        <ZusammenfassungBlatt :lernziel="lernziel" :niveau="niveau" />
+        <ZusammenfassungBlatt v-for="(t, i) in theorien" :key="i" :theorie="t" :lernziel="lernziel" :niveau="niveau" />
       </div>
     </div>
   </div>

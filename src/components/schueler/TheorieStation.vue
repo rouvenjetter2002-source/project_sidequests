@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /* Theorie: Die Lehrperson erklärt Schritt für Schritt an einem einzigen Bild. Ein Satz pro «Weiter», dazwischen eine kleine Frage (1. Fehler = Tipp, 2. = Lösung).
-   «Zurück» zeigt den Satz davor nochmals. Hier wird nichts bewertet. */
+   «Zurück» zeigt den Satz davor nochmals. Zuletzt steht alles auf dem Plakat, das später bei den Zusammenfassungen liegt. Hier wird nichts bewertet. */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Theorie } from '../../api/lernenTheorie'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import Lernplakat from './Lernplakat.vue'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
 
 const props = defineProps<{ daten: Theorie; start?: StandDaten }>()
@@ -20,22 +21,25 @@ const gezeigt = ref(false)
 const wackeln = ref(false)
 let uhr: number | undefined
 onBeforeUnmount(() => window.clearTimeout(uhr))
-const jetzt = computed(() => schritte[nr.value])
+/** Nach dem letzten Satz kommt das Plakat */
+const amPlakat = computed(() => nr.value >= schritte.length)
+const jetzt = computed(() => schritte[Math.min(nr.value, schritte.length - 1)])
 const geloest = computed(() => !!jetzt.value.frage && antworten.value[nr.value] !== undefined)
-const offen = computed(() => !!jetzt.value.frage && !geloest.value)
-const letzter = computed(() => nr.value === schritte.length - 1)
+const offen = computed(() => !amPlakat.value && !!jetzt.value.frage && !geloest.value)
 const bildVon = (i: number, l: boolean) => (l && schritte[i].geloest?.bild) || schritte[i].bild
-const bild = computed(() => bildVon(nr.value, geloest.value))
+const bild = computed(() => bildVon(Math.min(nr.value, schritte.length - 1), geloest.value))
 const vorher = computed(() => (nr.value > 0 ? bildVon(nr.value - 1, true) : null))
 const tafel = computed(() => (geloest.value && jetzt.value.geloest?.tafel) || jetzt.value.tafel || [])
 const tafelPlatz = Math.max(...schritte.flatMap((s) => [s.tafel?.length ?? 0, s.geloest?.tafel?.length ?? 0]))
+const wurzel = ref<HTMLElement | null>(null)
 const feld = ref<HTMLInputElement | null>(null)
 
 function gehe(i: number) { nr.value = i; eingabe.value = ''; versuch.value = 0; tipp.value = ''; gezeigt.value = false; if (offen.value) nextTick(() => feld.value?.focus({ preventScroll: true })) }
 function weiter() {
   if (offen.value) return
-  if (letzter.value) { emit('fertig', true, 0); return }
+  if (amPlakat.value) { emit('fertig', true, 0); return }
   gehe(nr.value + 1)
+  if (amPlakat.value) nextTick(() => wurzel.value?.scrollIntoView({ block: 'start' }))
 }
 function eingeben(e: Event) {
   const el = e.target as HTMLInputElement
@@ -61,7 +65,12 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="st ts">
+  <div ref="wurzel" class="st ts">
+    <template v-if="amPlakat">
+      <div class="st-rede ts__rede ts__rede--plakat"><p>Das ist dein Plakat zu diesem Schritt. Du findest es später bei den Zusammenfassungen.</p></div>
+      <Lernplakat class="ts__plakat" :theorie="daten" schluss />
+    </template>
+    <template v-else>
     <div class="st-rede ts__rede" aria-live="polite"><p :key="nr">{{ jetzt.text }}</p></div>
     <section class="st-bild ts__bild" :class="{ 'ts__bild--zettel': bild.art === 'erk' && bild.bild.art === 'zettel' }" :aria-label="daten.bildText">
       <TheorieBildAnsicht :bild="bild" :vorher="vorher" />
@@ -74,11 +83,11 @@ defineExpose({ richtigEinsetzen })
       <p v-if="offen && tipp" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <p v-if="geloest" class="st-meldung st-meldung--lob">{{ gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach }}</p>
     </section>
-    <p v-if="letzter && !offen" class="st-meldung ts__merke"><b>Merke dir:</b> {{ daten.merke }}</p>
+    </template>
     <div class="st-knoepfe ts__fuss">
-      <button v-if="!offen" type="button" class="st-knopf" @click="weiter">{{ letzter ? 'Zur Aufgabe' : 'Weiter' }}</button>
+      <button v-if="!offen" type="button" class="st-knopf" @click="weiter">{{ amPlakat ? 'Zur Aufgabe' : 'Weiter' }}</button>
       <button v-if="nr > 0" type="button" class="st-knopf st-knopf--zweit" @click="gehe(nr - 1)">Zurück</button>
-      <span class="ts__nr" :aria-label="`Satz ${nr + 1} von ${schritte.length}`">{{ nr + 1 }} / {{ schritte.length }}</span>
+      <span v-if="!amPlakat" class="ts__nr" :aria-label="`Satz ${nr + 1} von ${schritte.length}`">{{ nr + 1 }} / {{ schritte.length }}</span>
     </div>
   </div>
 </template>
@@ -90,10 +99,12 @@ defineExpose({ richtigEinsetzen })
 .ts__bild { display: grid; align-content: center; gap: 18px; min-height: calc(var(--st-bild-hoehe) + 50px); }
 .ts__tafel { box-sizing: border-box; min-height: calc(var(--zeilen) * 34px); margin: 0 auto; padding: 0; list-style: none; text-align: center; }
 .ts__tafel li { min-height: 34px; font-size: 21px; font-weight: 700; line-height: 34px; color: var(--aufg-frage-text); animation: ts-schreiben 0.5s ease-out; }
-.ts__merke { border-color: var(--aufg-gold-1); font-size: var(--st-text); }
+.ts__rede.ts__rede--plakat { min-height: 0; }
+.ts__plakat { animation: ts-plakat 0.5s ease-out; }
+@keyframes ts-plakat { from { opacity: 0; transform: translateY(14px); } }
 .ts__fuss { align-items: center; }
 .ts__nr { margin-left: auto; white-space: nowrap; font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
 @keyframes ts-schreiben { from { opacity: 0; transform: translateX(-10px); } }
 @media (max-width: 760px) { .ts__bild--zettel { min-height: 268px; } .ts__rede { min-height: calc(var(--st-text-handy) * 4.35); } .ts__tafel li { min-height: 28px; font-size: 17px; line-height: 28px; } .ts__tafel { min-height: calc(var(--zeilen) * 28px); } }
-@media (prefers-reduced-motion: reduce) { .ts__tafel li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ts__tafel li, .ts__plakat { animation: none; } }
 </style>

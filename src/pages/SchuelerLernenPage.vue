@@ -395,6 +395,8 @@ function vertiefenStarten(lz: string) {
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel)
+/** Lernkontrolle: die Plakate der Schritte mit diesem Lernziel (in Lektion 1 gehören zwei Schritte zum ersten Lernziel) */
+const kPlakate = computed(() => { const l = schritte.value.filter((s) => s.lernziel === kAufgabe.value?.lernziel).map((s) => s.stationen[0].theorie); return l.length ? l : [undefined] })
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
 const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
@@ -462,7 +464,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             </ol>
           </div>
         </div>
-        <LernHilfe class="lek__hilfe" :lernziel="schritte[schrittNr].lernziel" :niveau="niveau ?? 'leicht'" :plakat="hatBlatt(schritte[schrittNr].lernziel)" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
+        <!-- In der Theorie gibt es das Plakat noch nicht: Es zeigt schon die Antworten auf ihre Fragen und kommt am Schluss -->
+        <LernHilfe class="lek__hilfe" :lernziel="schritte[schrittNr].lernziel" :niveau="niveau ?? 'leicht'" :theorien="[schritte[schrittNr].stationen[0].theorie]" :plakat="!station.theorie && hatBlatt(schritte[schrittNr].lernziel)" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
         </div>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
@@ -547,7 +550,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="lek__punkt gesperrt" :class="{ jetzt: i === kNr, da: i < kNr || (i === kNr && kFertigAufgabe) }" :aria-current="i === kNr ? 'step' : undefined" />
           </li>
         </ol>
-        <LernHilfe class="lek__hilfe" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" :plakat="hatBlatt(kAufgabe.lernziel)" frage="" bild="" />
+        <LernHilfe class="lek__hilfe" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" :theorien="kPlakate" :plakat="hatBlatt(kAufgabe.lernziel)" frage="" bild="" />
         </div>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
@@ -650,7 +653,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
             </button>
             <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
-              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :niveau="niveau ?? 'leicht'" />
+              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :theorie="s.stationen[0].theorie" :niveau="niveau ?? 'leicht'" />
               <template v-else>
                 <div class="zus__blatt-titel">{{ s.titel }}</div>
                 <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
