@@ -200,7 +200,7 @@ h1 { margin: 0; font-size: 64px; font-weight: 700; line-height: 1; color: var(--
 .farb-knopf:focus-visible, .rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 
 h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
-.vorne { display: grid; grid-template-columns: minmax(0, 2.5fr) repeat(var(--n), minmax(0, 1fr)); gap: 18px; }
+.vorne { display: grid; grid-template-columns: minmax(0, 2fr) repeat(var(--n), minmax(0, 1fr)); gap: 18px; }
 .raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
 
 .stein__klick { position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; border-radius: inherit; background: none; outline: none; }
@@ -209,8 +209,8 @@ h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
 .haupt .stein__fuss { min-height: 72px; justify-content: space-between; --stern-hoehe: 28px; }
 .haupt .stein-knopf { z-index: 2; }
 .thema { min-height: 196px; }
-.thema .stein__name { font-size: 21px; }
-.thema .stein__feld, .thema .stein__fuss { padding-left: 16px; padding-right: 12px; }
+.thema .stein__name { font-size: 20px; hyphens: auto; }
+.thema .stein__feld, .thema .stein__fuss { padding-left: 16px; padding-right: 10px; }
 .thema .stein__fuss { --stern-hoehe: 20px; --stern-abstand: 2px; }
 .thema--flach { min-height: 134px; }
 .neu { min-height: 78px; }
