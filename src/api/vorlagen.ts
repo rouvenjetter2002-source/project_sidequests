@@ -2299,7 +2299,7 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           { text: bruch(k, n), feedback: `${nn} : ${f} = ${n} Teile, ${kk} : ${f} = ${k} gefärbt.` },
           { text: bruch(kk, n), feedback: `Der Zähler wird auch durch ${f} geteilt: ${kk} : ${f} = ${k}.` },
           { text: bruch(k, nn), feedback: `Der Nenner wird auch durch ${f} geteilt: ${nn} : ${f} = ${n}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
+          kk > f ? { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` } : { text: bruch(n, k), feedback: 'Zähler und Nenner sind vertauscht. Unten stehen alle Teile.' },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const formen: Form[] = nn <= 10 ? ['kreis', 'streifen'] : ['kreis']
@@ -2356,7 +2356,7 @@ export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           { text: bruch(k, n), feedback: `${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}.` },
           { text: bruch(kk, n), feedback: `Auch der Zähler wird durch ${f} geteilt: ${kk} : ${f} = ${k}.` },
           { text: bruch(k, nn), feedback: `Auch der Nenner wird durch ${f} geteilt: ${nn} : ${f} = ${n}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
+          kk > f ? { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` } : { text: bruch(n, k), feedback: 'Zähler und Nenner sind vertauscht.' },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, kuerzen: true, phase })
@@ -2502,7 +2502,7 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         const mehr = [
           { text: bruch(kk, b), feedback: `Auch der Zähler wird gekürzt.` },
           { text: bruch(a, nn), feedback: `Auch der Nenner wird gekürzt.` },
-          { text: bruch(kk - g, nn - g), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
+          kk > g ? { text: bruch(kk - g, nn - g), feedback: `Kürzen heisst teilen, nicht wegnehmen.` } : { text: bruch(b, a), feedback: 'Zähler und Nenner sind vertauscht.' },
         ]
         for (const m of mehr) if (falsch.length < 3) falsch.push(m)
         const antworten = [
@@ -6908,7 +6908,7 @@ export function schwerZahl(p: SchwerZahl): Aufgabe {
       ...(p.schachtel ? { schachtel: p.schachtel } : {}),
       weg: p.weg,
       /* Nach dem ersten Fehler nur ein Tipp ohne Lösung; die Lösung (weg) kommt erst nach dem zweiten Fehler */
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: `Das stimmt noch nicht. ${p.hinweise[1] ?? 'Rechne noch einmal.'}` },
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: `${p.hinweise[1] ?? 'Rechne noch einmal.'}` },
       zuWenig: `Das ist zu wenig. ${p.hinweise[1] ?? 'Rechne noch einmal.'}`,
       zuViel: `Das ist zu viel. ${p.hinweise[1] ?? 'Rechne noch einmal.'}`,
       fehler: einmalig,
@@ -7601,9 +7601,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stellen: 10,
         etikett: 'Term:',
         weg,
-        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-        zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.',
-        zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.',
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
         fehler: [],
         term: { richtig, fehler },
         ...(bild ? { schachtel: bild } : {}),
@@ -8161,9 +8159,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         stellen: 10,
         etikett: 'Term:',
         weg: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. ${b < 0 ? `Figur 1 hat aber ${-b} weniger als ${a}` : `Figur 0 hätte ${b} Hölzchen`}. Der Term ist ${richtig}.`,
-        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-        zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.',
-        zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.',
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
         fehler: [],
         term: {
           richtig,

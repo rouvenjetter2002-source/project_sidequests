@@ -1,5 +1,6 @@
 /* Level 5: Lernziel 5.1 «Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Keine Bilder: Die Regeln werden mit Alltagsgeschichten und Zahlen erklärt. */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { koef } from './gleichwertig'
@@ -18,7 +19,6 @@ const H_MINUS = ['Was passiert mit jedem Teil in der Klammer, wenn ein Minus dav
 const H_PLUS = ['Verändert ein Plus vor der Klammer etwas in der Klammer?', 'Bei Plus davor bleiben alle Zeichen in der Klammer, wie sie sind. Fasse danach die Zahlen zusammen.', 'Lass die Klammer weg und rechne die Zahlen zusammen.']
 const H_ZUS = ['Löse zuerst die Klammer auf. Fasse erst danach zusammen.', 'Zahl vor der Klammer mal jeder Teil der Klammer. Dann die Teile mit Buchstaben und die Zahlen getrennt zusammenfassen.', 'Fasse alle Teile mit Buchstaben zusammen und alle Zahlen für sich.']
 const H_FEHLER = ['Löse die Klammer selbst auf und vergleiche mit dem Ergebnis.', 'Prüfe, ob die Zahl vor der Klammer für jeden Teil gilt und ob die Zeichen stimmen.', 'Rechne zuerst die Zahl vor der Klammer mal jeden Teil.']
-const falschText = 'Prüfe, ob diese Beschreibung zum Ergebnis passt.'
 
 interface WahlAntwort { text: string; feedback: string }
 function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; antworten: WahlAntwort[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
@@ -36,8 +36,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -222,7 +222,7 @@ export function klammerFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const richtigText = ok ? RICHTIG : BES[tat!.art]
     const andere = fehl.filter((f) => f !== tat).map((f) => BES[f.art])
     const falsch = [...(ok ? [] : [RICHTIG]), ...andere].filter((t, k, l) => t !== richtigText && l.indexOf(t) === k).slice(0, 3)
-    return auswahl({ id: `${id}-${X}`, vorlage: 'klammer-fehler', s, themaId, stufe, frage: frage(name, text, X), antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: falschText }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
+    return auswahl({ id: `${id}-${X}`, vorlage: 'klammer-fehler', s, themaId, stufe, frage: frage(name, text, X), antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: t === RICHTIG ? dochFalsch(richtigTerm, X) : beiDiesemFehler(fehl.find((f) => BES[f.art] === t)!.term, X) }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
   }
   const push = (a: Aufgabe | null) => { if (a) e.push(a) }
   /* leicht: k(n+c) */
@@ -258,7 +258,7 @@ export function klammerFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     e.push(schwerZahl({
       id: `klammer-fehler-3-diff-${i}-${k}-${c}-${L}-${w}`, vorlage: 'klammer-fehler', schw: 3, themaId, stufe,
       frage: `${NAMEN[i % 4]} sagt: ${k}(${L}+${c}) = ${k}${L}+${c}. Setze ${L} = ${w} ein. Um wie viel ist ${k}(${L}+${c}) grösser als ${k}${L}+${c}?`, etikett: 'Unterschied:', wert: A - B,
-      fehler: [{ wert: A, text: 'Das ist der Wert des linken Terms. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Wert des rechten Terms. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Der Unterschied ergibt sich durch Abziehen.' }],
+      fehler: [{ wert: A, text: 'Das ist der Wert des linken Terms. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Wert des rechten Terms. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' }],
       weg: `Links: ${k} ⋅ ${w + c} = ${A}. Rechts: ${k} ⋅ ${w} + ${c} = ${B}. Unterschied: ${A - B}.`,
       hinweise: ['Rechne beide Terme für die gegebene Zahl aus.', 'Der Unterschied ist die grössere Zahl minus die kleinere.', `Setze ${L} = ${w} in beide Terme ein.`], erklaerung: erkl(v++),
     }))

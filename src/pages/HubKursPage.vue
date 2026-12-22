@@ -31,6 +31,7 @@ import {
   type HubKurs,
   type HubThema,
   farbPunkt,
+  materialienText,
 } from '../api'
 
 const route = useRoute()
@@ -293,7 +294,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
           <span class="nummer" aria-hidden="true">{{ i + 1 }}</span>
           <RouterLink :to="`/lehrperson/kurse/${kurs.id}/thema/${t.id}`" class="zeile__link" draggable="false">
             <span class="zeile__name">{{ t.name }}</span>
-            <span class="zeile__anzahl">{{ aufgabenText(t.anzahlAufgaben) }}</span>
+            <span class="zeile__anzahl">{{ aufgabenText(t.anzahlAufgaben) }}<template v-if="t.anzahlMaterialien"> · {{ materialienText(t.anzahlMaterialien) }}</template></span>
           </RouterLink>
           <AppButton
             v-if="t.anzahlAufgaben > 0"

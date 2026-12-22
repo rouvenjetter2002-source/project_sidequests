@@ -457,7 +457,7 @@ export function winkelMessenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           etikett: 'Grad:',
           stellen: 3,
           weg,
-          rueck: { gesamt: '', nenner: '', rest: '', sonst: `Das stimmt noch nicht. Der Winkel ist ${art === 'recht' ? 'genau ein rechter Winkel' : ART_TEXT[art]}. Zähle auf der Skala, die beim ersten Schenkel mit 0 beginnt.` },
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: `Der Winkel ist ${art === 'recht' ? 'genau ein rechter Winkel' : ART_TEXT[art]}. Zähle auf der Skala, die beim ersten Schenkel mit 0 beginnt.` },
           fehler: g === 90 ? [] : [{ wert: 180 - g, text: `Du hast auf der falschen Skala abgelesen. Der Winkel ist ${ART_TEXT[art]}, also ${g < 90 ? 'weniger' : 'mehr'} als 90°. Nimm die Skala, die beim ${links ? 'linken' : 'rechten'} Schenkel mit 0 beginnt.` }],
         },
         hinweise: [`Der erste Schenkel liegt ${links ? 'links' : 'rechts'}. Welche Skala hat dort die 0?`, `Der Winkel ist ${ART_TEXT[art]}. Die Zahl ist also ${g < 90 ? 'kleiner' : g > 90 ? 'grösser' : 'genau'} ${g === 90 ? '90' : 'als 90'}.`],
@@ -523,7 +523,7 @@ export function winkelUeberstumpfAufgaben(themaId: string, stufe: Stufe): Aufgab
         etikett: 'Grad:',
         stellen: 3,
         weg,
-        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Der gefärbte Winkel ist überstumpf, also grösser als 180°.' },
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Der gefärbte Winkel ist überstumpf, also grösser als 180°.' },
         fehler: [
           { wert: k, text: `${k}° ist der kleine Winkel. Gesucht ist der grosse, gefärbte Winkel aussen herum.` },
           ...(k === 90 ? [] : [{ wert: 180 - k, text: 'Du hast mit 180° gerechnet. Ein ganzer Kreis hat aber 360°.' }]),
@@ -654,7 +654,7 @@ export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahl(g, weg, 'Das stimmt noch nicht. Zähle die Abstände von Zahl zu Zahl. Jeder Abstand ist 30°.', [
+      zahl: zahl(g, weg, 'Zähle die Abstände von Zahl zu Zahl. Jeder Abstand ist 30°.', [
         { wert: schritte, text: `${schritte} ist die Zahl der Abstände. Jeder Abstand ist aber 30°.` },
         { wert: 360 - g, text: 'Das ist der grosse Winkel aussen herum. Gesucht ist der kleine, gefärbte Winkel.' },
         { wert: 5 * schritte, text: 'Du hast mit 5 gerechnet, wie bei den Minuten. Von Zahl zu Zahl sind es aber 30°.' },
@@ -677,7 +677,7 @@ export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahl(g, weg, 'Das stimmt noch nicht. Ein ganzer Kreis hat 360°, und eine Stunde hat 60 Minuten.', [
+      zahl: zahl(g, weg, 'Ein ganzer Kreis hat 360°, und eine Stunde hat 60 Minuten.', [
         { wert: m, text: `${m} ist die Zahl der Minuten. Gesucht sind die Grad: Jede Minute sind 6°.` },
         { wert: 30 * m, text: 'Du hast mit 30° gerechnet. 30° sind es von Zahl zu Zahl, also für 5 Minuten. Für 1 Minute sind es 6°.' },
         ...(360 - g !== 30 * m ? [{ wert: 360 - g, text: 'Das ist der Rest bis zum ganzen Kreis. Gesucht ist der gefärbte Winkel.' }] : []),
@@ -916,7 +916,7 @@ export function nebenwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         antworten: [{ text: `${b}°`, feedback: `Richtig! ${weg}` }],
         richtig: 0,
         mischen: false,
-        zahl: zahlFeld(b, weg, `Das stimmt noch nicht. Beide Winkel zusammen müssen 180° geben.`, [
+        zahl: zahlFeld(b, weg, `Beide Winkel zusammen müssen 180° geben.`, [
           { wert: 360 - a, text: 'Du hast mit 360° gerechnet. Die beiden Winkel liegen aber an einer geraden Linie: zusammen 180°.' },
           { wert: Math.abs(90 - a), text: 'Du hast mit 90° gerechnet. Die beiden Winkel bilden zusammen eine gerade Linie, also 180°.' },
           { wert: a, text: `${a}° ist der bekannte Winkel. Gesucht ist der andere, gefärbte Winkel.` },
@@ -978,7 +978,7 @@ export function vollwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       antworten: [{ text: `${fehlt}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahlFeld(fehlt, weg, 'Das stimmt noch nicht. Alle Winkel rund um den Punkt müssen zusammen 360° geben.', [
+      zahl: zahlFeld(fehlt, weg, 'Alle Winkel rund um den Punkt müssen zusammen 360° geben.', [
         { wert: summe, text: `${summe}° sind die bekannten Winkel zusammen. Gesucht ist, was bis 360° noch fehlt.` },
         ...(summe < 180 ? [{ wert: 180 - summe, text: 'Du hast mit 180° gerechnet. Die Winkel liegen aber rund um einen Punkt: zusammen 360°.' }] : []),
       ]),
@@ -1035,7 +1035,7 @@ export function scheitelwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
         richtig: 0,
         mischen: false,
-        zahl: zahlFeld(w, weg, 'Das stimmt noch nicht. Liegt der gefärbte Winkel gegenüber oder daneben?', [
+        zahl: zahlFeld(w, weg, 'Liegt der gefärbte Winkel gegenüber oder daneben?', [
           { wert: 180 - w, text: gegenueber ? 'Der gefärbte Winkel liegt gegenüber, nicht daneben. Gegenüberliegende Winkel sind gleich gross.' : 'Der gefärbte Winkel liegt daneben, nicht gegenüber. Nebeneinander sind die Winkel zusammen 180°.' },
           { wert: 360 - g0, text: 'Du hast mit 360° gerechnet. Zwei Winkel nebeneinander an einer Geraden sind zusammen 180°.' },
         ]),
@@ -1211,7 +1211,7 @@ export function dreieckWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       antworten: [{ text: `${ziel}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahlFeld(ziel, weg, 'Das stimmt noch nicht. Alle drei Winkel zusammen müssen 180° geben.', [
+      zahl: zahlFeld(ziel, weg, 'Alle drei Winkel zusammen müssen 180° geben.', [
         { wert: 360 - bekannt[0] - bekannt[1], text: 'Du hast mit 360° gerechnet. Im Dreieck sind alle Winkel zusammen 180°.' },
         { wert: bekannt[0] + bekannt[1], text: `${bekannt[0] + bekannt[1]}° sind die beiden bekannten Winkel zusammen. Gesucht ist, was bis 180° noch fehlt.` },
         { wert: 180 - bekannt[0], text: `Du hast nur ${bekannt[0]}° abgezogen. Ziehe beide bekannten Winkel ab.` },
@@ -1307,7 +1307,7 @@ export function viereckWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       antworten: [{ text: `${fehlt}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahlFeld(fehlt, weg, 'Das stimmt noch nicht. Alle vier Winkel zusammen müssen 360° geben.', [
+      zahl: zahlFeld(fehlt, weg, 'Alle vier Winkel zusammen müssen 360° geben.', [
         { wert: summe, text: `${summe}° sind die drei bekannten Winkel zusammen. Gesucht ist, was bis 360° noch fehlt.` },
         { wert: 90, text: 'Nicht jedes Viereck hat rechte Winkel. Rechne mit der Winkelsumme 360°.' },
         ...(summe < 180 ? [{ wert: 180 - summe, text: 'Du hast mit 180° gerechnet. Im Viereck sind alle Winkel zusammen 360°.' }] : []),
@@ -1369,7 +1369,7 @@ export function vieleckSummeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       antworten: [{ text: `${summe}°`, feedback: `Richtig! ${wegB}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahlFeld(summe, wegB, 'Das stimmt noch nicht. Zähle die Dreiecke und rechne mal 180°.', [
+      zahl: zahlFeld(summe, wegB, 'Zähle die Dreiecke und rechne mal 180°.', [
         { wert: 180 * n, text: `Du hast mit ${n} Dreiecken gerechnet. Es sind aber nur ${d} Dreiecke.` },
         { wert: 90 * n, text: `Du hast ${n} · 90° gerechnet. Nur beim Rechteck sind alle Winkel 90°. Rechne mit den Dreiecken.` },
         { wert: 360, text: '360° ist die Winkelsumme im Viereck. Zähle hier die Dreiecke.' },
@@ -1458,7 +1458,7 @@ export function parallelenWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe
         antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
         richtig: 0,
         mischen: false,
-        zahl: zahlFeld(w, weg, 'Das stimmt noch nicht. Ist der gefärbte Winkel gleich gross wie der bekannte oder sein Nebenwinkel?', [
+        zahl: zahlFeld(w, weg, 'Ist der gefärbte Winkel gleich gross wie der bekannte oder sein Nebenwinkel?', [
           { wert: 180 - w, text: gleich ? 'Der gefärbte Winkel ist gleich gross wie der bekannte, nicht sein Nebenwinkel. Beide sind ' + (w < 90 ? 'spitz.' : 'stumpf.') : `Der bekannte Winkel ist ${a < 90 ? 'spitz' : 'stumpf'}, der gefärbte aber ${w < 90 ? 'spitz' : 'stumpf'}. Darum sind sie nicht gleich gross.` },
           { wert: 360 - a, text: 'Du hast mit 360° gerechnet. Nebenwinkel sind zusammen 180°.' },
         ]),
@@ -1563,7 +1563,7 @@ export function gleichschenkligAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       antworten: [{ text: `${ziel}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: zahlFeld(ziel, weg, 'Das stimmt noch nicht. Im gleichschenkligen Dreieck sind die beiden Winkel an der Grundseite gleich gross.', fehler),
+      zahl: zahlFeld(ziel, weg, 'Im gleichschenkligen Dreieck sind die beiden Winkel an der Grundseite gleich gross.', fehler),
       hinweise: ['Die beiden Winkel zwischen der Grundseite und den gleich langen Seiten sind gleich gross.', fall === 'a' ? `Rechne zuerst 180° − ${g}°. Dann teile durch 2.` : fall === 'b' ? `Rechne 180° − ${b}° − ${b}°.` : 'Welcher Winkel ist gleich gross wie der bekannte?'],
       erklaerung: BESONDERE_ERKLAERUNG,
     })
@@ -1923,7 +1923,7 @@ export function konstruktionRechnenAufgaben(themaId: string, stufe: Stufe): Aufg
       antworten: [{ text: einheit === 'cm' ? `${wert} cm` : `${wert}°`, feedback: `Richtig! ${weg}` }],
       richtig: 0,
       mischen: false,
-      zahl: { ...zahlFeld(wert, weg, 'Das stimmt noch nicht. Denke an die Eigenschaft der Linie.', fehler), etikett: einheit === 'cm' ? 'cm:' : 'Grad:' },
+      zahl: { ...zahlFeld(wert, weg, 'Denke an die Eigenschaft der Linie.', fehler), etikett: einheit === 'cm' ? 'cm:' : 'Grad:' },
       hinweise,
       erklaerung: KONSTRUKTION_ERKLAERUNG,
     })
@@ -2188,7 +2188,7 @@ export function thaleskreisAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
         richtig: 0,
         mischen: false,
-        zahl: zahlFeld(w, weg, gesucht === 'C' ? 'Das stimmt noch nicht. Denke an den Thaleskreis.' : 'Das stimmt noch nicht. Wie gross ist zuerst der Winkel bei C?', gesucht === 'C'
+        zahl: zahlFeld(w, weg, gesucht === 'C' ? 'Denke an den Thaleskreis.' : 'Wie gross ist zuerst der Winkel bei C?', gesucht === 'C'
           ? [{ wert: 180 - a, text: 'Den Winkel bei B kennst du nicht. Du brauchst ihn aber auch nicht: C liegt auf dem Thaleskreis.' }, { wert: a, text: 'Der Winkel bei C ist nicht gleich wie bei A. C liegt auf dem Thaleskreis.' }]
           : [{ wert: 180 - a, text: `Du hast den Winkel bei C vergessen. Er ist 90°. Rechne 180° − 90° − ${a}°.` }, { wert: a, text: 'Das Dreieck ist nicht gleichschenklig. Rechne mit dem rechten Winkel bei C.' }, { wert: 90, text: '90° ist der Winkel bei C. Gesucht ist der Winkel bei B.' }]),
         hinweise: ['Liegt C auf dem Halbkreis über AB, ist der Winkel bei C immer 90°.', gesucht === 'C' ? 'Das heisst Satz des Thales.' : `Rechne 180° − 90° − ${a}°.`],

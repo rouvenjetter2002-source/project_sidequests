@@ -25,6 +25,7 @@ import { dunklesBild } from '../api/dunkelBild'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import { probeSatz } from '../api/rueckTerm'
 import { bereinigeFormelFeld, formelStimmt } from '../api/formelUmstellen'
 import { bereinigeZaehlerFeld, bruchTermStatus } from '../api/bruchTerm'
 import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
@@ -1047,8 +1048,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const abweichung = gelesen ? zl.term.punkte?.find((p) => gelesen.a * p.n + gelesen.b !== p.wert) : undefined
     versuchRueck.value = zl.term.fehler.find((f) => (rechnung ? normieren(f.term) === t : stimmt(eingabeZahl.value, f.term)))?.text
       ?? (gelesen && abweichung ? `Dein Term ergibt für Figur ${abweichung.n} den Wert ${gelesen.a * abweichung.n + gelesen.b}. Die Figur hat ${abweichung.wert} Hölzchen.` : undefined)
-      ?? zl.term.tipp
-      ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
+      ?? (rechnung || formel() ? zl.term.tipp ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.' : `${zl.term.tipp ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'} ${probeSatz(eingabeZahl.value, zl.term.richtig)}`.trim())
     if (versuch.value === 0) {
       versuch.value = 1
       return
@@ -2696,6 +2696,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kachel:nth-child(3) { animation-delay: 0.3s; }
 .fortschritt__fuellung { animation: fuellen 0.9s ease-out; }
 @keyframes fuellen { from { width: 0; } }
+
+/* Tablet: Neben Coins und Knöpfen ist kein Platz für den Text, auch nicht für einen kurzen */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .leiste--richtig, .leiste--falsch { flex-wrap: wrap; row-gap: 6px; padding: 12px 14px 14px 20px; min-height: 0; }
+  .leiste--richtig .leiste__trenner, .leiste--falsch .leiste__trenner { display: none; }
+  .leiste--richtig .leiste__titel, .leiste--falsch .leiste__titel { flex: 1; }
+  .leiste--richtig .leiste__text, .leiste--falsch .leiste__text { order: 5; flex: 1 1 100%; font-size: 24px; line-height: 1.2; }
+}
 
 /* Langes Feedback: Titel und Knöpfe oben, der Text bekommt darunter die ganze Breite */
 @media (min-width: 761px) {

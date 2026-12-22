@@ -34,6 +34,7 @@ export interface HubThema {
   name: string
   reihenfolge: number
   anzahlAufgaben: number
+  anzahlMaterialien: number
 }
 
 /** Aufgabe «Auswahl» (eine von 2 bis 6 Antworten ist richtig) oder «Stimmt / Stimmt nicht» (zwei feste Antworten) */
@@ -253,12 +254,13 @@ interface ThemaZeile {
   name: string
   reihenfolge: number
   aufgaben?: { count: number }[]
+  materialien?: { count: number }[]
 }
 
-const THEMA_SPALTEN = 'id, kurs_id, name, reihenfolge, aufgaben(count)'
+const THEMA_SPALTEN = 'id, kurs_id, name, reihenfolge, aufgaben(count), materialien(count)'
 
 function zuThema(z: ThemaZeile): HubThema {
-  return { id: z.id, kursId: z.kurs_id, name: z.name, reihenfolge: z.reihenfolge, anzahlAufgaben: z.aufgaben?.[0]?.count ?? 0 }
+  return { id: z.id, kursId: z.kurs_id, name: z.name, reihenfolge: z.reihenfolge, anzahlAufgaben: z.aufgaben?.[0]?.count ?? 0, anzahlMaterialien: z.materialien?.[0]?.count ?? 0 }
 }
 
 export async function hubThemenLaden(kursId: string): Promise<HubThema[]> {

@@ -296,7 +296,8 @@ async function importieren(ereignis: Event) {
       <div v-if="gezeigt" class="fenster-inhalt">
         <ol v-if="themen[gezeigt.id]?.length" class="themen">
           <li v-for="t in themen[gezeigt.id]" :key="t.id" class="themen__zeile">
-            <span>{{ t.name }}</span>
+            <span class="themen__name">{{ t.name }}</span>
+            <AppButton text="Material" groesse="klein" variante="sekundaer" @click="$router.push(`/lehrperson/kurse/${gezeigt.id}/material/${t.id}`)" />
             <AppButton :text="`Sichtbarkeit von ${t.name}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }" />
           </li>
         </ol>
@@ -575,6 +576,8 @@ article.kachel:hover {
   margin: var(--abstand-3) 0 0;
   font-size: var(--text-gross);
 }
+
+.themen__name { flex: 1; min-width: 0; }
 
 .themen__zeile {
   display: flex;

@@ -1,5 +1,6 @@
 /* Level 5: Lernziel 5.2 «Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: leicht und mittel (das Rechteck ist der Kern); schwer immer als Text. */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { L5, lin5, rechteckBild, waehle5, type Teil } from './rechteck'
@@ -16,7 +17,6 @@ const H_FLAECHE = ['Die Fläche eines Rechtecks ist Höhe mal Breite. Welche Bre
 const H_SUMME = ['Wie gross ist jedes Teilstück einzeln?', 'Das Teilstück ist Höhe mal seine Breite. Die ganze Fläche ist die Summe der Teilstücke.', 'Rechne die Höhe mal die Breite des linken Teils, dann des rechten Teils.']
 const H_RECHNUNG = ['Rechne die Fläche der beiden Teilstücke einzeln aus.', 'Die Höhe gilt für beide Teilstücke. Die Fläche ist die Summe der zwei Flächen.', 'Setze die Höhe mal die Breite des ersten Teils, dann plus Höhe mal Breite des zweiten Teils.']
 const H_FEHLER = ['Rechne die Teilstücke selbst aus und vergleiche mit dem Ergebnis.', 'Prüfe jedes Teilstück: Höhe mal Breite.', 'Rechne zuerst die Fläche des linken Teilstücks.']
-const falschText = 'Prüfe, ob diese Beschreibung zum Ergebnis passt.'
 
 interface WahlAntwort { text: string; feedback: string }
 function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; bild?: Aufgabe['bild']; antworten: WahlAntwort[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
@@ -31,8 +31,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -91,8 +91,8 @@ export function rechteckSummeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const bild = rechteckBild(h, buchTeile(L, c), links ? 'links' : 'nichts')
     const richtig = links ? lin5(h, 0, L) : String(h * c)
     const antworten = links
-      ? [{ text: richtig, feedback: 'Höhe mal Breite des linken Teils.' }, { text: `${L}+${h}`, feedback: 'Die Fläche ist Höhe mal Breite, nicht Höhe plus Breite.' }, { text: lin5(1, 0, L), feedback: 'Die Höhe fehlt.' }, { text: String(h * c), feedback: 'Das ist das rechte Teilstück.' }]
-      : [{ text: richtig, feedback: 'Höhe mal Breite des rechten Teils.' }, { text: String(h + c), feedback: 'Die Fläche ist Höhe mal Breite, nicht Höhe plus Breite.' }, { text: String(c), feedback: 'Die Höhe fehlt.' }, { text: lin5(h, 0, L), feedback: 'Das ist das linke Teilstück.' }]
+      ? [{ text: richtig, feedback: 'Höhe mal Breite des linken Teils.' }, { text: `${L}+${h}`, feedback: 'Die Fläche ist Höhe mal Breite, nicht Höhe plus Breite.' }, { text: lin5(1, 0, L), feedback: 'Das ist nur die Breite. Die Höhe fehlt noch.' }, { text: String(h * c), feedback: 'Das ist das rechte Teilstück.' }]
+      : [{ text: richtig, feedback: 'Höhe mal Breite des rechten Teils.' }, { text: String(h + c), feedback: 'Die Fläche ist Höhe mal Breite, nicht Höhe plus Breite.' }, { text: String(c), feedback: 'Das ist nur die Breite. Die Höhe fehlt noch.' }, { text: lin5(h, 0, L), feedback: 'Das ist das linke Teilstück.' }]
     const a = auswahl({ id: `rechteck-summe-1-${i}-${L}-${h}-${c}-${links ? 'l' : 'r'}`, vorlage: 'rechteck-summe', s: 1, themaId, stufe, frage: links ? 'Wie gross ist das linke Teilstück?' : 'Wie gross ist das rechte Teilstück?', bild, richtig, dreh: i, hinweise: H_SUMME, antworten, v: v++ })
     if (a) e.push(a)
   })
@@ -158,7 +158,7 @@ export function rechteckRechnungAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const wert = art === 0 ? c : art === 1 ? k : k
     e.push(schwerZahl({
       id: `rechteck-rechnung-3-${i}-${L}-${k}-${c}-${art}`, vorlage: 'rechteck-rechnung', schw: 3, themaId, stufe, frage: `Welche Zahl gehört in die Lücke? ${text}`, etikett: 'Zahl:', wert,
-      fehler: [{ wert: art === 0 ? k * c : k * c, text: 'Diese Zahl passt nicht in die Lücke. Prüfe, wo die Lücke steht.' }, { wert: art === 0 ? k : c, text: 'Diese Zahl steht schon an anderer Stelle in der Gleichung.' }, { wert: wert + 1, text: 'Rechne mit dieser Zahl nach: Es stimmt nicht.' }],
+      fehler: [{ wert: art === 0 ? k * c : k * c, text: 'Diese Zahl passt nicht in die Lücke. Prüfe, wo die Lücke steht.' }, { wert: art === 0 ? k : c, text: 'Diese Zahl steht schon an anderer Stelle in der Gleichung.' }, { wert: wert + 1, text: 'Setze deine Zahl ein und rechne nach: Links und rechts muss gleich viel stehen.' }],
       weg: `Die Zahl vor der Klammer gilt für jeden Teil. Die Lücke ist ${wert}.`, hinweise: ['Wie gross ist jedes Teilstück, wenn die Höhe für beide Teile gilt?', 'Die Zahl vor der Klammer wird mit jedem Teil in der Klammer malgenommen.', 'Rechne ein Teilstück nach und vergleiche mit der Summe.'], erklaerung: erkl(v++),
     }))
   })
@@ -186,7 +186,7 @@ export function rechteckFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     const richtigText = ok ? RICHTIG : BES[tat!.art]
     const andere = fehl.filter((f) => f !== tat).map((f) => BES[f.art])
     const falsch = [...(ok ? [] : [RICHTIG]), ...andere].filter((t, k, l) => t !== richtigText && l.indexOf(t) === k).slice(0, 3)
-    return auswahl({ id: `${id}-${X}`, vorlage: 'rechteck-fehler', s, themaId, stufe, frage: `${frageKopf} ${NAMEN[i % 4]} sagt: «Die Fläche ist ${X}.» Was stimmt?`, bild, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: falschText }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
+    return auswahl({ id: `${id}-${X}`, vorlage: 'rechteck-fehler', s, themaId, stufe, frage: `${frageKopf} ${NAMEN[i % 4]} sagt: «Die Fläche ist ${X}.» Was stimmt?`, bild, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: t === RICHTIG ? dochFalsch(richtigTerm, X) : beiDiesemFehler(fehl.find((f) => BES[f.art] === t)!.term, X) }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
   }
   const push = (a: Aufgabe | null) => { if (a) e.push(a) }
   const l1: { h: number; c: number }[] = []
@@ -216,7 +216,7 @@ export function rechteckFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     e.push(schwerZahl({
       id: `rechteck-fehler-3-diff-${i}-${h}-${c}-${L}-${w}`, vorlage: 'rechteck-fehler', schw: 3, themaId, stufe,
       frage: `Ein Rechteck ist ${h} hoch und ${L}+${c} breit. ${NAMEN[i % 4]} sagt: «Die Fläche ist ${h}${L}+${c}.» Setze ${L} = ${w} ein. Um wie viel ist die wahre Fläche grösser?`, etikett: 'Unterschied:', wert: A - B,
-      fehler: [{ wert: A, text: 'Das ist die wahre Fläche. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Wert der Behauptung. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Der Unterschied ergibt sich durch Abziehen.' }],
+      fehler: [{ wert: A, text: 'Das ist die wahre Fläche. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist der Wert der Behauptung. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' }],
       weg: `Wahre Fläche: ${h} ⋅ ${w + c} = ${A}. Behauptet: ${h} ⋅ ${w} + ${c} = ${B}. Unterschied: ${A - B}.`,
       hinweise: ['Rechne die Fläche des ganzen Rechtecks für die gegebene Zahl aus.', 'Der Unterschied ist die grössere Zahl minus die kleinere.', `Setze ${L} = ${w} in beide Terme ein.`], erklaerung: erkl(v++),
     }))

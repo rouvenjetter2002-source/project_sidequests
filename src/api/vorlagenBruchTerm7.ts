@@ -44,8 +44,8 @@ function bruchAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; s
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 14, etikett: 'Bruch:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig && !f.term.includes('NaN')), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -72,8 +72,8 @@ export function bruchTermGleichnamigAufgaben(themaId: string, stufe: Stufe): Auf
     if (n1 >= 14) break
     const k = kgv(d1, d2)
     const o = auswahl({
-      id: `bruch-term-gleichnamig-1-${n1}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-gleichnamig', s: 1, themaId, stufe, frage: `Du willst ${L}/${d1} + ${L}/${d2} zusammenfassen. Welchen Nenner nimmst du dafür?`, richtig: String(k), dreh: n1, hinweise: H_GLEICH, v: v++,
-      antworten: wahl([[String(k), 'Beide Nenner gehen in diese Zahl auf.'], ...[d1 * d2, d1 + d2, Math.max(d1, d2) + 1, Math.min(d1, d2)].filter((x, j, a) => x !== k && x > 1 && a.indexOf(x) === j).slice(0, 3).map((x): [string, string] => [String(x), 'Bei diesem Nenner geht nicht in beide Brüche auf. Probiere, ob beide Nenner hineinpassen.'])]),
+      id: `bruch-term-gleichnamig-1-${n1}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-gleichnamig', s: 1, themaId, stufe, frage: `Du willst ${L}/${d1} + ${L}/${d2} zusammenfassen. Welches ist der kleinste Nenner, der für beide Brüche passt?`, richtig: String(k), dreh: n1, hinweise: H_GLEICH, v: v++,
+      antworten: wahl([[String(k), 'Das ist die kleinste Zahl, in die beide Nenner passen.'], ...[d1 * d2, d1 + d2, Math.max(d1, d2) + 1, Math.min(d1, d2)].filter((x, j, a) => x !== k && x > 1 && a.indexOf(x) === j).slice(0, 3).map((x): [string, string] => [String(x), x % d1 ? `${d1} passt nicht genau in ${x}.` : x % d2 ? `${d2} passt nicht genau in ${x}.` : `${x} passt für beide, aber es geht noch kleiner.`])]),
     })
     if (o) { e.push(o); n1++ }
   }
@@ -186,7 +186,7 @@ export function bruchTermEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufga
     else { behauptung = `${L}/${d1} + ${L}/${d2} = ${frac(L, (d2 / d1) + 1, d2)}`; richtig = JA }
     const o = auswahl({
       id: `bruch-term-einsetzen-3-${i}-${art}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-einsetzen', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${behauptung}. Stimmt das?`, richtig, dreh: i, hinweise: H_EINSETZEN, v: v++,
-      antworten: [JA, NEIN1, NEIN2, NEIN3].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Setze für den Buchstaben eine Zahl ein, die in beide Nenner passt, und vergleiche beide Seiten.' })),
+      antworten: [JA, NEIN1, NEIN2, NEIN3].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Probe mit ${L} = ${d1 * d2}: Links steht ${d2} + ${d1} = ${d1 + d2}. Rechts muss gleich viel stehen.` })),
     })
     if (o) e.push(o)
   })

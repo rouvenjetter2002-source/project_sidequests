@@ -801,7 +801,7 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
   return {
     s: st.s, k, n,
     bildText: `Figur ${n - 1} und Figur ${n} aus Plättchen`,
-    rede: `Jetzt untersuchst du selbst, was dazukommt. Oben siehst du Figur ${n - 1}, darunter Figur ${n}.`,
+    rede: `Jetzt untersuchst du selbst, was dazukommt. Hier siehst du Figur ${n - 1} und Figur ${n}.`,
     auftrag: `Vergleiche die beiden Figuren. Tippe alle Plättchen von Figur ${n} an, die neu dazugekommen sind.`,
     hinweise: [`Welche Plättchen liegen schon bei Figur ${n - 1}?`, 'Die grauen Plättchen waren von Anfang an da. Sie sind nie neu.'],
     tippLob: 'Genau. Das sind die neuen Plättchen.',
@@ -869,7 +869,7 @@ export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mi
     fragen.push({
       art: 'wahl', text: 'Das Startstück sind …', richtig: opt.indexOf(ss), optionen: opt,
       fehler: opt.map((o, i) => ({ antwort: String(i), text: o.includes('dazukommen') ? 'Was dazukommt, ist der Zuwachs.' : o.includes('ersten') ? 'Die erste Figur hat auch schon Gruppen. Nur das Startstück bleibt gleich.' : 'Die letzte Figur hat viele Gruppen. Nur das Startstück bleibt gleich.' })).filter((_, i) => opt[i] !== ss),
-      tipp: 'Was liegt in jeder Figur gleich da?', hinweise: ['Vergleiche die drei Figuren oben.'],
+      tipp: 'Was liegt in jeder Figur gleich da?', hinweise: ['Vergleiche die drei Figuren im Bild.'],
     })
   }
   return {
@@ -1060,7 +1060,7 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
     s, k, n, anzahl: X,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
     rede: 'Bisher war die Figur bekannt und du hast die Plättchen gesucht. Jetzt ist es umgekehrt: Die Plättchen sind bekannt, und du suchst die Figur. Die Nummer einer Figur heisst Figurnummer.',
-    auftrag: 'Die Figuren oben zeigen die Reihe. Beantworte die Fragen unten.',
+    auftrag: 'Die Figuren im Bild zeigen die Reihe. Beantworte die Fragen.',
     fragen, lob,
   }
 }
@@ -1659,7 +1659,7 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
     teile: ['Die ganze Regel: ', ''],
     luecken: [{ art: 'wahl', optionen: r.mischen(optionenSatz.slice(0, 4)), richtig: richtigSatz }],
     tipp: `Prüfe die Zahlen an der Reihe: Wie viele ${E} hat Figur 1, und wie viele kommen jedes Mal dazu?`,
-    hinweise: ['Vergleiche jede Zahl im Satz mit der Reihe oben.'],
+    hinweise: ['Vergleiche jede Zahl im Satz mit der Reihe im Bild.'],
   })
   if (niveau !== 'leicht') {
     fuehre(aufgaben, niveau)

@@ -1,5 +1,6 @@
 /* Level 6: Lernziel 6.2 «Binomische Formeln mit Flächen erklären und beim Rechnen nutzen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bild: nur leicht bei «Quadrat aus Teilen». */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { L5, dritte, minusQuadrat, plusQuadrat, poly, teileBild, waehle5, type Bild } from './binom'
@@ -31,8 +32,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -91,15 +92,15 @@ export function binomAusmultAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const r = plusQuadrat(L, b)
     const x = auswahl({
       id: `binom-ausmult-1-${i}-${L}-${b}`, vorlage: 'binom-ausmult', s: 1, themaId, stufe, frage: `Was ist (${L}+${b})² ausmultipliziert?`, richtig: r, dreh: i, hinweise: H_MULT, v: v++,
-      antworten: wahl([[r, 'Alle vier Teile sind da.'], [poly(L, 0, b * b), 'In der Mitte fehlt ein Teil.'], [poly(L, b, b * b), 'In der Mitte stehen zwei gleiche Teile.'], [poly(L, 2 * b, b), 'Auch die Zahl hinter dem Plus wird quadriert.']]),
+      antworten: wahl([[r, 'Alle vier Teile sind da.'], [poly(L, 0, b * b), 'In der Mitte fehlt ein Teil. Dort gehören zwei gleiche Teile hin.'], [poly(L, b, b * b), 'In der Mitte stehen zwei gleiche Teile.'], [poly(L, 2 * b, b), 'Auch die Zahl hinter dem Plus wird quadriert.']]),
     })
     if (x) e.push(x)
   })
   const mit = (L: string, b: number, minus: boolean) => (minus ? minusQuadrat(L, b) : plusQuadrat(L, b))
   const fehlerQ = (L: string, b: number, minus: boolean) => [
-    { term: poly(L, 0, b * b), text: 'In der Mitte fehlt ein Teil.' },
+    { term: poly(L, 0, b * b), text: 'In der Mitte fehlt ein Teil. Dort gehören zwei gleiche Teile hin.' },
     { term: poly(L, minus ? -b : b, b * b), text: 'In der Mitte stehen zwei gleiche Teile.' },
-    { term: poly(L, minus ? 2 * b : -2 * b, b * b), text: 'Das Vorzeichen in der Mitte stimmt nicht.' },
+    { term: poly(L, minus ? 2 * b : -2 * b, b * b), text: 'Das Zeichen in der Mitte stimmt nicht. Es ist gleich wie in der Klammer.' },
     { term: poly(L, minus ? -2 * b : 2 * b, -b * b), text: 'Das Quadrat der Zahl ist immer plus.' },
   ]
   waehle5([2, 3, 4, 5, 6].flatMap((b) => [0, 1, 2].flatMap((j) => [false, true].map((m) => ({ b, L: L5(j + 1), m })))), 14).forEach(({ b, L, m }, i) => {
@@ -131,12 +132,13 @@ export function binomPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       const L = L5(i + s)
       const z = m ? '−' : '+'
       const texte = [JA, 'Nein, in der Mitte fehlt ein Teil.', `Nein, die Zahl hinter dem ${m ? 'Minus' : 'Plus'} wurde nicht quadriert.`, 'Nein, das Vorzeichen in der Mitte ist falsch.']
-      const beh = [m ? minusQuadrat(L, b) : plusQuadrat(L, b), poly(L, 0, b * b * (m ? 1 : 1)), poly(L, m ? -2 * b : 2 * b, b), m ? plusQuadrat(L, b) : minusQuadrat(L, b)][art]
-      const behauptung = art === 1 && m ? poly(L, 0, -b * b) : beh
+      /* Was bei jeder Antwort dastehen müsste */
+      const gaebe = [m ? minusQuadrat(L, b) : plusQuadrat(L, b), poly(L, 0, m ? -b * b : b * b), poly(L, m ? -2 * b : 2 * b, b), m ? plusQuadrat(L, b) : minusQuadrat(L, b)]
+      const behauptung = gaebe[art]
       const richtig = texte[art]
       const x = auswahl({
         id: `binom-pruefen-${s}-${i}-${L}-${b}-${art}`, vorlage: 'binom-pruefen', s, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: «(${L}${z}${b})² = ${behauptung}». Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEFEN, v: v++,
-        antworten: texte.map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Multipliziere die Klammer Teil für Teil aus und vergleiche.' })),
+        antworten: texte.map((t, k) => ({ text: t, feedback: k === art ? 'So ist es.' : k === 0 ? dochFalsch(gaebe[0], behauptung) : beiDiesemFehler(gaebe[k], behauptung) })),
       })
       if (x) e.push(x)
     })
@@ -166,7 +168,7 @@ export function binomRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const r = `${100 * t * t}+${20 * t * u}+${u * u}`
     const x = auswahl({
       id: `binom-rechnen-1-${i}-${z}`, vorlage: 'binom-rechnen', s: 1, themaId, stufe, frage: `${z}² = (${10 * t}+${u})². Welche Rechnung ist richtig?`, richtig: r, dreh: i, hinweise: H_RECHNEN, v: v++,
-      antworten: wahl([[r, 'Alle drei Teile sind dabei.'], [`${100 * t * t}+${u * u}`, 'In der Mitte fehlt ein Teil.'], [`${100 * t * t}+${10 * t * u}+${u * u}`, 'Die Mitte ist zweimal beide Zahlen.'], [`${100 * t * t}+${2 * u}+${u * u}`, 'Die Mitte rechnet mit der ganzen Zahl, nicht mit der kleinen.']]),
+      antworten: wahl([[r, 'Alle drei Teile sind dabei.'], [`${100 * t * t}+${u * u}`, 'In der Mitte fehlt ein Teil. Dort gehören zwei gleiche Teile hin.'], [`${100 * t * t}+${10 * t * u}+${u * u}`, 'Die Mitte ist zweimal beide Zahlen.'], [`${100 * t * t}+${2 * u}+${u * u}`, 'Die Mitte rechnet mit der ganzen Zahl, nicht mit der kleinen.']]),
     })
     if (x) e.push(x)
   })
@@ -178,7 +180,7 @@ export function binomRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const w = z * z
     e.push(zahl({
       id: `binom-rechnen-2-${i}-${z}`, vorlage: 'binom-rechnen', schw: 2, themaId, stufe, frage: `Rechne ${z}² mit (${r0}${minus ? '−' : '+'}${u})². Wie gross ist ${z}²?`, etikett: 'Ergebnis:', wert: w,
-      fehler: [{ wert: r0 * r0 + u * u, text: 'In der Mitte fehlt ein Teil.' }, { wert: minus ? r0 * r0 + 2 * r0 * u + u * u : r0 * r0 - 2 * r0 * u + u * u, text: 'Das Vorzeichen in der Mitte stimmt nicht.' }, { wert: r0 * r0 + (minus ? -1 : 1) * r0 * u + u * u, text: 'In der Mitte fehlt der Faktor 2.' }],
+      fehler: [{ wert: r0 * r0 + u * u, text: 'In der Mitte fehlt ein Teil. Dort gehören zwei gleiche Teile hin.' }, { wert: minus ? r0 * r0 + 2 * r0 * u + u * u : r0 * r0 - 2 * r0 * u + u * u, text: 'Das Zeichen in der Mitte stimmt nicht. Es ist gleich wie in der Klammer.' }, { wert: r0 * r0 + (minus ? -1 : 1) * r0 * u + u * u, text: 'In der Mitte fehlt der Faktor 2.' }],
       weg: `${r0 * r0} ${minus ? '−' : '+'} ${2 * r0 * u} + ${u * u} = ${w}.`, hinweise: H_RECHNEN, erklaerung: erkl(v++),
     }))
   })

@@ -1,5 +1,6 @@
 /* Level 6: Lernziel 6.4 «Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht. Masse so gewählt, dass die Hälfte aufgeht. */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { L5, dreieckBild, lFormBild, lin5, lochBild, paraBild, poly, waehle5, type Bild } from './flaeche'
@@ -31,8 +32,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Fläche:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -176,11 +177,12 @@ export function flaechePruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   waehle5(l1, 16).forEach(({ s, p: [tt, u], art }, i) => {
     const L = L5(i)
     const texte = [JA, 'Nein, ein Rechteck fehlt.', 'Nein, die Seiten wurden addiert statt malgenommen.', 'Nein, ein Rechteck wurde zweimal gezählt.']
-    const beh = [poly(L, s, tt * u), poly(L, s, 0), poly(L, s, tt + u), poly(L, s, 2 * tt * u)][art]
+    const gaebe = [poly(L, s, tt * u), poly(L, s, 0), poly(L, s, tt + u), poly(L, s, 2 * tt * u)]
+    const beh = gaebe[art]
     const richtig = texte[art]
     const a = auswahl({
       id: `flaeche-pruefen-1-${i}-${L}-${s}-${tt}-${u}-${art}`, vorlage: 'flaeche-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Rechteck A hat die Seiten ${L} und ${L}+${s}, Rechteck B hat die Seiten ${tt} und ${u}. Die Fläche beider zusammen ist «${beh}». Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEF, v: v++,
-      antworten: texte.map((x) => ({ text: x, feedback: x === richtig ? 'So ist es.' : 'Rechne jedes Rechteck einzeln aus und addiere.' })),
+      antworten: texte.map((x, k) => ({ text: x, feedback: k === art ? 'So ist es.' : k === 0 ? dochFalsch(gaebe[0], beh) : beiDiesemFehler(gaebe[k], beh) })),
     })
     if (a) e.push(a)
   })
@@ -189,11 +191,12 @@ export function flaechePruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   waehle5(l2, 16).forEach(({ s, tt, art }, i) => {
     const L = L5(i + 1)
     const texte = [JA, 'Nein, das Loch wurde nicht abgezogen.', 'Nein, das Loch wurde dazugezählt.', 'Nein, die Seite des Lochs wurde nicht mit sich selbst malgenommen.']
-    const beh = [poly(L, s, -tt * tt), poly(L, s, 0), poly(L, s, tt * tt), poly(L, s, -tt)][art]
+    const gaebe = [poly(L, s, -tt * tt), poly(L, s, 0), poly(L, s, tt * tt), poly(L, s, -tt)]
+    const beh = gaebe[art]
     const richtig = texte[art]
     const a = auswahl({
       id: `flaeche-pruefen-2-${i}-${L}-${s}-${tt}-${art}`, vorlage: 'flaeche-pruefen', s: 2, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Ein Rechteck hat die Seiten ${L} und ${L}+${s}. Ein Quadrat mit der Seite ${tt} wird ausgeschnitten. Die Fläche, die übrig bleibt, ist «${beh}». Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEF, v: v++,
-      antworten: texte.map((x) => ({ text: x, feedback: x === richtig ? 'So ist es.' : 'Rechne das ganze Rechteck aus und ziehe das Loch ab.' })),
+      antworten: texte.map((x, k) => ({ text: x, feedback: k === art ? 'So ist es.' : k === 0 ? dochFalsch(gaebe[0], beh) : beiDiesemFehler(gaebe[k], beh) })),
     })
     if (a) e.push(a)
   })

@@ -1,0 +1,80 @@
+-- Prüft die eigenen Materialien in «Lernen». Ändert nichts (alles wird zurückgenommen).
+-- Letzte Zeile: GEPRUEFT mit true = alles in Ordnung.
+begin;
+create temp table ergebnis(test text, ok boolean) on commit drop;
+grant all on ergebnis to authenticated;
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at, encrypted_password)
+select ('00000000-0000-0000-0000-0000000000' || x)::uuid,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',
+  case when x like 'a%' then 'test-' || x || '@beispiel.invalid' else 'testkind' || x || '@schueler.sidequests.invalid' end,
+  case when x like 'a%' then '{"rolle":"lehrperson","vorname":"Anna","nachname":"Test"}' else '{}' end::jsonb,
+  case when x like 'a%' then '{}' else '{"rolle":"schueler"}' end::jsonb, now(), now(), 'x'
+from unnest(array['a1','a2','c1','c2','c3','c4']) x;
+insert into public.klassen (id, lehrperson_id, name) values ('00000000-0000-0000-0000-00000000aa01','00000000-0000-0000-0000-0000000000a1','Test 5b');
+select public.hub_intern_schueler_speichern(('00000000-0000-0000-0000-0000000000c' || i)::uuid,'00000000-0000-0000-0000-0000000000a1','Testkind','P','testkind' || chr(96 + i) || '.p','abcde234','{00000000-0000-0000-0000-00000000aa01}') from generate_series(1, 4) i;
+create function pg_temp.als(wer text) returns void language sql as $f$ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000' || wer || '","role":"authenticated"}', true) $f$;
+create temp table merk(name text, id uuid);
+grant all on merk to authenticated;
+set local role authenticated;
+select pg_temp.als('a1');
+insert into merk select 'kurs', public.hub_begleitkurs('mathe');
+insert into public.themen (kurs_id, name, reihenfolge) select id, 'Winkel', 1 from merk where name = 'kurs';
+insert into merk select 'thema', id from public.themen where name = 'Winkel';
+insert into storage.objects (bucket_id, name, metadata) values ('materialien', '00000000-0000-0000-0000-0000000000a1/11111111-1111-1111-1111-111111111111.pdf', '{"size": 5000000}');
+insert into public.materialien (thema_id, art, name, pfad, groesse, veroeffentlicht) select id, 'pdf', 'Blatt', '00000000-0000-0000-0000-0000000000a1/11111111-1111-1111-1111-111111111111.pdf', 5000000, true from merk where name = 'thema';
+insert into public.materialien (fach, thema, art, name, url) values ('mathe', 'm6', 'video', 'Film', 'https://beispiel.ch/a');
+insert into public.materialien (fach, thema, art, name, inhalt, veroeffentlicht, abschnitt) values ('mathe', 'm6', 'text', 'Merkblatt', 'Hallo', true, 'Woche 1');
+insert into merk select m.name, m.id from public.materialien m;
+do $$ begin insert into public.materialien (fach, thema, art, name, url) values ('mathe', 'm6', 'link', 'x', 'javascript:alert(1)'); insert into ergebnis values ('Unsicherer Link abgewiesen', false);
+ exception when check_violation then insert into ergebnis values ('Unsicherer Link abgewiesen', true); end $$;
+do $$ begin insert into public.materialien (fach, thema, art, name, pfad, groesse) values ('mathe', 'm6', 'pdf', 'x', '00000000-0000-0000-0000-0000000000a2/11111111-1111-1111-1111-111111111111.pdf', 5); insert into ergebnis values ('Fremde Datei abgewiesen', false);
+ exception when check_violation then insert into ergebnis values ('Fremde Datei abgewiesen', true); end $$;
+do $$ begin insert into storage.objects (bucket_id, name, metadata) values ('materialien', '00000000-0000-0000-0000-0000000000a1/22222222-2222-2222-2222-222222222222.pdf', '{"size": 16000000}'); insert into ergebnis values ('Mehr als 20 MB abgewiesen', false);
+ exception when insufficient_privilege then insert into ergebnis values ('Mehr als 20 MB abgewiesen', true); end $$;
+insert into storage.objects (bucket_id, name, metadata) values ('materialien', '00000000-0000-0000-0000-0000000000a1/22222222-2222-2222-2222-222222222222.pdf', '{"size": 15000000}');
+insert into ergebnis select 'Speicher stimmt', (select (s ->> 'belegt')::int = 20000000 and (s ->> 'grenze')::int = 20971520 and s -> 'ungebraucht' = '[]' from (select public.hub_material_speicher() s) y);
+insert into ergebnis select 'Lehrperson sieht Veröffentlichtes', jsonb_array_length(public.hub_lernen_materialien()) = 2;
+select pg_temp.als('c1');
+insert into ergebnis select 'Kind sieht Veröffentlichtes, keinen Entwurf', jsonb_array_length(public.hub_lernen_materialien()) = 2 and not public.hub_lernen_materialien()::text like '%Film%';
+insert into ergebnis select 'Thema im Grundkurs', public.hub_lernen_materialien() @> '[{"fachId":"mathe","themaName":"Winkel","name":"Blatt","gesehen":false},{"fachId":"mathe","themaId":"m6","abschnitt":"Woche 1"}]';
+insert into ergebnis select 'Kind öffnet nur seine Datei', (select array_agg(name) = array['00000000-0000-0000-0000-0000000000a1/11111111-1111-1111-1111-111111111111.pdf'] from storage.objects where bucket_id = 'materialien');
+insert into ergebnis select 'Kind liest die Tabelle nicht', not exists (select 1 from public.materialien);
+select public.hub_material_gesehen(id) from merk where name in ('Blatt', 'Film');
+insert into ergebnis select 'Angesehen gemerkt', public.hub_lernen_materialien() @> '[{"name":"Blatt","gesehen":true},{"name":"Merkblatt","gesehen":false}]';
+do $$ begin insert into storage.objects (bucket_id, name, metadata) values ('materialien', '00000000-0000-0000-0000-0000000000c1/11111111-1111-1111-1111-111111111111.pdf', '{"size": 5}'); insert into ergebnis values ('Kind lädt nichts hoch', false);
+ exception when insufficient_privilege then insert into ergebnis values ('Kind lädt nichts hoch', true); end $$;
+do $$ begin insert into public.materialien (fach, thema, art, name, inhalt) values ('mathe', 'm6', 'text', 'x', 'x'); insert into ergebnis values ('Kind erstellt nichts', false);
+ exception when others then insert into ergebnis values ('Kind erstellt nichts', true); end $$;
+select pg_temp.als('a2');
+insert into ergebnis select 'Andere Lehrperson sieht nichts', jsonb_array_length(public.hub_lernen_materialien()) = 0 and not exists (select 1 from public.materialien) and not exists (select 1 from storage.objects where bucket_id = 'materialien');
+do $$ begin insert into public.materialien (thema_id, art, name, inhalt) select id, 'text', 'x', 'x' from merk where name = 'thema'; insert into ergebnis values ('Andere Lehrperson füllt fremdes Thema nicht', false);
+ exception when insufficient_privilege then insert into ergebnis values ('Andere Lehrperson füllt fremdes Thema nicht', true); end $$;
+select public.hub_material_ordnen(array[(select id from merk where name = 'Blatt')], array['Fremd']);
+select pg_temp.als('a1');
+insert into public.klassen_ausgeblendet (klasse_id, art, objekt) select '00000000-0000-0000-0000-00000000aa01', 'material', id::text from merk where name = 'Blatt';
+select public.hub_material_ordnen(array[(select id from merk where name = 'Merkblatt'), (select id from merk where name = 'Film')], array['Neu', '']);
+insert into ergebnis select 'Ordnen nur Eigenes', (select string_agg(name || abschnitt || reihenfolge, ',' order by name) = 'Blatt0,Film2,MerkblattNeu1' from public.materialien);
+select pg_temp.als('c1');
+insert into ergebnis select 'Material ausgeblendet', jsonb_array_length(public.hub_lernen_materialien()) = 1 and not exists (select 1 from storage.objects where bucket_id = 'materialien');
+select pg_temp.als('a1');
+insert into public.klassen_ausgeblendet (klasse_id, art, objekt) values ('00000000-0000-0000-0000-00000000aa01', 'thema', 'm6');
+select pg_temp.als('c1');
+insert into ergebnis select 'Thema ausgeblendet', jsonb_array_length(public.hub_lernen_materialien()) = 0;
+select pg_temp.als('a1');
+delete from public.klassen_ausgeblendet where klasse_id = '00000000-0000-0000-0000-00000000aa01';
+delete from public.klassen_kurse where klasse_id = '00000000-0000-0000-0000-00000000aa01' and grundkurs = 'mathe';
+select pg_temp.als('c1');
+insert into ergebnis select 'Kurs ausgeschaltet', jsonb_array_length(public.hub_lernen_materialien()) = 0;
+select pg_temp.als('a1');
+insert into public.klassen_kurse (klasse_id, grundkurs) values ('00000000-0000-0000-0000-00000000aa01', 'mathe');
+select public.hub_in_papierkorb('thema', id) from merk where name = 'thema';
+reset role;
+update storage.objects set created_at = now() - interval '2 hours';
+set local role authenticated;
+insert into ergebnis select 'Papierkorb behält die Datei', (select s -> 'ungebraucht' = '["00000000-0000-0000-0000-0000000000a1/22222222-2222-2222-2222-222222222222.pdf"]' from (select public.hub_material_speicher() s) y) and not exists (select 1 from public.materialien where name = 'Blatt');
+select public.hub_wiederherstellen(id) from public.papierkorb;
+select pg_temp.als('c1');
+insert into ergebnis select 'Wiederhergestellt mit Material', jsonb_array_length(public.hub_lernen_materialien()) = 2;
+reset role;
+insert into ergebnis select 'Rechte', not has_function_privilege('anon', 'public.hub_lernen_materialien()', 'execute') and not has_function_privilege('authenticated', 'public.hub_intern_material_belegt(uuid)', 'execute') and not has_table_privilege('authenticated', 'public.material_grenze', 'select') and not has_table_privilege('authenticated', 'public.kind_material_gesehen', 'select');
+select test, ok from ergebnis where not coalesce(ok, false) union all select 'GEPRUEFT: ' || count(*), bool_and(coalesce(ok, false)) from ergebnis;
+rollback;

@@ -31,6 +31,8 @@ export interface HubKurs {
   id: string
   name: string
   farbe: KursFarbWert
+  /** Nur beim unsichtbaren Begleit-Kurs: Seine Themen erscheinen in diesem Grundkurs */
+  grundkurs?: GrundkursId | null
 }
 
 /** Welche Kurse eine Klasse sieht */
@@ -154,7 +156,7 @@ export async function hubKursSchalten(klasseId: string, wahl: KursWahl, an: bool
 
 /** Ein eigener Kurs, oder null, wenn es ihn nicht gibt (oder er einer anderen Lehrperson gehört) */
 export async function hubKursLaden(id: string): Promise<HubKurs | null> {
-  const { data, error } = await supabase().from('kurse').select('id, name, farbe').eq('id', id).maybeSingle()
+  const { data, error } = await supabase().from('kurse').select('id, name, farbe, grundkurs').eq('id', id).maybeSingle()
   if (error) {
     if (error.code === '22P02') return null
     throw new Error(meldung(error))

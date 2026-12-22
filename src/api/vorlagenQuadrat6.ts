@@ -39,8 +39,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -151,7 +151,7 @@ export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const r = qt(k, c)
     const x = auswahl({
       id: `quadrat-term-1-${k}-${c}`, vorlage: 'quadrat-term', s: 1, themaId, stufe, frage: `Figur n besteht aus ${anzahl} mit je n Plättchen pro Seite.${dazu} Welcher Term gibt die Plättchen an?`, richtig: r, dreh: i, hinweise: H_TERM, v: v++,
-      antworten: wahl([[r, 'Ein Quadrat hat n mal n Plättchen.'], [`${k + 1}n${c ? `+${c}` : ''}`, 'Ein Quadrat hat n mal n Plättchen, nicht n plus n.'], [qt(k + 1, c), 'Die Zahl der Quadrate stimmt nicht.'], [qt(k, c + 1), 'Die Zahl der einzelnen Plättchen stimmt nicht.']]),
+      antworten: wahl([[r, 'Ein Quadrat hat n mal n Plättchen.'], [`${k + 1}n${c ? `+${c}` : ''}`, 'Ein Quadrat hat n mal n Plättchen, nicht n plus n.'], [qt(k + 1, c), 'Die Zahl vor dem Quadrat stimmt nicht. Lies nach, wie viele Quadrate es sind.'], [qt(k, c + 1), 'Die Zahl am Ende stimmt nicht. Lies nach, wie viele einzelne Plättchen es sind.']]),
     })
     if (x) e.push(x)
   })
@@ -161,7 +161,7 @@ export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(l1, 12).forEach(({ k, c, m }, i) => {
     e.push(zahl({
       id: `quadrat-term-1z-${i}-${k}-${c}-${m}`, vorlage: 'quadrat-term', schw: 1, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Plättchen. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', wert: fq(k, c, m),
-      fehler: [{ wert: k * m + c, text: 'n² heisst n mal n, nicht n mal die Zahl vor dem n.' }, { wert: k * m * m, text: 'Die einzelnen Plättchen fehlen.' }, { wert: m * m + c, text: 'Die Zahl vor dem n² fehlt.' }, { wert: k * m * m * m + c, text: 'n² heisst nur zweimal n.' }],
+      fehler: [{ wert: k * m + c, text: 'n² heisst n mal n, nicht n mal die Zahl vor dem n.' }, { wert: k * m * m, text: 'Die einzelnen Plättchen fehlen.' }, { wert: m * m + c, text: 'Die Zahl vor dem n² fehlt.' }, { wert: k * m * m * m + c, text: 'Das ist n mal n mal n. Bei n² steht n nur zweimal.' }],
       weg: `${m} ⋅ ${m} = ${m * m}${k === 1 ? '' : `. ${k} ⋅ ${m * m} = ${k * m * m}`}${c ? `. Dazu ${c}: ${fq(k, c, m)}` : ''}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
     }, 3))
   })
@@ -280,7 +280,7 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const d = 2 + (m % 5)
     e.push(zahl({
       id: `quadrat-vergleich-2-b-${m}-${d}`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen, Folge B hat n². Wie viele Plättchen hat Folge B bei Figur ${m}?`, etikett: 'Plättchen:', wert: m * m,
-      fehler: [{ wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: 2 * m, text: 'n² heisst n mal n, nicht n plus n.' }, { wert: m * m * m, text: 'n² heisst nur zweimal n.' }],
+      fehler: [{ wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: 2 * m, text: 'n² heisst n mal n, nicht n plus n.' }, { wert: m * m * m, text: 'Das ist n mal n mal n. Bei n² steht n nur zweimal.' }],
       weg: `${m} ⋅ ${m} = ${m * m}.`, hinweise: H_VERGLEICH_B, erklaerung: erkl(v++),
     }, 3))
   }

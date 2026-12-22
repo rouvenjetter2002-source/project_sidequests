@@ -30,8 +30,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -126,7 +126,8 @@ export function beweisErgebnisAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     const frage = art === 'ident' ? `Denke dir eine Zahl. ${kettenText(IDENT(p, m))}` : art === 'vielfach' ? `Denke dir eine Zahl. ${kettenText(IDENT(p, m).slice(0, 3))}` : `Denke dir eine Zahl. Addiere ${p}, ziehe dann die gedachte Zahl wieder ab und rechne mal ${m}.`
     const T: Record<Art, string> = { ident: 'Das Ergebnis ist immer die Startzahl.', vielfach: `Das Ergebnis ist das ${m}-fache der Startzahl.`, konstant: `Das Ergebnis ist immer ${p * m}.` }
     const text = (a: Art) => (a === 'ident' ? T.ident : a === 'vielfach' ? T.vielfach : T.konstant)
-    const falsch = (a: Art): [string, string] => [text(a), 'Probiere zwei verschiedene Startzahlen aus. Das Ergebnis passt dazu nicht.']
+    const wert = (a: Art, s: number) => (a === 'ident' ? s : a === 'vielfach' ? m * s : p * m)
+    const falsch = (a: Art): [string, string] => { const s = [3, 5, 7].find((z) => wert(a, z) !== wert(art, z))!; return [text(a), `Probe mit ${s}: Es kommt ${wert(art, s)} heraus. Nach diesem Satz wäre es ${wert(a, s)}.`] }
     const andere = (['ident', 'vielfach', 'konstant'] as const).filter((a) => a !== art)
     const x = auswahl({
       id: `beweis-ergebnis-3-${i}-${art}-${p}-${m}`, vorlage: 'beweis-ergebnis', s: 3, themaId, stufe, frage: `${frage} Welcher Satz stimmt für jede Startzahl?`, richtig: text(art), dreh: i, hinweise: H_ERGEBNIS, v: v++,
@@ -196,7 +197,7 @@ export function beweisPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     else richtig = gerade ? texte[1] : JA
     const x = auswahl({
       id: `beweis-pruefen-1-${i}-${L}-${k}-${c}-${wort}`, vorlage: 'beweis-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${L} ist eine ganze Zahl. Dann ist ${terme} immer ${wort}. Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEFEN, v: v++,
-      antworten: texte.map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : 'Setze zwei verschiedene Zahlen ein und vergleiche, ob das Ergebnis gerade oder ungerade bleibt.' })),
+      antworten: texte.map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Probe: Bei ${L} = 2 gibt es ${2 * k + c}, bei ${L} = 3 gibt es ${3 * k + c}. Sind beide gerade oder ungerade?` })),
     })
     if (x) e.push(x)
   })

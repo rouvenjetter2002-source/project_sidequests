@@ -9,6 +9,9 @@ import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppLeer from '../components/ui/AppLeer.vue'
 import HubAufgabeVorschau from '../components/hub/HubAufgabeVorschau.vue'
+import AppTabs from '../components/ui/AppTabs.vue'
+import HubMaterialien from '../components/hub/HubMaterialien.vue'
+import { alsSchuelerAnsehen } from '../composables/testSchueler'
 import HubViele from '../components/hub/HubViele.vue'
 import HubVorlagen from '../components/hub/HubVorlagen.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -36,6 +39,7 @@ import {
   type HubKurs,
   type HubThema,
   farbPunkt,
+  materialienText,
 } from '../api'
 
 const route = useRoute()
@@ -47,6 +51,13 @@ const kurs = ref<HubKurs | null>(null)
 const thema = ref<HubThema | null>(null)
 const aufgaben = ref<HubAufgabe[]>([])
 const laedt = ref(true)
+/** «Lernen» = Materialien, «Sidequests» = Aufgaben. Beim Öffnen kommt, was schon Inhalt hat, sonst «Lernen». */
+const bereich = ref('lernen')
+const BEREICHE = [{ id: 'lernen', label: 'Lernen' }, { id: 'sidequests', label: 'Sidequests' }]
+const anzahlMaterialien = ref(0)
+const materialien = ref<InstanceType<typeof HubMaterialien> | null>(null)
+/** Bei eigenen Themen in einem Grundkurs steht das Thema bei den Schülern im Grundkurs */
+const ansehen = () => alsSchuelerAnsehen(`/schueler/lektionen/${kurs.value?.grundkurs ?? kursId.value}/${themaId.value}`)
 const fehler = ref('')
 
 async function laden() {
@@ -56,6 +67,8 @@ async function laden() {
     kurs.value = k
     thema.value = t && t.kursId === kursId.value ? t : null
     aufgaben.value = a
+    anzahlMaterialien.value = t?.anzahlMaterialien ?? 0
+    if (laedt.value) bereich.value = a.length && !anzahlMaterialien.value ? 'sidequests' : 'lernen'
     /* Die Zahlen sind Zugabe: ohne sie geht die Liste trotzdem */
     statistik.value = await hubAufgabenStatistikLaden(a.map((x) => x.id)).catch(() => new Map())
   } catch (e) {
@@ -313,9 +326,13 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       <header class="held" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }">
         <div>
           <h1>{{ thema.name }}</h1>
-          <p class="leise">{{ aufgaben.length === 1 ? '1 Aufgabe' : `${aufgaben.length} Aufgaben` }}</p>
+          <p class="leise">{{ aufgaben.length === 1 ? '1 Aufgabe' : `${aufgaben.length} Aufgaben` }} · {{ materialienText(anzahlMaterialien) }}</p>
         </div>
-        <div v-if="!bearbeitung" class="held__knoepfe">
+        <div v-if="bereich === 'lernen'" class="held__knoepfe">
+          <AppButton text="Material hinzufügen" icon="plus" @click="materialien?.neu()" />
+          <AppButton text="Als Schüler ansehen" icon="auge" variante="sekundaer" @click="ansehen" />
+        </div>
+        <div v-else-if="!bearbeitung" class="held__knoepfe">
           <AppButton text="Neue Aufgabe" icon="plus" @click="neu" />
           <AppButton text="Viele einfügen" icon="hochladen" variante="sekundaer" @click="vieleOffen = true" />
           <AppButton text="Aus Grundkurs" icon="kopieren" variante="sekundaer" @click="vorlagenOffen = true" />
@@ -329,8 +346,11 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         </div>
       </header>
 
+      <AppTabs v-if="!bearbeitung" v-model="bereich" :reiter="BEREICHE" label="Bereiche des Themas" art="felder" class="bereiche" />
+      <HubMaterialien v-if="bereich === 'lernen'" ref="materialien" :ziel="{ themaId }" @anzahl="anzahlMaterialien = $event" />
+
       <HubAufgabeEditor
-        v-if="bearbeitung"
+        v-else-if="bearbeitung"
         :key="bearbeitung.id ?? bearbeitung.titel"
         :start="bearbeitung.start"
         :titel="bearbeitung.titel"
@@ -459,6 +479,10 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 <style scoped src="./hub-editor.css"></style>
 
 <style scoped>
+.bereiche {
+  margin-bottom: var(--abstand-4);
+}
+
 .editor {
   margin-top: var(--abstand-4);
 }

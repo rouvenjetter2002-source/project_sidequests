@@ -1,5 +1,6 @@
 /* Level 6: Lernziel 6.5 «Besondere Folgen untersuchen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht. Nur Zahlen als Eingabe. */
+import { beiDiesemFehler } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { fib, folgeText, karten, kaestchen, tri, waehle5, type Bild } from './folgen'
@@ -153,6 +154,15 @@ const REGELN: Record<Typ, string> = {
   fib: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
   doppelt: 'Jede Zahl ist doppelt so gross wie die davor.',
 }
+/** Die erste Stelle, an der die Regel nicht zur Folge passt */
+function warumNicht(regel: Typ, w: number[]): string {
+  const plus = w.slice(1).map((x, i) => `+${x - w[i]}`).join(', ')
+  if (regel === 'gleich') return `Die Abstände sind ${plus}. Sie sind nicht alle gleich.`
+  if (regel === 'treppe') return `Die Abstände sind ${plus}. Sie werden nicht jedes Mal um 1 grösser.`
+  if (regel === 'doppelt') { const i = w.findIndex((x, k) => k > 0 && x !== 2 * w[k - 1]); return `Das Doppelte von ${w[i - 1]} ist ${2 * w[i - 1]}. In der Folge steht aber ${w[i]}.` }
+  const i = w.findIndex((x, k) => k > 1 && x !== w[k - 1] + w[k - 2])
+  return `${w[i - 2]} + ${w[i - 1]} = ${w[i - 2] + w[i - 1]}. In der Folge steht aber ${w[i]}.`
+}
 export function folgenUnterscheidenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 200
@@ -173,7 +183,7 @@ export function folgenUnterscheidenAufgaben(themaId: string, stufe: Stufe): Aufg
     const w = folgeVon(typ, typ === 'gleich' ? p + 1 : p, q)
     const x = auswahl({
       id: `folgen-unterscheiden-2-${i}-${typ}-${p}-${q}`, vorlage: 'folgen-unterscheiden', s: 2, themaId, stufe, frage: `Die Folge beginnt mit ${folgeText(w)}. Welche Regel passt?`, richtig: REGELN[typ], dreh: i, hinweise: H_UNT, v: v++,
-      antworten: typen.map((t) => ({ text: REGELN[t], feedback: t === typ ? 'So ist es.' : 'Rechne die Abstände oder Summen nach. Diese Regel passt nicht.' })),
+      antworten: typen.map((t) => ({ text: REGELN[t], feedback: t === typ ? 'So ist es.' : warumNicht(t, w) })),
     })
     if (x) e.push(x)
   })
@@ -207,23 +217,25 @@ export function folgenPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   l1.forEach(({ a, b, art }, i) => {
     const w = fib(a, b, 6)
     const richtig = w[5]
-    const beh = [richtig, w[4] + (w[4] - w[3]), 2 * w[4], w[4] + w[2]][art]
+    const gaebe = [richtig, w[4] + (w[4] - w[3]), 2 * w[4], w[4] + 1]
+    const beh = gaebe[art]
     if (art > 0 && beh === richtig) return
-    const texte = [JA, 'Nein, es wurde einfach der letzte Abstand wiederholt.', 'Nein, die letzte Zahl wurde nur verdoppelt.', 'Nein, es wurden nicht die letzten beiden Zahlen addiert.']
+    const texte = [JA, 'Nein, es wurde einfach der letzte Abstand wiederholt.', 'Nein, die letzte Zahl wurde nur verdoppelt.', 'Nein, zur letzten Zahl wurde nur 1 dazugezählt.']
     const x = auswahl({
       id: `folgen-pruefen-1-${i}-${a}-${b}-${art}`, vorlage: 'folgen-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Die Folge beginnt mit ${folgeText(w.slice(0, 5))}. ${REGEL} Die nächste Zahl ist ${beh}. Stimmt das?`, richtig: texte[art], dreh: i, hinweise: H_PRUEF, v: v++,
-      antworten: texte.map((t) => ({ text: t, feedback: t === texte[art] ? 'So ist es.' : 'Rechne die nächste Zahl selbst aus und vergleiche.' })),
+      antworten: texte.map((t, k) => ({ text: t, feedback: k === art ? 'So ist es.' : k === 0 ? `Rechne nach: ${w[3]} + ${w[4]} = ${richtig}, nicht ${beh}.` : beiDiesemFehler(gaebe[k], beh) })),
     })
     if (x) e.push(x)
   })
   const l2: { n: number; art: number }[] = []
   for (const n of [4, 5, 6, 7, 8, 9, 10, 11, 12]) for (const art of [0, 1, 2, 3]) l2.push({ n, art })
   waehle5(l2, 16).forEach(({ n, art }, i) => {
-    const beh = [tri(n), n * n, n * (n + 1), tri(n + 1)][art]
+    const gaebe = [tri(n), n * n, n * (n + 1), tri(n + 1)]
+    const beh = gaebe[art]
     const texte = [JA, 'Nein, das ist ein Quadrat, keine Treppe.', 'Nein, das sind zwei Treppen zusammen.', 'Nein, das ist eine Treppe mit einer Reihe mehr.']
     const x = auswahl({
       id: `folgen-pruefen-2-${i}-${n}-${art}`, vorlage: 'folgen-pruefen', s: 2, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Eine Treppe mit ${n} Reihen hat ${beh} Kästchen. In den Reihen liegen 1, 2, 3 … Kästchen. Stimmt das?`, richtig: texte[art], dreh: i, hinweise: H_PRUEF, v: v++,
-      antworten: texte.map((t) => ({ text: t, feedback: t === texte[art] ? 'So ist es.' : 'Zähle die Kästchen der Treppe selbst zusammen.' })),
+      antworten: texte.map((t, k) => ({ text: t, feedback: k === art ? 'So ist es.' : k === 0 ? `Zähle die Reihen zusammen: 1 + 2 + … + ${n} = ${gaebe[0]}, nicht ${beh}.` : `Das wären ${gaebe[k]} Kästchen, nicht ${beh}.` })),
     })
     if (x) e.push(x)
   })
