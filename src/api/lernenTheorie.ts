@@ -17,7 +17,7 @@ export type TheorieBild =
   /** Latten aus Brettern im gleichen Massstab. n: So lang ist ein langes Brett gerade (in cm) */
   | { art: 'latten'; latten: { teile: TheorieBrett[]; term: string }[]; n: number; platz: number; mass?: boolean }
   /** Gartenbeet: lang 0 = alle Längen sind bekannt. platz: Breite der Zeichnung in Metern */
-  | { art: 'beet'; beet: BeetMass; platz: number; hell?: 'feld' | 'reihe' | 'plus' }
+  | { art: 'beet'; beet: BeetMass; platz: number; hell?: 'feld' | 'reihe' | 'plus'; /** Hier geteilt; texte: Flächen in den Teilen */ luecke?: number; texte?: string[] }
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -639,6 +639,40 @@ function flaecheAlsTerm(k: number, c: number): Theorie {
   }
 }
 
+function rechteckTeilen(k: number, c: number): Theorie {
+  const n = [5, 6, 7, 8].find((x) => x !== k && x !== c && x !== c + k)!
+  const b = (geteilt: boolean, texte?: string[]): TheorieBild => ({ art: 'beet', beet: { breit: k, lang: 1, kurz: c }, platz: 3.6 + c, luecke: geteilt ? 0 : undefined, texte })
+  const P = `${k}(n+${c})`, S = `${k}n+${k * c}`, t1 = `Ganzes Beet: ${P}`, t2 = `Zwei Teile: ${S}`
+  const beide = [`${k}n`, String(k * c)]
+  return {
+    bildText: 'Ein Beet mit einem türkisen Teil der Länge n und einem grauen Teil. Es wird in zwei Beete geteilt.',
+    schritte: [
+      { text: `Dieses Beet ist ${k} Meter breit und n+${c} Meter lang.`, bild: b(false) },
+      { text: `Du kennst schon seine Fläche: Breite mal Länge, also ${P}.`, bild: b(false), tafel: [t1] },
+      { text: 'Jetzt teilst du das Beet zwischen den beiden Farben. Es fehlt nichts und es kommt nichts dazu.', bild: b(true), tafel: [t1] },
+      { text: `Der türkise Teil hat ${k} Reihen. Jede ist n Meter lang. Das sind ${k}n Quadratmeter.`, bild: b(true, [`${k}n`, '']), tafel: [t1] },
+      { text: `Der graue Teil hat auch ${k} Reihen. Jede ist ${c} Meter lang.`, bild: b(true, [`${k}n`, '']), tafel: [t1], frage: zahl(`${k} ⋅ ${c} = `, k * c, ' Quadratmeter', `Es sind ${k} Reihen mit je ${c} Feldern.`, 'Genau. Die Breite gilt für beide Teile.'), geloest: { bild: b(true, beide), tafel: [t1] } },
+      { text: `Zähle die beiden Teile zusammen: ${S}. Hier braucht es keine Klammer mehr.`, bild: b(true, beide), tafel: [t1, t2] },
+      { text: `Es ist immer noch dasselbe Beet. Darum sind beide Terme gleich: ${P} = ${S}.`, bild: b(false), tafel: [t1, t2] },
+      { text: `Prüfe es mit n = ${n}. Das ganze Beet hat ${k} ⋅ ${n + c} = ${k * (n + c)} Quadratmeter. Und die zwei Teile?`, bild: b(true, beide), tafel: [t1, t2], frage: zahl(`${k} ⋅ ${n} + ${k * c} = `, k * (n + c), ' Quadratmeter', 'Rechne zuerst mal, danach plus.', 'Ja, beide Wege geben gleich viel.') },
+    ],
+    merke: 'Teilst du ein Rechteck, bleibt die Fläche gleich. Die Breite gilt für beide Teile.',
+    plakat: {
+      bilder: [{ bild: b(true, beide) }],
+      schritte: [
+        { text: 'Teile das Rechteck: links der Teil mit n, rechts der andere.' },
+        { text: 'Rechne beide Teile mal die Breite.', rechnung: `${k}n, ${k * c}` },
+        { text: 'Zähle die Teile zusammen.', rechnung: `${P} = ${S}` },
+      ],
+      spaeter: [{ text: 'Umgekehrt: Die gemeinsame Breite kommt vor die Klammer.', rechnung: `${S} = ${P}` }],
+      fehler: [
+        { nein: `Nur den ersten Teil malnehmen: ${P} = ${k}n+${c}.`, ja: `Auch der graue Teil hat ${k} Reihen. Er ist ${k * c} Quadratmeter gross.` },
+        { nein: `Alles zu einem Teil zusammenzählen: ${k + k * c}n.`, ja: `Du weisst nicht, wie lang n ist. Die beiden Teile bleiben getrennt: ${S}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -669,6 +703,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-6-rechtecke-zahlentricks': {
     'schritt-1': { titel: 'Wie gross ist ein Beet?', erarbeiten: 2, bauen: (s) => { const b = s.beet!.aufgaben[0].soll; return flaecheAlsTerm(b.breit, b.kurz) } },
+    'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
   },
 }
 

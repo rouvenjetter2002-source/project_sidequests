@@ -140,12 +140,142 @@ function randFlaeche(r: Zufall, niveau: Niveau): RandFlaeche {
     lob: 'Merke dir: Beim Rand zählst du die vier Seiten zusammen. Bei der Fläche rechnest du Breite mal Länge.' }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche'> }
+/* ═══════ Schritt 2: Rechtecke zerlegen. Ein Beet teilen heisst: dieselbe Fläche als Summe schreiben, 4(n+3) = 4n+12 ═══════ */
+/** Summe der beiden Teile: «4n+12» */
+export const summeTerm = (b: BeetMass) => `${vielN(b.breit * b.lang)}+${b.breit * b.kurz}`
+/** «4(n+3)» oder «(n+3)4»: die Zahl vor (oder hinter) der Klammer, sonst null */
+export function klammerFaktor(text: string): number | null {
+  const t = text.replace(/\s+/g, '').replace(/[⋅·×]/g, '*'), m = /^(\d+)\*?\([^()]+\)$/.exec(t) ?? /^\([^()]+\)\*?(\d+)$/.exec(t)
+  return m ? Number(m[1]) : null
+}
+export type ZerlegBild =
+  | { art: 'beet'; beet: BeetMass; /** Die Schnur ist noch frei */ schnur?: boolean; /** Hier ist geteilt */ luecke?: number; texte?: string[]; platz: number; reihen: number }
+  /** Plan ohne Felder: Man kann nichts abzählen */
+  | { art: 'plan'; links: string; oben: [string, string]; innen: [string, string] }
+  /** Aufgabe ohne Zeichnung: Die Rechnung steht gross da, damit das Feld nicht leer wird */
+  | { art: 'tafel'; text: string }
+export interface ZerlegAufgabe extends StandSchritt {
+  /** schnur: Beet teilen · zahlen: eine oder zwei Zahlen/Terme eintippen · klammer: Breite mal Länge · satz: eigener Satz */
+  art: 'schnur' | 'zahlen' | 'klammer' | 'satz'
+  bild: ZerlegBild
+  /** Richtige Stellen der Schnur */
+  stellen?: number[]
+  schnurTipp?: string
+  felder?: { vor: string; nach: string; richtig: string; /** Term ohne Klammer */ term?: boolean; /** typischer Fehler → Tipp */ falsch?: [string, string][] }[]
+  mass?: BeetMass
+  /** Nur diese Zahl vor der Klammer zählt */
+  faktor?: number
+}
+export interface Zerlegen { rede: string; bildText: string; aufgaben: ZerlegAufgabe[]; lob: string }
+const OHNE_KLAMMER: [string, string] = ['Rechne für jeden Teil Breite mal Länge.', 'Zähle danach die beiden Teile zusammen.']
+/** Summe ohne Klammer schreiben, mit Tipps zu den typischen Fehlern */
+const summeFeld = (b: BeetMass) => ({ vor: `${flaecheTerm(b)} =`, nach: '', richtig: summeTerm(b), term: true, falsch: [[`${vielN(b.breit * b.lang)}+${b.kurz}`, `Auch der graue Teil hat ${b.breit} Reihen. Rechne ihn mal die Breite.`], [`${vielN(b.lang)}+${b.breit * b.kurz}`, `Auch der türkise Teil hat ${b.breit} Reihen.`], [`${b.breit * b.lang + b.breit * b.kurz}n`, 'Teile mit n und Zahlen kannst du nicht zu einem Teil zusammenzählen.']] as [string, string][] })
+function teilen(r: Zufall, niveau: Niveau): Zerlegen {
+  const a: BeetMass = { breit: r.int(2, 5), lang: 1, kurz: 0 }
+  a.kurz = r.wahl([2, 3, 4, 5, 6].filter((x) => x !== a.breit))
+  const b: BeetMass = { breit: r.wahl([2, 3, 4, 5, 6].filter((x) => x !== a.breit)), lang: niveau === 'schwer' ? 2 : 1, kurz: 0 }
+  b.kurz = r.wahl([2, 3, 4, 5].filter((x) => x !== b.breit && x !== a.kurz))
+  const c: BeetMass = { breit: r.int(6, 9), lang: niveau === 'leicht' ? 1 : r.int(2, 3), kurz: r.int(3, 9) }
+  const platz = Math.max(...[a, b].map((x) => x.lang * 3.6 + x.kurz)), reihen = Math.max(a.breit, b.breit)
+  const bild = (x: BeetMass, rest: Partial<Extract<ZerlegBild, { art: 'beet' }>>): ZerlegBild => ({ art: 'beet', beet: x, platz, reihen, ...rest })
+  const teile = (x: BeetMass) => [vielN(x.breit * x.lang), String(x.breit * x.kurz)]
+  const aufgaben: ZerlegAufgabe[] = [
+    { art: 'schnur', bild: bild(a, { schnur: true }), stellen: [0], schnurTipp: 'Im grauen Teil bleiben beide Stücke gemischt. Links soll nur Türkis liegen.', text: 'Teile das Beet mit der Schnur: links nur Türkis, rechts nur Grau.', tipp: '', hinweise: ['Wo hört der türkise Teil auf?', 'Die Schnur gehört genau zwischen die beiden Farben.'], danach: 'Jetzt sind es zwei Beete. Beide sind gleich breit.' },
+    { art: 'zahlen', bild: bild(a, { luecke: 0 }), text: 'Wie gross ist jeder Teil?', tipp: '', hinweise: [`Beide Teile haben ${a.breit} Reihen.`, 'Rechne bei jedem Teil Breite mal Länge.'], danach: `Türkis: ${teile(a)[0]} Quadratmeter. Grau: ${a.breit} ⋅ ${a.kurz} = ${teile(a)[1]} Quadratmeter.`,
+      felder: [{ vor: 'Türkis:', nach: 'm²', richtig: teile(a)[0], term: true, falsch: [['n', `Das ist nur eine Reihe. Es sind ${a.breit} Reihen.`]] }, { vor: 'Grau:', nach: 'm²', richtig: teile(a)[1], falsch: [[String(a.kurz), `Das ist nur eine Reihe. Es sind ${a.breit} Reihen.`], [String(a.breit + a.kurz), 'Du hast zusammengezählt. Rechne Breite mal Länge.']] }] },
+    { art: 'zahlen', bild: bild(a, { luecke: 0, texte: teile(a) }), text: 'Schreibe die Fläche des ganzen Beets ohne Klammer.', tipp: 'Zähle die beiden Teile zusammen.', hinweise: ['Welche zwei Flächen gehören zum ganzen Beet?', 'Schreibe ein + zwischen die beiden Flächen.'], danach: `${flaecheTerm(a)} = ${summeTerm(a)}. Es ist dasselbe Beet.`, felder: [summeFeld(a)] },
+    { art: 'zahlen', bild: bild(b, {}), text: 'Teile dieses Beet nur in Gedanken. Schreibe seine Fläche ohne Klammer.', tipp: 'Rechne zuerst den türkisen Teil, dann den grauen.', hinweise: OHNE_KLAMMER, danach: `${flaecheTerm(b)} = ${summeTerm(b)}`, felder: [summeFeld(b)] },
+    ...(niveau === 'leicht' ? [] : [{ art: 'zahlen' as const, bild: { art: 'tafel' as const, text: flaecheTerm(c) }, text: `Jetzt ohne Bild: Schreibe ${flaecheTerm(c)} ohne Klammer.`, tipp: 'Die Zahl vor der Klammer gilt für beide Teile in der Klammer.', hinweise: ['Stell dir das Beet vor: Wie breit ist es, und welche zwei Teile hat es?', OHNE_KLAMMER[0]] , danach: `${flaecheTerm(c)} = ${summeTerm(c)}`, felder: [summeFeld(c)] }]),
+  ]
+  return { aufgaben, bildText: 'Ein Beet aus einem türkisen und einem grauen Teil, das du mit einer Schnur teilst',
+    rede: 'Mit einer Schnur machst du aus einem Beet zwei. Die Fläche bleibt dabei gleich gross.', lob: 'Merke dir: Die Breite gilt für beide Teile. Darum rechnest du beide Teile mal die Breite.' }
+}
+
+/* ═══════ Station «Geschickt rechnen»: ein Beet aus Zahlen so teilen, dass man im Kopf rechnen kann ═══════ */
+function geschickt(r: Zufall, niveau: Niveau): Zerlegen {
+  const k = r.int(3, niveau === 'leicht' ? 6 : 9), l = r.int(12, 18), rest = l - 10
+  const k2 = r.wahl([3, 4, 5, 6, 7, 8, 9].filter((x) => x !== k)), l2 = r.wahl([12, 13, 14, 15, 16, 17, 18].filter((x) => x !== l))
+  const k3 = r.wahl([4, 5, 6, 7, 8, 9].filter((x) => x !== k && x !== k2)), l3 = r.wahl([19, 29, 39])
+  const b: BeetMass = { breit: k, lang: 0, kurz: l }
+  const bild = (x: Partial<Extract<ZerlegBild, { art: 'beet' }>>): ZerlegBild => ({ art: 'beet', beet: b, platz: l, reihen: k, ...x })
+  const teile = [String(k * 10), String(k * rest)]
+  const aufgaben: ZerlegAufgabe[] = [
+    { art: 'schnur', bild: bild({ schnur: true }), stellen: [10, rest], schnurTipp: 'So kannst du auch teilen. Es geht aber einfacher: Mit welcher Länge rechnest du am leichtesten mal?', text: `Dieses Beet ist ${k} m breit und ${l} m lang. Teile es so, dass du leicht im Kopf rechnen kannst.`, tipp: '', hinweise: ['Mit welcher runden Zahl rechnest du am leichtesten mal?', 'Schau beim Ziehen auf die beiden Längen oben.'], danach: `Aus ${l} m werden 10 m und ${rest} m.` },
+    { art: 'zahlen', bild: bild({ luecke: 10 }), text: 'Wie viele Quadratmeter hat jeder Teil?', tipp: '', hinweise: ['Jeder Teil ist gleich breit wie das ganze Beet.', 'Rechne bei jedem Teil Breite mal Länge.'], danach: `${k} ⋅ 10 = ${teile[0]} und ${k} ⋅ ${rest} = ${teile[1]}`, felder: [{ vor: 'Links:', nach: 'm²', richtig: teile[0] }, { vor: 'Rechts:', nach: 'm²', richtig: teile[1] }] },
+    { art: 'zahlen', bild: bild({ luecke: 10, texte: teile }), text: 'Wie gross ist das ganze Beet?', tipp: 'Zähle die beiden Teile zusammen.', hinweise: ['Was musst du mit den beiden Teilen machen?', 'Zusammen ergeben sie wieder das ganze Beet.'], danach: `${k} ⋅ ${l} = ${teile[0]} + ${teile[1]} = ${k * l}`, felder: [{ vor: `${k} ⋅ ${l} =`, nach: 'm²', richtig: String(k * l) }] },
+    { art: 'zahlen', bild: { art: 'tafel', text: `${k2} ⋅ ${l2}` }, text: 'Rechne gleich im Kopf, jetzt ohne Bild.', tipp: `Teile die ${l2} in 10 und den Rest. Rechne beide Teile mal ${k2}.`, hinweise: [`Wie kannst du die ${l2} teilen?`, 'Rechne zuerst mal 10, danach mal den Rest.'], danach: `${k2} ⋅ ${l2} = ${k2 * 10} + ${k2 * (l2 - 10)} = ${k2 * l2}`, felder: [{ vor: `${k2} ⋅ ${l2} =`, nach: '', richtig: String(k2 * l2), falsch: [[String(k2 * 10 + l2 - 10), `Auch der Rest wird mal ${k2} gerechnet.`]] }] },
+    ...(niveau === 'leicht' ? [] : [{ art: 'zahlen' as const, bild: { art: 'tafel' as const, text: `${k3} ⋅ ${l3}` }, text: `Ein Beet ist ${k3} m breit und ${l3} m lang. Rechne zuerst mit ${l3 + 1} m. Um wie viel ist das zu gross? Wie gross ist das Beet wirklich?`, tipp: '', hinweise: [`Wie viele Felder sind in der Spalte, die du zu viel hast?`, `Eine Spalte hat so viele Felder, wie das Beet breit ist.`], danach: `${k3} ⋅ ${l3} = ${k3 * (l3 + 1)} − ${k3} = ${k3 * l3}`,
+      felder: [{ vor: 'Zu gross um:', nach: 'm²', richtig: String(k3), falsch: [['1', 'Die Länge ist um 1 m zu gross. Das ist aber eine ganze Spalte.']] as [string, string][] }, { vor: `${k3} ⋅ ${l3} =`, nach: 'm²', richtig: String(k3 * l3), falsch: [[String(k3 * (l3 + 1) - 1), 'Du hast nur 1 Feld weggenommen. Es ist eine ganze Spalte.'], [String(k3 * (l3 + 1)), `Das ist die Fläche für ${l3 + 1} m. Nimm noch weg, was zu viel ist.`]] as [string, string][] }] }]),
+  ]
+  return { aufgaben, bildText: 'Ein grosses Beet aus einzelnen Quadratmetern, das du mit einer Schnur teilst',
+    rede: 'Das Teilen hilft dir auch beim Kopfrechnen. Du machst aus einer schwierigen Rechnung zwei leichte.', lob: 'Merke dir: Du darfst eine Zahl teilen. Danach rechnest du jeden Teil mal und zählst zusammen.' }
+}
+
+/* ═══════ Station «Der unfertige Plan»: aus den Flächen auf Breite und Länge schliessen ═══════ */
+function plan(r: Zufall, niveau: Niveau): Zerlegen {
+  const [k, k2, k3] = r.mischen([2, 3, 4, 5, 6, 7])
+  const mass = (breit: number, lang: number): BeetMass => ({ breit, lang, kurz: r.wahl([2, 3, 4, 5, 6, 7].filter((x) => x !== breit)) })
+  const a = mass(k, 1), b = mass(k2, niveau === 'schwer' ? r.int(2, 3) : 1)
+  const p = (x: BeetMass, links: string, rechts: string): ZerlegBild => ({ art: 'plan', links, oben: [vielN(x.lang), rechts], innen: [vielN(x.breit * x.lang), String(x.breit * x.kurz)] })
+  /* Dieselbe Fläche, zwei verschiedene Rechtecke: 6n+12 ist 6(n+2) und 3(2n+4) */
+  const gross: BeetMass = { breit: r.wahl([4, 6, 8]), lang: 1, kurz: r.int(2, 5) }, halb: BeetMass = { breit: gross.breit / 2, lang: 2, kurz: gross.kurz * 2 }
+  const s = { breit: k3, lang: 1, kurz: r.wahl([2, 3, 4, 5].filter((x) => x !== k3)) }
+  const aufgaben: ZerlegAufgabe[] = [
+    { art: 'zahlen', bild: p(a, '?', '?'), text: 'Wie breit ist das Beet?', tipp: `Der türkise Teil ist n m lang und ${vielN(a.breit)} m² gross. Wie viele Reihen sind das?`, hinweise: ['Welcher Teil hilft dir? Bei einem kennst du Länge und Fläche.', 'Breite mal n ergibt die Fläche des türkisen Teils.'], danach: `Türkis: ${a.breit} mal n ergibt ${vielN(a.breit)}. Das Beet ist ${a.breit} m breit.`, felder: [{ vor: 'Breite:', nach: 'm', richtig: String(a.breit) }] },
+    { art: 'zahlen', bild: p(a, String(a.breit), '?'), text: 'Wie lang ist der graue Teil?', tipp: `Der graue Teil hat auch ${a.breit} Reihen. Zusammen sind es ${a.breit * a.kurz} m².`, hinweise: ['Wie breit ist der graue Teil?', 'Überlege: Breite mal welche Zahl ergibt die graue Fläche?'], danach: `${a.breit * a.kurz} ÷ ${a.breit} = ${a.kurz}. Der graue Teil ist ${a.kurz} m lang.`, felder: [{ vor: 'Länge:', nach: 'm', richtig: String(a.kurz), falsch: [[String(a.breit * a.kurz - a.breit), 'Du hast weggezählt. Zur Fläche gehört aber mal, also musst du teilen.']] }] },
+    { art: 'klammer', mass: a, bild: p(a, String(a.breit), String(a.kurz)), text: 'Schreibe die Fläche des ganzen Beets als Breite mal Länge.', tipp: 'Zuerst kommt die Breite, dann die ganze Länge in einer Klammer.', hinweise: ['Wie lang ist das ganze Beet?', 'Die ganze Länge gehört in eine Klammer.'], danach: `${summeTerm(a)} = ${flaecheTerm(a)}` },
+    { art: 'klammer', mass: b, bild: p(b, '?', '?'), text: `Dieses Beet ist ${summeTerm(b)} m² gross. Schreibe die Fläche als Breite mal Länge.`, tipp: 'Finde zuerst die Breite mit dem türkisen Teil, dann die fehlende Länge.', hinweise: ['Welche Zahl steckt in beiden Flächen als Breite?', 'Zuerst die Breite suchen, dann die graue Fläche durch die Breite teilen.'], danach: `${summeTerm(b)} = ${flaecheTerm(b)}` },
+    ...(niveau === 'leicht' ? [] : [
+      { art: 'klammer' as const, bild: { art: 'tafel' as const, text: summeTerm(gross) }, mass: gross, faktor: gross.breit, text: `Jetzt ohne Bild: Ein Beet ist ${summeTerm(gross)} m² gross und ${gross.breit} m breit. Schreibe seine Fläche als Breite mal Länge.`, tipp: `Beide Teile sind ${gross.breit} m breit. Teile beide Flächen durch ${gross.breit}.`, hinweise: ['Wie lang ist der Teil mit n, wie lang der andere?', 'Teile beide Flächen durch die Breite.'], danach: `${summeTerm(gross)} = ${flaecheTerm(gross)}` },
+      { art: 'zahlen' as const, bild: { art: 'tafel' as const, text: summeTerm(gross) }, text: `Ein anderes Beet ist auch ${summeTerm(gross)} m² gross, aber nur ${halb.breit} m breit. Wie lang ist es?`, tipp: `Teile beide Flächen durch ${halb.breit}.`, hinweise: ['Das Beet ist halb so breit. Was passiert mit der Länge?', 'Jeder Teil muss länger werden, damit die Fläche gleich bleibt.'], danach: `${flaecheTerm(halb)} = ${flaecheTerm(gross)}. Beide Beete sind gleich gross.`, felder: [{ vor: 'Länge:', nach: 'm', richtig: laengeTerm(halb), term: true, falsch: [[laengeTerm(gross), 'So lang war das erste Beet. Dieses ist weniger breit.'], [`2n+${gross.kurz}`, 'Nicht nur der Teil mit n wird doppelt so lang.'], [`n+${halb.kurz}`, 'Auch der Teil mit n wird länger.']] as [string, string][] }] },
+    ]),
+    ...(niveau === 'schwer' ? [{ art: 'satz' as const, bild: { art: 'tafel' as const, text: `${flaecheTerm(s)} = ${vielN(s.breit)}+${s.kurz}` }, text: `Jemand schreibt: ${flaecheTerm(s)} = ${vielN(s.breit)}+${s.kurz}. Erkläre kurz mit einem Beet, was falsch ist.`, tipp: '', hinweise: [], danach: `Zum Vergleichen: Auch der Teil mit der Länge ${s.kurz} m hat ${s.breit} Reihen. Er ist ${s.breit * s.kurz} m² gross. Richtig ist ${summeTerm(s)}.` }] : []),
+  ]
+  return { aufgaben, bildText: 'Ein Plan von einem Beet mit zwei Teilen. In den Teilen stehen die Flächen.',
+    rede: 'Auf diesem Plan stehen die Flächen der beiden Teile. Einige Masse fehlen noch. Du findest sie heraus.', lob: 'Merke dir: Kennst du die Summe, suchst du die gemeinsame Breite. Sie kommt vor die Klammer.' }
+}
+
+/* ═══════ Station «Beete zusammenschieben»: das passende graue Beet anlegen, dann als Breite mal Länge schreiben ═══════ */
+export interface Stueck { breit: number; kurz: number }
+export interface VerbindeAufgabe extends StandSchritt { art: 'fuegen' | 'klammer'; mass: BeetMass; /** false: ohne Bild */ bild: boolean; stuecke: Stueck[] }
+export interface Verbinden { rede: string; bildText: string; aufgaben: VerbindeAufgabe[]; lob: string }
+function verbinden(r: Zufall, niveau: Niveau): Verbinden {
+  const runde = (k: number, c: number, lang: number): VerbindeAufgabe[] => {
+    const mass: BeetMass = { breit: k, lang, kurz: c }
+    /* Gleich viele Felder, aber gedreht · richtige Breite, aber zu lang · falsche Breite */
+    const stuecke = r.mischen<Stueck>([{ breit: k, kurz: c }, { breit: c, kurz: k }, { breit: k, kurz: c + 1 }, { breit: k + 1 === c ? k + 2 : k + 1, kurz: c }])
+    return [
+      { art: 'fuegen', mass, bild: true, stuecke, text: `Schiebe ein graues Beet an das türkise. Zusammen soll es ein Rechteck mit ${summeTerm(mass)} m² geben.`, tipp: '', hinweise: ['Wie breit muss das graue Beet sein, damit ein Rechteck entsteht?', `Welche Fläche fehlt noch zum türkisen Teil? Schau auf den Term.`], danach: `Beide Beete sind ${k} m breit. Zusammen sind es ${summeTerm(mass)} m².` },
+      { art: 'klammer', mass, bild: true, stuecke, text: 'Schreibe die Fläche des neuen Beets als Breite mal Länge.', tipp: 'Lies die Breite und die ganze Länge ab. Die Länge kommt in eine Klammer.', hinweise: ['Wie lang ist das neue Beet insgesamt?', 'Die Breite steht vor der Klammer, die ganze Länge darin.'], danach: `${summeTerm(mass)} = ${flaecheTerm(mass)}` },
+    ]
+  }
+  const [k, k2] = r.mischen([2, 3, 4, 5])
+  const c = r.wahl([2, 3, 4, 5].filter((x) => x !== k)), c2 = r.wahl([2, 3, 4, 5].filter((x) => x !== k2 && x !== c))
+  const o: BeetMass = { breit: r.wahl([3, 5, 7]), lang: 1, kurz: r.int(3, 9) }
+  const aufgaben: VerbindeAufgabe[] = [...runde(k, c, 1), ...runde(k2, c2, niveau === 'schwer' ? 2 : 1),
+    ...(niveau === 'leicht' ? [] : [{ art: 'klammer' as const, mass: o, bild: false, stuecke: [], text: `Jetzt ohne Bild: Schreibe ${summeTerm(o)} als Breite mal Länge.`, tipp: 'Suche eine Breite, die zu beiden Flächen passt.', hinweise: ['Stell dir zwei Beete vor. Welche Breite passt zu beiden?', 'Durch welche Zahl kannst du beide Teile teilen?'], danach: `${summeTerm(o)} = ${flaecheTerm(o)}` }])]
+  return { aufgaben, bildText: 'Ein türkises Beet, daneben Platz für ein graues Beet', rede: 'Jetzt machst du es umgekehrt. Aus zwei Beeten wird wieder ein einziges Rechteck.', lob: 'Merke dir: Zwei Beete passen zusammen, wenn sie gleich breit sind. Die gemeinsame Breite kommt vor die Klammer.' }
+}
+/** Rückmeldung zu «als Breite mal Länge». zaehlt = false: Der Wert stimmt, nur die Form nicht */
+export function klammerTipp(text: string, b: BeetMass, sonst: string): { text: string; zaehlt: boolean } {
+  if (termGleich(text, flaecheTerm(b))) return { text: 'Das ist gleich gross, aber noch nicht Breite mal Länge. Schreibe es mit einer Zahl vor der Klammer.', zaehlt: false }
+  if (termGleich(text, `${b.breit}(${vielN(b.lang)}+${b.breit * b.kurz})`)) return { text: 'In der Klammer steht die Länge, nicht die Fläche. Wie lang ist der graue Teil?', zaehlt: true }
+  if (termGleich(text, `${b.breit}(${vielN(b.breit * b.lang)}+${b.kurz})`)) return { text: 'In der Klammer steht die Länge, nicht die Fläche. Wie lang ist der türkise Teil?', zaehlt: true }
+  return { text: sonst, zaehlt: true }
+}
+
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche' | 'zerlegen' | 'verbinden'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'f1', titel: 'Ein Beet abstecken', bau: (r, n) => ({ beet: abstecken(r, n) }) },
   { id: 'f2', titel: 'Vom Term zum Beet', bau: (r, n) => ({ beet: termZumBeet(r, n) }) },
   { id: 'f3', titel: 'Schilder stecken', bau: (r, n) => ({ garten: garten(r, n) }) },
   { id: 'f4', titel: 'Rand oder Fläche?', bau: (r, n) => ({ randFlaeche: randFlaeche(r, n) }) },
+]
+const STATIONEN_2: Bauplan[] = [
+  { id: 'h1', titel: 'Das Beet teilen', bau: (r, n) => ({ zerlegen: teilen(r, n) }) },
+  { id: 'h2', titel: 'Beete zusammenschieben', bau: (r, n) => ({ verbinden: verbinden(r, n) }) },
+  { id: 'h3', titel: 'Geschickt rechnen', bau: (r, n) => ({ zerlegen: geschickt(r, n) }) },
+  { id: 'h4', titel: 'Der unfertige Plan', bau: (r, n) => ({ zerlegen: plan(r, n) }) },
 ]
 /** Schritte der Lektion 5, soweit sie schon stehen */
 export function lektion5Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
@@ -153,6 +283,8 @@ export function lektion5Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
   return [
     { id: 'schritt-1', lernziel: 'tv-5-6', titel: 'Flächen als Term', stationen: stationen(STATIONEN_1, 'tv-5-6'),
       zusammenfassung: ['Die Fläche eines Rechtecks ist Breite mal Länge, auch wenn die Länge n unbekannt ist.', 'Besteht die Länge aus zwei Teilen, kommt sie in eine Klammer: 3(n+2).'] },
+    { id: 'schritt-2', lernziel: 'tv-5-2', titel: 'Rechtecke zerlegen', stationen: stationen(STATIONEN_2, 'tv-5-2'),
+      zusammenfassung: ['Teilst du ein Rechteck, bleibt die Fläche gleich: 4(n+3) = 4n+12.', 'Die Breite gilt für beide Teile. Umgekehrt kommt die gemeinsame Breite vor die Klammer.'] },
   ]
 }
 /** Die Lernkontrolle kommt, wenn alle Schritte stehen */
