@@ -57,6 +57,7 @@ import FehlerStation from '../components/schueler/FehlerStation.vue'
 import VorhersageStation from '../components/schueler/VorhersageStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
+import LektionDossier from '../components/schueler/LektionDossier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 import { hatPlakatFuer } from '../api/plakatZiele'
 import StatusSymbol from '../components/schueler/StatusSymbol.vue'
@@ -667,7 +668,10 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       <section v-if="hatZusammenfassungen && (ansicht === 'uebersicht' || ansicht === 'vertiefenWahl')" class="lek__seite lek__seite--kurz">
         <div class="lek__art">Nachschlagen</div>
         <h2>Zusammenfassungen</h2>
-        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : schritte.length === 1 ? 'Zusammenfassung öffnen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
+        <div class="zus__knoepfe">
+          <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : schritte.length === 1 ? 'Zusammenfassung öffnen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
+          <LektionDossier v-if="lektion" :titel="lektion.name" :fach="`${fach?.name ?? ''} · ${lektion.klasse}`" :schritte="schritte" :kind-id="kind" :samen="[kindEff, platz, klasse, samen, lektion.id, niveau].join('-')" />
+        </div>
         <div v-if="zusAlle" class="zus">
           <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
             <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(i)" @click="zusUmschalten(i)">
@@ -736,6 +740,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
+.zus__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); }
 .ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }
 .ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ausw__karte { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--thema-rand); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%), var(--thema-flaeche); transition: border-color 0.15s ease, transform 0.15s ease; }
