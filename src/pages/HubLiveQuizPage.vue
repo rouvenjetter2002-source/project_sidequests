@@ -14,7 +14,7 @@ import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
-  grundkursFragen,
+  quizMischung,
   hubEigeneGrundkursThemen,
   type GrundkursId,
   GRUNDKURSE,
@@ -63,16 +63,21 @@ const quelleOptionen = [
 ]
 const fachId = ref<string>(GRUNDKURSE[0].id)
 const grundThemen = ref<{ id: string; name: string; anzahl: number; eigen?: boolean }[]>([])
-const grundThemaId = ref('')
-const stufe = ref('alle')
-const stufenOptionen = [{ id: 'alle', label: 'Alle Stufen' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))]
+const auswahl = ref<string[]>([])
+const level = ref<number[]>([])
+const eigeneWahl = computed(() => grundThemen.value.some(t => t.eigen && auswahl.value.includes(t.id)))
+function toggeln(id: string, eigen = false) {
+  if (eigen || eigeneWahl.value) auswahl.value = [id]
+  else if (auswahl.value.includes(id)) auswahl.value = auswahl.value.filter(x => x !== id)
+  else auswahl.value.push(id)
+  if (eigen) level.value = []
+}
 const anzahl = ref('10')
 /* Coins für Platz 1, 2 und 3 */
 const COINS_WAHL = [0, 5, 10, 15, 20, 30, 50].map((n) => ({ id: String(n), label: String(n) }))
 const coins1 = ref('20')
 const coins2 = ref('10')
 const coins3 = ref('5')
-const belohnungText = computed(() => `Platz 1: ${coins1.value}, Platz 2: ${coins2.value}, Platz 3: ${coins3.value} Coins`)
 const namenZeigen = ref('ja')
 const NAMEN_WAHL = [{ id: 'ja', label: 'Ja, Namen zeigen' }, { id: 'nein', label: 'Nein, nur die Anzahl' }]
 const sekunden = ref('20')
@@ -81,7 +86,7 @@ const startFehler = ref('')
 const startetGerade = ref(false)
 
 const anzahlOptionen = QUIZ_ANZAHL.map((n) => ({ id: String(n), label: `${n} Fragen` }))
-const sekundenOptionen = QUIZ_SEKUNDEN.map((n) => ({ id: String(n), label: `${n} s` }))
+const sekundenOptionen = [...QUIZ_SEKUNDEN, 15, 90].sort((a,b) => a-b).map((n) => ({ id: String(n), label: `${n} s` }))
 const themaMitAufgaben = computed(() => themen.value.filter((t) => t.anzahlAufgaben > 0))
 
 /** Thema, das in der Adresse mitkam */
@@ -90,7 +95,7 @@ let wunsch = ''
 onMounted(async () => {
   try {
     ;[klassen.value, kurse.value] = await Promise.all([hubKlassenLaden(), hubKurseLaden()])
-    klasseId.value = klassen.value[0]?.id ?? ''
+    klasseId.value = klassen.value.find(k => k.id === route.query.klasse)?.id ?? klassen.value[0]?.id ?? ''
     /* «Als Live-Quiz spielen» beim Thema: Kurs und Thema sind schon gewählt */
     const wunschKurs = String(route.query.kurs ?? '')
     const wunschThema = String(route.query.thema ?? '')
@@ -103,6 +108,7 @@ onMounted(async () => {
         break
       }
     } else wunsch = wunschThema
+    if (!kurse.value.length || !wunschKurs && !wunschThema) quelle.value = 'grund'
     kursId.value = (kurse.value.find((k) => k.id === wunschKurs) ?? kurse.value[0])?.id ?? ''
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -114,7 +120,9 @@ watch(kursId, async (id) => {
   themaId.value = ''
   if (!id) return
   try {
-    themen.value = await hubThemenLaden(id)
+    const geladen = await hubThemenLaden(id)
+    if (id !== kursId.value) return
+    themen.value = geladen
     const mit = themen.value.filter((t) => t.anzahlAufgaben > 0)
     themaId.value = (mit.find((t) => t.id === wunsch) ?? mit[0])?.id ?? ''
   } catch (e) {
@@ -124,18 +132,23 @@ watch(kursId, async (id) => {
 
 watch(
   [quelle, fachId],
-  async () => {
+  async (_, __, onCleanup) => {
+    let aktiv = true
+    onCleanup(() => { aktiv = false })
     if (quelle.value !== 'grund') return
     grundThemen.value = []
-    grundThemaId.value = ''
+    auswahl.value = []
+    level.value = []
     try {
       const normale = await quizGrundkursThemen(fachId.value)
       /* Eigene Themen der Lehrperson in diesem Grundkurs */
       const eigene = (await hubEigeneGrundkursThemen(fachId.value as GrundkursId).catch(() => []))
         .filter((t) => t.anzahlAufgaben > 0)
         .map((t) => ({ id: t.id, name: `${t.name} (eigenes Thema)`, anzahl: t.anzahlAufgaben, eigen: true }))
+      if (!aktiv) return
       grundThemen.value = [...normale, ...eigene]
-      grundThemaId.value = (grundThemen.value.find((t) => t.id === wunsch) ?? grundThemen.value[0])?.id ?? ''
+      const id = (grundThemen.value.find((t) => t.id === wunsch) ?? grundThemen.value[0])?.id
+      if (id) auswahl.value = [id]
     } catch (e) {
       ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
     }
@@ -143,21 +156,8 @@ watch(
   { immediate: true },
 )
 
-/* Ablauf in Schritten: Thema → (Stufe) → Fragen und Zeit → Belohnung → Start. Bei eigenen Kursen gibt es keinen Stufen-Schritt. */
-const schrittNamen = computed(() => (quelle.value === 'grund' ? ['Thema', 'Stufe', 'Fragen und Zeit', 'Belohnung', 'Start'] : ['Thema', 'Fragen und Zeit', 'Belohnung', 'Start']))
-const schritt = ref(0)
-const aktuellerSchritt = computed(() => schrittNamen.value[Math.min(schritt.value, schrittNamen.value.length - 1)])
-const naechster = () => (schritt.value = Math.min(schritt.value + 1, schrittNamen.value.length - 1))
-const zurueck = () => (schritt.value = Math.max(schritt.value - 1, 0))
-const klasseName = computed(() => klassen.value.find((k) => k.id === klasseId.value)?.name ?? '')
-const themaName = computed(() =>
-  quelle.value === 'eigen'
-    ? (themaMitAufgaben.value.find((t) => t.id === themaId.value)?.name ?? '')
-    : `${GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''}: ${grundThemen.value.find((t) => t.id === grundThemaId.value)?.name ?? ''}`,
-)
-const stufeText = computed(() => (stufe.value === 'alle' ? 'Alle Stufen' : `Stufe ${stufe.value}`))
-
-const kannStarten = computed(() => !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : !!grundThemaId.value))
+const kannStarten = computed(() => Number(anzahl.value) >= 1 && Number(anzahl.value) <= 30 && !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : auswahl.value.length > 0 && auswahl.value.length <= Number(anzahl.value)))
+watch([auswahl, level, anzahl, quelle, kursId, fachId], () => { startFehler.value = '' }, { deep: true })
 
 /* ---------- Laufendes Quiz (steht in der Adresse, damit Neuladen es nicht verliert) ---------- */
 const quizId = computed(() => (typeof route.query.quiz === 'string' ? route.query.quiz : ''))
@@ -184,14 +184,13 @@ async function starten() {
   try {
     let id: string
     let erklaerungen: (Erklaerung | null)[] = []
-    const gewaehlt = grundThemen.value.find((t) => t.id === grundThemaId.value)
-    if (quelle.value === 'eigen' || gewaehlt?.eigen) {
-      id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : grundThemaId.value, Number(anzahl.value), Number(sekunden.value))
+    if (quelle.value === 'eigen' || eigeneWahl.value) {
+      id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : auswahl.value[0], Number(anzahl.value), Number(sekunden.value))
     } else {
-      const fragen = grundkursFragen(grundThemaId.value, Number(anzahl.value), stufe.value === 'alle' ? null : Number(stufe.value))
-      if (fragen.length === 0) throw new Error('Für diese Stufe gibt es in diesem Thema keine passenden Aufgaben. Wähle «Alle Stufen» oder eine andere Stufe.')
+      const namen = grundThemen.value.filter(t => auswahl.value.includes(t.id))
+      const fragen = quizMischung(auswahl.value, level.value, Number(anzahl.value))
       const fach = GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''
-      const thema = grundThemen.value.find((t) => t.id === grundThemaId.value)?.name ?? ''
+      const thema = namen.map(t => t.name).join(', ')
       erklaerungen = fragen.map((f) => f.erklaerung)
       id = await quizStartenMitFragen(
         klasseId.value,
@@ -412,16 +411,9 @@ watch(
       <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Schülern.</p>
 
       <form v-else class="formular" @submit.prevent="starten">
-        <ol class="schritte" aria-label="Schritte">
-          <li v-for="(n, i) in schrittNamen" :key="n" class="schritte__punkt" :class="{ 'schritte__punkt--aktiv': i === schritt, 'schritte__punkt--fertig': i < schritt }" :aria-current="i === schritt ? 'step' : undefined">
-            <span class="schritte__nr">{{ i + 1 }}</span>
-            <span class="schritte__name">{{ n }}</span>
-          </li>
-        </ol>
-
-        <!-- 1. Klasse und Thema -->
-        <div v-if="aktuellerSchritt === 'Thema'" class="schritt">
-          <h2>Welches Thema?</h2>
+        <div class="spalten">
+        <div class="schritt">
+          <h2>Klasse und Themen</h2>
           <label class="feld">
             <span class="feld__name">Klasse</span>
             <select v-model="klasseId" class="auswahl">
@@ -454,39 +446,38 @@ watch(
                 <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
               </select>
             </label>
-            <label class="feld">
-              <span class="feld__name">Thema</span>
-              <select v-model="grundThemaId" class="auswahl" :disabled="grundThemen.length === 0">
-                <option v-for="t in grundThemen" :key="t.id" :value="t.id">{{ t.name }}</option>
-              </select>
-              <span v-if="grundThemen.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben, die im Live-Quiz gehen.</span>
-            </label>
+            <fieldset class="gruppe">
+              <legend>Themen · {{ auswahl.length }} ausgewählt</legend>
+              <div class="chips">
+                <button v-for="t in grundThemen" :key="t.id" type="button" :aria-pressed="auswahl.includes(t.id)" @click="toggeln(t.id, t.eigen)">{{ t.name }}</button>
+              </div>
+              <span v-if="!grundThemen.length" class="leise">Keine Quizfragen verfügbar.</span>
+              <span v-if="grundThemen.some(t => t.eigen)" class="leise klein">Eigene Themen spielst du einzeln mit allen Leveln.</span>
+            </fieldset>
+            <fieldset v-if="!eigeneWahl" class="gruppe">
+              <legend>Level</legend>
+              <div class="chips">
+                <button type="button" :aria-pressed="!level.length" @click="level = []">Alle</button>
+                <button v-for="n in 7" :key="n" type="button" :aria-pressed="level.includes(n)" @click="level = level.includes(n) ? level.filter(x => x !== n) : [...level, n]">{{ n }}</button>
+              </div>
+            </fieldset>
           </template>
         </div>
-
-        <!-- 2. Stufe (nur Grundkurse) -->
-        <div v-else-if="aktuellerSchritt === 'Stufe'" class="schritt">
-          <h2>Welche Stufe?</h2>
-          <p v-if="grundThemen.find((t) => t.id === grundThemaId)?.eigen" class="leise klein">Bei eigenen Themen kommen Aufgaben aus allen Stufen vor.</p>
-          <AppPillGroup v-model="stufe" :optionen="stufenOptionen" label="Welche Stufe?" />
-        </div>
-
-        <!-- 3. Fragen und Zeit -->
-        <div v-else-if="aktuellerSchritt === 'Fragen und Zeit'" class="schritt">
-          <h2>Wie viele Fragen, wie viel Zeit?</h2>
+        <div class="schritt">
+          <h2>Fragen und Zeit</h2>
           <fieldset class="gruppe">
             <legend>Anzahl Fragen</legend>
             <AppPillGroup v-model="anzahl" :optionen="anzahlOptionen" label="Anzahl Fragen" />
+            <label class="feld">Eigene Anzahl (1–30)
+              <input :value="anzahl" @input="anzahl = ($event.target as HTMLInputElement).value" class="auswahl" type="number" min="1" max="30" required />
+            </label>
           </fieldset>
           <fieldset class="gruppe">
             <legend>Zeit pro Frage</legend>
             <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage" />
           </fieldset>
-        </div>
-
-        <!-- 4. Belohnung -->
-        <div v-else-if="aktuellerSchritt === 'Belohnung'" class="schritt">
-          <h2>Wie viele Coins gibt es?</h2>
+          <details>
+            <summary>Coins und Namen</summary>
           <p class="leise klein">Am Ende bekommen die ersten drei Plätze Coins. Wer gleich viele Punkte hat, bekommt gleich viele Coins. Wer keine Punkte hat, bekommt nichts.</p>
           <fieldset class="gruppe">
             <legend>Platz 1</legend>
@@ -500,31 +491,16 @@ watch(
             <legend>Platz 3</legend>
             <AppPillGroup v-model="coins3" :optionen="COINS_WAHL" label="Coins für Platz 3" />
           </fieldset>
-        </div>
-
-        <!-- 5. Start -->
-        <div v-else class="schritt">
-          <h2>Bereit?</h2>
           <fieldset class="gruppe">
             <legend>Namen an der Tafel</legend>
             <AppPillGroup v-model="namenZeigen" :optionen="NAMEN_WAHL" label="Namen an der Tafel" />
             <p class="leise klein">Die Tafel zeigt dann, wer schon geantwortet hat und wer noch nicht. Ob jemand richtig oder falsch liegt, steht nie vorne.</p>
           </fieldset>
-          <dl class="zusammen">
-            <div><dt>Klasse</dt><dd>{{ klasseName }}</dd></div>
-            <div><dt>Thema</dt><dd>{{ themaName }}</dd></div>
-            <div v-if="quelle === 'grund'"><dt>Stufe</dt><dd>{{ stufeText }}</dd></div>
-            <div><dt>Fragen</dt><dd>{{ anzahl }}, je {{ sekunden }} Sekunden</dd></div>
-            <div><dt>Coins</dt><dd>{{ belohnungText }}</dd></div>
-            <div><dt>Namen an der Tafel</dt><dd>{{ namenZeigen === 'ja' ? 'Ja' : 'Nein' }}</dd></div>
-          </dl>
+          </details>
+          <p v-if="quelle === 'grund' && auswahl.length > Number(anzahl)" class="leise">Wähle mindestens eine Frage pro Thema.</p>
           <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
+          <AppButton :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
         </div>
-
-        <div class="knoepfe">
-          <AppButton v-if="schritt > 0" text="Zurück" variante="sekundaer" icon="winkel-links" @click="zurueck" />
-          <AppButton v-if="aktuellerSchritt !== 'Start'" text="Weiter" icon="pfeil-rechts" icon-rechts :gesperrt="aktuellerSchritt === 'Thema' && !kannStarten" @click="naechster" />
-          <AppButton v-else :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
         </div>
       </form>
     </template>
@@ -714,61 +690,24 @@ watch(
   gap: var(--abstand-2);
 }
 
-/* ---------- Schritte beim Vorbereiten ---------- */
-.formular {
-  max-width: var(--formular-breite);
-}
-
-.schritte {
-  display: flex;
-  gap: var(--abstand-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.schritte__punkt {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  color: var(--farbe-text-leise);
-}
-
-.schritte__nr {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--hoehe-bedienelement-klein);
-  height: var(--hoehe-bedienelement-klein);
-  border: var(--linie-mittel) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  font-weight: var(--gewicht-fett);
-}
-
-.schritte__punkt--aktiv {
+.spalten { display: grid; gap: var(--abstand-4); align-items: start; }
+@media (min-width: 60rem) { .spalten { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.schritt, .gruppe { min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.chips button {
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  min-height: var(--hoehe-bedienelement);
+  padding: var(--abstand-2) var(--abstand-3);
+  font-weight: var(--gewicht-halbfett);
   color: var(--farbe-text);
+  cursor: pointer;
 }
-
-.schritte__punkt--aktiv .schritte__nr {
-  border-color: var(--farbe-akzent);
-  background: var(--farbe-akzent);
-  color: var(--farbe-auf-akzent);
-}
-
-.schritte__punkt--fertig .schritte__nr {
-  border-color: var(--farbe-akzent-dunkel);
-  color: var(--farbe-text);
-}
-
-@media (max-width: 600px) {
-  .schritte__name {
-    display: none;
-  }
-  .schritte__punkt--aktiv .schritte__name {
-    display: inline;
-  }
-}
-
+.chips button[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-an-schatten); }
+summary { cursor: pointer; font-weight: var(--gewicht-halbfett); }
+details > * + * { margin-top: var(--abstand-3); }
 .schritt {
   display: flex;
   flex-direction: column;
@@ -783,28 +722,6 @@ watch(
 .schritt h2 {
   margin: 0;
   font-size: var(--text-titel);
-}
-
-.zusammen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-2);
-  margin: 0;
-}
-
-.zusammen div {
-  display: flex;
-  gap: var(--abstand-4);
-}
-
-.zusammen dt {
-  width: 6rem;
-  color: var(--farbe-text-leise);
-}
-
-.zusammen dd {
-  margin: 0;
-  font-weight: var(--gewicht-halbfett);
 }
 
 .kopf {
