@@ -150,6 +150,7 @@ export {
   hubThemenOrdnen,
   hubAufgabenLaden,
   hubAufgabeSpeichern,
+  quizFrageSpeichern,
   hubAufgabeLoeschen,
   leererEntwurf,
   entwurfFehler,
