@@ -7,6 +7,8 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
+import QuestListe from '../components/schueler/QuestListe.vue'
+import type { QuestTag } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
@@ -43,6 +45,8 @@ const zuletzt = ref<ZuletztEintrag[]>([])
    Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
 watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).filter((z) => !istLernen(z)).slice(0, 3) }, { immediate: true })
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
+const quests = ref<QuestTag | null>(null)
+watch(testSchuelerId, async (id) => { quests.value = await api.getQuests(id) }, { immediate: true })
 onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
 /* «Zuletzt» zeigt die aktuelle Fachfarbe */
 const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, start?.value?.kurse ?? [])))
@@ -55,6 +59,8 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <FlammenWoche :flamme="start.flamme" class="flammen" />
+
+    <QuestListe v-if="quests" :quests="quests" class="quests" />
 
     <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
       <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>

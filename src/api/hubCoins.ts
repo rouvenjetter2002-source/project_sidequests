@@ -50,7 +50,7 @@ export function coinsLiveBeobachten(bei: (kindId: string, coins: number) => void
 /** Eine Zeile im Coins-Verlauf eines Kindes */
 export interface CoinsBuchung {
   betrag: number
-  grund: 'aufgaben' | 'hinweis' | 'kauf' | 'duell' | 'lehrperson'
+  grund: 'aufgaben' | 'hinweis' | 'kauf' | 'duell' | 'lehrperson' | 'quiz' | 'quest'
   zeit: string
   /** Beim Kauf: die Kennung des Gegenstands */
   bemerkung?: string | null
@@ -69,6 +69,10 @@ export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund' | 'bemerkun
       return b.betrag >= 0 ? 'Duell gewonnen' : 'Duell verloren'
     case 'lehrperson':
       return b.betrag >= 0 ? 'Von dir bekommen' : 'Von dir abgezogen'
+    case 'quiz':
+      return 'Live-Quiz'
+    case 'quest':
+      return 'Quest geschafft'
   }
 }
 

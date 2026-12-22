@@ -53,8 +53,8 @@ delete from public.kind_tage;
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into ergebnis select 'gelöste Aufgabe zählt', (select sum(x::int) from jsonb_array_elements_text(public.hub_aufgabe_geloest() -> 'tage') x) = 1;
-insert into ergebnis select 'zu schnell zählt nicht', (select sum(x::int) from jsonb_array_elements_text(public.hub_aufgabe_geloest() -> 'tage') x) = 1;
+insert into ergebnis select 'gelöste Aufgabe zählt', (select sum(x::int) from jsonb_array_elements_text(public.hub_aufgabe_fertig(true, true, false, 'm1', false) -> 'flamme' -> 'tage') x) = 1;
+insert into ergebnis select 'zu schnell zählt nicht', (select sum(x::int) from jsonb_array_elements_text(public.hub_aufgabe_fertig(true, true, false, 'm1', false) -> 'flamme' -> 'tage') x) = 1;
 insert into ergebnis select 'Spielstand liefert die Flamme', (flamme ->> 'wochen')::int = 0 and jsonb_array_length(flamme -> 'tage') = 7 from public.hub_kind_spielstand();
 insert into ergebnis select 'Rangliste liefert Wochen', bool_and(serie = 0) and count(*) = 2 from public.hub_kind_rangliste('gesamt');
 insert into ergebnis select 'Kind sieht keine Ferien', count(*) = 0 from public.ferien;

@@ -4,6 +4,7 @@
 */
 import type { Api } from './index'
 import { flammeAusDb, flammeBerechnen, tagText, type FlammenStand } from './flamme'
+import { neueQuests, questAntwort, questRunde, questsAbrechnen, questsAusDb, questTag, type QuestZaehler } from './quests'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
@@ -196,6 +197,8 @@ const TAGE_SCHLUESSEL = 'sidequests-test-flammentage'
 const richtigProTag = ladeJson<Record<string, Record<string, number>>>(TAGE_SCHLUESSEL, {})
 /** Flamme des echten Kindes: rechnet die Datenbank (null = kein echtes Kind) */
 let echteFlamme: unknown = null
+/** Zu welchem Thema eine Aufgabe gehört (leer = unbekannt) */
+export const themaDerAufgabe = (id: string): string => aufgabenPool.find((a) => a.id === id)?.themaId ?? ''
 /** Neuer Stand der Flamme aus der Datenbank */
 export const echteFlammeSetzen = (flamme: unknown) => { echteFlamme = flamme }
 /** Eine Aufgabe richtig gelöst: zählt für heute */
@@ -205,6 +208,23 @@ function markiereUebung(s: Schueler) {
   const heute = tagText(new Date())
   tage[heute] = (tage[heute] ?? 0) + 1
   speichereJson(TAGE_SCHLUESSEL, richtigProTag)
+}
+/* Quests der Beispiel-Kinder: im Browser gemerkt */
+const QUEST_SCHLUESSEL = 'sidequests-test-quests'
+const questStand = ladeJson<Record<string, QuestZaehler>>(QUEST_SCHLUESSEL, {})
+/** Quests des echten Kindes: kommen aus der Datenbank (undefined = kein echtes Kind) */
+let echteQuests: unknown = undefined
+export const echteQuestsSetzen = (quests: unknown) => { echteQuests = quests }
+function questsVon(s: Schueler): QuestZaehler {
+  const z = questStand[s.id]
+  return z?.tag === tagText(new Date()) ? z : (questStand[s.id] = neueQuests(s.id))
+}
+function questsZaehlen(s: Schueler, zaehlen: (z: QuestZaehler) => void) {
+  if (s.id === ECHTES_KIND_ID && echteQuests !== undefined) return
+  const z = questsVon(s)
+  zaehlen(z)
+  s.coins += questsAbrechnen(z)
+  speichereJson(QUEST_SCHLUESSEL, questStand)
 }
 /** Beispiel-Kinder beginnen mit den Wochen aus den Beispieldaten */
 function flammeVon(s: Schueler): FlammenStand {
@@ -1074,7 +1094,7 @@ export const dummyApi: Api = {
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null
     return kopie({ aufgaben: as.length, erklaerung })
   },
-  aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig, hilfe = false) => {
+  aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig, hilfe = false, mehr = {}) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return Promise.resolve(0)
     /* Zählt für das Tagesziel der Flamme */
@@ -1098,7 +1118,13 @@ export const dummyApi: Api = {
     verwendet.set(s.id, menge)
     speichereVerwendet()
     s.coins += coins
+    if (!mehr.vertiefen) questsZaehlen(s, (z) => questAntwort(z, richtig, !mehr.zweiter, hilfe, themaId ?? ''))
     return Promise.resolve(s.coins)
+  },
+  getQuests: (schuelerId) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    if (!s) return kopie(null)
+    return kopie(s.id === ECHTES_KIND_ID && echteQuests !== undefined ? questsAusDb(echteQuests) : questTag(questsVon(s)))
   },
   getFlamme: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -1155,6 +1181,8 @@ export const dummyApi: Api = {
     speichereVerwendet()
     delete richtigProTag[schuelerId]
     speichereJson(TAGE_SCHLUESSEL, richtigProTag)
+    delete questStand[schuelerId]
+    speichereJson(QUEST_SCHLUESSEL, questStand)
     delete erklaerungGesehen[schuelerId]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     for (const k of Object.keys(lektionStand)) if (k.startsWith(`${schuelerId}:`)) delete lektionStand[k]
@@ -1235,6 +1263,7 @@ export const dummyApi: Api = {
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
     const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
     const abzeichenVorher = abzeichenFuer(s).map((a) => a.id)
+    questsZaehlen(s, (z) => questRunde(z, richtig, gesamt))
     const fertig = () => {
       ergebnis.neueAbzeichen = abzeichenFuer(s).filter((a) => !abzeichenVorher.includes(a.id))
       return Promise.resolve(ergebnis)
@@ -1277,6 +1306,7 @@ export interface EchterSpielstand {
   lernstand: Partial<Record<LernstandTeil, unknown>>
   einstellung: KlassenEinstellung
   flamme?: unknown
+  quests?: unknown
 }
 
 /** Klassen-Einstellung des echten Kindes (null = keines angemeldet) */
@@ -1344,6 +1374,7 @@ export function echtenSpielstandSetzen(stand: EchterSpielstand) {
   erklaerungGesehen[id] = alsListe<string>(l.gesehen)
   speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
   echteFlamme = stand.flamme ?? {}
+  echteQuests = stand.quests ?? null
   echteEinstellung = { ...stand.einstellung }
 }
 
@@ -1372,6 +1403,7 @@ function echtenSpielstandEntfernen() {
   echtenSpielstandSetzen({ coins: 0, besitz: [], ausruestung: {}, lernstand: {}, einstellung: STANDARD_EINSTELLUNG })
   echteEinstellung = null
   echteFlamme = null
+  echteQuests = undefined
   const anfang = anfangsWerte.get(ECHTES_KIND_ID)
   const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
   if (kind && anfang) {

@@ -8,7 +8,7 @@ import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '.
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
-import { flammenStufe, wochenText } from '../../api'
+import { flammenStufe } from '../../api'
 import FlammenBild from './FlammenBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 
@@ -139,8 +139,8 @@ const fensterPos = computed(() => ({
         <div class="zahl">
           <span class="zahl__bild"><span class="streak"><FlammenBild :stufe="flammenStufe(s.serie)" ruhig /></span></span>
           <span class="zahl__text">
-            <b>{{ wochenText(s.serie) }}</b>
-            <span>Flamme</span>
+            <b>{{ s.serie }}</b>
+            <span>{{ s.serie === 1 ? 'Woche' : 'Wochen' }}</span>
           </span>
         </div>
         <div class="zahl">

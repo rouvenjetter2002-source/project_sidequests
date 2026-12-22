@@ -184,6 +184,14 @@ export interface SchuelerFach {
   themen: ThemaStand[]
 }
 
+/** Wie eine Aufgabe beantwortet wurde (für Quests) */
+export interface AntwortArt {
+  /** Erst beim zweiten Versuch richtig */
+  zweiter?: boolean
+  /** Vertiefen in «Lernen»: zählt für die Flamme, aber nicht für Quests */
+  vertiefen?: boolean
+}
+
 /** Alles, was die Startseite eines Kindes braucht */
 export interface SchuelerStart {
   schueler: SchuelerOeffentlich
