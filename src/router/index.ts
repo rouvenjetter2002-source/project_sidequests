@@ -93,7 +93,7 @@ export const router = createRouter({
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'einstellungen' },
         },
-        { path: 'live-quiz', component: () => import('../pages/HubLiveQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
+        { path: 'live-quiz', component: () => import('../pages/HubQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
         { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
         { path: 'abo', component: () => import('../pages/HubAboPage.vue'), meta: { titel: 'Abo', menu: 'abo' } },
         { path: 'testen', component: () => import('../pages/HubTestenPage.vue'), meta: { titel: 'Seite testen', menu: 'testen' } },
