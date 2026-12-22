@@ -53,8 +53,8 @@ function zahl(i: number) {
   const liste = [...da, neu].slice(-s.anzahl)
   emit('aendern', Array.from({ length: s.anzahl }, (_, k) => liste[k] ?? ''))
 }
-/** Klammern vor (0) oder nach (1) der Zahl, mit ihrer Nummer für die Farbe */
-const klammernBei = (i: number, seite: 0 | 1) => props.ein.map((p, k) => ({ p, k })).filter(({ p }) => p && Number(p.split('-')[seite]) === i)
+/** Klammern vor (0) oder nach (1) der Zahl, mit ihrer Nummer für die Farbe. Die äussere Klammer steht immer aussen. */
+const klammernBei = (i: number, seite: 0 | 1) => props.ein.map((p, k) => ({ p, k })).filter(({ p }) => p && Number(p.split('-')[seite]) === i).sort((x, y) => Number(y.p.split('-')[1 - seite]) - Number(x.p.split('-')[1 - seite]))
 const loeschen = () => { erste.value = null; emit('aendern', props.spiel.art === 'klammern' ? props.ein.map(() => '') : []) }
 
 /* ---------- Ziel-Zahl ---------- */
