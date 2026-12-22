@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 const quellen = import.meta.glob('./schueler/*Station.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** Stationen, die schon nach docs/STATIONS-STANDARD.md gebaut sind */
-const MIGRIERT = ['RegelStation', 'BeobachtenStation', 'BauenStation', 'ZuwachsStation', 'VorhersageStation', 'RueckwaertsStation', 'FehlerStation', 'EigeneReiheStation', 'AbschlussStation', 'AbschlussLeichtStation', 'KasseStation', 'MaschineStation', 'PreisschildStation', 'DoppeltStation', 'ZettelStation', 'TurmStation', 'SchilderStation', 'AngebotStation']
+const MIGRIERT = ['RegelStation', 'BeobachtenStation', 'BauenStation', 'ZuwachsStation', 'VorhersageStation', 'RueckwaertsStation', 'FehlerStation', 'EigeneReiheStation', 'AbschlussStation', 'AbschlussLeichtStation', 'KasseStation', 'MaschineStation', 'PreisschildStation', 'DoppeltStation', 'ZettelStation', 'TurmStation', 'SchilderStation', 'AngebotStation', 'KundenStation', 'RueckmaschineStation', 'BudgetStation', 'TermPasstStation']
 
 describe('Stations-Standard', () => {
   for (const name of MIGRIERT) {

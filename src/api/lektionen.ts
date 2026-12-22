@@ -39,7 +39,7 @@ export const LEKTIONEN: Lektion[] = [
     schwer: [quadratisch, quadratTerm, gleichmaessig, zusatzreihen],
   }),
   { ...lektion('m6-5-terme-alltag', 'Terme im Alltag', 'Du schreibst Preise und andere Situationen aus dem Alltag als Term und rechnest damit.', {
-    leicht: ['tv-3-6', 'tv-3-7'],
+    leicht: ['tv-3-6', 'tv-3-7', 'tv-3-8'],
     mittel: ['tv-3-6', 'tv-3-7'],
     schwer: ['tv-3-6', 'tv-3-7'],
   }), inArbeit: true },
