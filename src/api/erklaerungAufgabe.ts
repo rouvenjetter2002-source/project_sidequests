@@ -9,10 +9,11 @@ import { aufgabenPool } from './dummyAufgaben'
 import { termStimmt } from './termEingabe'
 import { lernzielVon } from './lernziele'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
+import { grundBauart, grundJetztDu, grundWeg, hatGrundErklaerung } from './erklaerungGrund1'
 import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
-export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4'
+export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'grund1-plusminus' | 'grund1-malteilen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
@@ -22,7 +23,7 @@ const LEKTION_1 = [...DAZU, ...REGEL, 'term-entwickeln', 'einsetzen']
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
   const v = a.vorlage ?? ''
-  return QUADRAT_VORLAGEN.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
+  return hatGrundErklaerung(a) || QUADRAT_VORLAGEN.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
@@ -71,7 +72,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const artVon = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`
+const artVon = (a: Aufgabe) => (hatGrundErklaerung(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
 export function geschwister(a: Aufgabe): Aufgabe | undefined {
@@ -231,6 +232,10 @@ function weg(a: Aufgabe): ErkKarte[] {
 /** Der Ablauf der Erklärung für diese Aufgabe, oder nichts */
 export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   if (!hatMitmachErklaerung(a)) return null
+  if (hatGrundErklaerung(a)) {
+    const andere = geschwister(a)
+    return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...grundWeg(a), ...(andere ? [grundJetztDu(andere)] : [])] }
+  }
   const karten = weg(a)
   const { art, richtig } = antwortDer(a)
   const letzte = karten[karten.length - 1]
@@ -244,7 +249,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 
 /** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
-  if (karte.art === 'wahl') return eingabe === karte.richtig
+  if (karte.art === 'wahl' || karte.art === 'mehr') return eingabe === karte.richtig
   if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   if (karte.art === 'zahl') return t.replace('−', '-') === karte.richtig.replace('−', '-')

@@ -1,6 +1,12 @@
-# Erklärungen zu Grundoperationen, Level 1 (zur Freigabe: Inhalt und Aussehen)
+# Erklärungen zu Grundoperationen, Level 1 (freigegeben und gebaut)
 
-Animiert wird erst nach der Freigabe. In Klammern steht die richtige Antwort.
+Wege: `src/api/erklaerungGrund1.ts`, Bilder: `src/components/schueler/GrundErkBild.vue`, Rahmen: `AufgabenErklaerung.vue`.
+
+Beim Bauen angepasst:
+- Mal-Gitter leicht: Die anderen drei Felder tippt das Kind selbst ein (statt sie nur anzutippen).
+- Mal-Gitter schwer: Geben mehrere Rechnungen dasselbe Ergebnis, prüft Karte 2, welche am Rand nur Zahlen von 2 bis 10 braucht. Passt bei Karte 1 nur eine Zahl, fällt Karte 2 weg.
+- Rechteck leicht mit 10 Punkten pro Reihe: Das Kind zählt Zehner statt 5er.
+- Rechteck schwer, Art 2: Probiert wird mit einer Reihe zu wenig (nicht immer mit 2), damit der Weg kurz bleibt.
 
 # So läuft jede Erklärung ab
 - **Aus «Terme und Variablen» übernommen:** derselbe Rahmen (Punkte, «Schritt 1 von 4», Titel, gelber Auftrag, Bild, Eingabe). Der Weg nimmt die Zahlen der Aufgabe, die das Kind gerade gelöst hat, und endet bei ihrer Antwort.
@@ -140,7 +146,7 @@ Danach füllen sich die anderen drei Felder: Das Kind tippt sie an und sieht Zei
 | 3 | «Welche Zahl steht oben rechts? 6 · ? = 48» | 8 | «6 · 7 = 42. Das ist noch zu wenig.» |
 | 4 | «Welche Zahl steht links unten? ? · 7 = 63» | 9 | «8 · 7 = 56. Das ist noch zu wenig.» |
 
-# Was sich später bewegt (erst nach der Freigabe)
+# Was sich bewegt
 - **Zahlenmauer:** Die zwei unteren Steine gleiten nach oben und werden zum neuen Stein. Bei Minus löst sich das bekannte Stück heraus.
 - **Triff das Ziel:** Die gewählten Karten rücken zusammen, zuerst die Einer, dann die Zehner. Bei schwer hüpft ein Punkt auf dem Zahlenstrahl.
 - **Rechteck:** Die Punkte fallen Reihe für Reihe herein, der Rest verteilt sich einzeln.

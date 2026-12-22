@@ -1,5 +1,6 @@
 /* Die Bausteine der Mitmach-Erklärungen: Karten und Bilder. */
-import type { AufgabeLegen, PlaettchenReihen } from './types'
+import type { AufgabeLegen, GrundSpiel1, PlaettchenReihen } from './types'
+import type { GrundBild } from './erklaerungGrund1'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -12,6 +13,8 @@ export type ErkBild =
   | { art: 'hfolge'; folge: AufgabeLegen; ohneGesucht: boolean }
   | { art: 'pfolge'; folge: PlaettchenReihen }
   | { art: 'reihe'; zahlen: number[]; luecke: number; sprung: number }
+  /** Grundoperationen: Zahlenmauer, Karten, Punktefeld, Mal-Gitter */
+  | { art: 'grund'; g: GrundBild }
 
 export interface ErkKarte {
   titel: string
@@ -23,11 +26,15 @@ export interface ErkKarte {
   tippenRand?: number
   label: string
   /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term' | 'wahl'
+  art: 'zahl' | 'term' | 'wahl' | 'mehr' | 'spiel'
+  /** «mehr»: Teile im Bild antippen, dann prüfen. «spiel»: das Spiel der Aufgabe selbst (Grundoperationen) */
+  spiel?: GrundSpiel1
   /** Die Antworten zum Antippen (art «wahl») */
   wahl?: string[]
   richtig: string
   tipp: string
+  /** Tipp, der auf die Antwort des Kindes eingeht */
+  tippZu?: (eingabe: string) => string
   loesung: string
   lob: string
   /** Die Karte mit der neuen Aufgabe */

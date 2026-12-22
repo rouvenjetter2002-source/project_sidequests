@@ -669,6 +669,8 @@
   --spiel-karte: clamp(46px, 14vw, 84px);
   --spiel-karte-hoehe: clamp(76px, 19vw, 104px);
   --spiel-reiter: 76px;
+  --spiel-erkbild: clamp(210px, 56vw, 270px);
+  --spiel-erkpunkte: 250px;
   --spiel-punkte: min(100%, 340px);
   --spiel-bogen: 350ms;
   --spiel-strahl: min(100%, 560px);
