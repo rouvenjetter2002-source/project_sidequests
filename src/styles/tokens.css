@@ -22,6 +22,23 @@
   --farbwahl-regler: 24px;
   --farbwahl-band-hoehe: 14px;
   --farbwahl-regler-schatten: 0 0 0 2px rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.45);
+  /* Chat (Nachrichten): gleich im Lehrer-Hub und bei den Schülern */
+  --chat-grund: #16223b;
+  --chat-liste: #101a2f;
+  --chat-zeile: #22315a;
+  --chat-zeile-schatten: 0 3px 0 #0b1322;
+  --chat-blase: #2c3d66;
+  --chat-meine: #6a49e0;
+  --chat-feld: #0d1628;
+  --chat-leise: #a9bbd2;
+  --chat-knopf-schatten: 0 3px 0 #0d1628;
+  --chat-schleier: rgba(4, 9, 18, 0.72);
+  --chat-schatten: 0 30px 80px rgba(0, 0, 0, 0.6);
+  --chat-radius: 18px;
+  --chat-breite: 1120px;
+  --chat-breite-liste: 370px;
+  --chat-breite-seite: 416px;
+  --chat-figur: 48px;
   --farbe-seite: #0f1a2b;
   --farbe-kopf: #0b1424;
   --farbe-flaeche: #13213a;

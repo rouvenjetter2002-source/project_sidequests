@@ -3,8 +3,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CheckInFrageFeld from '../schueler/CheckInFrageFeld.vue'
+import { aufgabeMitBildern } from '../../composables/aufgabeBilder'
 import AppPillGroup from '../ui/AppPillGroup.vue'
-import { bildPfadAus, ergebnisText, hubBildAdressen, kontrollFrage, loesungStand, richtigeAntwort, type ProtokollEintrag } from '../../api'
+import { ergebnisText, kontrollFrage, loesungStand, richtigeAntwort, type ProtokollEintrag } from '../../api'
 
 const props = defineProps<{ eintrag: ProtokollEintrag }>()
 
@@ -29,25 +30,10 @@ const massstab = computed(() => (platz.value > 0 ? Math.min(1, platz.value / BRE
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
 const richtig = computed(() => richtigeAntwort(props.eintrag))
 
-/* Bilder eigener Aufgaben brauchen eine neue Adresse */
-async function aufgabeMitBildern() {
-  const a = JSON.parse(JSON.stringify(props.eintrag.aufgabe)) as ProtokollEintrag['aufgabe']
-  const teile = [a.bild, a.eigeneArt?.bild].filter((b): b is NonNullable<typeof b> => !!b)
-  const pfade = teile.map((b) => bildPfadAus(b.url)).filter((p): p is string => !!p)
-  if (pfade.length) {
-    const neu = await hubBildAdressen(pfade).catch(() => new Map<string, string>())
-    for (const b of teile) {
-      const url = neu.get(bildPfadAus(b.url) ?? '')
-      if (url) b.url = url
-    }
-  }
-  return a
-}
-
 let bereit = false
 async function senden() {
   if (!bereit) return
-  const aufgabe = await aufgabeMitBildern()
+  const aufgabe = await aufgabeMitBildern(props.eintrag.aufgabe)
   const e = props.eintrag
   fenster.value?.contentWindow?.postMessage(
     JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: zeigen.value === 'loesung' ? 'Richtige Lösung' : 'Antwort des Schülers', farbe: 'mathe', stand: zeigen.value === 'loesung' ? loesungStand(aufgabe) : e.versuche[Number(zeigen.value)]?.stand, hinweise: e.hinweise })),

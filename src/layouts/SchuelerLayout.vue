@@ -399,7 +399,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       </div>
     </main>
 
-    <LiveDuellFenster v-if="kind" />
+    <LiveDuellFenster v-if="kind && !route.meta.vorschau" />
     <StartFigurWahl v-if="startfigurOffen" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
