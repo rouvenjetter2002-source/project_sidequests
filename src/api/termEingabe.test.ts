@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { GrundProduktteile, GrundZerlegung } from './types'
 import { termStimmt, normiereTerm, bereinigeTermFeld, rechnungStimmt } from './termEingabe'
 
 describe('Term eintippen', () => {
@@ -112,4 +113,26 @@ it('akzeptiert Tastaturzeichen und Tauschaufgaben nur bei Plus und Mal', () => {
   expect(rechnungStimmt('9-21', '21 − 9')).toBe(false)
   expect(rechnungStimmt('48/6', '48 : 6')).toBe(true)
   expect(rechnungStimmt('6÷48', '48 : 6')).toBe(false)
+})
+
+it('akzeptiert gültige andere Zerlegungen und prüft die zwei Teilrechnungen', () => {
+  const geteilt: GrundZerlegung = { art: 'geteilt', zahl: 156, ersterTeil: 120, faktor: 12 }
+  const teilen = (s: string) => rechnungStimmt(s, '120 : 12 + 36 : 12', geteilt)
+  for (const s of ['96/12+60/12', '36÷12 + 120÷12', '144 : 12 + 12 : 12']) expect(teilen(s)).toBe(true)
+  for (const s of ['13', '156:12', '121:12+35:12', '156:12+0:12', '96:12+60:6', '96:12-60:12']) expect(teilen(s)).toBe(false)
+  const mal: GrundZerlegung = { art: 'mal', zahl: 38, ersterTeil: 30, faktor: 7 }
+  const malRechnen = (s: string) => rechnungStimmt(s, '30 · 7 + 8 · 7', mal)
+  for (const s of ['8*7 + 7*30', '30x7+7×8']) expect(malRechnen(s)).toBe(true)
+  for (const s of ['266', '20*7+18*7', '30*7+8', '30*8+8*7']) expect(malRechnen(s)).toBe(false)
+})
+
+it('akzeptiert vertauschte Faktoren und verlangt die passende Form', () => {
+  const d: GrundProduktteile = { a: 37, b: 63, faktor: 6, minus: false, form: 'klammer' }
+  const z = (s: string) => rechnungStimmt(s, '(37 + 63) · 6', undefined, undefined, d)
+  for (const s of ['6*(63+37)', '( 37 + 63 ) x 6']) expect(z(s), s).toBe(true)
+  for (const s of ['600', '100*6', '(38+62)*6', '37*6+63*6', '37+63*6']) expect(z(s), s).toBe(false)
+  const fehler: GrundProduktteile = { a: 50, b: 2, faktor: 25, minus: true, form: 'verteilt' }
+  const f = (s: string) => rechnungStimmt(s, '50 · 25 − 2 · 25', undefined, undefined, fehler)
+  for (const s of ['25x50 - 25x2', '50*25-25*2']) expect(f(s), s).toBe(true)
+  for (const s of ['50*25-2', '2*25-50*25', '(50-2)*25', '50*25-50']) expect(f(s), s).toBe(false)
 })

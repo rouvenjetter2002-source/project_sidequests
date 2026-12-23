@@ -142,6 +142,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa1-erkennen', stufe: 1, name: 'Nomen, Verben und Adjektive unterscheiden', vorlagen: ['wortarten1-sortieren', 'wortarten1-kuckuck'] },
   { id: 'wa1-proben', stufe: 1, name: 'Wortarten mit Proben prüfen', vorlagen: ['wortarten1-probe', 'wortarten1-form'] },
+  { id: 'wa2-satz', stufe: 2, name: 'Nomen, Verben und Adjektive im Satz bestimmen', vorlagen: ['wortarten2-anmalen', 'wortarten2-fehler'] },
+  { id: 'wa2-verb', stufe: 2, name: 'Das ganze Verb im Satz finden', vorlagen: ['wortarten2-verbteile', 'wortarten2-grundform'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
