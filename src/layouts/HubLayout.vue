@@ -34,7 +34,6 @@ const HILFE = {
 } as const
 
 const hilfeText = computed(() => {
-  if(route.meta.menu==='nachrichten')return ['Aktiviere den Chat in den Klasseneinstellungen. Klicke auf eine mitgeschickte Aufgabe, um sie zu vergrössern.']
   const pfad = route.path
   if (pfad.includes('/thema/')) return HILFE.thema
   if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
@@ -69,7 +68,6 @@ async function abmelden() {
           >
             {{ punkt.label }}
           </RouterLink>
-          <ChatPost lehrer navigation />
         </nav>
 
         <div class="kopf__rechts">
@@ -86,6 +84,8 @@ async function abmelden() {
     <main class="inhalt">
       <RouterView />
     </main>
+
+    <ChatPost lehrer />
 
     <AppModal v-model:offen="hilfeOffen" titel="So geht es hier">
       <p v-for="satz in hilfeText" :key="satz" class="hilfe-satz">{{ satz }}</p>

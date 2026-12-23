@@ -16,6 +16,7 @@ import { useQuizUhr } from '../composables/quizUhr'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 import QuizTafelPodest from '../components/schueler/QuizTafelPodest.vue'
 import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
+import BruchText from '../components/schueler/BruchText.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import EmoteTafel from '../components/schueler/EmoteTafel.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
@@ -435,6 +436,7 @@ function hauptKlick() {
 }
 /* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
 const emotesAn = ref(true)
+const erklaerungGross = computed(() => stand.value?.frage?.art === 'aufgabe' && !!stand.value.erklaerung && !!stand.value.erklaerungOffen)
 const emotesAktiv = computed(() => !!stand.value && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerungOffen))
 async function emotesUmschalten() {
   const neu = !emotesAn.value
@@ -675,7 +677,10 @@ watch(
         <!-- Auswertung an der Tafel: die Frage bleibt stehen, auf Wunsch die Erklärung darunter; erst auf Klick die Rangliste -->
         <template v-else-if="stand.status === 'auswertung' && stand.frage">
           <template v-if="phase === 'antworten'">
+            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der echten Aufgabe bleibt die Frage stehen -->
+            <h2 v-if="erklaerungGross" class="erklaerung-frage"><BruchText :text="stand.frage.frage" /></h2>
             <QuizTafelFrage
+              v-show="!erklaerungGross"
               :frage="stand.frage"
               :bild-url="bildUrl"
               :nr="stand.nr"
@@ -692,7 +697,7 @@ watch(
                 <QuizAufgabe v-if="echte?.nr === stand.nr" :key="stand.nr" gross :quiz="{ aufgabe: echte.aufgabe, modus: 'loesung' }" />
               </template>
             </QuizTafelFrage>
-            <ul v-if="stand.highlights && (stand.highlights.schnellster || stand.highlights.serien.length)" class="lichtblicke" aria-label="Lichtblicke">
+            <ul v-if="!erklaerungGross && stand.highlights && (stand.highlights.schnellster || stand.highlights.serien.length)" class="lichtblicke" aria-label="Lichtblicke">
               <li v-if="stand.highlights.schnellster" class="lichtblick lichtblick--blitz">
                 <span aria-hidden="true">⚡</span> Am schnellsten richtig: <strong>{{ stand.highlights.schnellster.name }}</strong> in {{ stand.highlights.schnellster.sekunden.toFixed(1) }} Sekunden
               </li>
@@ -1084,6 +1089,7 @@ details > * + * { margin-top: var(--abstand-3); }
   border-top: var(--linie-duenn) solid var(--farbe-rand);
 }
 
+.erklaerung-frage { margin: 0; font-size: 2rem; line-height: 1.3; }
 .erklaerung-leiste {
   display: flex;
   flex-wrap: wrap;
