@@ -74,7 +74,7 @@ const zaehlerText = computed(() => {
   if (!g) return ''
   const gesamt = sichtbar.value.filter((x) => x.kategorie === g.kategorie).length
   const habe = KATALOG.filter((x) => x.kategorie === g.kategorie && besitz.value.has(x.id)).length
-  return `Neu in deiner Sammlung · ${habe} von ${gesamt} ${WORT[g.kategorie] ?? ''}`
+  return `${habe} von ${gesamt} ${WORT[g.kategorie] ?? ''} gesammelt`
 })
 
 async function neuLaden() {
@@ -172,7 +172,7 @@ async function feierAusruesten() {
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
-    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" :knopf="feier.kategorie === 'emote' ? 'Weiter' : 'Jetzt ausrüsten'" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
+    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" :knopf="feier.kategorie === 'emote' ? 'Weiter' : 'Jetzt ausrüsten'" :form="['hintergrund', 'fortschritt', 'namen'].includes(feier.kategorie) ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
       <GegenstandBild :id="feier.id" lebt />
     </KaufFeier>
   </section>
