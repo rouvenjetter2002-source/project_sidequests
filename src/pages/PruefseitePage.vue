@@ -7,7 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  api, hatErklaerung, hatMitmachErklaerung, NOTIZ_MAX, notizenText, pruefstandLaden, pruefungLoeschen, pruefungSpeichern, SCHWIERIGKEIT_NAME, stichprobe, typStand,
+  api, hatErklaerung, hatMitmachErklaerung, naechsteOffene, NOTIZ_MAX, notizenText, probeStart, pruefstandLaden, pruefungLoeschen, pruefungSpeichern, SCHWIERIGKEIT_NAME, stichprobe, typStand,
   type Aufgabe, type AufgabenTyp, type PruefAnsicht, type PruefEintrag, type Schwierigkeit,
 } from '../api'
 import { tausender } from '../api/zahlAnzeige'
@@ -53,6 +53,8 @@ const themaModell = computed({ get: () => themaId.value, set: themaWaehlen })
 const pool = ref<Aufgabe[]>([])
 const probe = ref<Aufgabe[]>([])
 const nr = ref(0)
+/** Zuletzt angeschaute Schwierigkeit: bleibt bei «Andere Aufgaben» und beim Wechsel des Aufgabentyps */
+const gewaehlt = ref<Schwierigkeit>()
 const aufgabe = computed(() => probe.value[nr.value])
 const eintrag = computed(() => stand.value.find((e) => e.aufgabeId === aufgabe.value?.id))
 const schwer = (a: Aufgabe): Schwierigkeit => a.schwierigkeit ?? 2
@@ -72,20 +74,27 @@ async function typWaehlen(v: string, mit?: string) {
   await nextTick()
   document.querySelector('.typ--aktiv')?.scrollIntoView({ block: 'nearest' })
 }
+/** Eine Aufgabe zeigen und ihre Schwierigkeit merken */
+function zeigen(i: number) {
+  nr.value = i
+  const a = probe.value[i]
+  if (a) gewaehlt.value = schwer(a)
+}
 function probeZiehen(wahl: { neu?: boolean; mit?: string }) {
   notizOffen.value = false
   probe.value = stichprobe(pool.value, stand.value, wahl)
-  const start = wahl.mit ? probe.value.findIndex((a) => a.id === wahl.mit) : probe.value.findIndex((a) => !istGeprueft(a))
-  nr.value = Math.max(0, start)
+  const mit = wahl.mit ? probe.value.findIndex((a) => a.id === wahl.mit) : -1
+  if (mit >= 0) zeigen(mit)
+  else nr.value = probeStart(probe.value, istGeprueft, gewaehlt.value)
 }
 function blaettern(schritt: 1 | -1) {
   const ziel = nr.value + schritt
   if (ziel < 0 || ziel >= probe.value.length || notizOffen.value) return
-  nr.value = ziel
+  zeigen(ziel)
 }
 function zuSchwierigkeit(s: Schwierigkeit) {
   notizOffen.value = false
-  nr.value = probe.value.findIndex((a) => schwer(a) === s)
+  zeigen(probe.value.findIndex((a) => schwer(a) === s))
 }
 const alleGeprueft = computed(() => probe.value.length > 0 && probe.value.every(istGeprueft))
 const naechsterTyp = computed(() => {
@@ -119,10 +128,7 @@ async function speichern(passt: boolean) {
     stand.value = [...stand.value.filter((e) => e.aufgabeId !== a.id), neu]
     if (aufgabe.value?.id !== a.id) return
     notizOffen.value = false
-    /* Weiter zur nächsten, die noch nicht geprüft ist */
-    const rest = probe.value.findIndex((x, i) => i > nr.value && !istGeprueft(x))
-    const erste = rest >= 0 ? rest : probe.value.findIndex((x) => !istGeprueft(x))
-    if (erste >= 0) nr.value = erste
+    zeigen(naechsteOffene(probe.value, nr.value, istGeprueft))
   } catch (e) {
     meldung.value = (e as Error).message
   } finally {
