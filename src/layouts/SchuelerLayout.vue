@@ -5,7 +5,7 @@ import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import NochNichtGespeichert from '../components/schueler/NochNichtGespeichert.vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
+import { liveDuell, liveDuellBeenden, liveDuellStarten, liveHinweis } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
 import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
@@ -279,6 +279,8 @@ watch(
 )
 
 const startfigurOffen = ref(false)
+/** Die Figur wählt man auf der Startseite. Aufgaben, Lektionen, das Live-Quiz und eine Einladung zum Duell gehen vor. */
+const startfigurJetzt = computed(() => ['/schueler', '/schueler/sidequests'].includes(route.path.replace(/\/$/, '')) && !liveDuell.value && !liveHinweis.value)
 const startfigurLaeuft = ref(false)
 const startfigurFehler = ref('')
 async function waehleStartfigur(figurId: string) {
@@ -402,7 +404,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </main>
 
     <LiveDuellFenster v-if="kind && !route.meta.vorschau" />
-    <StartFigurWahl v-if="startfigurOffen" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
+    <StartFigurWahl v-if="startfigurOffen" v-show="startfigurJetzt" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
       <PasswortAendern v-if="kind" />
@@ -411,7 +413,17 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
-      <p>Hier steht bald eine kurze Erklärung für dich.</p>
+      <div class="hilfe">
+        <h3>So funktioniert Sidequests</h3>
+        <ul>
+          <li><strong>Üben:</strong> Wähle ein Fach und ein Thema. Eine Runde hat meistens 10 Aufgaben.</li>
+          <li><strong>Coins:</strong> Für richtige Antworten bekommst du Coins. Damit kaufst du im Shop neue Sachen für deine Figur.</li>
+          <li><strong>Sterne:</strong> Löse alle Aufgaben einer Runde beim ersten Versuch richtig. Dann bekommst du einen Stern und kommst ins nächste Level.</li>
+          <li><strong>Hinweise:</strong> Kommst du nicht weiter, kauf dir einen Hinweis. Für den Stern darfst du das nur bei einer Aufgabe tun.</li>
+          <li><strong>Flamme:</strong> Löse 10 Aufgaben an einem Tag richtig. Dann hast du dein Tagesziel geschafft.</li>
+        </ul>
+        <p>Hast du eine Frage? Frag deine Lehrperson.</p>
+      </div>
     </AppModal>
   </div>
   <HandyHinweis v-if="handyHinweis !== 'aus'" :gesperrt="handyHinweis === 'sperren'" @weiter="handyWeiter" @zurueck="gehe('/schueler')" />
@@ -419,6 +431,9 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </template>
 
 <style scoped>
+.hilfe h3 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
+.hilfe ul { display: flex; flex-direction: column; gap: var(--abstand-3); margin: 0 0 var(--abstand-4); padding-left: var(--abstand-5); }
+.hilfe p { margin: 0; }
 @media(min-width:1050px){.aussen[data-chat=true]{width:calc(100vw - 416px)}}
 .aussen {
   width: 100vw;

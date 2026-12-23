@@ -13,6 +13,7 @@ export interface ThemenGruppen {
   haupt: ThemaStand | null
   hinweis: 'Hier warst du zuletzt' | 'Mach hier weiter' | 'Starte hier'
   angefangen: ThemaStand[]
+  /** Alle Sterne geholt, oder alle, die es bis jetzt gibt */
   geschafft: ThemaStand[]
   neu: ThemaStand[]
   /** Noch ohne Aufgaben */
@@ -22,7 +23,8 @@ export interface ThemenGruppen {
 /** Zuoberst steht das zuletzt geübte Thema, sonst ein angefangenes, sonst das erste neue */
 export function themenGruppen(alle: ThemaStand[], fachId: string, zuletzt: Pick<ZuletztEintrag, 'id'>[]): ThemenGruppen {
   const themen = alle.filter((t) => !t.leer)
-  const offen = themen.filter((t) => t.sterne < sterneMax(t))
+  const fertig = (t: ThemaStand) => t.levelFehlt || t.sterne >= sterneMax(t)
+  const offen = themen.filter((t) => !fertig(t))
   const zuletztIds = zuletzt.map(uebungAus).filter((u) => u?.fachId === fachId).map((u) => u!.themaId)
   const letztes = zuletztIds.map((id) => offen.find((t) => t.themaId === id)).find((t) => t !== undefined)
   /* Auch ein Thema ohne Stern ist angefangen, wenn dort schon geübt wurde */
@@ -33,7 +35,7 @@ export function themenGruppen(alle: ThemaStand[], fachId: string, zuletzt: Pick<
     haupt,
     hinweis: letztes ? 'Hier warst du zuletzt' : haupt && begonnen(haupt) ? 'Mach hier weiter' : 'Starte hier',
     angefangen: rest.filter(begonnen),
-    geschafft: themen.filter((t) => t.sterne >= sterneMax(t)),
+    geschafft: themen.filter(fertig),
     neu: rest.filter((t) => !begonnen(t)),
     bald: alle.filter((t) => t.leer),
   }

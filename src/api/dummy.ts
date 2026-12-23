@@ -139,6 +139,13 @@ function themenMitAufgaben(kindId?: string, bereich: ThemaBereich = 'sidequests'
   return ids
 }
 
+/** Das Thema hat Aufgaben, aber noch keine für dieses Level oder ein höheres. Eigene Kurse haben keine festen Levels. */
+const levelFehlt = (themaId: string, stufe: number): boolean => {
+  if (!themen.some((t) => t.id === themaId)) return false
+  const eigene = aufgabenPool.filter((a) => a.themaId === themaId)
+  return eigene.length > 0 && !eigene.some((a) => a.stufe >= stufe)
+}
+
 /** Rang-Schild eines Kindes für die Rangliste: das gewählte aus der Sammlung, sonst der höchste Rang in Mathematik */
 export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { thema: string; sterne: number }[]): { fachName: string; rang: Rang } | null {
   const w = ausruestung.rang ? rangAusId(ausruestung.rang) : null
@@ -160,7 +167,8 @@ function themenStand(s: Schueler, fachId: string, bereich: ThemaBereich = 'sideq
     /* Weniger Sterne für diese Klasse. Schon geholte Sterne bleiben immer, darum mindestens so viele, wie das Kind hat. */
     const grenze = s.id === ECHTES_KIND_ID ? (sterneProThema.get(t.themaId) ?? sterneProThema.get('*') ?? MAX_STERNE) : MAX_STERNE
     const max = Math.max(grenze, stand.sterne)
-    return { ...stand, max, stufe: Math.min(max, stand.sterne + 1) as Stufe, ...(mitAufgaben.has(t.themaId) ? {} : { leer: true }) }
+    const stufe = Math.min(max, stand.sterne + 1) as Stufe
+    return { ...stand, max, stufe, ...(!mitAufgaben.has(t.themaId) ? { leer: true } : stand.sterne < max && levelFehlt(t.themaId, stufe) ? { levelFehlt: true } : {}) }
   })
 }
 
@@ -1127,7 +1135,7 @@ export const dummyApi: Api = {
     /* Beim Kopfrechnen kommen dieselben Rechnungen mit der Zeit wieder, das gehört zum Üben */
     const nurDiesesLevel = grundRunde || (themaId === KOPF_THEMA && !nurBisStufe && !nurLernziele?.length)
     /* Ein Thema, das noch nicht alle Level hat: Ohne eigene Aufgaben gibt es kein Level und damit keinen Stern (sonst gäbe es Stern 2 mit Aufgaben von Level 1) */
-    const kommtBald = !nurVorlage && !nurLernziele?.length && !nurBisStufe && gewaehlt.sterne < MAX_STERNE && themen.some((t) => t.id === themaId) && aufgabenPool.some((a) => a.themaId === themaId) && !aufgabenPool.some((a) => a.themaId === themaId && a.stufe >= stufe)
+    const kommtBald = !nurVorlage && !nurLernziele?.length && !nurBisStufe && gewaehlt.sterne < MAX_STERNE && levelFehlt(themaId, stufe)
     const stufenPool = kommtBald ? [] : nurDiesesLevel ? pool.filter(a => a.stufe === stufe) : pool
     const frisch = stufenPool.filter(a => !gesehen.has(a.id))
     // Wenn eine Schwierigkeit fast ausgeschöpft ist, bleiben Aufgaben dieses Levels im Spiel.
@@ -1398,6 +1406,7 @@ export const dummyApi: Api = {
       s.sterne += 1
       ergebnis.stern = true
       ergebnis.neueStufe = neu.stufe
+      ergebnis.levelFehlt = sterne < sterneMax(thema) && levelFehlt(thema.themaId, neu.stufe)
       const rangNachher = rangAusThemen(themenStand(s, fachId))
       if (rangNachher && rangNachher !== rangVorher) {
         const fach = faecher.find((f) => f.id === fachId)!

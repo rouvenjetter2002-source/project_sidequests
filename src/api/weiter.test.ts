@@ -39,6 +39,10 @@ describe('Wo geht es weiter?', () => {
     expect([g.haupt?.themaId, ids(g.neu), ids(g.bald)]).toEqual(['b', ['c'], ['a']])
     expect(themenGruppen([leer], 'mathe', []).haupt).toBeNull()
   })
+  it('bietet keinen Stern an, wenn das nächste Level noch keine Aufgaben hat', () => {
+    const g = themenGruppen([{ ...t('a', 3), levelFehlt: true }, t('b', 0)], 'mathe', [{ id: 'ueben:mathe:a' }])
+    expect([g.haupt?.themaId, ids(g.geschafft)]).toEqual(['b', ['a']])
+  })
   it('zählt für den Rang nur Themen mit Aufgaben', () => {
     const themen = [{ ...t('a', 0), leer: true }, t('b', 1), t('c', 0)]
     expect(ids(rangThemen(themen))).toEqual(['b', 'c'])

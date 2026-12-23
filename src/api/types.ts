@@ -169,6 +169,8 @@ export interface ThemaStand {
   bonusAb?: string | null
   /** Hier gibt es noch keine Aufgaben: Das Thema steht grau unter «Kommt bald» und zählt weder für den Rang noch für die Sterne */
   leer?: boolean
+  /** Das nächste Level hat noch keine Aufgaben: Den nächsten Stern gibt es hier erst später («Level 4 kommt bald») */
+  levelFehlt?: boolean
 }
 
 /** Ein Kurs auf der Seite «Alle Kurse» */
@@ -1458,6 +1460,8 @@ export interface RundenErgebnis {
   nichtGespeichert?: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null
+  /** Für die neue Stufe gibt es noch keine Aufgaben */
+  levelFehlt?: boolean
   /** Neuer Rang im Fach, wenn er sich geändert hat */
   neuerRang: { fachName: string; rang: Rang } | null
   /** Abzeichen, die mit dieser Runde neu dazugekommen sind */
@@ -1830,7 +1834,16 @@ export interface CheckInErgebnis {
 
 /** Wo ein Kind in einem Niveau einer Lektion steht. Wird gespeichert, damit es beim nächsten Mal weitergeht. */
 /** Zwischenstand einer Aufgabe mit mehreren Teilen: welcher Teil dran ist und wie die bisherigen ausgingen */
-export interface TeileStand { nr: number; ausgang: ('offen' | 'richtig' | 'loesung')[]; gegeben: string[] }
+export interface TeileStand {
+  nr: number
+  ausgang: ('offen' | 'richtig' | 'loesung')[]
+  gegeben: string[]
+  /** Beim Üben: gebrauchte Hinweise und Fehler, damit sie nach dem Neuladen der Seite noch zählen */
+  hinweise?: number
+  zweiter?: boolean
+  hinweisNr?: number
+  fehler?: number
+}
 
 /** Eine Frage der Lernkontrolle mit der Antwort des Kindes und der richtigen (für die Auswertung) */
 export interface KontrolleAntwort { frage: string; gegeben: string; richtig: string; ok: boolean; station?: string }
