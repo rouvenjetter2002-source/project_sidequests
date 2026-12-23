@@ -152,7 +152,8 @@ export const router = createRouter({
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse', scrollt: true } },
         { path: 'thema/:fachId/:themaId', redirect: (to) => `/schueler/kurse/${to.params.fachId}` },
         { path: 'lektionen/:fachId/:themaId', component: () => import('../pages/SchuelerLektionenPage.vue'), meta: { titel: 'Lektionen', menu: 'kurse', schlicht: true } },
-        { path: 'lektion/:lektionId/:niveau?', component: () => import('../pages/SchuelerLektionPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true }, beforeEnter: (to) => (['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks'].includes(String(to.params.lektionId)) && ['leicht', 'mittel', 'schwer'].includes(String(to.params.niveau)) ? { path: `/schueler/lernen/${to.params.lektionId}/${to.params.niveau}`, replace: true } : true) },
+        /* Aufträge und «Zuletzt» verlinken auf diese kurze Adresse. Ohne Niveau geht es zur Übersicht der Lektionen. */
+        { path: 'lektion/:lektionId/:niveau?', redirect: (to) => `/schueler/lernen/${[to.params.lektionId, to.params.niveau].filter(Boolean).join('/')}` },
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'lernen/:lektionId/:niveau?', component: () => import('../pages/SchuelerLernenPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true } },
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },

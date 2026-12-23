@@ -8,10 +8,6 @@ export const waechstSchneller = (form: HoelzchenForm) => form === 'winkel' || fo
 
 /** Die Formen für «leicht» (Zuwachs +2 oder +3). So gibt es genug verschiedene Folgen, damit keine Folge in einer Runde zweimal vorkommt. */
 export const LEICHTE_FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
-/** Formen mit «Zuwachs mal n, plus 1» (ein graues Anfangs-Hölzchen): für die Fragen zu Rechnung und Term */
-export const TERM_FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke']
-/** Formen für die Fragen zum Weiterführen. Jede hat andere Zahlen (2, 4, 6 / 4, 6, 8 / 3, 6, 9), auch anders als bei den Term-Formen (4, 7, 10 / 3, 5, 7). */
-export const WEITER_FORMEN: HoelzchenForm[] = ['treppe', 'zickzack', 'rechtecke']
 
 export interface Hoelzchen {
   x1: number
