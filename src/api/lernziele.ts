@@ -166,6 +166,12 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa7-begruenden', stufe: 7, name: 'Wortarten begründen', vorlagen: ['wortarten7-unsinn', 'wortarten7-raetsel'] },
 ]
 
+/* Thema «Verben und Zeitformen» (Deutsch, docs/STUFENPLAN-VERBEN.md) */
+export const LERNZIELE_VERBEN: Lernziel[] = [
+  { id: 've1-form', stufe: 1, name: 'Personalform und Infinitiv unterscheiden', vorlagen: ['verben1-person', 'verben1-wer'] },
+  { id: 've1-praesens', stufe: 1, name: 'Das Präsens bilden', vorlagen: ['verben1-tippen', 'verben1-stimmt'] },
+]
+
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
 export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa1-artikel', stufe: 1, name: 'Den richtigen Artikel kennen', vorlagen: ['faelle1-artikel', 'faelle1-zusammen'] },
@@ -216,7 +222,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {

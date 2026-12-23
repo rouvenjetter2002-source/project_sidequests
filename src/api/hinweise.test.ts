@@ -30,6 +30,7 @@ import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { bruchDazuAufgaben } from './vorlagenBruchDazu'
 import { KOPF_VORLAGEN, kopfrechnen } from './kopfrechnen'
 import { faelleAufgaben, FAELLE_VORLAGEN } from './faelle'
+import { verbenAufgaben, VERBEN_VORLAGEN } from './verben'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
 import { flaechenAufgaben, FLAECHEN_VORLAGEN } from './flaechenAufgaben'
 import { winkelAufgaben, WINKEL_VORLAGEN } from './winkelAufgaben'
@@ -39,6 +40,7 @@ import type { Aufgabe } from './types'
 const pools: [string, Aufgabe[]][] = [
   ...KOPF_VORLAGEN.map((v): [string, Aufgabe[]] => [v, kopfrechnen(v)]),
   ...FAELLE_VORLAGEN.map((v): [string, Aufgabe[]] => [v, faelleAufgaben(v)]),
+  ...VERBEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, verbenAufgaben(v)]),
   ...WORTARTEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortartenAufgaben(v)]),
   ...WINKEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, winkelAufgaben(v)]),
   ...FLAECHEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, flaechenAufgaben(v)]),
