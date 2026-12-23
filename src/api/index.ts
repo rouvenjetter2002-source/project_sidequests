@@ -320,7 +320,7 @@ export const api: Api = mitEchtemKind(dummyApi)
 export type * from './types'
 export { rasterFuer, zelle } from './formen'
 export * from './garderobe'
-export { RAENGE, NIVEAUS, rangVonStufe } from './types'
+export { RAENGE, NIVEAUS } from './types'
 export { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from './flamme'
 export { TRUHEN_GRUND, TRUHEN_NAME, type Truhe, type TruhenArt, type TruhenInhalt } from './truhen'
 export { BOOSTER_AUFGABEN, BOOSTER_NAME, boosterPlatz, type BoosterFaktor, type BoosterStand } from './booster'

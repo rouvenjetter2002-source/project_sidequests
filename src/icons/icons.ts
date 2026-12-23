@@ -166,4 +166,3 @@ export const icons = {
 } satisfies Record<string, IconTeil[]>
 
 export type IconName = keyof typeof icons
-export const iconNamen = Object.keys(icons) as IconName[]
