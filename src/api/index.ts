@@ -380,7 +380,7 @@ export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grund
 export type { WinkelSpiel } from './winkelSpiel'
 export { beweisSumme, KORB_NAME, gegenText, tabelleFeld, WIESE } from './rechteckSpiel'
 export { schrittText, standTerm, trickStaende, trickWert } from './trick'
-export { WORTARTEN, WORTFARBEN, type SpracheSpiel } from './spracheSpiel'
+export { WORTARTEN, WORTFARBEN, wortBuchstabe, type SpracheSpiel } from './spracheSpiel'
 export { bauLuecken, nachbarn, umTerm, wegFelder } from './umformSpiel'
 export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export { aktionText, kassenWerte, textStuecke } from './grundStufe5'

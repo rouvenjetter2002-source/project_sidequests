@@ -6,7 +6,7 @@ import type { SpielMarke } from '../../api'
 import type { ErkBild } from '../../api/erklaerungKarte'
 import SpracheSpiel from './SpracheSpiel.vue'
 
-const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' }>; fertig: boolean }>()
+const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' }>; fertig: boolean }>()
 const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art === 'satz' && props.fertig ? b.nachher.map((x, i) => (x !== b.vorher[i] ? 'richtig' : '')) : [] })
 </script>
 
@@ -14,8 +14,13 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
   <SpracheSpiel v-if="bild.art === 'satz'" :spiel="bild.spiel" :ein="fertig ? bild.nachher : bild.vorher" :marken="marken" gesperrt bild />
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
     <span v-if="bild.satz?.[0]">{{ bild.satz[0] }}</span>
-    <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
+    <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
     <span v-if="bild.satz?.[1]">{{ bild.satz[1] }}</span>
+  </p>
+  <p v-else-if="bild.art === 'bruecke'" class="br" :class="{ 'br--fertig': fertig, 'br--falsch': bild.falsch && fertig, 'br--satz': bild.links && bild.rechts }">
+    <span v-if="bild.links" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'links' }">{{ bild.links }}</span>
+    <b class="br__wort" :class="{ 'br__offen': bild.gleitet === 'wort' && !bild.falsch, 'br__wort--frage': bild.wort === '?' }">{{ bild.wort }}<i v-if="bild.falsch" aria-hidden="true">✗</i></b>
+    <span v-if="bild.rechts" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'rechts' }">{{ bild.rechts }}</span>
   </p>
   <p v-else class="vt" :class="{ 'vt--trennt': bild.teile }"><template v-if="bild.teile"><span>{{ bild.teile[0] }}</span><span>{{ bild.teile[1] }}</span></template><span v-else>{{ bild.ganz }}</span></p>
 </template>
@@ -33,7 +38,23 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
 .ud__karte--nomen .ud__hinten { background: var(--wort-nomen); }
 .ud__karte--um .ud__vorn { transform: rotateX(-180deg); }
 .ud__karte--um .ud__hinten { transform: none; }
+.ud .ud__karte--art0 b { background: var(--wort-nomen); }
+.ud .ud__karte--art1 b { background: var(--wort-verb); }
+.ud .ud__karte--art2 b { background: var(--wort-adjektiv); }
+/* Die Brücke: zwei Satzteile, dazwischen das Wort. Der offene Teil hat schon Platz und gleitet nach der Antwort hinein */
+.br { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 72px; margin: auto 0; font-size: clamp(17px, 4.6vw, 22px); }
+.br__teil, .br__wort { padding: var(--abstand-2) var(--abstand-3); border-radius: var(--radius-klein); }
+.br__teil { background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
+.br__wort { position: relative; min-width: 2em; text-align: center; color: var(--aufg-knopf-text); background: var(--wort-partikel); border: var(--linie-mittel) solid var(--wort-partikel); }
+.br__wort--frage { color: var(--aufg-gold-text); background: none; border: var(--linie-mittel) dashed var(--aufg-gold-rand); }
+.br__offen { opacity: 0; transform: translateY(-36px); }
+.br--fertig .br__offen { opacity: 1; transform: none; transition: transform 0.6s ease-out, opacity 0.3s ease; }
+.br__wort i { position: absolute; top: -10px; right: -10px; display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; font-size: var(--text-klein); color: var(--aufg-frage-text); background: var(--aufg-falsch); border-radius: var(--radius-rund); transform: scale(0); }
+.br--falsch .br__wort i { transform: none; transition: transform 0.3s ease-out 0.4s; }
+.br--falsch .br__wort { transform: translateY(-14px) rotate(-3deg); transition: transform 0.4s ease-out; }
+@media (max-width: 600px) { .br--satz { flex-direction: column; flex-wrap: nowrap; min-height: 150px; gap: var(--abstand-1); }
+  .br--satz.br--falsch .br__wort { transform: translateX(28px) rotate(-3deg); } }
 @keyframes vt-links { from { border-radius: var(--radius-klein) 0 0 var(--radius-klein); } to { padding-right: var(--abstand-3); transform: translateX(-18px); } }
 @keyframes vt-rechts { from { border-radius: 0 var(--radius-klein) var(--radius-klein) 0; } to { padding-left: var(--abstand-3); transform: translateX(18px); } }
-@media (prefers-reduced-motion: reduce) { .ud__karte b { transition: none; } .vt span { animation-duration: 1ms !important; animation-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .ud__karte b, .br *, .br .br__wort { transition: none !important; } .vt span { animation-duration: 1ms !important; animation-delay: 0s !important; } }
 </style>

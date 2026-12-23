@@ -1,4 +1,4 @@
-# Wortarten, Level 4: Partikeln (Entwurf, wartet auf das OK)
+# Wortarten, Level 4: Partikeln (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
 Kein Satz kommt zweimal vor, auch nicht in zwei verschiedenen Aufgabentypen und nicht in Level 2 und 3.
