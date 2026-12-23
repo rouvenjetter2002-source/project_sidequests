@@ -49,7 +49,9 @@ const FELDER: Wort[][][] = [
   ['das Lied:Lieder, das Konzert:Konzerte, die Geige:Geigen, die Melodie:Melodien', 'singt:sang, tanzt:tanzte, klingt:klang, trommelt:trommelte', 'leise:leiser:leisesten, musikalisch:musikalischer:musikalischsten, rhythmisch:rhythmischer:rhythmischsten, melodisch:melodischer:melodischsten'],
 ].map(([n, v, a]) => [nomen(n), verben(v), adjektive(a)])
 
-interface Roh { spiel: SpracheSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
+/** Auswahl: genau die gleiche Aufgabenart wie bei Mathe (Antworten A bis D), nie ein eigener Nachbau */
+type Wahl = { text: string; feedback: string }[]
+interface Roh { spiel?: SpracheSpiel; /** Die erste Antwort ist richtig */ wahl?: Wahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
 
 /* ---------- Karten der Erklärung ---------- */
 type Probe = { satz: [string, string]; passt: boolean }
@@ -110,9 +112,12 @@ function kuckuck(s: Schwierigkeit): Roh[] {
     const gleich = s === 1 ? quelle[a](3) : mische(z, f[a]).slice(0, 3), ei = s === 1 ? quelle[b](1)[0] : f[b][(i + j + s) % 4]
     const w = mische(z, [...gleich, ei])
     return {
-      art: `k${s}${a}${b}`, frage: s === 3 ? 'Drei Wörter haben die gleiche Wortart. Welches Wort gehört nicht dazu? Welche Wortart hat es?' : 'Drei Wörter haben die gleiche Wortart. Welches Wort gehört nicht dazu?',
+      art: `k${s}${a}${b}`, frage: s === 3 ? `${w.map((x) => x.w).join(', ')}: Welches Wort gehört nicht dazu, und welche Wortart hat es?` : 'Drei Wörter haben die gleiche Wortart. Welches Wort gehört nicht dazu?',
       weg: `${ei.w} ist ${EIN[b]}: ${beleg(ei)}. Die anderen drei Wörter sind ${MEHR[a]}.`,
-      spiel: { art: 'sWahl', karten: w.map((x) => x.w), richtig: w.indexOf(ei), ...(s === 3 ? { wortart: b } : {}), tipps: w.map((x) => (x === ei ? '' : `${x.w} hat die gleiche Wortart wie zwei andere Wörter. Prüfe weiter.`)) },
+      wahl: s === 3
+        ? [{ text: `${ei.w}, ${WORTARTEN[b]}`, feedback: '' }, { text: `${ei.w}, ${WORTARTEN[3 - a - b]}`, feedback: `Das Wort stimmt. Prüfe die Wortart von ${ei.w} mit einer Probe.` },
+          { text: `${gleich[0].w}, ${WORTARTEN[a]}`, feedback: `${gleich[0].w} hat die gleiche Wortart wie zwei andere Wörter.` }, { text: `${gleich[0].w}, ${WORTARTEN[b]}`, feedback: `${gleich[0].w} hat die gleiche Wortart wie zwei andere Wörter.` }]
+        : [{ text: ei.w, feedback: '' }, ...gleich.map((x) => ({ text: x.w, feedback: `${x.w} hat die gleiche Wortart wie zwei andere Wörter.` }))],
       hinweise: ['Achte nicht auf die Bedeutung, sondern auf die Wortart.', 'Mache bei allen vier Wörtern dieselbe Probe.', a === 0 ? 'Setze «der», «die» oder «das» vor jedes Wort. Wo geht es nicht?' : a === 1 ? 'Setze «es» vor jedes Wort. Wo geht es nicht?' : 'Setze «sehr» vor jedes Wort. Wo geht es nicht?'],
       schritte: () => [
         jaNein('Eine Probe finden', gleich[0], { satz: [['', ''], ['es ', ''], ['sehr ', '']][a] as [string, string], passt: true }, a === 0 ? `${gleich[0].f[0]} ${gleich[0].f[1]}` : gleich[0].f[0], `${GRUND[a]} ${gleich[0].w} ist ${EIN[a]}.`),
@@ -178,6 +183,8 @@ const P_SCHWER: typeof P_MITTEL = [
   ['Wichtig', 2, 'wichtig, wichtiger, am wichtigsten', 'der Wichtig, die Wichtige', 'heute wichtigt sie, gestern wichtigte sie', 'ein Wichtig, zwei Wichtigs'],
   ['Gefährlich', 2, 'gefährlich, gefährlicher, am gefährlichsten', 'der Gefährlich, die Gefährliche', 'heute gefährlicht sie, gestern gefährlichte sie', 'ein Gefährlich, zwei Gefährlichs'],
 ]
+/** Für welche Wortart ist diese Probe? */
+const probeVon = (p: string) => (/^(heute|es) /.test(p) ? 1 : /^(der|die|das|ein) /.test(p) ? 0 : 2)
 const PROBE_SAGT = ['Nomen haben einen Artikel und meistens eine Mehrzahl.', 'Verben kann man in die Vergangenheit setzen.', 'Adjektive kann man steigern.']
 
 function proben(s: Schwierigkeit): Roh[] {
@@ -191,11 +198,11 @@ function proben(s: Schwierigkeit): Roh[] {
       const ziel: Wort = { w: form.toUpperCase(), art, f: [form] }
       /* «Das Kind HUNDE gerade» und «sehr HUNDE» gehen nicht. Verb und Adjektiv in den anderen Lücken auch nicht */
       const falsch = art === 0 ? [...V(2), ...A(1)] : art === 1 ? [...N(1).map(mehrzahl), ...A(2)] : [...N(1).map(mehrzahl), ...V(2)]
-      const w = mische(z, [ziel, ...falsch]), klein = (x: Wort) => (x === ziel ? form : x.art === 0 ? x.f[2] : x.f[0])
+      const klein = (x: Wort) => (x === ziel ? form : x.art === 0 ? x.f[2] : x.f[0])
       const f = falsch[0]
       return {
-        art: `p1${art}`, frage: 'Welches Wort passt in die Lücke?', weg: `«${satz[0]}${form}${satz[1]}» klingt richtig. In diese Lücke passt ${EIN[art]}.`.replace('.»', '»'),
-        spiel: { art: 'sWahl', satz, karten: w.map((x) => x.w), richtig: w.indexOf(ziel), tipps: w.map((x) => (x === ziel ? '' : `Lies es laut: «${satz[0]}${klein(x)}${satz[1]}» Klingt das richtig?`)) },
+        art: `p1${art}`, frage: `Welches Wort passt? «${satz[0]}___${satz[1]}»`, weg: `«${satz[0]}${form}${satz[1]}» klingt richtig. In diese Lücke passt ${EIN[art]}.`.replace('.»', '»'),
+        wahl: [ziel, ...falsch].map((x) => ({ text: x.w, feedback: x === ziel ? '' : `«${satz[0]}${klein(x)}${satz[1]}» sagt man nicht. ${x.w} ist ${EIN[x.art]}.`.replace('.»', '»') })),
         hinweise: ['Lies die Lücke mit jedem Wort laut. Was klingt richtig?', art === 0 ? 'Nach «viele» oder «drei» steht etwas, das man zählen kann.' : art === 1 ? 'Es fehlt das Wort, das sagt, was jemand tut.' : 'Nach «sehr» steht ein Wort, das beschreibt, wie etwas ist.', 'Streiche zuerst ein Wort, das falsch klingt. Mache dann mit den anderen weiter.'],
         schritte: () => [
           jaNein('Ein Wort einsetzen', f, { satz, passt: false }, klein(f), `So sagt man das nicht. ${f.w} ist ${EIN[f.art]}.`),
@@ -204,18 +211,18 @@ function proben(s: Schwierigkeit): Roh[] {
     })
   }
   return (s === 2 ? P_MITTEL : P_SCHWER).map(([wort, art, richtig, ...falsch]): Roh => {
-    const W = wort.toUpperCase(), k = mische(z, [richtig, ...falsch]), w: Wort = { w: W, art, f: [] }
+    const W = wort.toUpperCase(), w: Wort = { w: W, art, f: [] }
     const unmoeglich = falsch[0]
     /* Letztes Stück der Probe selbst eintippen */
     const letztes = richtig.split(' ').at(art === 1 ? -2 : -1)!
     const vorne = art === 1 ? richtig.replace(new RegExp(`${letztes} sie$`), '□ sie') : richtig.replace(new RegExp(`${letztes}$`), '□')
     return {
-      art: `p${s}${art}`, frage: s === 2 ? `Welche Probe zeigt, dass ${W} ${EIN[art]} ist?` : `Welche Probe passt zu ${W}? Welche Wortart ist es?`,
+      art: `p${s}${art}`, frage: s === 2 ? `Welche Probe zeigt, dass ${W} ${EIN[art]} ist?` : `Welche Wortart hat ${W}, und welche Probe zeigt das?`,
       weg: `«${richtig}» klingt richtig. ${PROBE_SAGT[art]} ${W} ist ${EIN[art]}.`,
-      spiel: { art: 'sWahl', lang: true, wort: W, karten: k, richtig: k.indexOf(richtig), ...(s === 3 ? { wortart: art } : {}), tipps: k.map((x) => (x === richtig ? '' : `Lies es laut: «${x}». Sagt man das so?`)) },
+      wahl: [richtig, ...falsch].map((x) => ({ text: s === 3 ? `${WORTARTEN[probeVon(x)]}: ${x}` : x, feedback: x === richtig ? '' : `«${x}» sagt man nicht.` })),
       hinweise: ['Lies jede Möglichkeit laut. Was klingt richtig?', 'Vor Nomen steht ein Artikel. Verben kannst du in eine andere Zeit setzen. Adjektive kannst du steigern.', 'Prüfe zuerst eine Möglichkeit. Streiche sie, wenn sie falsch klingt.'],
       schritte: () => [
-        jaNein('Eine Probe prüfen', w, { satz: ['', ''], passt: false }, unmoeglich, `So sagt man das nicht. ${W} ist also ${['kein Nomen', 'kein Verb', 'kein Adjektiv'][unmoeglich.startsWith('heute') ? 1 : /^(der|die|das|ein) /.test(unmoeglich) ? 0 : 2]}.`),
+        jaNein('Eine Probe prüfen', w, { satz: ['', ''], passt: false }, unmoeglich, `So sagt man das nicht. ${W} ist also ${['kein Nomen', 'kein Verb', 'kein Adjektiv'][probeVon(unmoeglich)]}.`),
         spielKarte('Die passende Probe', 'Führe diese Probe zu Ende. Was fehlt?', { art: 'sForm', reihe: vorne.split(', '), richtig: [letztes], fehler: [], tipp: art === 0 ? 'Gesucht ist die Mehrzahl.' : art === 1 ? 'Erzähle es so, als wäre es gestern passiert.' : 'Gesucht ist die höchste Stufe. Sie endet auf -sten.' }, `«${richtig}» klingt richtig. ${PROBE_SAGT[art]}`)],
     }
   })
@@ -290,7 +297,8 @@ export function wortartenAufgaben(vorlage: string): Aufgabe[] {
     let k: ErkKarte[] | null = null
     rohe.set(id, { ...r, schritte: () => (k ??= r.schritte()) })
     return {
-      id, vorlage, themaId: 'd1', stufe: 1, schwierigkeit, frage: r.frage, bild: null, antworten: [{ text: spielTextS(r.spiel, spielLoesungS(r.spiel)), feedback: r.weg }], richtig: 0, mischen: false, hinweise: [...r.hinweise], spiel: r.spiel,
+      id, vorlage, themaId: 'd1', stufe: 1, schwierigkeit, frage: r.frage, bild: null, richtig: 0, hinweise: [...r.hinweise],
+      ...(r.wahl ? { mischen: true, antworten: r.wahl.map((x, k) => (k ? x : { ...x, feedback: r.weg })) } : { mischen: false, spiel: r.spiel, antworten: [{ text: spielTextS(r.spiel!, spielLoesungS(r.spiel!)), feedback: r.weg }] }),
       erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg },
     }
   }))
@@ -299,15 +307,12 @@ export function wortartenAufgaben(vorlage: string): Aufgabe[] {
 }
 export const hatWortartenErklaerung = (a: Aufgabe) => rohe.has(a.id)
 export const wortartenBauart = (a: Aufgabe) => `${a.vorlage}|${rohe.get(a.id)!.art}`
-export const wortartenKarte = (a: Aufgabe, titel: string, neu = false): ErkKarte => ({ ...spielKarte(titel, a.frage, a.spiel as SpracheSpiel, a.antworten[0].feedback), ...(neu ? { neu } : {}) })
+export function wortartenKarte(a: Aufgabe, titel: string, neu = false): ErkKarte {
+  const r = a.antworten[a.richtig], x = neu ? { neu } : {}
+  if (a.spiel) return { ...spielKarte(titel, a.frage, a.spiel as SpracheSpiel, r.feedback), ...x }
+  const wahl = a.antworten.map((y) => y.text)
+  /* Die Karte «Neue Aufgabe» kommt ungemischt aus dem Vorrat */
+  return { titel, auftrag: a.frage, bild: null, label: '', art: 'wahl', wahl: a.richtig === 0 ? [...wahl].sort((p, q) => p.split('').reverse().join('').localeCompare(q.split('').reverse().join(''))) : wahl, richtig: r.text, tipp: a.hinweise[0], tippZu: (e) => a.antworten.find((y) => y.text === e && y !== r)?.feedback ?? a.hinweise[0], loesung: r.feedback, lob: r.feedback, ...x }
+}
 /** Mitmach-Erklärung: die Schritte zu dieser Aufgabe, am Schluss die Aufgabe selbst */
 export const wortartenWeg = (a: Aufgabe): ErkKarte[] => [...rohe.get(a.id)!.schritte(), wortartenKarte(a, 'Deine Aufgabe')]
-
-/** Fragen mit vier Antworten für Live-Quiz und Wandtafel */
-export function wortartenAuswahl(): Aufgabe[] {
-  return WORTARTEN_VORLAGEN.flatMap(wortartenAufgaben).flatMap((a): Aufgabe[] => {
-    const { spiel: s, ...rest } = a
-    if (s?.art !== 'sWahl' || s.wortart !== undefined) return []
-    return [{ ...rest, id: `${a.id}-wahl`, frage: s.satz ? `${a.frage} «${s.satz[0]}□${s.satz[1]}»` : a.frage, mischen: true, richtig: s.richtig, antworten: s.karten.map((text, i) => ({ text, feedback: i === s.richtig ? a.antworten[0].feedback : s.tipps[i] })) }]
-  })
-}
