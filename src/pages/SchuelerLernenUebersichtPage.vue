@@ -30,7 +30,7 @@ async function laden(kind: string) {
     const stand = (lektionId: string) => Math.max(0, ...NIVEAUS.map((n) => laeufe.find((x) => x.lektionId === lektionId && x.niveau === n.id)?.prozent ?? 0))
     const ergebnis = await Promise.all(
       kurse.value.map(async (k) => {
-        const fach = await api.getSchuelerFach(kind, k.fachId)
+        const fach = await api.getSchuelerFach(kind, k.fachId, 'lernen')
         const themen = await Promise.all(
           (fach?.themen ?? []).map(async (t) => {
             const lektionen = (await api.getLektionen(k.fachId, t.themaId)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))

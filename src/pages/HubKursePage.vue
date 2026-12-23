@@ -7,16 +7,17 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import FarbWaehler from '../components/ui/FarbWaehler.vue'
-import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
+import HubThemaSichtbarkeit from '../components/hub/HubThemaSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
-  type AusblendArt,
+  type ThemaWahl,
   api,
   EIGENE_KURSFARBEN,
   hubBegleitkursHolen,
   kursDateiLesen,
   kursImportieren,
   hubEigeneGrundkursThemen,
+  festerInhalt,
   GRUNDKURSE,
   hubKursAendern,
   hubKurseLaden,
@@ -224,7 +225,7 @@ async function grundFarbeSpeichern(neu: string | null) {
 }
 
 /* Für welche Klassen sichtbar? (Fenster) */
-const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarFuer = ref<{ id: string; titel: string; inhalt: ThemaWahl['inhalt'] } | null>(null)
 const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 
 /* ---------- Kurs aus einer Datei laden ---------- */
@@ -298,7 +299,7 @@ async function importieren(ereignis: Event) {
           <li v-for="t in themen[gezeigt.id]" :key="t.id" class="themen__zeile">
             <span class="themen__name">{{ t.name }}</span>
             <AppButton text="Material" groesse="klein" variante="sekundaer" @click="$router.push(`/lehrperson/kurse/${gezeigt.id}/material/${t.id}`)" />
-            <AppButton :text="`Sichtbarkeit von ${t.name}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }" />
+            <AppButton :text="`Sichtbarkeit von ${t.name}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="sichtbarFuer = { id: t.id, titel: `Wer sieht «${t.name}»?`, inhalt: { ...festerInhalt(t.id), lernen: true } }" />
           </li>
         </ol>
         <p v-else class="leise">Dieser Kurs hat noch keine Themen.</p>
@@ -338,8 +339,8 @@ async function importieren(ereignis: Event) {
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
-        <p class="leise">Ausgeblendet ist es für die Schüler der Klasse ganz unsichtbar.</p>
-        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <p class="leise">«Lernen» und «Sidequests» sind unabhängig. Was aus ist, sehen die Schüler der Klasse dort nicht.</p>
+        <HubThemaSichtbarkeit :key="sichtbarFuer.id" :thema-id="sichtbarFuer.id" :inhalt="sichtbarFuer.inhalt" />
         <div class="knoepfe">
           <AppButton text="Fertig" @click="sichtbarFuer = null" />
         </div>

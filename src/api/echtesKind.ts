@@ -115,7 +115,7 @@ async function standAnwenden(d: {
     flamme: sp.flamme,
     quests: sp.quests,
   })
-  ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben, d.weg.gegenstaende, d.weg.sterne)
+  ausgeblendetSetzen(d.weg.sidequests, d.weg.aufgaben, d.weg.gegenstaende, d.weg.sterne, d.weg.lernen)
 }
 
 /* ---------- «Als Schüler ansehen» (nur Lehrperson) ----------

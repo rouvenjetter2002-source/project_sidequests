@@ -2,6 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
+import type { ThemaBereich } from './hubAusblenden'
 import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, LernzielUebersicht, AufgabenTyp, Aufgabe, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { FlammenStand } from './flamme'
@@ -176,6 +177,7 @@ export {
 export * from './arten'
 export * from './hubQuiz'
 export * from './hubAusblenden'
+export * from './hubThemenwahl'
 export * from './hubLernen'
 export { quizMischung, grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
 export type { QuizGrundFrage } from './hubQuizGrund'
@@ -256,8 +258,8 @@ export interface Api {
   getBeispielKinder(): Promise<BeispielKind[]>
   /** Alle Kurse eines Kindes (Seite «Alle Kurse») */
   getSchuelerKurse(schuelerId: Id): Promise<KursUebersicht[]>
-  /** Fach-Seite eines Kindes. null, wenn es Kind oder Fach nicht gibt */
-  getSchuelerFach(schuelerId: Id, fachId: Id): Promise<SchuelerFach | null>
+  /** Fach-Seite eines Kindes. null, wenn es Kind oder Fach nicht gibt. Die Themen sind die, die das Kind in diesem Bereich sieht (sonst «sidequests») */
+  getSchuelerFach(schuelerId: Id, fachId: Id, bereich?: ThemaBereich): Promise<SchuelerFach | null>
   /** Neue Runde mit höchstens 10 Aufgaben, die das Kind noch nicht hatte. themaId «mix» = aus allen Themen. null, wenn es Kind oder Fach nicht gibt */
   startRunde(schuelerId: Id, fachId: Id, themaId: Id, nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[], nurBisStufe?: Stufe, vertiefenNiveau?: 'leicht' | 'mittel' | 'schwer'): Promise<Runde | null>
   /** Lektion: die 4 bis 6 Fragen des Check-Ins als Runde. null, wenn es zu den Lernzielen keine Aufgaben gibt */

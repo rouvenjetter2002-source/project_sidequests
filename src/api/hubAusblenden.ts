@@ -4,21 +4,25 @@
 */
 import { supabase } from './supabase'
 
-export type AusblendArt = 'thema' | 'aufgabe' | 'gegenstand' | 'material'
+/** Ein Thema ist in «Lernen» und in «Sidequests» getrennt ein- und ausgeschaltet */
+export type ThemaBereich = 'lernen' | 'sidequests'
+export type AusblendArt = ThemaBereich | 'aufgabe' | 'gegenstand' | 'material'
 export interface Ausgeblendet {
   art: AusblendArt
   objekt: string
 }
 
 /** Für ein Kind kommt noch dazu, wie viele Sterne es pro Thema gibt (objekt «*» = alle Themen) */
-export type KindZeile = Ausgeblendet | { art: 'sterne'; objekt: string; zahl: number } | { art: 'aus'; objekt: 'rangliste' | 'duelle' }
+export type KindZeile = Ausgeblendet | { art: 'thema'; objekt: string } | { art: 'sterne'; objekt: string; zahl: number } | { art: 'aus'; objekt: 'rangliste' | 'duelle' }
 
-export interface Mengen { themen: Set<string>; aufgaben: Set<string>; gegenstaende: Set<string>; sterne: Map<string, number> }
+export interface Mengen { lernen: Set<string>; sidequests: Set<string>; aufgaben: Set<string>; gegenstaende: Set<string>; sterne: Map<string, number> }
 
 /** Zeilen aus der Datenbank → Mengen, damit man schnell nachsehen kann */
 export function ausgeblendetMengen(zeilen: KindZeile[]): Mengen {
   return {
-    themen: new Set(zeilen.filter((z) => z.art === 'thema').map((z) => z.objekt)),
+    /* «thema» ist die alte Meldung für beide Bereiche zusammen */
+    lernen: new Set(zeilen.filter((z) => z.art === 'lernen' || z.art === 'thema').map((z) => z.objekt)),
+    sidequests: new Set(zeilen.filter((z) => z.art === 'sidequests' || z.art === 'thema').map((z) => z.objekt)),
     aufgaben: new Set(zeilen.filter((z) => z.art === 'aufgabe').map((z) => z.objekt)),
     gegenstaende: new Set(zeilen.filter((z) => z.art === 'gegenstand').map((z) => z.objekt)),
     sterne: new Map(zeilen.flatMap((z) => (z.art === 'sterne' ? [[z.objekt, z.zahl] as [string, number]] : []))),
@@ -54,6 +58,16 @@ export async function hubAusblendenSchalten(klasseId: string, art: AusblendArt, 
     return
   }
   const { error } = await supabase().from('klassen_ausgeblendet').delete().eq('klasse_id', klasseId).eq('art', art).eq('objekt', objekt)
+  if (error) throw new Error(fehlerText(error))
+}
+
+/** Mehrere auf einmal, für «Alle an» und «Alle aus» */
+export async function hubAusblendenViele(klasseId: string, art: AusblendArt, objekte: string[], ausblenden: boolean): Promise<void> {
+  if (!objekte.length) return
+  const tabelle = supabase().from('klassen_ausgeblendet')
+  const { error } = ausblenden
+    ? await tabelle.upsert(objekte.map((objekt) => ({ klasse_id: klasseId, art, objekt })), { onConflict: 'klasse_id,art,objekt', ignoreDuplicates: true })
+    : await tabelle.delete().eq('klasse_id', klasseId).eq('art', art).in('objekt', objekte)
   if (error) throw new Error(fehlerText(error))
 }
 

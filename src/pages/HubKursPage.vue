@@ -8,10 +8,10 @@ import AppModal from '../components/ui/AppModal.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
 import AppLeer from '../components/ui/AppLeer.vue'
 import HubPapierkorb from '../components/hub/HubPapierkorb.vue'
-import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
+import HubThemaSichtbarkeit from '../components/hub/HubThemaSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
-  type AusblendArt,
+  type ThemaWahl,
   hubKursLaden,
   hubThemaErstellen,
   hubThemaLoeschen,
@@ -150,7 +150,7 @@ function menue(i: number) {
   return [
     ...(i > 0 ? [{ id: 'hoch', text: 'Nach oben', icon: 'pfeil-oben' as const }] : []),
     ...(i < themen.value.length - 1 ? [{ id: 'runter', text: 'Nach unten', icon: 'pfeil-unten' as const }] : []),
-    { id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge-zu' as const },
+    { id: 'sichtbar', text: 'Wer sieht das Thema?', icon: 'auge' as const },
     { id: 'umbenennen', text: 'Umbenennen', icon: 'stift' as const },
     { id: 'loeschen', text: 'Löschen', icon: 'papierkorb' as const, gefahr: true },
   ]
@@ -159,7 +159,7 @@ function menue(i: number) {
 function waehle(id: string, t: HubThema, i: number) {
   if (id === 'hoch') schiebe(i, -1)
   else if (id === 'runter') schiebe(i, 1)
-  else if (id === 'sichtbar') sichtbarFuer.value = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }
+  else if (id === 'sichtbar') sichtbarFuer.value = { id: t.id, titel: `Wer sieht «${t.name}»?`, inhalt: { lernen: true, sidequests: t.anzahlAufgaben > 0 } }
   else oeffne(t, id === 'loeschen')
 }
 
@@ -218,7 +218,7 @@ async function loeschen() {
   }
 }
 /* Für welche Klassen sichtbar? (Fenster) */
-const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarFuer = ref<{ id: string; titel: string; inhalt: ThemaWahl['inhalt'] } | null>(null)
 const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
@@ -316,8 +316,8 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
-        <p class="leise">Ausgeblendet ist es für die Schüler der Klasse ganz unsichtbar.</p>
-        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <p class="leise">«Lernen» und «Sidequests» sind unabhängig. Was aus ist, sehen die Schüler der Klasse dort nicht.</p>
+        <HubThemaSichtbarkeit :key="sichtbarFuer.id" :thema-id="sichtbarFuer.id" :inhalt="sichtbarFuer.inhalt" />
         <div class="knoepfe">
           <AppButton text="Fertig" @click="sichtbarFuer = null" />
         </div>

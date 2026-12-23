@@ -67,7 +67,8 @@ watch(
   async ([id, n, kind]) => {
     geladen.value = false
     lektion.value = await api.getLektion(id)
-    fach.value = lektion.value ? await api.getSchuelerFach(kind, lektion.value.fachId) : null
+    fach.value = lektion.value ? await api.getSchuelerFach(kind, lektion.value.fachId, 'lernen') : null
+    if (fach.value && !fach.value.themen.some((t) => t.themaId === lektion.value?.themaId)) lektion.value = null
     if (lektion.value && !n) {
       router.replace(zielThema.value)
       return
