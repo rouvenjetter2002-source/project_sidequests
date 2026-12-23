@@ -41,6 +41,7 @@ import WortprobeBild from './WortprobeBild.vue'
 import SatzErkBild from './SatzErkBild.vue'
 import WinkelSpiel from './WinkelSpiel.vue'
 import AlltagSpiel from './AlltagSpiel.vue'
+import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 
@@ -233,6 +234,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       <p class="st-auftrag--karte ae__auftrag"><BruchText :text="karte.auftrag" /></p>
 
       <UmformErklaerungBild v-if="bild?.art === 'umform'" :bild="bild.u" :vorher="karten[nr - 1]?.bild ?? null" :fertig="jetzt.ausgang !== 'offen'" />
+      <RechteckErklaerungBild v-else-if="bild?.art === 'recht'" :bild="bild.r" :fertig="jetzt.ausgang !== 'offen'" />
       <AlltagErklaerungBild v-else-if="bild && (bild.art === 'zettel' || bild.art === 'turm' || bild.art === 'maschine' || bild.art === 'balken')" :bild="bild" :vorher="karten[nr - 1]?.bild ?? null" :fertig="jetzt.ausgang !== 'offen'" />
       <div v-else-if="bild" class="ae__bild st-bild">
         <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
@@ -400,12 +402,13 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__zaehler { text-align: center; }
 .ae__zaehler--weg { display: none; }
 .ae__frage--zu { visibility: hidden; }
-.ae__rueck { min-height: 64px; display: flex; flex-direction: column; justify-content: flex-start; }
+.ae__rueck { min-height: 76px; display: flex; flex-direction: column; justify-content: flex-start; }
 .ae__rueck > p { margin: 0; }
-.ae__frage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.ae__frage { min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 .ae__name { font-size: 21px; font-weight: 700; color: var(--aufg-gold-text); }
 .ae__fuss { display: flex; justify-content: center; min-height: 56px; }
 .ae__figuren--stapel { flex-direction: column; align-items: center; gap: 10px; }
+@media (min-width: 601px) { .ae__rueck { min-height: 100px; } }
 @media (max-width: 600px) { .ae__titel { font-size: 22px; } }
 @keyframes ae-rein { from { opacity: 0; transform: translateY(8px); } }
 .ae__figur, .ae__zahl, .ae__pille { animation: ae-rein 0.45s ease-out both; }

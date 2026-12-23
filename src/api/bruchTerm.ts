@@ -43,4 +43,3 @@ export function bruchTermStatus(eingabe: string, richtig: string): 'richtig' | '
   }
   return istGekuerzt(e.z, e.n, L) ? 'richtig' : 'ungekuerzt'
 }
-export const bruchTermStimmt = (eingabe: string, richtig: string): boolean => bruchTermStatus(eingabe, richtig) === 'richtig'

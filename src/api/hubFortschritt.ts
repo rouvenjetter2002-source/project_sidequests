@@ -22,11 +22,6 @@ export interface HilfeEintrag {
   gruende: HilfeGrund[]
 }
 
-export const HILFE_TEXT: Record<HilfeGrund, string> = {
-  runden: 'In einem Thema 3 Runden hintereinander ohne Stern',
-  inaktiv: 'Seit 5 Tagen nicht mehr aktiv',
-}
-
 /** Stufe (1–7) und Prozent eines Kindes in einem Thema. Ohne Eintrag: Stufe 1, 0 %. */
 export function standVon(zeilen: ThemenStandZeile[], schuelerId: string, thema: string): { stufe: Stufe; prozent: number } {
   const z = zeilen.find((x) => x.schuelerId === schuelerId && x.thema === thema)
@@ -110,17 +105,6 @@ export async function hubThemenStandLaden(schuelerIds: string[]): Promise<Themen
   }))
 }
 
-/** Alle Kinder der Lehrperson, die Hilfe brauchen (pro Klasse) */
-export async function hubHilfeLaden(): Promise<HilfeEintrag[]> {
-  const { data, error } = await supabase().rpc('hub_hilfe_liste')
-  if (error) throw new Error(meldung(error))
-  return (data as { klasse_id: string; schueler_id: string; gruende: HilfeGrund[] }[]).map((z) => ({
-    klasseId: z.klasse_id,
-    schuelerId: z.schueler_id,
-    gruende: z.gruende,
-  }))
-}
-
 /** Runden eines Kindes (alle Themen zusammen) */
 export interface RundenStand {
   schuelerId: string
@@ -130,65 +114,9 @@ export interface RundenStand {
   letzte: string | null
 }
 
-/** Ein häufiger Fehler der Klasse */
-export interface FehlerZeile {
-  schluessel: string
-  /** Beispiel-Frage (bei Vorlagen mit wechselnden Zahlen: eine davon) */
-  frage: string
-  fach: string
-  thema: string
-  anzahl: number
-  kinder: number
-}
-
 /** Anteil richtiger Antworten in Prozent (0, wenn noch nichts gespielt wurde) */
 export function trefferProzent(r: Pick<RundenStand, 'richtig' | 'gesamt'>): number {
   return r.gesamt === 0 ? 0 : Math.round((r.richtig * 100) / r.gesamt)
-}
-
-export async function hubRundenStandLaden(klasseId: string): Promise<RundenStand[]> {
-  const { data, error } = await supabase().rpc('hub_runden_stand', { p_klasse: klasseId })
-  if (error) throw new Error(meldung(error))
-  return (data as { schueler_id: string; runden: number; richtig: number; gesamt: number; letzte: string | null }[]).map((z) => ({
-    schuelerId: z.schueler_id,
-    runden: Number(z.runden),
-    richtig: Number(z.richtig),
-    gesamt: Number(z.gesamt),
-    letzte: z.letzte,
-  }))
-}
-
-export async function hubFehlerLaden(klasseId: string, limit = 8): Promise<FehlerZeile[]> {
-  const { data, error } = await supabase().rpc('hub_fehler_haeufig', { p_klasse: klasseId, p_limit: limit })
-  if (error) throw new Error(meldung(error))
-  return (data as { schluessel: string; frage: string | null; fach: string; thema: string; anzahl: number; kinder: number }[]).map((z) => ({
-    schluessel: z.schluessel,
-    frage: z.frage ?? '',
-    fach: z.fach,
-    thema: z.thema,
-    anzahl: Number(z.anzahl),
-    kinder: Number(z.kinder),
-  }))
-}
-
-/** Runden eines Kindes in einem Kurs (Fach). «ohneStern»: längste Serie von Runden ohne Stern in einem Thema des Kurses. */
-export interface KursRundenStand extends RundenStand {
-  fach: string
-  ohneStern: number
-}
-
-export async function hubRundenProKursLaden(klasseId: string): Promise<KursRundenStand[]> {
-  const { data, error } = await supabase().rpc('hub_runden_stand_kurs', { p_klasse: klasseId })
-  if (error) throw new Error(meldung(error))
-  return (data as { schueler_id: string; fach: string; runden: number; richtig: number; gesamt: number; letzte: string | null; ohne_stern: number }[]).map((z) => ({
-    schuelerId: z.schueler_id,
-    fach: z.fach,
-    runden: Number(z.runden),
-    richtig: Number(z.richtig),
-    gesamt: Number(z.gesamt),
-    letzte: z.letzte,
-    ohneStern: Number(z.ohne_stern),
-  }))
 }
 
 /** Kalendertage, nicht 24 Stunden: was gestern Abend war, ist heute Morgen 1 Tag her */

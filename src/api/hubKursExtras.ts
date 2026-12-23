@@ -104,12 +104,6 @@ export interface KindRunde {
   zeit: string
 }
 
-export async function hubKindRunden(schuelerId: string): Promise<KindRunde[]> {
-  const { data, error } = await supabase().rpc('hub_kind_runden', { p_schueler: schuelerId, p_limit: 100 })
-  if (error) throw new Error(meldung(error))
-  return (data ?? []) as KindRunde[]
-}
-
 export interface KindThema {
   fach: string
   thema: string

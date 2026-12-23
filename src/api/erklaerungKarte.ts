@@ -10,6 +10,7 @@ import type { GrundBild6 } from './erklaerungGrund6'
 import type { GrundBild7 } from './erklaerungGrund7'
 import type { BruchBild, BruchFeld } from './erklaerungBruch1'
 import type { UmformBild } from './erklaerungUmform'
+import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
 import type { HoelzchenForm } from './hoelzchen'
 import type { SpracheSpiel } from './spracheSpiel'
@@ -42,6 +43,8 @@ export type ErkBild =
   | { art: 'bruch'; b: BruchBild }
   /** Lektion «Terme umformen»: Latte, zwei Balken, Sortieren, Pakete, Wegnehmen */
   | { art: 'umform'; u: UmformBild }
+  /** Lektion «Rechtecke und Zahlentricks»: Rechteck, Beutel und Kugeln, Streifen, Probe */
+  | { art: 'recht'; r: RechteckBild }
   /** Brüche ab Level 2 und Terme: ein Bild und Rechenzeilen, die mitwachsen */
   | { art: 'heft'; h: HeftBild }
   /** Kopfrechnen: Punktefeld und Schachteln */

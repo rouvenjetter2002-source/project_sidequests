@@ -170,7 +170,7 @@ const teilTexte = computed(() => { const x = s.value; return x.art === 'rSchnitt
       <div class="rs-koerbe">
         <div v-for="(name, k) in KORB_NAME" :key="k" class="rs-korb" :class="{ 'rs-platz--ueber': zug?.aktiv && zug.ueber === k }" :data-ziel="k">
           <button type="button" class="rs-korbkopf" :disabled="gesperrt || gewaehlt < 0 || !!ein[gewaehlt]" @click="inKorb(gewaehlt, k)">{{ name }}</button>
-          <div class="rs-korbinhalt"><button v-for="i in s.terme.map((_, j) => j).filter((j) => ein[j] === k)" :key="i" type="button" class="rs-karte" :class="marke(i)" :disabled="gesperrt" :aria-label="`${s.terme[i].t} wieder herausnehmen`" @pointerdown="greif($event, i)" @click="getippt(() => { setze(i, ''); gewaehlt = i })">{{ s.terme[i].t }}</button></div>
+          <div class="rs-korbinhalt" @click.self="gewaehlt >= 0 && !ein[gewaehlt] && inKorb(gewaehlt, k)"><button v-for="i in s.terme.map((_, j) => j).filter((j) => ein[j] === k)" :key="i" type="button" class="rs-karte" :class="marke(i)" :disabled="gesperrt" :aria-label="`${s.terme[i].t} wieder herausnehmen`" @pointerdown="greif($event, i)" @click="getippt(() => { setze(i, ''); gewaehlt = i })">{{ s.terme[i].t }}</button></div>
         </div>
       </div>
     </template>
@@ -187,7 +187,7 @@ const teilTexte = computed(() => { const x = s.value; return x.art === 'rSchnitt
       </div>
     </template>
 
-    <Teleport to="body"><span v-if="zug?.aktiv" class="rs-hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}</span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="rs-hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}</span></Teleport>
   </div>
 </template>
 
@@ -221,7 +221,7 @@ input.rs-lang { width: min(100%, 11em); }
 .rs-platz--voll { border-style: solid; background: var(--aufg-gold-hinter); }
 .rs-platz--an, .rs-platz--ueber { border-color: var(--aufg-gold-1); }
 .rs-platz--ueber { background: var(--aufg-gold-hinter); }
-.rs-hand { position: fixed; left: 0; top: 0; z-index: 60; box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); pointer-events: none; white-space: nowrap; background: var(--aufg-karte); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); box-shadow: var(--knopf-kopf-schatten); font-size: var(--text-gross); font-weight: var(--gewicht-fett); }
+.rs-hand { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); pointer-events: none; white-space: nowrap; background: var(--aufg-karte); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); box-shadow: var(--knopf-kopf-schatten); font-size: var(--text-gross); font-weight: var(--gewicht-fett); }
 
 /* Terme zu Beeten */
 .rs-plaetze { display: flex; flex-direction: column; gap: var(--abstand-2); width: var(--spiel-tafel); }
