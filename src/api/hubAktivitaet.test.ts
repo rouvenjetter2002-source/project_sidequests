@@ -32,6 +32,8 @@ describe('Aktivität', () => {
     expect(aktivitaetText(e({ thema: 'm2', richtig: 4, gesamt: 10 }), themen).ton).toBe('hilfe')
     expect(aktivitaetText(e({ art: 'duell', gegner: 'Mia K.', ausgang: 'gewonnen', richtig: 7, gesamt: 5 }), themen)).toMatchObject({ text: 'Duell gegen Mia K. (7:5)', wert: 'gewonnen' })
     expect(aktivitaetText(e({ art: 'coins', grund: 'kauf', betrag: -50 }), themen)).toMatchObject({ symbol: 'shop', wert: '−50' })
+    expect(aktivitaetText(e({ art: 'coins', grund: 'aufgaben', betrag: 1481 }), themen)).toMatchObject({ text: 'Coins für alle Aufgaben des Tages', wert: "+1'481" })
+    expect(aktivitaetText(e({ art: 'coins', grund: 'quest', betrag: 50 }), themen)).toMatchObject({ text: 'Quest geschafft' })
     expect(aktivitaetText(e({ art: 'coins', grund: 'lehrperson', betrag: 100 }), themen)).toMatchObject({ text: 'Coins von dir bekommen', wert: '+100' })
   })
 
