@@ -1222,6 +1222,8 @@ export interface AufgabeLegen {
   rueckwaerts?: boolean
   /** Ohne gestricheltes Kästchen für die gesuchte Figur (zum Beispiel bei «Wie viele kommen dazu?») */
   ohneGesucht?: boolean
+  /** Alle Zahlen stehen auch im Text, das Bild hilft nur. Live-Quiz und Wandtafel zeigen die Frage dann ohne Bild. */
+  nurHilfe?: boolean
   /** Unter jeder gezeigten Figur steht ihre Hölzchenzahl. Die gesuchte Figur steht an ihrem Platz in der Reihe. */
   zahlen?: boolean
 }

@@ -20,8 +20,8 @@ const artikel = (w: string) => Object.entries(ARTIKEL).filter(([, r]) => r.test(
 
 describe('Nomen und die 4 Fälle', () => {
   it('4 Aufgabentypen, 2 Lernziele, je 24 verschiedene Aufgaben', () => {
-    expect(FAELLE_VORLAGEN).toHaveLength(8)
-    for (const n of ['1', '2']) expect(new Set(FAELLE_VORLAGEN.filter((v) => v[6] === n).map((v) => lernzielVon(v)?.id)).size).toBe(2)
+    expect(FAELLE_VORLAGEN).toHaveLength(12)
+    for (const n of ['1', '2', '3']) expect(new Set(FAELLE_VORLAGEN.filter((v) => v[6] === n).map((v) => lernzielVon(v)?.id)).size).toBe(2)
     expect(L1).toHaveLength(4)
     for (const v of FAELLE_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(von(v, s).map((x) => genauGleich(x.a))).size, `${v} ${s}`).toBe(24)
   })

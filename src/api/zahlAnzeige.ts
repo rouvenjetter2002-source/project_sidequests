@@ -6,3 +6,6 @@ export function tausender(n: number): string {
   const t = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "'")
   return n < 0 ? `−${t}` : t
 }
+
+/** Grosse Zahlen in einem Text: «1600+80+1» → «1'600+80+1». Dezimalzahlen und schon geschriebene Apostrophe bleiben, wie sie sind. */
+export const tausenderImText = (t: string): string => t.replace(/(?<![\d.,'’])\d{4,}(?![\d'’]|[.,]\d)/g, (z) => tausender(Number(z)))

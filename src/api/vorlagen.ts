@@ -5677,7 +5677,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
 
 /** Tabelle ausfüllen (Lernziel 1.3, Eingabe): Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein (Figur → Hölzchen).
  *  Leicht: 3 Figuren gezeichnet, 1 bis 2 Zahlen schon da. Mittel: 2 Figuren gezeichnet, die Zahlen stehen nicht nebeneinander (Sprung selbst berechnen), Lücken vorne, in der Mitte und hinten.
- *  Schwer: nur im Text, entweder 1 Zahl mit Zuwachs oder 2 Zahlen weit auseinander («Figur 3 hat 11 Hölzchen. Figur 6 hat 20 Hölzchen.»), die Tabelle geht bis Figur 9 oder 10. */
+ *  Schwer: nur diese Figuren im Bild, dazu im Text entweder 1 Zahl mit Zuwachs oder 2 Zahlen weit auseinander («Figur 3 hat 11 Hölzchen. Figur 6 hat 20 Hölzchen.»), die Tabelle geht bis Figur 9 oder 10. */
 export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
@@ -5727,7 +5727,7 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
         antworten: [{ text: richtigText, feedback: weg }],
         richtig: 0,
         mischen: false,
-        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        folge: { form, n: 0, zeige: text ? gib : zeige, ohneGesucht: true, nurHilfe: !!text },
         tabelle: { figuren, werte, gegeben, fehler, allgemein },
         hinweise: [
           text === 'eins' ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : `Von Figur ${gib[0]} bis Figur ${gib[1]}: Wie viele Hölzchen sind es mehr? Wie viele Schritte sind das?`,
@@ -5747,7 +5747,7 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
 
 /** Fehler in der Tabelle finden (Lernziel 1.3): Eine fertige Tabelle hat eine falsche Zahl. Das Kind tippt sie an (Teil 1) und tippt die richtige Zahl ein (Teil 2).
  *  Leicht: 3 Figuren gezeichnet, der Fehler liegt hinten (Nachbarzahl wiederholt, um 1 zu wenig). Mittel: 2 Figuren gezeichnet, Fehler vorne, in der Mitte oder «nur der Zuwachs».
- *  Schwer: nur im Text, kleine Fehler (Zahlendreher) oder ein Folgefehler: ab einer Zahl ist alles um 1 daneben, gesucht ist die erste falsche Zahl. */
+ *  Schwer: Zuwachs im Text und Figur 1 und 2 im Bild, kleine Fehler (Zahlendreher) oder ein Folgefehler: ab einer Zahl ist alles um 1 daneben, gesucht ist die erste falsche Zahl. */
 export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
@@ -5785,7 +5785,7 @@ export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         antworten: [{ text: `Figur ${fehler}: ${richtig}`, feedback: `Figur ${fehler} hat ${richtig} Hölzchen, nicht ${angezeigt[k]}.` }],
         richtig: 0,
         mischen: false,
-        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        folge: { form, n: 0, zeige: text ? [1, 2] : zeige, ohneGesucht: true, nurHilfe: text },
         tabelleFehler: { figuren, werte, angezeigt, fehler: k, zuwachs: z, folge },
         hinweise: [
           text ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
@@ -5857,7 +5857,8 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         antworten: [{ text: String(wert), feedback: weg }],
         richtig: 0,
         mischen: false,
-        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        /* Das Bild zeigt die gesuchte Zahl nicht: ohne Figur 1, wenn sie gesucht ist, und nur Figur 1, wenn der Zuwachs gesucht ist */
+        folge: { form, n: 0, zeige: !text ? zeige : sorte === 'C' ? [2, 3] : sorte === 'B' ? [1] : [1, 2], ohneGesucht: true, nurHilfe: text },
         zahl: {
           wert,
           gesamt: -1,
@@ -5963,7 +5964,7 @@ export function wachstumErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         antworten: gemischt,
         richtig: gemischt.findIndex((a) => a.text === richtig),
         mischen: false,
-        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        folge: { form, n: 0, zeige, ohneGesucht: true, nurHilfe: text },
         hinweise: [
           text ? 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander.' : 'Zähle die Hölzchen jeder Figur.',
           'Der Unterschied zwischen zwei Figuren nebeneinander zeigt, wie viele neue Hölzchen dazukommen.',
@@ -6323,7 +6324,7 @@ export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
 }
 
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
- *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
+ *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: 2 Figuren mit Lücke, die Hölzchenzahlen stehen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
@@ -6380,7 +6381,7 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         antworten: gemischt,
         richtig: gemischt.findIndex((a) => a.text === s.richtig),
         mischen: false,
-        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        folge: { form, n: 0, zeige, ohneGesucht: true, nurHilfe: text },
         hinweise: [
           text ? `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?` : `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?`,
           schritte === 1 ? 'Wie viele Hölzchen sind es mehr? Das sind die neuen Hölzchen.' : `Wie viele Hölzchen sind es mehr? Verteile sie auf ${schritte} Schritte.`,
@@ -7145,6 +7146,7 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Figur 1 hat ${H(1)} Hölzchen, Figur 2 hat ${H(2)}. Wie viele hat Figur ${n}?`,
         etikett: `Figur ${n}:`,
+        folge: { form, n, zeige: [1, 2], ohneGesucht: true, nurHilfe: true },
         wert: H(n),
         fehler: fehlerListe(form, n),
         weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
@@ -7229,6 +7231,7 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Figur 1 hat ${H(1)}, Figur 2 hat ${H(2)} Hölzchen. Wie viele hat Figur ${n}?`,
         etikett: `Figur ${n}:`,
+        folge: { form, n, zeige: [1, 2], ohneGesucht: true, nurHilfe: true },
         wert: H(n),
         fehler: fehlerListe(form, n),
         weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
@@ -7253,6 +7256,7 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Figur ${a} hat ${H(a)}, Figur ${b} hat ${H(b)} Hölzchen. Wie viele hat Figur ${n}?`,
         etikett: `Figur ${n}:`,
+        folge: { form, n, zeige: [a, b], ohneGesucht: true, nurHilfe: true },
         wert: H(n),
         fehler: [
           { wert: H(b) + (n - b) * z + z, text: `Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge, nicht ${n - b + 1}.` },
@@ -7296,6 +7300,7 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Tim rechnet für Figur ${n}: ${s} + ${n} ⋅ ${z} = ${tim}. Was stimmt?`,
         bild: null,
+        folge: { form, n, zeige: [1, 2], ohneGesucht: true, nurHilfe: true },
         antworten: gemischt.map((o) => ({ text: o.text, feedback: o.feedback })),
         richtig: gemischt.findIndex((o) => o === richtig),
         mischen: false,

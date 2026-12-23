@@ -172,6 +172,8 @@ export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa1-anzahl', stufe: 1, name: 'Einzahl und Mehrzahl bilden', vorlagen: ['faelle1-mehrzahl', 'faelle1-anzahl'] },
   { id: 'fa2-fragen', stufe: 2, name: 'Nominativ und Akkusativ mit Fragen finden', vorlagen: ['faelle2-antippen', 'faelle2-frage'] },
   { id: 'fa2-ersatz', stufe: 2, name: 'Mit der Ersatzprobe prüfen und bilden', vorlagen: ['faelle2-ersatz', 'faelle2-form'] },
+  { id: 'fa3-finden', stufe: 3, name: 'Den Dativ finden', vorlagen: ['faelle3-antippen', 'faelle3-fall'] },
+  { id: 'fa3-bilden', stufe: 3, name: 'Den Dativ bilden', vorlagen: ['faelle3-form', 'faelle3-luecken'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */

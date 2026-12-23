@@ -18,7 +18,7 @@ export interface TafelAufgabe extends TafelFrage {
 // Interaktive Bausteine ohne eigenständige Darstellung würden unvollständige Fragen ergeben.
 export function fuerTafel(a: Aufgabe) {
   return !!a.frage.trim() && !a.eigeneArt && !a.spiel && !a.faerben && !a.strahl && !a.zahl?.schachtel && !a.zahl?.vergleich &&
-    !a.teile && !a.legen && !a.folge && !a.tabelle && !a.tabelleFehler && !a.schachtelBild &&
+    !a.teile && !a.legen && (!a.folge || !!a.folge.nurHilfe) && !a.tabelle && !a.tabelleFehler && !a.schachtelBild &&
     !a.bild?.url && (!a.bild || !!(a.bild.svg || a.bild.name))
 }
 

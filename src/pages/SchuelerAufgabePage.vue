@@ -2054,7 +2054,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
       <!-- Unten: Hinweis oder Rückmeldung -->
       <div v-if="!quiz" ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
-          <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /> Versuche es noch einmal.</p>
+          <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /><template v-if="!/noch ?(einmal|mal)/i.test(versuchRueck)"> Versuche es noch einmal.</template></p>
           <p v-if="keinSternMehr && !vertiefen" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">

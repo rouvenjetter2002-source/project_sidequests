@@ -16,7 +16,7 @@ describe('Wachstum (Lernziel 1.5)', () => {
     }
     expect(waechstSchneller('winkel')).toBe(true)
   })
-  it('Auswahl: vier verschiedene Antworten, genau eine richtige, Lernziel 1.5, höchstens 25 Hölzchen im Bild', () => {
+  it('Auswahl: vier verschiedene Antworten, genau eine richtige, Lernziel 1.5, höchstens 25 Hölzchen zum Zählen im Bild', () => {
     const liste = wachstumErkennenAufgaben('m6', 1)
     expect(liste.length).toBeGreaterThanOrEqual(35)
     for (const a of liste) {
@@ -24,7 +24,7 @@ describe('Wachstum (Lernziel 1.5)', () => {
       expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4)
       expect(a.antworten[a.richtig], a.id).toBeDefined()
       expect(lernzielVon(a.vorlage)?.id, a.id).toBe('tv-1-5')
-      if (a.folge) expect(hoelzchenAnzahl(a.folge.form, Math.max(...a.folge.zeige)), a.id).toBeLessThanOrEqual(25)
+      if (a.folge && !a.folge.nurHilfe) expect(hoelzchenAnzahl(a.folge.form, Math.max(...a.folge.zeige)), a.id).toBeLessThanOrEqual(25)
     }
   })
   it('Eingabe: Rückmeldungen nie für die richtige Zahl und jede nur einmal', () => {

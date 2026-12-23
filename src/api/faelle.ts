@@ -1,10 +1,11 @@
 /*
-  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md). Level 2 steht in faelle2.ts.
+  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md). Level 2 und 3 stehen in faelle2.ts und faelle3.ts.
   Jedes Wort ist von Hand bestimmt. Nomen mit zwei Artikeln (Joghurt, Radio, Foto, See, Leiter, Tor) kommen nicht vor,
   ebenso keine Formen, die ein anderer Fall sein könnten (BÄREN, KINDERN).
 */
 import type { ErkKarte } from './erklaerungKarte'
 import { antippen, ersatzprobe, formTippen, frageWaehlen, wahlKarte } from './faelle2'
+import { akkOderDativ, dativAntippen, dativForm, dativLuecken } from './faelle3'
 import { mische, zufallVon } from './grundStufe1'
 import type { SpracheSpiel } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
@@ -272,9 +273,11 @@ function anzahl(s: Schwierigkeit): Roh[] {
 const EINE = new Set(worte('Blume, Stadt, Lampe, Katze, Feder, Gabel, Insel, Mauer, Nudel, Schwester, Regel, Nummer, Tochter'))
 
 const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'faelle1-artikel': sortieren, 'faelle1-zusammen': zusammen, 'faelle1-mehrzahl': mehrzahl, 'faelle1-anzahl': anzahl,
-  'faelle2-antippen': antippen, 'faelle2-frage': frageWaehlen, 'faelle2-ersatz': ersatzprobe, 'faelle2-form': formTippen }
+  'faelle2-antippen': antippen, 'faelle2-frage': frageWaehlen, 'faelle2-ersatz': ersatzprobe, 'faelle2-form': formTippen,
+  'faelle3-antippen': dativAntippen, 'faelle3-fall': akkOderDativ, 'faelle3-form': dativForm, 'faelle3-luecken': dativLuecken }
 export const FAELLE_VORLAGEN = Object.keys(ERZEUGER)
 export const FAELLE_NAMEN: Record<string, string> = { 'faelle1-artikel': 'Nach Artikel sortieren', 'faelle1-zusammen': 'Zusammengesetzte Nomen', 'faelle1-mehrzahl': 'Mehrzahl eintippen', 'faelle1-anzahl': 'Einzahl, Mehrzahl oder beides?',
-  'faelle2-antippen': 'Satzteil antippen', 'faelle2-frage': 'Welche Frage passt?', 'faelle2-ersatz': 'Ersatzprobe machen', 'faelle2-form': 'Form eintippen' }
+  'faelle2-antippen': 'Satzteil antippen', 'faelle2-frage': 'Welche Frage passt?', 'faelle2-ersatz': 'Ersatzprobe machen', 'faelle2-form': 'Form eintippen',
+  'faelle3-antippen': 'Dativ antippen', 'faelle3-fall': 'Akkusativ oder Dativ?', 'faelle3-form': 'Form im Dativ eintippen', 'faelle3-luecken': 'Lücken füllen' }
 /** Alle Aufgaben einer Vorlage */
 export const faelleAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd6', Number(vorlage[6]) as Aufgabe['stufe'], ERZEUGER[vorlage])

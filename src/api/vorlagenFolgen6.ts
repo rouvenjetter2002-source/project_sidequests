@@ -107,21 +107,22 @@ export function folgenTreppeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }, kaestchen(art, s)))
   }
   const l2: { art: 'quadrat' | 'treppe'; n: number }[] = []
-  for (let n = 3; n <= 14; n++) l2.push({ art: 'quadrat', n })
-  for (let n = 3; n <= 10; n++) l2.push({ art: 'treppe', n })
+  /* Das Bild zeigt Figur 1 bis 3, gefragt ist immer eine spätere */
+  for (let n = 4; n <= 15; n++) l2.push({ art: 'quadrat', n })
+  for (let n = 4; n <= 11; n++) l2.push({ art: 'treppe', n })
   waehle5(l2, 16).forEach(({ art, n }, i) => {
     if (art === 'quadrat') {
       e.push(zahl({
         id: `folgen-treppe-2-${i}-quadrat-${n}`, vorlage: 'folgen-treppe', schw: 2, themaId, stufe, frage: `Figur ${n} ist ein Quadrat aus ${n} mal ${n} Kästchen. Wie viele Kästchen hat es?`, etikett: 'Kästchen:', wert: n * n,
         fehler: [{ wert: 2 * n, text: `Das ist ${n} plus ${n}. Gesucht ist ${n} mal ${n}.` }, { wert: 4 * n - 4, text: 'Das sind nur die Kästchen am Rand.' }, { wert: n * n + n, text: 'Es sind genauso viele Reihen wie Kästchen pro Reihe.' }],
         weg: `${n} ⋅ ${n} = ${n * n}.`, hinweise: H_TREPPE, erklaerung: erkl(v++),
-      }))
+      }, kaestchen('quadrat', 1)))
     } else {
       e.push(zahl({
         id: `folgen-treppe-2-${i}-treppe-${n}`, vorlage: 'folgen-treppe', schw: 2, themaId, stufe, frage: `Eine Treppe hat in den Reihen 1, 2, 3 … Kästchen. Wie viele Kästchen hat eine Treppe mit ${n} Reihen?`, etikett: 'Kästchen:', wert: tri(n),
         fehler: [{ wert: n * n, text: 'Eine Treppe ist kein Quadrat. Jede Reihe ist kürzer.' }, { wert: tri(n - 1), text: 'Die letzte Reihe fehlt noch.' }, { wert: tri(n) + n, text: 'Es wurde eine Reihe zu viel gezählt.' }],
         weg: `${Array.from({ length: n }, (_, k) => k + 1).join(' + ')} = ${tri(n)}.`, hinweise: H_TREPPE, erklaerung: erkl(v++),
-      }))
+      }, kaestchen('treppe', 1)))
     }
   })
   for (let n = 6; n <= 17; n++) {

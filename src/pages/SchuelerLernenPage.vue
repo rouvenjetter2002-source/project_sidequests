@@ -708,7 +708,10 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         </div>
       </section>
   </div>
-  <p v-else-if="geladen" class="lek__leer">Diese Lektion gibt es nicht.</p>
+  <div v-else-if="geladen" class="lek__leer">
+    <p>Diese Lektion gibt es nicht.</p>
+    <button type="button" class="lek__weiter" @click="router.push('/schueler/lernen')">Zurück zu «Lernen»</button>
+  </div>
 </template>
 
 <style scoped>

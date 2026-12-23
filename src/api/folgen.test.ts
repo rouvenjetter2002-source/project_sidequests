@@ -15,11 +15,11 @@ const nummer = (w: number[]) => (istFib(w) ? 'fib' : istGleich(w) ? 'gleich' : i
 
 describe('Folgen: Anzahl und Aufbau', () => {
   for (const v of VORLAGEN) {
-    it(`${v}: mindestens 12 Aufgaben je Schwierigkeit, eindeutige Kennungen, Bilder nur bei leicht, Eingabe vorhanden`, () => {
+    it(`${v}: mindestens 12 Aufgaben je Schwierigkeit, eindeutige Kennungen, Bilder nur bei leicht (Treppen auch bei mittel), Eingabe vorhanden`, () => {
       const l = von(v)
       for (const s of [1, 2, 3]) expect(l.filter((a) => a.schwierigkeit === s).length, `${v} ${s}`).toBeGreaterThanOrEqual(12)
       expect(new Set(l.map((a) => a.id)).size).toBe(l.length)
-      expect(l.filter((a) => a.schwierigkeit && a.schwierigkeit >= 2 && a.bild).length).toBe(0)
+      expect(l.filter((a) => a.schwierigkeit && a.schwierigkeit >= (v === 'folgen-treppe' ? 3 : 2) && a.bild).length).toBe(0)
       expect(l.some((a) => !!a.zahl)).toBe(true)
       for (const a of l.filter((x) => !x.zahl)) expect(a.antworten.length, a.id).toBe(4)
       for (const a of l.filter((x) => x.zahl)) {

@@ -108,11 +108,19 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </template>
 
     <template v-else-if="s.art === 'sPlan'">
-      <p v-if="!gesperrt" class="sp-klein">Ziehe die Karten auf die {{ s.da ? 'freien ' : '' }}Felder. Oder tippe zuerst die Karte an und dann das Feld.</p>
-      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da }">
+      <p v-if="!gesperrt" class="sp-klein">{{ s.satz ? 'Ziehe die Karten in die Lücken. Oder tippe zuerst die Karte an und dann die Lücke.' : `Ziehe die Karten auf die ${s.da ? 'freien ' : ''}Felder. Oder tippe zuerst die Karte an und dann das Feld.` }}</p>
+      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da || s.satz }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
-      <div class="sp-plan" :class="`sp-plan--${s.plan.length}`">
+      <p v-if="s.satz" class="sp-form sp-form--lang">
+        <template v-for="(t, i) in s.satz.split('□')" :key="i">
+          <span v-if="i" class="sp-luecketeil"><span class="sp-einsatz" :class="{ 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(i - 1) }" :data-ziel="i - 1" @click="tippKorb(i - 1)">
+            <button v-if="planKarte(i - 1) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(i - 1))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(i - 1))" @click.stop="getippt(() => tippKarte(planKarte(i - 1)))">{{ gross(karten[planKarte(i - 1)], s.satz.startsWith('□') ? i - 1 : 1) }}</button>
+            <button v-else type="button" class="sp-leer" :disabled="gesperrt || gewaehlt === null" :aria-label="`Lücke ${i}`" @click.stop="tippKorb(i - 1)" />
+          </span>{{ /^[.,?!]*/.exec(t)![0] }}</span><span>{{ i ? t.replace(/^[.,?!]+/, '') : t }}</span>
+        </template>
+      </p>
+      <div v-else class="sp-plan" :class="`sp-plan--${s.plan.length}`">
         <div v-if="s.da" class="sp-korb sp-planfeld sp-planfeld--da" :class="`sp-art--${s.da.art}`" :style="{ order: s.da.art }"><span class="sp-korbname">{{ WORTFARBEN[s.da.art] }}</span><b class="sp-karte sp-karte--drin">{{ s.da.wort }}</b></div>
         <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" :style="s.da ? { order: a } : undefined" @click="tippKorb(f)">
           <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da">{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
@@ -264,6 +272,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--5 { --farbe-art: var(--wort-partikel); }
 .sp-art--6 { --farbe-art: var(--fall-nominativ); }
 .sp-art--7 { --farbe-art: var(--fall-akkusativ); }
+.sp-art--8 { --farbe-art: var(--fall-dativ); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
@@ -274,6 +283,9 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-form .sp-ersetzt { text-decoration-color: var(--aufg-gold-1); }
 .sp-grund { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); }
 .sp-grund b { padding: var(--abstand-2) var(--abstand-3); font-size: clamp(17px, 4.6vw, 22px); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.sp-einsatz { display: inline-flex; vertical-align: middle; box-sizing: border-box; width: min(calc(100% - 16px), 210px); min-width: 170px; min-height: 54px; margin: 0 var(--abstand-1); padding: 3px; background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.sp-leer { width: 100%; background: none; border: 0; }
+.sp .sp-einsatz .sp-karte--drin { font-size: clamp(15px, 4.2vw, 19px); }
 .sp-luecketeil { display: inline-block; max-width: 100%; margin: 3px 0; line-height: 1.5; white-space: nowrap; }
 .sp-form .sp-feld--form { margin-right: 2px; width: min(calc(100% - 24px), 250px); font-size: clamp(17px, 4.6vw, 24px); }
 .sp-faelle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-text-breit); }
