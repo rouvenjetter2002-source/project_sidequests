@@ -1,26 +1,9 @@
 /* «Flächen und Umfang», Level 1: Rand und Fläche entdecken (docs/STUFENPLAN-FLAECHEN.md). */
-import { sammle as wuerfle, von } from './grundStufe1'
-import { wk, zk, type FErzeuger, type FRoh } from './flaechenBau'
+import { von } from './grundStufe1'
+import { fehler, gemischt, sammle, wk, zk, type FErzeuger, type Zufall } from './flaechenBau'
 import { alsText, beruehrungen, flaeche, formSchluessel, hatLoch, innen, masse, rechteck, seiten, umfang, verbunden, type FFigur, type FTeppich, type Halb, type Z } from './flaechenFigur'
 import { FIGUR_NAMEN, type FZiel } from './flaechenSpiel'
 
-type Zufall = Parameters<typeof von>[0]
-/** Würfelt Aufgaben, jede nur einmal. Gedrehte und gespiegelte Figuren zählen als gleich («schluessel») */
-function sammle(samen: number, wurf: (z: Zufall, i: number) => (FRoh & { schluessel: string }) | null): FRoh[] {
-  const da = new Set<string>()
-  return wuerfle<FRoh>(samen, (z, i) => {
-    const r = wurf(z, i)
-    if (!r || da.has(r.schluessel)) return null
-    da.add(r.schluessel)
-    const { schluessel, ...roh } = r
-    void schluessel
-    let k: ReturnType<FRoh['schritte']> | null = null
-    return { ...roh, schritte: () => (k ??= r.schritte()) }
-  }, 4000)
-}
-/** Typische Fehler: nie die Lösung selbst und jede Zahl nur einmal */
-const fehler = (wert: number, l: [number, string][]) => l.filter(([w], i) => w !== wert && w > 0 && l.findIndex((x) => x[0] === w) === i).map(([w, text]) => ({ wert: w, text }))
-const gemischt = <T,>(z: Zufall, l: T[]): T[] => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const j = von(z, 0, i); [r[i], r[j]] = [r[j], r[i]] } return r }
 const plus = (l: number[]) => l.join(' + ')
 const summe = (l: number[]) => l.reduce((a, b) => a + b, 0)
 const komma = (l: (string | number)[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}` : String(l[0]))

@@ -3,7 +3,7 @@ import { aufgabenPool } from './dummyAufgaben'
 import { eingabeStimmt, erklaerungFuer } from './erklaerungAufgabe'
 import { flaechenAuswahl, FLAECHEN_NAMEN, FLAECHEN_VORLAGEN } from './flaechenAufgaben'
 import { alsText, ausText, flaeche, hatLoch, masse, rechteck, seiten, umfang, verbunden, type FFigur, type Z } from './flaechenFigur'
-import type { FlaechenSpiel } from './flaechenSpiel'
+import type { FlaechenSpiel, FWunsch } from './flaechenSpiel'
 import { genauGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
 import { lernzielVon, LERNZIELE_FLAECHEN } from './lernziele'
@@ -27,12 +27,13 @@ function falsch(t: string): string | null {
 }
 
 describe('Flächen und Umfang: Aufbau', () => {
-  it('Level 1: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', () => {
-    expect(FLAECHEN_VORLAGEN).toHaveLength(4)
-    expect(LERNZIELE_FLAECHEN.filter((z) => z.stufe === 1)).toHaveLength(2)
-    expect(alle.length).toBeGreaterThanOrEqual(400); expect(alle.length).toBeLessThanOrEqual(600)
-    for (const v of FLAECHEN_VORLAGEN) {
-      expect(FLAECHEN_NAMEN[v], v).toBeTruthy(); expect(lernzielVon(v)?.stufe, v).toBe(1)
+  for (const stufe of [1, 2]) it(`Level ${stufe}: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben`, () => {
+    const vorlagen = FLAECHEN_VORLAGEN.filter((v) => v.startsWith(`flaechen${stufe}`)), l = alle.filter((a) => vorlagen.includes(a.vorlage!))
+    expect(vorlagen).toHaveLength(4)
+    expect(LERNZIELE_FLAECHEN.filter((z) => z.stufe === stufe)).toHaveLength(2)
+    expect(l.length).toBeGreaterThanOrEqual(400); expect(l.length).toBeLessThanOrEqual(600)
+    for (const v of vorlagen) {
+      expect(FLAECHEN_NAMEN[v], v).toBeTruthy(); expect(lernzielVon(v)?.stufe, v).toBe(stufe)
       for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.vorlage === v && a.schwierigkeit === s).map(genauGleich)).size, `${v} ${s}`).toBeGreaterThanOrEqual(20)
     }
   })
@@ -41,13 +42,13 @@ describe('Flächen und Umfang: Aufbau', () => {
       const s = a.spiel!, l = spielLoesung(s)
       expect(spielBereit(s, l), a.id).toBe(true); expect(pruefeSpiel(s, l).richtig, a.id).toBe(true)
       expect(spielBereit(s, spielStart(s)), a.id).toBe(false); expect(pruefeSpiel(s, spielStart(s)).richtig, a.id).toBe(false)
-      expect(spielText(s, l), a.id).not.toMatch(/undefined|NaN|–/)
+      expect(spielText(s, l), a.id).not.toMatch(/undefined|NaN|–|\?/)
     }
   })
-  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 2 kommt erst noch', async () => {
-    for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, 1); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 3 kommt erst noch', async () => {
+    for (const stufe of [1, 2] as const) for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of FLAECHEN_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm7', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
-    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 2)
+    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 3)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
   })
 })
@@ -102,6 +103,59 @@ describe('Flächen und Umfang: Lösungen nachrechnen', () => {
       expect(flaeche(l) + flaeche(s.zu), a.id).toBe(flaeche(s.a)); expect(new Set(belegt).size, a.id).toBe(belegt.length)
       for (const f of [l, s.zu]) for (const p of z(f)) { const [x, y] = p.split(',').map(Number); expect(x < s.b && y < s.h, a.id).toBe(true) }
       expect(pruefeSpiel(s, ['5,3']).richtig, a.id).toBe(false)
+    }
+  })
+})
+
+describe('Flächen und Umfang, Level 2: Lösungen nachrechnen', () => {
+  /** Alle Zahlen einer Frage */
+  const zahlen = (t: string) => (t.match(/\d+(\.\d+)?/g) ?? []).map(Number)
+  it('Rechteck nach Wunsch: Die Frage, die Wünsche und die Lösung passen zusammen', () => {
+    for (const { a, s } of mit('fZiehen')) {
+      const l = s.loesung.map((t) => t.split(',').map(Number)), z = zahlen(a.frage)
+      for (const [x, y, b, h] of l) expect(x + b <= s.b && y + h <= s.h, a.id).toBe(true)
+      const u = l.map(([, , b, h]) => kanten(rechteck(b, h))), f = l.map(([, , b, h]) => rechteck(b, h).length)
+      if (a.schwierigkeit === 1) { expect(f[0], a.id).toBe(z[0]); expect(l[0].slice(2), a.id).toContain(z[1]) }
+      if (a.schwierigkeit === 2) { expect(u, a.id).toEqual([z[0], z[0]]); if (z[1]) expect(l[0].slice(2), a.id).toContain(z[1]); expect([...l[0].slice(2)].sort().join(), a.id).not.toBe([...l[1].slice(2)].sort().join()) }
+      if (a.schwierigkeit === 3) expect([u[0], f[0]], a.id).toEqual(z)
+    }
+  })
+  it('Rechteck nach Wunsch: Jedes passende Rechteck zählt, typische Fehler bekommen den passenden Tipp', () => {
+    const p = (ziele: FWunsch[], ...ein: string[]) => pruefeSpiel({ art: 'fZiehen', b: 10, h: 8, ziele, loesung: ein }, ein)
+    expect(p([{ flaeche: 12, seite: 3 }], '4,2,3,4').richtig).toBe(true); expect(p([{ flaeche: 12, seite: 3 }], '0,0,4,3').richtig).toBe(true)
+    expect(p([{ flaeche: 12, seite: 3 }], '0,0,6,2').rueck).toMatch(/Seite soll aber 3 lang/)
+    expect(p([{ flaeche: 12, seite: 3 }], '0,0,3,3').rueck).toMatch(/Umfang 12. Gesucht ist aber die Fläche/)
+    expect(p([{ umfang: 16 }, { umfang: 16 }], '0,0,5,3', '0,0,3,5').rueck).toMatch(/nur gedreht/)
+    expect(p([{ umfang: 16 }, { umfang: 16 }], '0,0,5,3', '2,0,5,3').rueck).toMatch(/sind gleich/)
+    expect(p([{ umfang: 16 }, { umfang: 16 }], '0,0,5,3', '0,0,8,2').rueck).toMatch(/Fläche 16. Gesucht ist aber der Umfang/)
+    expect(p([{ umfang: 16 }, { umfang: 16 }], '0,0,5,3', '0,0,4,4').richtig).toBe(true)
+    expect(p([{ umfang: 20, flaeche: 21 }], '0,0,6,4').rueck).toMatch(/^Der Umfang passt schon/)
+    expect(p([{ umfang: 20, flaeche: 24 }], '0,0,8,3').rueck).toMatch(/^Die Fläche passt schon/)
+  })
+  it('Zimmer und Plan: Umfang, Fläche und Seiten aus der Frage neu berechnet', () => {
+    for (const { a, s } of mit('fRechnen')) {
+      const z = zahlen(a.frage), wert = s.felder.map((f) => f.wert), name = s.felder.map((f) => f.name).join()
+      const soll = name === 'Umfang,Fläche' ? [z[0] + z[0] + z[1] + z[1], z[0] * z[1]] : name === 'Länge' ? [z[0] / z[1]] : name === 'Breite' ? [(z[0] - 2 * z[1]) / 2]
+        : name === 'Fläche' ? [(z[0] / 4) ** 2] : z.length === 1 ? [4 * Math.sqrt(z[0])] : [2 * (z[0] / z[1] + z[1])]
+      expect(wert, `${a.id} ${a.frage}`).toEqual(soll)
+      for (const f of s.felder) expect(f.einheit, a.id).toBe(f.name === 'Fläche' ? 'm²' : 'm')
+      /* Kein Fehler ist die Lösung, und kein Tipp nennt sie */
+      for (const f of s.fehler) { expect(pruefeSpiel(s, f.werte.map((x) => String(x ?? 1))).richtig, a.id).toBe(false); for (const w of wert) expect(f.text, a.id).not.toMatch(new RegExp(`(^|\\D)${w}(\\D|$)`)) }
+    }
+  })
+  it('Zahlen: Punkt und Komma zählen beide, vertauscht und halb richtig bekommen den passenden Tipp', () => {
+    const { s } = mit('fRechnen').find(({ s: x }) => x.felder.length === 2 && x.felder.some((f) => !Number.isInteger(f.wert)))!
+    const [u, f] = s.felder.map((x) => String(x.wert))
+    expect(pruefeSpiel(s, [u.replace('.', ','), f.replace('.', ',')]).richtig).toBe(true)
+    expect(pruefeSpiel(s, [f, u]).rueck).toMatch(/vertauscht/); expect(pruefeSpiel(s, [u, '1']).rueck).toMatch(/^Der Umfang stimmt\./); expect(pruefeSpiel(s, ['1', f]).rueck).toMatch(/^Die Fläche stimmt\./)
+    expect(spielBereit(s, [u, '.'])).toBe(false)
+  })
+  it('Rand oder innen: Bei Angaben mit Zahl passt die Einheit zum Korb', () => {
+    for (const a of alle) {
+      const s = a.spiel
+      if (s?.art !== 'wSortieren') continue
+      expect(new Set(s.karten.map((k) => k.text)).size, a.id).toBe(s.karten.length); expect(new Set(s.richtig).size, a.id).toBe(s.koerbe.length)
+      if (a.schwierigkeit === 2) s.karten.forEach((k, i) => expect(s.koerbe[s.richtig[i]], a.id).toBe(k.text!.endsWith('²') ? 'Fläche' : 'Umfang'))
     }
   })
 })

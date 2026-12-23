@@ -142,6 +142,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl1-umfang', stufe: 1, name: 'Den Umfang als Weg rund um eine Figur bestimmen', vorlagen: ['flaechen1-rand', 'flaechen1-gehege'] },
   { id: 'fl1-flaeche', stufe: 1, name: 'Flächen mit Einheitsquadraten auszählen und vergleichen', vorlagen: ['flaechen1-boden', 'flaechen1-gleich'] },
+  { id: 'fl2-unterscheiden', stufe: 2, name: 'Umfang und Fläche unterscheiden', vorlagen: ['flaechen2-sortieren', 'flaechen2-wunsch'] },
+  { id: 'fl2-berechnen', stufe: 2, name: 'Umfang, Fläche und fehlende Seiten berechnen', vorlagen: ['flaechen2-zimmer', 'flaechen2-plan'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */

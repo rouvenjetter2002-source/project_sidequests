@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/* Die Spiel-Aufgaben zu «Flächen und Umfang»: Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen.
+/* Die Spiel-Aufgaben zu «Flächen und Umfang»: Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen,
+   Rechteck aufziehen, Zahlen berechnen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in flaechenSpiel.ts). */
 import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
-import { alsText, ausText, masse, randStuecke, type FFigur, type Z } from '../../api/flaechenFigur'
-import { FIGUR_NAMEN } from '../../api/flaechenSpiel'
+import { alsText, ausText, masse, randStuecke, rechteck, type FFigur, type Z } from '../../api/flaechenFigur'
+import { FIGUR_NAMEN, gezogen } from '../../api/flaechenSpiel'
 import { useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
@@ -41,7 +42,7 @@ function nochmals() { spur.clear(); ameise.value = null }
 const start = computed(() => { const [a] = rand.value[0] ?? [[0, 0]]; return { x: a[0] * 40, y: a[1] * 40, w: 0 } })
 
 /* ---------- Kästchen färben ---------- */
-const feld = computed(() => { const x = s.value; return x.art === 'fBauen' || x.art === 'fErgaenzen' ? { b: x.b, h: x.h } : x.art === 'fZahl' ? masse(x.figur) : { b: 1, h: 1 } })
+const feld = computed(() => { const x = s.value; return x.art === 'fBauen' || x.art === 'fErgaenzen' || x.art === 'fZiehen' ? { b: x.b, h: x.h } : x.art === 'fZahl' ? masse(x.figur) : { b: 1, h: 1 } })
 const fest = computed(() => new Set(s.value.art === 'fErgaenzen' ? [...s.value.zu.ganz, ...(s.value.zu.halb ?? []).map((q): Z => [q.x, q.y])].map(String) : []))
 let art: 'dazu' | 'weg' = 'dazu'
 let bild: FFigur = { ganz: [] }
@@ -88,6 +89,38 @@ function pfeil(e: KeyboardEvent, i: number) {
   else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); malStart(i, [p[0] + 0.5, p[1] + 0.5]) }
 }
 
+/* ---------- Rechteck aufziehen: von einer Ecke zur gegenüberliegenden ---------- */
+const figurVon = (t: string): FFigur => { const r = gezogen(t); return { ganz: r ? rechteck(r.b, r.h).map(([x, y]): Z => [x + r.x, y + r.y]) : [] } }
+let ecke: Z = [0, 0]
+const imFeld = (p: Z): Z => [Math.min(feld.value.b - 1, Math.max(0, Math.floor(p[0]))), Math.min(feld.value.h - 1, Math.max(0, Math.floor(p[1])))]
+function ziehe(i: number, p: Z, neu = false) {
+  if (props.gesperrt) return
+  const z = imFeld(p)
+  if (neu) ecke = z
+  setze(i, [Math.min(ecke[0], z[0]), Math.min(ecke[1], z[1]), Math.abs(ecke[0] - z[0]) + 1, Math.abs(ecke[1] - z[1]) + 1].join())
+}
+/** Mit der Tastatur: Die Pfeile machen das Rechteck breiter, schmaler, höher oder niedriger */
+function dehne(e: KeyboardEvent, i: number) {
+  const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Z>)[e.key]
+  if (!d || props.gesperrt) return
+  e.preventDefault()
+  const r = gezogen(props.ein[i])
+  setze(i, r ? [r.x, r.y, Math.min(feld.value.b - r.x, Math.max(1, r.b + d[0])), Math.min(feld.value.h - r.y, Math.max(1, r.h + d[1]))].join() : '0,0,1,1')
+}
+const seitenText = (t: string) => { const r = gezogen(t); return r ? `Seiten: ${r.b} und ${r.h}` : 'Noch kein Rechteck' }
+
+/* ---------- Zahlen berechnen, leicht mit einem Plan ---------- */
+function dezimal(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^\d.,]/g, '').slice(0, 6); setze(i, el.value) }
+const plan = computed(() => {
+  const p = s.value.art === 'fRechnen' ? s.value.plan : undefined
+  if (!p) return null
+  /* Ein zerrissener Plan ist immer gleich breit gezeichnet: Das Bild verrät die Länge nicht */
+  const k = Math.min(36, 300 / p.b, 190 / p.h), b = p.riss ? 250 : p.b * k, h = p.riss ? 150 : p.h * k
+  const zacken = [[0, 0], [16, 21], [-6, 43], [20, 64], [2, 86], [22, 107], [-4, 129], [10, 150]]
+  const umriss = p.riss ? `M${b} 0H0V${h}H${b + 10}` : `M0 0H${b}V${h}H0Z`
+  return { ...p, bb: b, hh: h, umriss, flaeche: p.riss ? `M0 0${zacken.map(([x, y]) => `L${b + x} ${y}`).join('')}L0 ${h}Z` : umriss, netz: p.riss ? '' : [...Array.from({ length: p.b - 1 }, (_, i) => `M${(i + 1) * k} 0V${h}`), ...Array.from({ length: p.h - 1 }, (_, i) => `M0 ${(i + 1) * k}H${b}`)].join('') }
+})
+
 /* ---------- Figuren ordnen ---------- */
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => !props.gesperrt, fallen: (k, ziel) => { if (ziel !== null) lege(k, Number(ziel)); else nimm(k) } })
 const liegt = (k: number) => props.ein.includes(String(k))
@@ -123,6 +156,29 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
         </figure>
       </div>
       <p class="fs-klein" :class="{ 'fs-unsichtbar': gesperrt }">Tippe Kästchen an oder fahre darüber.</p>
+    </template>
+
+    <template v-else-if="s.art === 'fZiehen'">
+      <div class="fs-felder" :class="{ 'fs-felder--zwei': s.ziele.length > 1 }">
+        <figure v-for="(z, i) in s.ziele" :key="i" class="fs-feld" :class="marke(i)">
+          <figcaption v-if="s.ziele.length > 1">Rechteck {{ i + 1 }}{{ z.seite ? `, eine Seite ${z.seite} lang` : '' }}</figcaption>
+          <div class="fs-gitter" role="application" :tabindex="gesperrt ? -1 : 0" :aria-label="`Gitter für Rechteck ${i + 1}. ${seitenText(ein[i])}. Mit den Pfeiltasten änderst du die Seiten.`" @keydown="dehne($event, i)">
+            <FlaechenFigur :figur="figurVon(ein[i])" :b="s.b" :h="s.h" zaun :malbar="!gesperrt" @start="(p) => ziehe(i, p, true)" @bewegt="(p) => ziehe(i, p)" />
+          </div>
+          <p class="fs-seiten" aria-live="polite">{{ seitenText(ein[i]) }}</p>
+        </figure>
+      </div>
+      <p class="fs-klein" :class="{ 'fs-unsichtbar': gesperrt }">Ziehe mit dem Finger oder der Maus von einer Ecke zur anderen.</p>
+    </template>
+
+    <template v-else-if="s.art === 'fRechnen'">
+      <svg v-if="plan" class="fs-plan" :viewBox="`-64 -40 ${plan.bb + 128} ${plan.hh + 52}`" :style="{ '--b': plan.bb + 128 }" role="img" :aria-label="plan.riss ? 'Zerrissener Plan, rechts fehlt ein Stück' : 'Plan mit Länge und Breite'">
+        <path :d="plan.flaeche" class="fs-planinnen" /><path v-if="plan.netz" :d="plan.netz" class="fs-plannetz" /><path :d="plan.umriss" class="fs-planrand" />
+        <text v-if="plan.tb" :x="plan.bb / 2" y="-14">{{ plan.tb }}</text><text v-if="plan.th" x="-34" :y="plan.hh / 2 + 7">{{ plan.th }}</text><text v-if="plan.innen" :x="plan.bb / 2" :y="plan.hh / 2 + 8">{{ plan.innen }}</text>
+      </svg>
+      <div class="fs-zahlen" :class="{ 'fs-zahlen--zwei': s.felder.length > 1 }">
+        <label v-for="(f, i) in s.felder" :key="i" class="fs-antwort"><span>{{ f.name }}:</span><input type="text" :inputmode="Number.isInteger(f.wert) ? 'numeric' : 'decimal'" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span class="fs-einheit">{{ f.einheit }}</span></label>
+      </div>
     </template>
 
     <template v-else-if="s.art === 'fErgaenzen'">
@@ -172,6 +228,16 @@ input {
 }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+
+.fs-zahlen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-5); }
+.fs-zahlen--zwei .fs-antwort > span:first-child { min-width: 4.4em; text-align: right; }
+.fs-einheit { min-width: 1.6em; }
+.fs .fs-seiten { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); }
+.fs-plan { display: block; width: min(100%, calc(var(--b) * 1px)); }
+.fs-plan text { fill: var(--aufg-frage-text); font-size: 21px; font-weight: 700; text-anchor: middle; }
+.fs-planinnen { fill: var(--aufg-bild-blau); opacity: 0.35; }
+.fs-plannetz { fill: none; stroke: var(--aufg-karte); stroke-width: 2; }
+.fs-planrand { fill: none; stroke: var(--aufg-bild-orange); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 
 .fs-felder { display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; gap: var(--abstand-4); width: 100%; }
 .fs-felder--zwei { grid-template-columns: repeat(2, minmax(0, 300px)); }
