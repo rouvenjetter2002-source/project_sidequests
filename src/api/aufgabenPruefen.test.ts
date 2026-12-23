@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notizenText, stichprobe, typStand, type PruefEintrag } from './aufgabenPruefen'
+import { naechsteOffene, notizenText, probeStart, stichprobe, typStand, type PruefEintrag } from './aufgabenPruefen'
 import { termLesenAufgaben } from './vorlagen'
 import type { Schwierigkeit } from './types'
 
@@ -20,6 +20,25 @@ describe('Aufgaben prüfen', () => {
     expect(stichprobe(pool, stand, { neu: true }).some((a) => leicht.includes(a))).toBe(false)
     const mit = pool[50].id
     expect(stichprobe(pool, stand, { mit }).some((a) => a.id === mit)).toBe(true)
+  })
+  it('die gewählte Schwierigkeit bleibt bei einer neuen Stichprobe', () => {
+    const p = stichprobe(pool, [])
+    const nichts = () => false
+    expect(probeStart(p, nichts)).toBe(0)
+    expect(probeStart(p, nichts, 2)).toBe(3)
+    expect(probeStart(p, nichts, 3)).toBe(6)
+    expect(probeStart(p, (a) => a === p[6], 3)).toBe(7)
+    expect(probeStart(p, () => true, 3)).toBe(6)
+    expect(probeStart(p.slice(0, 6), nichts, 3)).toBe(0)
+    expect(probeStart([], nichts, 3)).toBe(0)
+  })
+  it('nach «Passt» geht es nie von selbst zurück zu leichteren Aufgaben', () => {
+    const p = stichprobe(pool, [])
+    const geprueft = (...nr: number[]) => (a: (typeof p)[number]) => nr.includes(p.indexOf(a))
+    expect(naechsteOffene(p, 6, geprueft(6))).toBe(7)
+    expect(naechsteOffene(p, 8, geprueft(8))).toBe(6)
+    expect(naechsteOffene(p, 8, geprueft(6, 7, 8))).toBe(8)
+    expect(naechsteOffene(p, 5, geprueft(3, 4, 5))).toBe(6)
   })
   it('fertig ist ein Typ erst mit der ganzen Stichprobe und ohne offene Notiz', () => {
     const drei = (s: Schwierigkeit, n: number) => Array.from({ length: n }, (_, i) => eintrag(`${s}-${i}`, s))

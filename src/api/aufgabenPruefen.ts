@@ -66,6 +66,27 @@ export function stichprobe(aufgaben: Aufgabe[], eintraege: PruefEintrag[], wahl:
   )
 }
 
+/** Wo eine neue Stichprobe beginnt: bei der gewählten Schwierigkeit, dort bei der ersten noch nicht geprüften Aufgabe */
+export function probeStart(probe: Aufgabe[], istGeprueft: (a: Aufgabe) => boolean, gewaehlt?: Schwierigkeit): number {
+  const gleiche = probe.filter((a) => schwere(a) === gewaehlt)
+  const auswahl = gleiche.length ? gleiche : probe
+  const start = auswahl.find((a) => !istGeprueft(a)) ?? auswahl[0]
+  return start ? probe.indexOf(start) : 0
+}
+
+/** Wohin es nach dem Prüfen geht: zuerst in derselben Schwierigkeit, dann schwerer, nie von selbst zurück zu leichteren */
+export function naechsteOffene(probe: Aufgabe[], nr: number, istGeprueft: (a: Aufgabe) => boolean): number {
+  const jetzt = probe[nr]
+  if (!jetzt) return nr
+  const offen = (a: Aufgabe) => !istGeprueft(a)
+  const gleich = (a: Aufgabe) => schwere(a) === schwere(jetzt)
+  const ziel =
+    probe.find((a, i) => i > nr && gleich(a) && offen(a)) ??
+    probe.find((a) => gleich(a) && offen(a)) ??
+    probe.find((a) => schwere(a) > schwere(jetzt) && offen(a))
+  return ziel ? probe.indexOf(ziel) : nr
+}
+
 /** Alle offenen Notizen als Text zum Einfügen in den Chat */
 export function notizenText(notizen: { eintrag: PruefEintrag; typName: string; frage: string }[]): string {
   const teile = notizen.map(({ eintrag: e, typName, frage }, i) =>

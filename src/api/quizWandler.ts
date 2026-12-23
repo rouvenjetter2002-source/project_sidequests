@@ -55,6 +55,12 @@ function wortFrage(a: Aufgabe): Aufgabe[] {
       const i = moeglich[h % moeglich.length], r = WORTARTEN[Number(richtig[i])]
       return frageMitVier(a, `${satz} Welche Wortart ist «${woerter[i]}»?`, r, WORTARTEN.filter((x) => x !== r).map((text) => ({ text, feedback: tipp })))
     }
+    /* Level 6: gleiches Wort, andere Wortart. Gefragt ist einer der Sätze */
+    if (a.vorlage === 'wortarten6-gleich') {
+      const name = (f: string) => (f === '5' ? 'Partikel' : WORTARTEN[Number(f)]), i = h % woerter.length, r = name(richtig[i]), t = s.saetze![i]
+      const ganz = `${t[0]} ${woerter[i]} ${t[1]}`.trim().replace(/ (?=[.?!])/g, '')
+      return frageMitVier(a, `«${ganz}» Welche Wortart ist «${woerter[i]}» hier?`, r, drehen([...WORTARTEN, 'Partikel'].filter((x) => x !== r), h).slice(0, 3).map((text) => ({ text, feedback: tipp })))
+    }
     /* Level 5: alle fünf Wortarten (5 ist die Partikel) */
     if (a.vorlage === 'wortarten5-anmalen') {
       const name = (f: string) => (f === '5' ? 'Partikel' : WORTARTEN[Number(f)])
