@@ -53,7 +53,10 @@ describe('Fortschritt-Raster', () => {
   it('Solo: Stufe und letzte Runde, nach Aufstieg die Sterne', () => {
     const jetzt = new Date().toISOString()
     const runde = { schuelerId: 'k1', thema: thema.id, sterne: 2, richtig: 4, gesamt: 10, stern: false, zuletzt: jetzt }
-    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [runde]))).toMatchObject({ art: 'hilfe', haupt: '4/10', oben: 'Level 3' })
-    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [{ ...runde, sterne: 3, richtig: 10, stern: true }]))).toMatchObject({ art: 'gut', sterne: 3, oben: 'Level 4' })
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [runde]))).toMatchObject({ art: 'hilfe', haupt: '★ 2' })
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [{ ...runde, sterne: 3, richtig: 10, stern: true }]))).toMatchObject({ art: 'gut', haupt: '★ 3' })
+    expect(zelleVon({ art: 'lektion', lektion: raster.lektionen[0]!.lektion }, 'k1', 'Lena', daten()).art).toBe('leer')
+    expect(zelleVon({ art: 'lektion', lektion: raster.lektionen[0]!.lektion }, 'k1', 'Lena', daten([zeile({ prozent: 40 })]))).toMatchObject({ art: 'neutral', haupt: '40%' })
+    expect(zelleVon({ art: 'lektion', lektion: raster.lektionen[0]!.lektion }, 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 2, gesamt: 5 } } })]))).toMatchObject({ art: 'hilfe', haupt: '2/5' })
   })
 })

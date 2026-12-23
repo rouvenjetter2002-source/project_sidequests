@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { grundAuswahl } from './grundSpiel'
 import { tafelAuswahl } from './index'
-import { fuerTafel, tafelFrage } from './tafelAufgaben'
+import type { Aufgabe } from './types'
+import { fuerTafel, tafelFrage, tafelFrageGesehen } from './tafelAufgaben'
 import { teileAus, trifft } from './whiteboard'
 
 it('speichert nur sichtbare Fragen und Antwortmöglichkeiten, auch bei der Live-Übertragung', () => {
@@ -34,4 +36,28 @@ it('behält das breite Bild einer Winkel-Aufgabe beim Speichern und Teilen bei',
   const karte = { ...tafelFrage(a), art: 'aufgabe', id: 'test', x: 0, y: 0, breite: 600 }
   const [neu] = teileAus(JSON.parse(JSON.stringify([karte])))
   expect(neu?.art === 'aufgabe' && neu.bild?.breit).toBe(true)
+})
+
+it('bringt jede gelöste Aufgabe aufs Whiteboard, auch zum Ziehen und Ausfüllen, ohne Hinweise und Rückmeldungen', () => {
+  const eine = [...new Map([...grundAuswahl(), ...aufgabenPool].map(a => [a.vorlage ?? a.themaId, a])).values()]
+  expect(eine.some(a => !fuerTafel(a))).toBe(true)
+  for (const a of eine) {
+    const [neu] = teileAus(JSON.parse(JSON.stringify([{ ...tafelFrageGesehen(a), art: 'aufgabe', id: 'test', x: 0, y: 0, breite: 600 }])))
+    if (neu?.art !== 'aufgabe') throw Error(a.id)
+    expect(!!neu.echt).toBe(!fuerTafel(a))
+    if (!neu.echt) continue
+    expect(neu.echt.hinweise).toEqual([])
+    expect(neu.echt.antworten.every(x => !x.feedback)).toBe(true)
+  }
+})
+
+it('behält bei gelösten Aufgaben die Reihenfolge der Antworten', () => {
+  const a = aufgabenPool.find(a => fuerTafel(a) && a.mischen && a.antworten.length > 3)!
+  expect(tafelFrageGesehen(a).antworten.map(x => x.text)).toEqual(a.antworten.map(x => x.text))
+})
+
+it('verrät bei Fragen der Lernkontrolle die Lösung nicht', () => {
+  const kontrolle = { id: 'a', lernziel: 'x', text: 'Wie viele Hölzchen hat Figur 6?', zahl: 19, weg: '3 ⋅ 6 + 1 = 19', folge: { form: 'quadrat', n: 6, zeige: [1, 2] } }
+  const a = { frage: kontrolle.text, vorlage: 'lz:x', kontrolle } as unknown as Aufgabe
+  expect(JSON.stringify(tafelFrageGesehen(a))).not.toContain('19')
 })
