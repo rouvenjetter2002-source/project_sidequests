@@ -1,7 +1,7 @@
-# Wortarten, Level 6: Wörter wechseln die Wortart (Entwurf, wartet auf das OK)
+# Wortarten, Level 6: Wörter wechseln die Wortart (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
-Kein Satz und kein Lösungswort kommt zweimal vor. Sätze aus Level 2 bis 5 werden nicht wiederholt.
+Kein Satz kommt zweimal vor. Sätze aus Level 2 bis 5 werden nicht wiederholt.
 
 **Festlegungen**
 - Farben wie bisher: Nomen braun, Verb blau, Adjektiv gelb, Pronomen orange, Partikel grün.

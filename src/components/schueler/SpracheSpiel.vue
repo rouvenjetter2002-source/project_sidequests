@@ -46,6 +46,8 @@ const sFormAnfang = (x: SpracheSpiel) => (x.art === 'sForm' ? x.anfang ?? '' : '
 /** Der erste Buchstabe steht fest vor dem Feld, gespeichert wird das ganze Wort */
 const anfang = computed(() => (sFormAnfang(s.value)))
 const tippe = (t: string) => setze(0, t.trim() ? anfang.value + t : '')
+/** Wortfamilie: die wievielte Lücke ist dieses Feld? */
+const lueckeNr = (i: number) => (s.value.art === 'sFamilie' ? s.value.felder.slice(0, i).filter((f) => f.richtig).length : 0)
 const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.value.unter ? 12 : 18)
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
@@ -54,9 +56,12 @@ const gewaehlteFarbe = ref(0)
 const farbe1 = computed(() => (satz.value?.farben.includes(gewaehlteFarbe.value) ? gewaehlteFarbe.value : satz.value?.farben[0] ?? 0))
 const pinsel = computed(() => String(farbe1.value))
 /** Darf man dieses Wort anmalen? Bei Mia nur die angemalten, schon fertige Wörter nie */
-const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && (!satz.value.mia || satz.value.mia[i] !== '')
+const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && !(satz.value.gross && i === 0) && (!satz.value.mia || satz.value.mia[i] !== '')
 const wortFarbe = (i: number) => { const x = satz.value!; return x.einzeln ? (props.gesperrt && props.ein[i] && props.marken[i] ? x.richtig[i] : x.mia![i]) : props.ein[i] }
-const ersterTeil = computed(() => satz.value?.richtig.indexOf('1') ?? -1), letzterTeil = computed(() => satz.value?.richtig.lastIndexOf('1') ?? -1)
+const ersterTeil = computed(() => satz.value?.bogen?.[0] ?? satz.value?.richtig.indexOf('1') ?? -1), letzterTeil = computed(() => satz.value?.bogen?.[1] ?? satz.value?.richtig.lastIndexOf('1') ?? -1)
+const mitKlammer = computed(() => !!satz.value && !!(satz.value.klammer || satz.value.bogen))
+/** Gross oder klein: Das gewählte Wort zeigt den grossen Anfangsbuchstaben */
+const wortText = (w: string, i: number) => (satz.value!.gross && props.ein[i] && !satz.value!.fest?.[i] ? gross(w, 0) : w)
 /* Beim Wischen gilt für alle Wörter, was beim ersten geschah: anmalen oder wegnehmen */
 let strich: { zeiger: number; wert: string; schon: Set<number> } | null = null
 function neuerWert(i: number) { const x = satz.value!; return x.einzeln ? (props.ein[i] ? '' : x.richtig[i]) : !x.mia && props.ein[i] === pinsel.value ? '' : pinsel.value }
@@ -101,17 +106,26 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </template>
 
     <template v-else-if="s.art === 'sPlan'">
-      <p v-if="!gesperrt" class="sp-klein">Ziehe die Karten auf die Felder. Oder tippe zuerst die Karte an und dann das Feld.</p>
-      <div class="sp-karten sp-karten--plan">
+      <p v-if="!gesperrt" class="sp-klein">Ziehe die Karten auf die {{ s.da ? 'freien ' : '' }}Felder. Oder tippe zuerst die Karte an und dann das Feld.</p>
+      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
       <div class="sp-plan" :class="`sp-plan--${s.plan.length}`">
-        <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" @click="tippKorb(f)">
-          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small>{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
-          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ gross(karten[planKarte(f)], f) }}</button>
+        <div v-if="s.da" class="sp-korb sp-planfeld sp-planfeld--da" :class="`sp-art--${s.da.art}`" :style="{ order: s.da.art }"><span class="sp-korbname">{{ WORTFARBEN[s.da.art] }}</span><b class="sp-karte sp-karte--drin">{{ s.da.wort }}</b></div>
+        <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" :style="s.da ? { order: a } : undefined" @click="tippKorb(f)">
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da">{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
+          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ s.da ? karten[planKarte(f)] : gross(karten[planKarte(f)], f) }}</button>
         </div>
       </div>
     </template>
+
+    <div v-else-if="s.art === 'sFamilie'" class="sp-familie">
+      <label v-for="(f, i) in s.felder" :key="i" class="sp-korb sp-planfeld" :class="[`sp-art--${f.art}`, { 'sp-planfeld--da': f.wort }]">
+        <span class="sp-korbname">{{ WORTFARBEN[f.art] }}</span>
+        <b v-if="f.wort" class="sp-karte sp-karte--drin">{{ f.wort }}</b>
+        <input v-else class="sp-feld" :class="marke(lueckeNr(i))" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" :value="ein[lueckeNr(i)]" :disabled="gesperrt" @input="setze(lueckeNr(i), ($event.target as HTMLInputElement).value)" @keydown.enter="emit('pruefen')" />
+      </label>
+    </div>
 
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
       <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
@@ -119,13 +133,24 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </div>
       <Bauplan v-if="satz.plan" :plan="satz.plan" />
       <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
-      <div class="sp-satz" :class="{ 'sp-satz--klammer': satz.klammer }">
+      <div v-if="satz.saetze" class="sp-zeilen">
+        <p v-for="(z, i) in satz.saetze" :key="i" class="sp-zeile">
+          <span v-if="z[0]">{{ z[0] }}</span>
+          <button type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''" :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i)]" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)">
+            <span>{{ satz.woerter[i] }}</span>
+            <small aria-hidden="true">{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small>
+            <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] }}</span>
+          </button>
+          <span v-if="z[1]" :class="{ 'sp-nah': /^[.?!]/.test(z[1]) }">{{ z[1] }}</span>
+        </p>
+      </div>
+      <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross }">
         <button
           v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
-          :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': satz.klammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': satz.klammer && gesperrt }]"
+          :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': mitKlammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': mitKlammer && gesperrt }]"
           :style="{ '--nr': i - ersterTeil }" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)"
         >
-          <span>{{ w }}</span>
+          <span>{{ wortText(w, i) }}</span>
           <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small>
           <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] || 'gewählt' }}</span>
         </button>
@@ -151,6 +176,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); width: var(--spiel-tafel); }
 .sp-karte { box-sizing: border-box; min-width: 0; min-height: 48px; padding: var(--abstand-2) var(--abstand-1); font: inherit; font-size: clamp(13px, 3.7vw, 20px); font-weight: var(--gewicht-fett); line-height: 1.3; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .sp-karte:disabled { opacity: 1; }
+.sp-karten--vier { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, calc(var(--spiel-tafel) * 1.35)); }
+@media (max-width: 700px) { .sp-karten--vier { grid-template-columns: repeat(2, minmax(0, 1fr)); width: var(--spiel-tafel); } }
 .sp-weg { visibility: hidden; }
 .sp-karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); outline: var(--linie-mittel) solid var(--aufg-gold-1); }
 .sp-koerbe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); width: var(--spiel-text); }
@@ -170,6 +197,19 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-planfeld .sp-korbname { font-size: clamp(13px, 3.6vw, 17px); }
 .sp .sp-planfeld .sp-karte--drin { font-size: clamp(13px, 3.7vw, 17px); }
 @media (max-width: 700px) { .sp-plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sp-planfeld--da { border-style: solid; }
+.sp-planfeld--da .sp-karte { display: grid; place-items: center; }
+.sp-planfeld .sp-korbname { text-align: center; }
+.sp-familie { display: flex; justify-content: center; gap: var(--abstand-3); width: 100%; }
+.sp-familie .sp-planfeld { flex: 0 1 230px; gap: var(--abstand-2); padding: var(--abstand-2); }
+.sp-familie .sp-feld { width: 100%; font-size: clamp(17px, 4.6vw, 20px); }
+.sp .sp-familie .sp-karte--drin { min-height: 54px; font-size: clamp(17px, 4.6vw, 20px); }
+@media (max-width: 700px) { .sp-familie { flex-direction: column; } .sp-familie .sp-planfeld { flex: none; display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; min-height: 0; } }
+/* Mehrere Sätze untereinander, in jedem ist ein Wort umrandet */
+.sp-zeilen { display: flex; flex-direction: column; gap: var(--abstand-3); width: 100%; }
+.sp-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-1) var(--abstand-2); font-size: clamp(17px, 4.6vw, 24px); }
+.sp-zeile .sp-wort { min-height: 58px; }
+.sp-zeile .sp-nah { margin-left: calc(-1 * var(--abstand-1)); }
 .sp-satzfeld--saetze .sp-satz { flex-direction: column; align-items: stretch; width: var(--spiel-text); gap: var(--abstand-2); }
 .sp-satzfeld--saetze .sp-wort { min-height: 52px; font-size: clamp(15px, 4.1vw, 20px); }
 .sp-satzfeld--saetze .sp-wort small { display: none; }
@@ -221,9 +261,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-vor--da { max-width: 4em; margin-right: 0.5em; opacity: 1; transform: none; transition: transform 0.5s ease-out 0.1s, opacity 0.3s ease 0.1s; }
 .sp-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Die Klammer wächst vom ersten zum letzten Verbteil */
-.sp-wort--innen::after { content: ''; position: absolute; z-index: 1; left: calc(-1 * var(--abstand-2)); right: 0; bottom: -14px; height: 8px; border-bottom: 4px solid var(--wort-verb); transform: scaleX(0); transform-origin: left; }
+.sp-wort--innen::after { content: ''; position: absolute; z-index: 1; left: calc(-1 * var(--abstand-2) - 2 * var(--linie-mittel)); right: 0; bottom: -14px; height: 8px; border-bottom: 4px solid var(--wort-verb); transform: scaleX(0); transform-origin: left; }
 .sp-wort--erst::after { left: 50%; border-left: 4px solid var(--wort-verb); }
 .sp-wort--letzt::after { right: 50%; border-right: 4px solid var(--wort-verb); }
+.sp-satz--bogen .sp-wort--innen::after { border-color: var(--aufg-gold-1); }
+.sp-satz--gross .sp-wort small { display: none; }
 .sp-wort--zu::after { transform: none; transition: transform 0.18s linear calc(var(--nr) * 0.18s + 0.2s); }
 @media (prefers-reduced-motion: reduce) { .sp-wort, .sp-wort::after, .sp-vor { transition: none !important; } }
 .sp-feld { box-sizing: border-box; width: clamp(150px, 46vw, 230px); height: 54px; padding: 0 var(--abstand-2); font: inherit; font-weight: var(--gewicht-halbfett); text-align: center; color: var(--aufg-frage-text); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }

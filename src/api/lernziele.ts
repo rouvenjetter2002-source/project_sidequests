@@ -158,6 +158,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa4-leisten', stufe: 4, name: 'Verstehen, was Partikeln leisten', vorlagen: ['wortarten4-verbinden', 'wortarten4-sortieren'] },
   { id: 'wa5-satz', stufe: 5, name: 'Ganze Sätze bestimmen', vorlagen: ['wortarten5-anmalen', 'wortarten5-fehler'] },
   { id: 'wa5-bauplan', stufe: 5, name: 'Sätze nach Bauplan bauen', vorlagen: ['wortarten5-bauen', 'wortarten5-bauplan'] },
+  { id: 'wa6-nomen', stufe: 6, name: 'Erkennen, wenn Verben und Adjektive zu Nomen werden', vorlagen: ['wortarten6-gross', 'wortarten6-gleich'] },
+  { id: 'wa6-verwandeln', stufe: 6, name: 'Wörter in eine andere Wortart verwandeln', vorlagen: ['wortarten6-verwandeln', 'wortarten6-familie'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
