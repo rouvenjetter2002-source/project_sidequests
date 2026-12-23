@@ -242,11 +242,12 @@ function taste(e: KeyboardEvent) {
 watch(
   () => props.wahl,
   (w) => {
-    if (w === null) {
-      pos = ziel = 0
+    /* Neu beginnen, oder die Lösung wird von aussen eingesetzt (Ansicht der Lehrperson, Live-Quiz) */
+    if (w === null || (props.gesperrt && w !== ziel)) {
+      pos = ziel = w ?? 0
       tempo = 0
       modus = 'ruhe'
-      naechster.value = 0
+      naechster.value = pos
       cancelAnimationFrame(raf)
       raf = 0
       zeichne()
@@ -262,7 +263,10 @@ watch(
     zeichne()
   },
 )
-onMounted(zeichne)
+onMounted(() => {
+  if (props.gesperrt && props.wahl !== null) naechster.value = pos = ziel = props.wahl
+  zeichne()
+})
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 

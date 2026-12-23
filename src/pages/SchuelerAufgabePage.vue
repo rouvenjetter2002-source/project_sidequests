@@ -65,12 +65,18 @@ import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
 import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
 import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
+import { istAuswahl, type QuizAbgabe, type QuizAnsicht } from '../api/quizAufgaben'
+import { loesungStand } from '../api/protokoll'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import LernPlakatSeite from '../components/schueler/LernPlakatSeite.vue'
 
+/** Live-Quiz: Diese Seite zeigt genau eine Aufgabe, ohne Titel, Hinweise und Rückmeldung (siehe QuizAufgabe.vue).
+    «frage» = lösen (ein Versuch), «schauen» = nur anschauen, «loesung» = grün ausgefüllt */
+const props = defineProps<{ quiz?: QuizAnsicht }>()
+const emit = defineEmits<{ abgabe: [abgabe: QuizAbgabe] }>()
 const route = useRoute()
 const router = useRouter()
-const start = inject(startKey)
+const start = inject(startKey, undefined)
 
 type Phase = 'laden' | 'frage' | 'antwort' | 'ende' | 'fehlt'
 const phase = ref<Phase>('laden')
@@ -266,7 +272,9 @@ const eingabeNenner = ref('')
 /** Zwei Brüche gleichnennerig machen: vier Felder (Zähler und Nenner des ersten, dann des zweiten Bruchs) */
 const ein4 = ref(['', '', '', ''])
 const feld4 = ref<('' | 'richtig' | 'fast' | 'falsch')[]>(['', '', '', ''])
-const versuch = ref(0)
+/* Im Live-Quiz gibt es nur einen Versuch: Es beginnt gleich beim zweiten */
+const ERSTER = props.quiz ? 1 : 0
+const versuch = ref(ERSTER)
 const versuchRueck = ref('')
 /** Welche Bild-Animation zum Fehler gezeigt wird (0 = keine, 1 = alle Teile zählen, 2 = gefärbte zählen) */
 const fehlerModus = ref<0 | 1 | 2>(0)
@@ -309,7 +317,7 @@ const tabBereit = computed(() => {
 })
 /** Fehler-in-der-Tabelle-Aufgabe: Teil 1 = falsche Zelle antippen, Teil 2 = richtige Zahl eintippen. Pro Teil zwei Versuche. */
 const fehlTeil = ref<1 | 2>(1)
-const fehlVersuch = ref(0)
+const fehlVersuch = ref(ERSTER)
 const fehlEin = ref('')
 const fehlMarken = ref<('' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch')[]>([])
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
@@ -434,8 +442,9 @@ const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.v
 const hinweisWarnung = ref(false)
 /* Vorschau im Editor der Lehrperson: genau diese Seite, aber mit einer einzigen Aufgabe aus dem Editor.
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
-const vorschau = computed(() => route.meta.vorschau === true)
+const vorschau = computed(() => route.meta.vorschau === true || !!props.quiz)
 interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
+const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -453,7 +462,7 @@ function vorschauNachricht(e: MessageEvent) {
   void laden()
 }
 onMounted(() => {
-  if (!vorschau.value) return
+  if (!vorschau.value || props.quiz) return
   window.addEventListener('message', vorschauNachricht)
   window.parent.postMessage({ typ: 'sidequests-vorschau-bereit' }, window.location.origin)
 })
@@ -560,7 +569,7 @@ function neueAufgabe() {
   eingabeNenner.value = vor?.vorgabe === 'nenner' ? String(vor.nenner) : ''
   ein4.value = ['', '', '', '']
   feld4.value = ['', '', '', '']
-  versuch.value = 0
+  versuch.value = ERSTER
   versuchRueck.value = ''
   fehlerModus.value = 0
   feldZ.value = ''
@@ -571,7 +580,7 @@ function neueAufgabe() {
   tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   tabMarken.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   fehlTeil.value = 1
-  fehlVersuch.value = 0
+  fehlVersuch.value = ERSTER
   fehlEin.value = ''
   fehlMarken.value = (aufgabe.value?.tabelleFehler?.figuren ?? []).map(() => '')
   spielEin.value = aufgabe.value?.spiel ? spielStart(aufgabe.value.spiel) : []
@@ -636,7 +645,8 @@ function lehrpersonFragen() {
 
 /** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
 function merke(text?: string, art?: Record<string, unknown>) {
-  if (vorschau.value) return
+  if (vorschau.value && !props.quiz) return
+  if (props.quiz) return void versuche.push({ text: text ?? antwortText(), stand: { ...kopie(eingaben), ...kopie(marken) } })
   const eintrag: Versuch = { text: text ?? antwortText(), stand: { ...kopie(eingaben), ...(art ? { art } : {}) } }
   versuche.push(eintrag)
   /* Gibt es noch einen Versuch, gehören auch die roten Markierungen und der Hinweis zum Fehler dazu */
@@ -671,6 +681,7 @@ function standZeigen(d: VorschauDaten) {
     const wert = d.stand[name]
     if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
   }
+  if (bruchTerm()) [bruchZ.value, bruchN.value] = [...eingabeZahl.value.split('/'), ''].map((t) => t.replace(/[()]/g, ''))
   gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
   versuchRueck.value = String(d.stand.rueck ?? '')
   hinweiseDa.value = d.hinweise ?? 0
@@ -936,7 +947,7 @@ function fehlerTippen(i: number) {
   if (i === t.fehler) {
     fehlMarken.value = mal(i, 'gewaehlt')
     fehlTeil.value = 2
-    fehlVersuch.value = 0
+    fehlVersuch.value = ERSTER
     versuchRueck.value = ''
     return
   }
@@ -1225,9 +1236,53 @@ onBeforeUnmount(() => {
 })
 const tonKnopf = computed(() => soundsErlaubt.value && !!runde.value && ((!!runde.value.sound && hatSounds(runde.value.sound)) || hatGeraeusch(runde.value.effekt)))
 
+/* ---------- Live-Quiz ---------- */
+const quizAbgegeben = ref(false)
+/** Nach «Abgeben» bleibt die eigene Eingabe stehen. Ob sie stimmt, sieht das Kind erst, wenn alle fertig sind. */
+function quizAbgeben(i: number) {
+  if (quizAbgegeben.value || props.quiz?.modus !== 'frage') return
+  quizAbgegeben.value = true
+  const auswahl = !!aufgabe.value && istAuswahl(aufgabe.value)
+  if (auswahl) gewaehlt.value = i
+  const letzter = versuche.at(-1)
+  if (!auswahl && letzter) {
+    for (const [name, feld] of Object.entries({ ...eingaben, ...marken })) (feld as { value: unknown }).value = letzter.stand?.[name] ?? (name === 'gelegtFalsch' ? undefined : null)
+  }
+  versuchRueck.value = ''
+  fehlerModus.value = 0
+  emit('abgabe', { antwort: auswahl ? i : i === aufgabe.value?.richtig, text: auswahl ? antwortText() : letzter?.text ?? '' })
+}
+/** Die Zeit ist um: abgeben, was schon da ist. Ist noch nichts Ganzes da, passiert nichts. */
+function quizZeitUm() {
+  const a = aufgabe.value
+  if (!a || quizAbgegeben.value) return
+  if (a.freieZahl) pruefenFrei(null)
+  else if (a.zahl) pruefenZahl(null)
+  else if (a.ordnen) pruefenOrdnen(null)
+  else if (a.strahl) pruefenStrahl(null)
+  else if (a.spiel) pruefenSpiel(null)
+  else if (a.tabelle) pruefenTabelle(null)
+  else if (a.tabelleFehler) pruefenFehler(null)
+  else if (a.legen) pruefenLegen(null)
+  else if (a.faerben) pruefenFaerben(null)
+  else if (a.eingabe2) pruefenZwei(null)
+  else if (a.eingabe) pruefen(null)
+}
+const quizGesperrt = computed(() => !!props.quiz && (props.quiz.modus !== 'frage' || quizAbgegeben.value))
+const pruefWort = computed(() => (props.quiz ? 'Abgeben' : 'Prüfen'))
+function quizZeigen(q?: QuizAnsicht, alt?: QuizAnsicht) {
+  if (!q || (alt && q.modus === alt.modus && q.aufgabe === alt.aufgabe && q.gewaehlt === alt.gewaehlt)) return
+  if (q.modus === 'loesung' || q.aufgabe !== alt?.aufgabe) { vorschauDaten.value = quizDaten(q); quizAbgegeben.value = false; void laden() }
+  if (q.modus === 'schauen' && typeof q.gewaehlt === 'number') gewaehlt.value = q.gewaehlt
+}
+watch(() => props.quiz, quizZeigen)
+onMounted(() => quizZeigen(props.quiz))
+defineExpose({ quizZeitUm })
+
 async function antworten(i: number, quelle: HTMLElement | null) {
   const a = aufgabe.value
   if (!a || phase.value !== 'frage') return
+  if (props.quiz) return quizAbgeben(i)
   gewaehlt.value = i
   const richtig = i === a.richtig
   /* Beim zweiten Versuch richtig: orange (beim ersten Mal nicht gewusst) */
@@ -1527,6 +1582,7 @@ async function zoomSchliessen() {
 }
 
 function taste(e: KeyboardEvent) {
+  if (quizGesperrt.value) return
   if (zoom.value) {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -1707,8 +1763,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
   </div>
 
-  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="[farbKlasse(runde.farbe), { 'aufgabe--plakat': plakatZiel && plakatOffen, 'aufgabe--chat': chatOffen }]" :style="farbStil(runde.farbe)">
-    <div class="titelzeile">
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :inert="quizGesperrt || undefined" :class="[farbKlasse(runde.farbe), { 'aufgabe--quiz': quiz, 'aufgabe--zu': quizGesperrt, 'aufgabe--plakat': plakatZiel && plakatOffen, 'aufgabe--chat': !quiz && chatOffen }]" :style="farbStil(runde.farbe)">
+    <div v-if="!quiz" class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template><template v-else-if="runde.istBonus"> · Bonusrunde</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
@@ -1725,14 +1781,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
 
     <span v-if="boosterChip && runde.fortschritt === 'weg'" class="booster-chip booster-chip--weg"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
-    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr">
+    <AufgabeBuehne v-if="!quiz && runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else-if="!quiz" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr">
       <span v-if="boosterChip" class="booster-chip"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
     </FortschrittsLeiste>
     <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
-    <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
+    <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': !quiz && phase === 'antwort' && richtigGewaehlt, 'karte--falsch': !quiz && phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
@@ -1754,13 +1810,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ fehlTeil === 1 ? 'Tippe auf die Zahl, die nicht stimmt.' : `Wie viele Hölzchen hat Figur ${aufgabe.tabelleFehler.figuren[aufgabe.tabelleFehler.fehler]} wirklich? Tippe die richtige Zahl ein.` }}</p>
         <TabelleFinden :figuren="aufgabe.tabelleFehler.figuren" :angezeigt="aufgabe.tabelleFehler.angezeigt" :marken="fehlMarken" :tippbar="phase === 'frage' && fehlTeil === 1" :eingabe-nr="fehlTeil === 2 ? aufgabe.tabelleFehler.fehler : null" :eingabe="fehlEin" :gesperrt="phase !== 'frage'" @tippen="fehlerTippen" @eingabe="fehlerEingabe" @enter="pruefenFehler(null)" />
-        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">Prüfen</button>
+        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.tabelle" class="eingabe eingabe--tabelle">
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <TabelleEingabe :figuren="aufgabe.tabelle.figuren" :werte="aufgabe.tabelle.werte" :gegeben="aufgabe.tabelle.gegeben" :eingaben="tabEin" :marken="tabMarken" :gesperrt="phase !== 'frage'" @eingabe="tabelleTippen" @enter="pruefenTabelle(null)" />
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
@@ -1782,7 +1838,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <GrundSpiel6 v-else-if="istStufe6(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel7 v-else-if="istStufe7(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel2 v-else :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!spielBereit(aufgabe.spiel, spielEin)" @pointerup="tippe($event, pruefenSpiel)" @click="tippe($event, pruefenSpiel)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!spielBereit(aufgabe.spiel, spielEin)" @pointerup="tippe($event, pruefenSpiel)" @click="tippe($event, pruefenSpiel)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
@@ -1795,7 +1851,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <input class="feld" :class="feld4[2 * k + 1] ? `feld--${feld4[2 * k + 1]}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="ein4[2 * k + 1]" :disabled="phase !== 'frage'" :aria-label="`Nenner (unten) des ${k === 0 ? 'ersten' : 'zweiten'} Bruchs`" @input="nurZiffern4($event, 2 * k + 1)" />
           </span>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefenZwei)" @click="tippe($event, pruefenZwei)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefenZwei)" @click="tippe($event, pruefenZwei)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe" class="eingabe">
@@ -1810,7 +1866,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="bruchfeld__name">Nenner</span>
           </label>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge || aufgabe.plaettchenFolge }">
@@ -1843,7 +1899,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </template>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">{{ pruefWort }}</button>
         <p v-if="hochzahlHinweis && phase === 'frage'" class="hochzahl-hinweis">{{ hochzahlHinweis }}</p>
       </div>
 
@@ -1852,7 +1908,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <input class="feld feld--frei" :class="feldFrei ? `feld--${feldFrei}` : ''" type="text" inputmode="decimal" autocomplete="off" maxlength="12" :value="eingabeFrei" :disabled="phase !== 'frage'" aria-label="Deine Zahl" @input="nurZahlZeichen" @keydown.enter.prevent="freiEnter" />
           <span v-if="aufgabe.freieZahl.einheit" class="einheit">{{ aufgabe.freieZahl.einheit }}</span>
         </label>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeFrei === ''" @pointerup="tippe($event, pruefenFrei)" @click="tippe($event, pruefenFrei)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeFrei === ''" @pointerup="tippe($event, pruefenFrei)" @click="tippe($event, pruefenFrei)">{{ pruefWort }}</button>
         <p v-if="freiMeldung" class="frei-meldung" role="alert">{{ freiMeldung }}</p>
       </div>
 
@@ -1868,7 +1924,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         />
         <div class="ordnen-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe die Karten auf die Plätze. Die kleinste kommt zuerst. Ziehe eine gelegte Karte nach unten, um sie zurückzulegen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @pointerup="tippe($event, ordnenKlick)" @click="tippe($event, ordnenKlick)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @pointerup="tippe($event, ordnenKlick)" @click="tippe($event, ordnenKlick)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1878,7 +1934,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ aufgabe.strahl.skala ? 'Ziehe den Punkt auf die richtige Zahl.' : 'Ziehe den Punkt auf die richtige Stelle.' }}</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1892,7 +1948,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <p class="faerbe-hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
         </section>
         <div class="legen-fuss">
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1902,12 +1958,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. {{ aufgabe.faerben.fest ? 'Deine Farbe kannst du wieder wegnehmen.' : 'Streiche über gefärbte Teile, um die Farbe wegzunehmen.' }}</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">{{ pruefWort }}</button>
         </div>
       </div>
 
       <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }" :style="bilderAntworten ? { '--spalten': aufgabe.vorlage === 'grund-rechnung' ? 2 : Math.min(4, aufgabe.antworten.length) } : undefined">
-        <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
+        <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': (phase === 'antwort' || (quizGesperrt && gewaehlt !== null)) && i !== gewaehlt && !(phase === 'antwort' && i === aufgabe.richtig) }">
           <button
             type="button"
             class="antwort"
@@ -1930,7 +1986,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <!-- Unten: Hinweis oder Rückmeldung -->
-      <div ref="untenEl" class="unten">
+      <div v-if="!quiz" ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
           <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /> Versuche es noch einmal.</p>
           <p v-if="keinSternMehr && !vertiefen" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
@@ -2135,6 +2191,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 16px;
   min-height: 0;
 }
+/* Live-Quiz: nur die Aufgabe, der Rahmen kommt von der Quizseite */
+.aufgabe--quiz .karte { padding: 0; background: none; box-shadow: none; }
+.aufgabe--zu .pruefen, .aufgabe--zu .faerbe-hilfe { display: none; }
 .titelzeile {
   display: flex;
   align-items: center;

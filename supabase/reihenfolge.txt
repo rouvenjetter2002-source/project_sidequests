@@ -101,4 +101,5 @@
 20270214_vier_landschaften.sql
 20270215_pinguin.sql
 20270215_chat_aufgabe.sql
+20270215_quiz_echte_aufgaben.sql
 20270216_chat_gleiche_fragen.sql
