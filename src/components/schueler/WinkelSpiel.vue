@@ -127,6 +127,15 @@ const strecken = computed<[P, P][]>(() => {
   return m && x.zeige === 'dreieck' ? [...l, [f[0], px(m)], [f[1], px(m)]] : l
 })
 /** Der Name eines Punkts steht ausserhalb der Figur, damit keine Linie durch ihn geht */
+/** Der Name einer Strasse steht am Ende der Linie, dort, wo kein Punkt und kein Buchstabe im Weg ist */
+function linienOrt(l: { a: P; b: P }): P {
+  const x = s.value
+  const belegt = x.art === 'wPunkt' ? x.fest.flatMap((f) => [px(f.p), nameOrt(f.p, 18)]) : []
+  const orte = [l.b, l.a].flatMap((p) => { const q = px(p); return [[-10, -8], [10, -8], [-10, 20], [10, 20]].map(([dx, dy]): P => [q[0] + dx, q[1] + dy]) })
+    .filter((o) => o[0] >= 8 && o[0] <= gitterMasse.value.b - 8 && o[1] >= 16 && o[1] <= gitterMasse.value.h - 4)
+  const frei = (o: P) => Math.min(99, ...belegt.map((q) => Math.hypot(q[0] - o[0], q[1] - o[1])))
+  return orte.find((o) => frei(o) >= K) ?? orte.sort((o, q) => frei(q) - frei(o))[0]!
+}
 function nameOrt(p: P, weit: number): P {
   const x = s.value, q = px(p)
   if (x.art !== 'wPunkt') return q
@@ -233,7 +242,7 @@ const laengste = computed(() => (s.value.art === 'wStaebe' ? Math.max(...s.value
       <svg ref="gitter" :viewBox="`0 0 ${gitterMasse.b} ${gitterMasse.h}`" class="ws-gitter" :class="{ 'ws-dreh--fest': gesperrt }" role="application" :tabindex="gesperrt ? -1 : 0" :aria-label="`Gitter. Setze den Punkt ${s.name} mit den Pfeiltasten.`" @pointerdown="greifPunkt" @pointermove="schiebPunkt" @pointerup="zieht = false" @pointercancel="zieht = false" @keydown="pfeil">
         <rect :width="gitterMasse.b" :height="gitterMasse.h" class="ws-luft" />
         <path v-for="x in s.b + 1" :key="`x${x}`" :d="`M${R + (x - 1) * K} ${R} V${R + s.h * K}`" class="ws-netz" /><path v-for="y in s.h + 1" :key="`y${y}`" :d="`M${R} ${R + (y - 1) * K} H${R + s.b * K}`" class="ws-netz" />
-        <template v-for="(l, i) in s.linien" :key="`g${i}`"><line :x1="px(l.a)[0]" :y1="px(l.a)[1]" :x2="px(l.b)[0]" :y2="px(l.b)[1]" class="ws-gerade" /><text :x="px(l.b)[0] - 8" :y="px(l.b)[1] - 8" class="ws-text">{{ l.t }}</text></template>
+        <template v-for="(l, i) in s.linien" :key="`g${i}`"><line :x1="px(l.a)[0]" :y1="px(l.a)[1]" :x2="px(l.b)[0]" :y2="px(l.b)[1]" class="ws-gerade" /><text :x="linienOrt(l)[0]" :y="linienOrt(l)[1]" class="ws-text">{{ l.t }}</text></template>
         <line v-for="([a, b], i) in strecken" :key="`s${i}`" :x1="a[0]" :y1="a[1]" :x2="b[0]" :y2="b[1]" class="ws-seite" />
         <line v-for="([a, b], i) in helfer" :key="`h${i}`" :x1="a[0]" :y1="a[1]" :x2="b[0]" :y2="b[1]" class="ws-helfer" />
         <circle v-if="meinPunkt && kreisR" :cx="px(meinPunkt)[0]" :cy="px(meinPunkt)[1]" :r="kreisR" class="ws-kreis" />

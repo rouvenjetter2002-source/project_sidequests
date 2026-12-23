@@ -27,8 +27,8 @@ do $$ begin insert into public.klassen_aktuelles (klasse_id, art, text) values (
   exception when insufficient_privilege or check_violation then insert into ergebnis values ('nicht in fremder Klasse schreiben', true); end $$;
 do $$ begin insert into public.klassen_aktuelles (klasse_id, art, text) values ('00000000-0000-0000-0000-00000000aa01', 'termin', 'Ohne Datum'); insert into ergebnis values ('Termin braucht ein Datum', false);
   exception when check_violation then insert into ergebnis values ('Termin braucht ein Datum', true); end $$;
-do $$ begin insert into public.klassen_aktuelles (klasse_id, art, text) values ('00000000-0000-0000-0000-00000000aa01', 'mitteilung', repeat('x', 201)); insert into ergebnis values ('Text höchstens 200 Zeichen', false);
-  exception when check_violation then insert into ergebnis values ('Text höchstens 200 Zeichen', true); end $$;
+do $$ begin insert into public.klassen_aktuelles (klasse_id, art, text) values ('00000000-0000-0000-0000-00000000aa01', 'mitteilung', repeat('x', 1001)); insert into ergebnis values ('Text höchstens 1000 Zeichen', false);
+  exception when check_violation then insert into ergebnis values ('Text höchstens 1000 Zeichen', true); end $$;
 do $$ begin insert into public.klassen_aktuelles (klasse_id, art, text, datum, fach_name, fach_farbe) values ('00000000-0000-0000-0000-00000000aa01', 'termin', 'Farbe', current_date, 'Mathe', 'pink'); insert into ergebnis values ('nur bekannte Farben', false);
   exception when check_violation then insert into ergebnis values ('nur bekannte Farben', true); end $$;
 with g as (update public.klassen_aktuelles set text = 'Geändert' where text = 'Morgen bitte das Heft mitbringen.' returning 1) insert into ergebnis select 'Anna kann ändern', count(*) = 1 from g;
