@@ -2308,9 +2308,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 72px 0 22px;
   border: 0;
   border-radius: 12px;
-  /* Der ganze Knopf ist farbig, das Buchstabenfeld weiss (gleich wie Quiz und Check-In) */
-  background: linear-gradient(180deg, var(--a1), var(--a2));
-  box-shadow: 0 4px 0 var(--kante), 0 0 16px color-mix(in srgb, var(--a1) 25%, transparent);
+  /* Der ganze Knopf ist farbig, das Buchstabenfeld weiss; schräges Licht und dicke Kante wie auf der ganzen Seite (stein.css) */
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 var(--kante);
+  text-shadow: var(--stein-text-schatten);
   color: var(--aufg-frage-text);
   font: inherit;
   font-size: var(--text-aufg-antwort);
@@ -2321,11 +2322,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); text-shadow: none; }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
 .antwort:not(:disabled):hover { filter: brightness(1.08); }
-.antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.antwort:not(:disabled):active { transform: translateY(var(--stein-kante)); box-shadow: 0 0 0 var(--kante); }
 .antwort:disabled { cursor: default; }
 .antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
@@ -2340,6 +2341,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-size: 24px;
   background: var(--aufg-buchstabe-flaeche);
   color: var(--bu);
+  text-shadow: none;
 }
 .antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: left; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {

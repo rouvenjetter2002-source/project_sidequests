@@ -298,7 +298,7 @@ void feldWahl
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Antworten in den Farben von Sidequests: weiche Verläufe, dünne Kante; die gewählte bekommt einen weissen Ring */
-.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 8px 18px; border-radius: 12px; border: 0; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 8px 18px; border-radius: 12px; border: 0; background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
 .teil__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .teil__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .teil__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
