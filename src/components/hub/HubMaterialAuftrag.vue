@@ -32,7 +32,7 @@ onMounted(async () => {
   <div class="auftrag">
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     <p v-else-if="!klassen" class="leise">Wird geladen …</p>
-    <p v-else-if="!klassen.length" class="leise">Noch keine Klasse sieht dieses Material. Schalte den Kurs zuerst in einer Klasse ein.</p>
+    <p v-else-if="!klassen.length" class="leise">Noch keine Klasse sieht dieses Material. Schalte das Thema zuerst in einer Klasse bei «Lernen» ein.</p>
     <template v-else>
       <AppSelect v-if="klassen.length > 1" v-model="klasseId" label="Für welche Klasse?" :optionen="klassen.map((k) => ({ wert: k.id, label: k.name }))" />
       <HubBeitragFenster v-if="klasse && entwurf" :key="klasse.id" :klasse="klasse" :eintrag="null" :entwurf="entwurf" kompakt @fertig="emit('fertig')" @abbrechen="emit('abbrechen')" />

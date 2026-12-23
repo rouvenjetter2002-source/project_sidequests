@@ -18,6 +18,7 @@ import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe
 import { shopPreiseLaden } from './shopPreise'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN, istAlterStand } from './lektionen'
+import type { ThemaBereich } from './hubAusblenden'
 import { zuletztErgaenzen } from './zuletzt'
 import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
@@ -140,8 +141,8 @@ export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { 
 }
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
-function themenStand(s: Schueler, fachId: string): ThemaStand[] {
-  return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId)).map((t) => {
+function themenStand(s: Schueler, fachId: string, bereich: ThemaBereich = 'sidequests'): ThemaStand[] {
+  return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId, undefined, bereich)).map((t) => {
     const stand = ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t
     /* Weniger Sterne für diese Klasse. Schon geholte Sterne bleiben immer, darum mindestens so viele, wie das Kind hat. */
     const grenze = s.id === ECHTES_KIND_ID ? (sterneProThema.get(t.themaId) ?? sterneProThema.get('*') ?? MAX_STERNE) : MAX_STERNE
@@ -333,21 +334,21 @@ export const ECHTES_KIND_ID = '8' /* = NEU_ANGEMELDET (weiter unten) */
 /** Eingeschaltete Grundkurse des echten Kindes; null = kein echtes Kind angemeldet */
 let echteGrundkurse: string[] | null = null
 
-/** Für das echte Kind ausgeblendet (pro Klasse von der Lehrperson eingestellt): Themen und einzelne Aufgaben */
-let ausgeblendetThemen = new Set<string>()
+/** Für das echte Kind ausgeblendet (pro Klasse von der Lehrperson eingestellt): Themen, getrennt nach Bereich, und einzelne Aufgaben */
+let ausgeblendetThemen: Record<ThemaBereich, Set<string>> = { lernen: new Set(), sidequests: new Set() }
 let ausgeblendetAufgaben = new Set<string>()
 /** Was dieses Kind im Shop nicht sieht, und wie viele Sterne es pro Thema gibt («*» = alle Themen) */
 let shopAusgeblendet = new Set<string>()
 let sterneProThema = new Map<string, number>()
 export const imShopAusgeblendet = (kindId: string, gegenstand: string): boolean => kindId === ECHTES_KIND_ID && shopAusgeblendet.has(gegenstand)
-export function ausgeblendetSetzen(themenIds: Set<string>, aufgabenIds: Set<string>, gegenstaende = new Set<string>(), sterne = new Map<string, number>()) {
+export function ausgeblendetSetzen(themenIds: Set<string>, aufgabenIds: Set<string>, gegenstaende = new Set<string>(), sterne = new Map<string, number>(), lernenIds = new Set<string>()) {
   shopAusgeblendet = gegenstaende
   sterneProThema = sterne
-  ausgeblendetThemen = themenIds
+  ausgeblendetThemen = { sidequests: themenIds, lernen: lernenIds }
   ausgeblendetAufgaben = aufgabenIds
 }
-export const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string) =>
-  kindId === ECHTES_KIND_ID && (ausgeblendetThemen.has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
+export const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string, bereich: ThemaBereich = 'sidequests') =>
+  kindId === ECHTES_KIND_ID && (ausgeblendetThemen[bereich].has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
 
 /** Stand eines Themas für das echte Kind setzen */
 export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number, bonus = 0, bonusAb: string | null = null) {
@@ -485,10 +486,10 @@ export function echtenStandEntfernen() {
   echtenSpielstandEntfernen()
 }
 
-function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
+function erzeugeFach(s: Schueler, fachId: string, bereich: ThemaBereich = 'sidequests'): SchuelerFach | null {
   const fach = faecherFuer(s).find((f) => f.id === fachId)
   if (!fach) return null
-  const liste = themenStand(s, fachId)
+  const liste = themenStand(s, fachId, bereich)
   return {
     fachId: fach.id,
     name: fach.name,
@@ -989,7 +990,11 @@ const ZULETZT_SCHLUESSEL = 'sidequests-test-zuletzt-1'
 const zuletztStand = ladeJson<Record<string, ZuletztEintrag[]>>(ZULETZT_SCHLUESSEL, {})
 
 export const dummyApi: Api = {
-  getZuletzt: (schuelerId) => kopie(zuletztStand[schuelerId] ?? []),
+  /* Ohne Einträge zu Themen, die für das Kind inzwischen ausgeschaltet sind */
+  getZuletzt: (schuelerId) => kopie((zuletztStand[schuelerId] ?? []).filter((z) => {
+    const [art, fachOderLektion = '', ...rest] = z.id.split(':')
+    return art === 'lektion' ? !fuerKindAusgeblendet(schuelerId, LEKTIONEN.find((l) => l.id === fachOderLektion)?.themaId ?? '', undefined, 'lernen') : !fuerKindAusgeblendet(schuelerId, rest.join(':'))
+  })),
   merkeZuletzt: (schuelerId, eintrag) => {
     zuletztStand[schuelerId] = zuletztErgaenzen(zuletztStand[schuelerId] ?? [], { ...eintrag, zeit: Date.now() })
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
@@ -1030,9 +1035,9 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeKurse(s) : [])
   },
-  getSchuelerFach: (schuelerId, fachId) => {
+  getSchuelerFach: (schuelerId, fachId, bereich) => {
     const s = schueler.find((x) => x.id === schuelerId)
-    return kopie(s ? erzeugeFach(s, fachId) : null)
+    return kopie(s ? erzeugeFach(s, fachId, bereich) : null)
   },
   getSchuelerStart: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -1092,12 +1097,14 @@ export const dummyApi: Api = {
   },
   startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe, nurLernziele, nurBisStufe, vertiefenNiveau) => {
     const s = schueler.find((x) => x.id === schuelerId)
-    const fach = s ? erzeugeFach(s, fachId) : null
+    /* «Vertiefen» gehört zu «Lernen» und bleibt offen, auch wenn das Thema bei Sidequests aus ist */
+    const bereich: ThemaBereich = vertiefenNiveau ? 'lernen' : 'sidequests'
+    const fach = s ? erzeugeFach(s, fachId, bereich) : null
     if (!s || !fach) return kopie(null)
     const gewaehlt = fach.themen.find((t) => t.themaId === themaId)
     if (!gewaehlt) return kopie(null)
     const themaIds = new Set([themaId])
-    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe) && (nurVorlage || nurStufe || nurLernziele?.length || a.stufe <= sterneMax(gewaehlt)))
+    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id, bereich) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe) && (nurVorlage || nurStufe || nurLernziele?.length || a.stufe <= sterneMax(gewaehlt)))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     // Beim Testen einer einzelnen Vorlage zählt deren Level, unabhängig vom Testkonto.

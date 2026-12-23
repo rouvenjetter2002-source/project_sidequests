@@ -149,7 +149,9 @@ async function platzLaden(k: string) {
 watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
   geladen.value = false
   lektion.value = await api.getLektion(id)
-  fach.value = lektion.value ? await api.getSchuelerFach(k, lektion.value.fachId) : null
+  fach.value = lektion.value ? await api.getSchuelerFach(k, lektion.value.fachId, 'lernen') : null
+  /* Das Thema ist bei «Lernen» ausgeschaltet */
+  if (fach.value && !fach.value.themen.some((t) => t.themaId === lektion.value?.themaId)) lektion.value = null
   if (lektion.value && (!n || lektion.value.ersetzt)) { router.replace(zielThema.value); return }
   if (lektion.value && n) {
     await platzLaden(k)

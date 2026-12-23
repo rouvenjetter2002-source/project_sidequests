@@ -38,6 +38,8 @@ import {
   type HubKurs,
   type HubSchueler,
   type PruefungsThema,
+  hubAusgeblendetIn,
+  themaKlassenFehler,
 } from '../../api'
 import type { KursFarbe } from '../../api/types'
 
@@ -183,6 +185,11 @@ async function speichern() {
     if (!e && a?.bereich === 'lernen' && a.material && eingabe.value.art === 'auftrag') {
       const gewaehlteKlassen = [props.klasse, ...andereKlassen.value.filter((k) => weitereKlassen.value.includes(k.id))]
       fehler.value = materialKlassenFehler(gewaehlteKlassen, await hubMaterialWer(a.material)) ?? ''
+      if (fehler.value) return
+    }
+    if (!e && a?.thema && !('material' in a && a.material) && eingabe.value.art === 'auftrag') {
+      const gewaehlteKlassen = [props.klasse, ...andereKlassen.value.filter((k) => weitereKlassen.value.includes(k.id))]
+      fehler.value = themaKlassenFehler(gewaehlteKlassen, await hubAusgeblendetIn(a.bereich, a.thema), a.bereich) ?? ''
       if (fehler.value) return
     }
     if (e) await hubAktuellesAendern(e.id, eingabe.value)

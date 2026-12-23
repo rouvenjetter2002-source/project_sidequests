@@ -6,6 +6,8 @@ withDefaults(
     label: string
     hinweis?: string
     gesperrt?: boolean
+    /** Nur der Schalter: der Name steht schon daneben (Vorleseprogramme lesen ihn trotzdem) */
+    ohneText?: boolean
   }>(),
   { hinweis: undefined },
 )
@@ -29,7 +31,7 @@ const id = useId()
     >
       <span class="schalter__punkt" />
     </button>
-    <div class="schalter__text">
+    <div class="schalter__text" :class="{ 'schalter__text--weg': ohneText }">
       <label :for="id" class="schalter__label">{{ label }}</label>
       <p v-if="hinweis" :id="`${id}-hinweis`" class="schalter__hinweis">{{ hinweis }}</p>
     </div>
@@ -38,6 +40,7 @@ const id = useId()
 
 <style scoped>
 .schalter {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--abstand-3);
@@ -76,6 +79,14 @@ const id = useId()
 .schalter__knopf--an .schalter__punkt {
   transform: translateX(20px);
   background: var(--farbe-auf-akzent);
+}
+
+.schalter__text--weg {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .schalter__label {

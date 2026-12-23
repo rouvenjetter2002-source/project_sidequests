@@ -2,6 +2,7 @@
 import { supabase } from './supabase'
 import type { KursFarbe } from './types'
 import { api } from './index'
+import { ECHTES_KIND_ID, fuerKindAusgeblendet } from './dummy'
 import { aufgabenPool } from './dummyAufgaben'
 import { GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId } from './hubKurse'
 import { hubThemenLaden } from './hubAufgaben'
@@ -16,7 +17,7 @@ export const BEITRAG_NAME: Record<AktuellesArt, string> = { auftrag: 'Auftrag', 
 /** Ein Auftrag gehört entweder zu «Sidequests» (ein Level schaffen) oder zu «Lernen» (eine Lektion machen oder ein Material anschauen), nie zu beiden */
 export type Auftrag =
   | { bereich: 'sidequests'; fach: string; thema: string; name: string; stufe: number }
-  | { bereich: 'lernen'; lektion: string; name: string; material?: undefined }
+  | { bereich: 'lernen'; lektion: string; thema?: string; name: string; material?: undefined }
   | { bereich: 'lernen'; material: string; fach: string; thema: string; name: string }
 /** Ein offener Auftrag, wie ihn das Kind sieht */
 export interface AuftragFuerKind {
@@ -334,7 +335,8 @@ function zuKindBeitrag(z: KindZeile): AktuellesFuerKind {
   return {
     id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am,
     klasse: z.klasse, gesehen: z.gesehen, angeheftet: z.angeheftet === true, bestaetigen: z.bestaetigen === true, bestaetigt: z.bestaetigt,
-    optionen: z.optionen ?? null, wahl: z.wahl, themen: z.themen?.map((t) => ({ ...t, max: themaMaxStufe(t.thema, t.max) })) ?? null,
+    optionen: z.optionen ?? null, wahl: z.wahl, /* Ist ein Thema bei Sidequests ausgeschaltet, kann das Kind es dort nicht üben */
+    themen: z.themen?.filter((t) => !fuerKindAusgeblendet(ECHTES_KIND_ID, t.thema)).map((t) => ({ ...t, max: themaMaxStufe(t.thema, t.max) })) ?? null,
   }
 }
 
