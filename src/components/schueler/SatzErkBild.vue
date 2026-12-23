@@ -7,7 +7,7 @@ import type { ErkBild } from '../../api/erklaerungKarte'
 import Bauplan from './Bauplan.vue'
 import SpracheSpiel from './SpracheSpiel.vue'
 
-const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' | 'bauplan' }>; fertig: boolean }>()
+const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' | 'bauplan' | 'zusammen' }>; fertig: boolean }>()
 const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art === 'satz' && props.fertig ? b.nachher.map((x, i) => (x !== b.vorher[i] ? 'richtig' : '')) : [] })
 </script>
 
@@ -16,7 +16,7 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
   <Bauplan v-else-if="bild.art === 'bauplan'" :plan="bild.plan" />
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
     <span v-if="bild.satz?.[0]">{{ bild.satz[0] }}</span>
-    <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
+    <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined, [`ud__karte--von${bild.vonArt}`]: bild.vonArt !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
     <span v-if="bild.satz?.[1]">{{ bild.satz[1] }}</span>
   </p>
   <p v-else-if="bild.art === 'bruecke'" class="br" :class="{ 'br--fertig': fertig, 'br--falsch': bild.falsch && fertig, 'br--satz': bild.links && bild.rechts }">
@@ -24,10 +24,17 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
     <b class="br__wort" :class="{ 'br__offen': bild.gleitet === 'wort' && !bild.falsch, 'br__wort--frage': bild.wort === '?' }">{{ bild.wort }}<i v-if="bild.falsch" aria-hidden="true">✗</i></b>
     <span v-if="bild.rechts" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'rechts' }">{{ bild.rechts }}</span>
   </p>
+  <p v-else-if="bild.art === 'zusammen'" class="zu" :class="{ 'zu--fertig': fertig }"><span>{{ bild.teile[0] }}</span><span :aria-hidden="!fertig">{{ bild.teile[1] }}</span></p>
   <p v-else class="vt" :class="{ 'vt--trennt': bild.teile }"><template v-if="bild.teile"><span>{{ bild.teile[0] }}</span><span>{{ bild.teile[1] }}</span></template><span v-else>{{ bild.ganz }}</span></p>
 </template>
 
 <style scoped>
+/* Zwei Teile gleiten zusammen. Der Platz ist von Anfang an da */
+.zu { display: flex; justify-content: center; min-height: 72px; align-items: center; margin: auto 0; font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
+.zu span { padding: var(--abstand-2) var(--abstand-3); color: var(--aufg-knopf-text); background: var(--wort-adjektiv); border-radius: var(--radius-klein); }
+.zu span:first-child { padding-right: 0; border-radius: var(--radius-klein) 0 0 var(--radius-klein); }
+.zu span:last-child { margin-left: -0.5px; padding-left: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; opacity: 0; transform: translateX(70px); }
+.zu--fertig span:last-child { opacity: 1; transform: none; transition: transform 0.6s ease-out, opacity 0.3s ease; }
 .vt { display: flex; align-items: center; justify-content: center; min-height: 72px; margin: auto 0; font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
 .vt span { padding: var(--abstand-2) var(--abstand-3); color: var(--aufg-knopf-text); background: var(--wort-verb); border-radius: var(--radius-klein); }
 .vt--trennt span:first-child { padding-right: 2px; animation: vt-links 0.6s ease-in-out 0.8s both; }
@@ -43,6 +50,9 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
 .ud .ud__karte--art0 b { background: var(--wort-nomen); }
 .ud .ud__karte--art1 b { background: var(--wort-verb); }
 .ud .ud__karte--art2 b { background: var(--wort-adjektiv); }
+.ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }
+.ud .ud__karte--von1 .ud__vorn { background: var(--wort-verb); }
+.ud .ud__karte--von2 .ud__vorn { background: var(--wort-adjektiv); }
 /* Die Brücke: zwei Satzteile, dazwischen das Wort. Der offene Teil hat schon Platz und gleitet nach der Antwort hinein */
 .br { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 72px; margin: auto 0; font-size: clamp(17px, 4.6vw, 22px); }
 .br__teil, .br__wort { padding: var(--abstand-2) var(--abstand-3); border-radius: var(--radius-klein); }

@@ -17,7 +17,7 @@ const spiel = (id: string) => alle.find((a) => a.id === id)!.spiel as SpracheSpi
 
 describe('Wortarten', () => {
   it('pro Level 4 Aufgabentypen und 2 Lernziele, je 24 wirklich verschiedene Aufgaben', () => {
-    for (const n of ['wortarten1', 'wortarten2', 'wortarten3', 'wortarten4', 'wortarten5']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
+    for (const n of ['wortarten1', 'wortarten2', 'wortarten3', 'wortarten4', 'wortarten5', 'wortarten6']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
     for (const v of WORTARTEN_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.vorlage === v && a.schwierigkeit === s).map(genauGleich)).size, `${v} ${s}`).toBe(24)
   })
   it('jede Lösung stimmt, der Start nie', () => {
@@ -171,10 +171,11 @@ describe('Wortarten', () => {
     expect(pruefeSpielS(spiel('wortarten4-antippen-1-0'), ['', '', '', '', '5', '']).rueck).toBe('«dem» ist ein Pronomen. Es begleitet ein Nomen oder steht für eines.')
     expect(pruefeSpielS(spiel('wortarten4-antippen-2-0'), ['5', '', '', '', '', '']).rueck).toBe('Ein Wort fehlt noch. Welche Wörter kannst du nicht verändern?')
   })
-  it('Level 5: Kein Lösungssatz kommt zweimal vor, auch nicht in Level 2 bis 4', () => {
+  it('Level 5 und 6: Kein Satz kommt zweimal vor, auch nicht in Level 2 bis 4', () => {
     const text = (a: Aufgabe): string[] => { const s = a.spiel as SpracheSpiel | undefined
       if (!s) return a.stufe === 5 ? [a.antworten[0].text] : a.stufe > 1 && /«(.*)»/.test(a.frage) ? [/«(.*)»/.exec(a.frage)![1].replace('___', a.antworten[0].text)] : []
       if (s.art === 'sPlan') return [spielText(s, spielLoesung(s))]
+      if (s.art === 'sSatz' && s.saetze) return s.saetze.map((x, i) => `${x[0]} ${s.woerter[i]} ${x[1]}`.trim().replace(/ (?=[.?])/, ''))
       if (s.art === 'sSatz') return s.plan ? s.woerter.filter((_, i) => s.richtig[i]) : a.vorlage === 'wortarten4-gleich' ? [] : [s.woerter.join(' ')]
       return s.art === 'sKoerbe' && s.satz ? [s.satz.map((x) => x.t).join(' ')] : [] }
     const l = alle.filter((a) => a.stufe > 1).sort((a, b) => a.stufe! - b.stufe!).flatMap(text).map((x) => x.replace(/[.,?]/g, '').toLowerCase())
@@ -216,5 +217,35 @@ describe('Wortarten', () => {
     expect(pruefeSpielS(b, leg('heute kauft eine Lampe mein Bruder')).richtig).toBe(true)
     expect(pruefeSpielS(b, leg('heute kauft eine Bruder mein Lampe')).rueck).toBe('Alle Wortarten stimmen. Lies den Satz laut: Passt jedes Wort an seinen Platz?')
     expect(pruefeSpielS(b, leg('schnell kauft mein Bruder eine Lampe')).rueck).toBe('Auf Feld 1 liegt «schnell». Bleibt es immer gleich?')
+  })
+  it('Level 6: Gross und klein zählt, jede Familie nimmt alle passenden Wörter an', () => {
+    const wort = spiel('wortarten6-verwandeln-2-0'), nomen = spiel('wortarten6-verwandeln-3-0')
+    expect(pruefeSpielS(wort, ['kräftig']).richtig).toBe(true)
+    expect(pruefeSpielS(wort, ['kraftvoll']).richtig).toBe(true)
+    expect(pruefeSpielS(wort, ['Kräftig']).rueck).toBe('Das Wort stimmt. Schreibt man es hier gross oder klein?')
+    expect(pruefeSpielS(wort, ['kraftig']).rueck).toBe('Die Endung stimmt. Aus dem a wird hier aber ein anderer Laut.')
+    expect(pruefeSpielS(nomen, ['sprung']).richtig).toBe(false)
+    expect(pruefeSpielS(nomen, ['Springen']).rueck).toContain('noch die Grundform')
+    const fam = spiel('wortarten6-familie-3-0')
+    expect(pruefeSpielS(fam, ['Stärke', 'stark']).richtig).toBe(true)
+    expect(pruefeSpielS(fam, ['Stärken', 'stark']).richtig).toBe(true)
+    expect(pruefeSpielS(fam, ['stark', 'stark'])).toEqual({ richtig: false, rueck: '«stark» ist ein Adjektiv. In diesem Feld fehlt ein Nomen.', marken: ['fast', 'richtig'] })
+    expect(pruefeSpielS(fam, ['Stärke', 'Stark']).rueck).toContain('gross oder klein')
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten6-familie')) { const s = a.spiel as SpracheSpiel; if (s.art === 'sFamilie') for (const f of s.felder) for (const w of [f.wort ?? '', ...(f.richtig ?? [])].filter(Boolean)) expect(/^[A-ZÄÖÜ]/.test(w), `${a.id} ${w}`).toBe(f.art === 0) }
+  })
+  it('Level 6: Gross oder klein und gleiches Wort sind sauber aufgebaut', () => {
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten6-gross')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>
+      s.woerter.forEach((w, i) => { expect(/^[A-ZÄÖÜ]/.test(w), `${a.id} ${w}`).toBe(i === 0); if (!s.richtig[i]) expect(s.fallen![i], a.id).not.toBe('') })
+      expect(s.richtig[0], a.id).toBe('')
+      expect(s.woerter.length, a.id).toBeLessThanOrEqual(11)
+    }
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten6-gleich')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>
+      expect(new Set(s.woerter.map((w) => w.toLowerCase())).size, a.id).toBe(1)
+      expect(new Set(s.richtig).size, a.id).toBeGreaterThan(1)
+      expect(s.woerter).toHaveLength(a.schwierigkeit === 3 ? 3 : 2)
+      if (a.schwierigkeit! > 1) expect(s.woerter[0] + s.saetze!.flat().join('')).toBe((s.woerter[0] + s.saetze!.flat().join('')).toUpperCase())
+    }
   })
 })
