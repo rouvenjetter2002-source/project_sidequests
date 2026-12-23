@@ -7,7 +7,7 @@ import type { RechteckBild, Schild } from '../../api/erklaerungRechteck'
 import { schrittKurz, standTerm, trickSchritt, type TrickStand } from '../../api/trick'
 import { termWert } from '../../api/termPruefen'
 
-const props = defineProps<{ bild: RechteckBild; fertig: boolean }>()
+const props = defineProps<{ bild: RechteckBild; fertig: boolean; /** Auf dem Plakat: ohne Bewegung */ still?: boolean }>()
 const b = computed(() => props.bild)
 type Bild<K extends RechteckBild['art']> = Extract<RechteckBild, { art: K }>
 const offen = (s: Schild) => typeof s !== 'string' && !props.fertig
@@ -178,7 +178,7 @@ const setze = (x: number) => { const p = probe.value; if (p && !props.fertig) n.
 </script>
 
 <template>
-  <div class="re">
+  <div class="re" :class="{ 're--still': still }">
     <!-- Rechteck -->
     <svg v-if="feld" class="re-feld" :viewBox="`0 0 ${feld.W} ${feld.H}`" :style="{ width: `min(100%, ${feld.W * feld.mass}px)`, fontSize: `${feld.schrift}px` }" role="img" aria-label="Rechteck mit Breite, Länge und Fläche">
       <g :transform="`translate(${feld.li} ${feld.ob})`">
@@ -197,7 +197,7 @@ const setze = (x: number) => { const p = probe.value; if (p && !props.fertig) n.
         <rect v-if="feld.f.hell === 'rand'" class="re-rand" x="0" y="0" :width="feld.ganz" :height="feld.h" rx="7" pathLength="100" :class="{ 're-rand--lauf': fertig }" />
         <!-- Masse -->
         <g v-if="text(feld.f.links)" :transform="`translate(${-feld.schrift * 1.05} ${feld.h / 2})`"><text :key="text(feld.f.links)" class="re-mass re-pop" :class="{ 're-mass--f': gesucht(feld.f.links) }">{{ text(feld.f.links) }}</text></g>
-        <template v-for="(o, i) in feld.f.oben" :key="`o${i}`"><g v-if="text(o)" :transform="`translate(${feld.x[i] + feld.w[i] / 2} ${-feld.schrift * 0.85})`"><text :key="text(o)" class="re-mass re-pop" :class="{ 're-mass--f': gesucht(o), 're-mass--n': feld.f.teile[i].a && !gesucht(o) }">{{ text(o) }}</text></g></template>
+        <template v-for="(o, i) in feld.f.oben" :key="`o${i}`"><g v-if="text(o)" class="re-oben" :style="{ transform: `translate(${feld.x[i] + feld.w[i] / 2 + (i && fertig ? feld.luecke / (feld.f.schnitt ? 2 : 1) : 0)}px, ${-feld.schrift * 0.85}px)` }"><text :key="text(o)" class="re-mass re-pop" :class="{ 're-mass--f': gesucht(o), 're-mass--n': feld.f.teile[i].a && !gesucht(o) }">{{ text(o) }}</text></g></template>
         <template v-if="feld.f.hell === 'rand'">
           <text class="re-mass" :x="feld.ganz + feld.schrift * 1.05" :y="feld.h / 2">{{ text(feld.f.links) }}</text>
           <text v-for="(o, i) in feld.f.oben" :key="`u${i}`" class="re-mass" :class="{ 're-mass--n': feld.f.teile[i].a }" :x="feld.x[i] + feld.w[i] / 2" :y="feld.h + feld.schrift * 0.9">{{ text(o) }}</text>
@@ -267,6 +267,7 @@ const setze = (x: number) => { const p = probe.value; if (p && !props.fertig) n.
 .re-rand { fill: none; stroke: var(--aufg-gold-1); stroke-width: 6; }
 .re-rand--lauf { stroke-dasharray: 100; animation: re-lauf 1.2s ease-in-out; }
 @keyframes re-lauf { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.re-oben { transition: transform 0.5s ease-out; }
 .re-mass { fill: var(--aufg-frage-text); }
 .re-mass--n { fill: var(--aufg-antwort-a-1); }
 .re-mass--f { fill: var(--aufg-gold-1); }
@@ -312,6 +313,9 @@ const setze = (x: number) => { const p = probe.value; if (p && !props.fertig) n.
 .re-stab__t { font-size: 19px; font-weight: 800; color: var(--aufg-frage-text); }
 .re-stab__b { height: 26px; background: var(--st-jedes); border-radius: var(--abstand-1); transition: width 0.4s ease-out; }
 .re-stab__b--zwei { background: var(--st-einmal); }
+.re--still { min-height: 0; gap: var(--abstand-2); }
+.re--still * { animation: none !important; transition: none !important; }
+.re--still .re-balken--fort { transform: none; }
 @media (max-width: 600px) { .re-kette { gap: var(--abstand-2); font-size: 20px; } .re-pfeil { font-size: 17px; } .re-plus { min-width: 46px; } .re-wert { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { .re *, .re-ding { animation: none !important; transition: none !important; } }
 </style>
