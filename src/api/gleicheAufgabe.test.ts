@@ -22,15 +22,15 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
       }
     })
   }
-  it('Wortarten, Level 1', async () => {
-    for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, 1); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }
+  for (const stufe of [1, 2] as Stufe[]) it(`Wortarten, Level ${stufe}`, async () => {
+    for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }
   })
   it('fehlt ein Level noch, gibt es keine Aufgaben von einem tieferen Level (sonst gäbe es dafür einen Stern)', async () => {
-    const r = await api.startRunde('1', 'deutsch', 'd1', undefined, 2)
+    const r = await api.startRunde('1', 'deutsch', 'd1', undefined, 3)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
-    /* Auch ohne gewünschtes Level: Kinder mit mehr als 0 Sternen bekommen keine Runde aus Level 1 */
+    /* Auch ohne gewünschtes Level: Kinder mit 2 oder mehr Sternen bekommen keine Runde aus Level 1 oder 2 */
     const runden = await Promise.all(Array.from({ length: 12 }, (_, i) => api.startRunde(String(i + 1), 'deutsch', 'd1')))
-    const weiter = runden.filter((x) => x && x.stufe > 1)
+    const weiter = runden.filter((x) => x && x.stufe > 2)
     expect(weiter.length).toBeGreaterThan(0)
     for (const x of weiter) expect(x!.istBonus || x!.aufgaben.length === 0).toBe(true)
   })
