@@ -2,14 +2,14 @@
    Von einer bekannten Figur aus zählt man die Sprünge und rechnet sie auf einmal: bekannte Figur + Anzahl Sprünge ⋅ Zuwachs. */
 import { hash, zufall } from './plaettchen'
 import type { KontrollAufgabe, StandSchritt } from './lernenL1'
-import { bis, NAMEN, ohne, reihe, tabWert, VON, ZUWACHS, type Bauplan, type Niveau, type StrahlBild, type TabReihe, type Zufall } from './lernenSek2Basis'
+import { bis, NAMEN, ohne, reihe, tabWert, VON, ZUWACHS, type Bauplan, type Niveau, type StrahlBild, type TabReihe, type WegBilder, type Zufall } from './lernenSek2Basis'
 
 interface Grund extends StandSchritt {
   /** Neues Bild: Diese Sätze stehen dann statt der Einleitung darüber */
   rede?: string
-  bild: StrahlBild
+  bild: StrahlBild | WegBilder
   /** So sieht das Bild nach der Lösung aus */
-  geloest?: StrahlBild
+  geloest?: StrahlBild | WegBilder
 }
 export type SprungAufgabe = Grund & (
   /** Den Punkt von Figur 1 bis zu dieser Figur ziehen */
@@ -21,6 +21,12 @@ export type SprungAufgabe = Grund & (
   /** tipps: ein Tipp pro Antwort (bei der richtigen leer) */
   | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
   | { art: 'satz'; muster: string }
+  /** Zwei Rechenschritte für den Hin- oder Rückweg legen, richtig = in der Reihenfolge, wie man rechnet. verkehrt: Tipp, wenn nur die Reihenfolge falsch ist */
+  | { art: 'schritte'; reihe: TabReihe; richtung: 'hin' | 'rueck'; karten: string[]; richtig: [string, string]; verkehrt: string }
+  /** Zahlen in die Felder «Gibt es» (richtig = true) und «Gibt es nicht» legen */
+  | { art: 'koerbe'; reihe: TabReihe; zahlen: number[]; richtig: boolean[] }
+  /** Regler von Figur 1 bis «bis»: Das Bild geht mit */
+  | { art: 'regler'; bis: number; ziel: number; zuKlein: string; zuGross: string }
 )
 export interface Springen { rede: string; bildText: string; aufgaben: SprungAufgabe[]; lob: string }
 

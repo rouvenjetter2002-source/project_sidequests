@@ -95,6 +95,22 @@ const INHALT: Record<string, Inhalt> = {
       { nein: 'Nur 15 ⋅ 3 rechnen.', ja: 'Die 4 Hölzchen von Figur 1 gehören auch dazu.' },
     ],
   },
+  'tv-3-3': {
+    titel: 'Vorwärts und rückwärts',
+    satz: 'Rückwärts zuerst das Startstück wegnehmen, dann teilen. Geht es nicht auf, gibt es keine solche Figur.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Vorwärts beim Term 3n+1: Rechne Figur 17 ⋅ Zuwachs + Startstück.', rechnung: '17 ⋅ 3 + 1 = 52' },
+      { text: 'Rückwärts: Nimm zuerst das Startstück weg.', rechnung: '52 − 1 = 51' },
+      { text: 'Teile dann durch den Zuwachs. Das ist die Figurnummer.', rechnung: '51 ÷ 3 = 17' },
+      { text: '59 ist nicht durch 3 teilbar. Eine Figur mit 60 Hölzchen gibt es nicht.', rechnung: '60 − 1 = 59' },
+    ],
+    fehler: [
+      { nein: '52 zuerst durch 3 teilen.', ja: 'Das Startstück 1 ist noch dabei. Nimm es zuerst weg.' },
+      { nein: 'Rückwärts + 1 rechnen.', ja: 'Rückwärts wird aus + ein −, und aus ⋅ wird ÷.' },
+    ],
+  },
   'tv-3-2': {
     titel: 'Die Regel als Term',
     satz: 'Der Term gilt für jede Figur: Zuwachs mal Figurnummer, plus das, was immer gleich bleibt.',
