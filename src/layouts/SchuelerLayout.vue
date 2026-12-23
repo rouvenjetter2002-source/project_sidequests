@@ -413,7 +413,17 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
-      <p>Hier steht bald eine kurze Erklärung für dich.</p>
+      <div class="hilfe">
+        <h3>So funktioniert Sidequests</h3>
+        <ul>
+          <li><strong>Üben:</strong> Wähle ein Fach und ein Thema. Eine Runde hat meistens 10 Aufgaben.</li>
+          <li><strong>Coins:</strong> Für richtige Antworten bekommst du Coins. Damit kaufst du im Shop neue Sachen für deine Figur.</li>
+          <li><strong>Sterne:</strong> Löse alle Aufgaben einer Runde beim ersten Versuch richtig. Dann bekommst du einen Stern und kommst ins nächste Level.</li>
+          <li><strong>Hinweise:</strong> Kommst du nicht weiter, kauf dir einen Hinweis. Für den Stern darfst du das nur bei einer Aufgabe tun.</li>
+          <li><strong>Flamme:</strong> Löse 10 Aufgaben an einem Tag richtig. Dann hast du dein Tagesziel geschafft.</li>
+        </ul>
+        <p>Hast du eine Frage? Frag deine Lehrperson.</p>
+      </div>
     </AppModal>
   </div>
   <HandyHinweis v-if="handyHinweis !== 'aus'" :gesperrt="handyHinweis === 'sperren'" @weiter="handyWeiter" @zurueck="gehe('/schueler')" />
@@ -421,6 +431,9 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </template>
 
 <style scoped>
+.hilfe h3 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
+.hilfe ul { display: flex; flex-direction: column; gap: var(--abstand-3); margin: 0 0 var(--abstand-4); padding-left: var(--abstand-5); }
+.hilfe p { margin: 0; }
 @media(min-width:1050px){.aussen[data-chat=true]{width:calc(100vw - 416px)}}
 .aussen {
   width: 100vw;
