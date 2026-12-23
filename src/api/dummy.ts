@@ -16,7 +16,7 @@ import { rangThemen } from './weiter'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe'
 import { shopPreiseLaden } from './shopPreise'
-import { LERNZIELE, lernzielVon } from './lernziele'
+import { gehoertZu, LERNZIELE, lernzielVon, zielVonAufgabe } from './lernziele'
 import { LEKTIONEN, istAlterStand } from './lektionen'
 import type { ThemaBereich } from './hubAusblenden'
 import { zuletztErgaenzen } from './zuletzt'
@@ -859,7 +859,11 @@ const WUNSCH_VERTIEFEN: Record<'leicht' | 'mittel' | 'schwer', Schwierigkeit[]> 
 
 /** Vertiefen: Aufgaben eines einzigen Lernziels aus dem ganzen Pool (jedes Level), Schwierigkeit nach Niveau der Lektion.
     Derselbe Aufgabentyp und dieselbe Figurenform kommen nicht direkt hintereinander. */
-function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer'): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer', ziele: string[]): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+  /* Das Ziel jeder Aufgabe nur einmal suchen: Der Vorrat hat Tausende Aufgaben */
+  const zielMerk = new Map(pool.map((a) => [a, zielVonAufgabe(a, ziele)]))
+  const zielVon = (a: Aufgabe) => zielMerk.get(a)
+  const zielZahl = new Map<string | undefined, number>()
   const genommen: Aufgabe[] = []
   const art = (a: Aufgabe) => a.vorlage ?? a.themaId
   const formVon = (a: Aufgabe) => a.folge?.form ?? a.legen?.form ?? /-(quadrate|dreiecke|treppe|zickzack|rechtecke)-\d+$/.exec(a.id)?.[1]
@@ -874,13 +878,15 @@ function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer'
     const andereForm = basis.filter((a) => !letzte.map(formVon).filter(Boolean).includes(formVon(a)))
     const gemischt = andereForm.length > 0 ? andereForm : basis
     /* Mehrere Lernziele gemischt: Das Lernziel, das bisher am wenigsten dran war, kommt zuerst */
-    const zielAnzahl = (a: Aufgabe) => genommen.filter((x) => lernzielVon(x.vorlage)?.id === lernzielVon(a.vorlage)?.id).length
+    const zielAnzahl = (a: Aufgabe) => zielZahl.get(zielVon(a)) ?? 0
     const wenigZiel = Math.min(...gemischt.map(zielAnzahl))
     const kandidaten = gemischt.filter((a) => zielAnzahl(a) === wenigZiel)
     const anzahl = (a: Aufgabe) => genommen.filter((x) => art(x) === art(a)).length
     const wenigste = Math.min(...kandidaten.map(anzahl))
     const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
-    genommen.push(faire[Math.floor(Math.random() * faire.length)])
+    const neu = faire[Math.floor(Math.random() * faire.length)]
+    genommen.push(neu)
+    zielZahl.set(zielVon(neu), (zielZahl.get(zielVon(neu)) ?? 0) + 1)
   }
   return { aufgaben: genommen, vorrat: mische(pool.filter((a) => !genommen.includes(a))) }
 }
@@ -1127,7 +1133,7 @@ export const dummyApi: Api = {
     const gewaehlt = fach.themen.find((t) => t.themaId === themaId)
     if (!gewaehlt) return kopie(null)
     const themaIds = new Set([themaId])
-    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id, bereich) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe) && (nurVorlage || nurStufe || nurLernziele?.length || a.stufe <= sterneMax(gewaehlt)))
+    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id, bereich) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.some((z) => gehoertZu(a, z))) && (!nurBisStufe || a.stufe <= nurBisStufe) && (nurVorlage || nurStufe || nurLernziele?.length || a.stufe <= sterneMax(gewaehlt)))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     // Beim Testen einer einzelnen Vorlage zählt deren Level, unabhängig vom Testkonto.
@@ -1153,7 +1159,7 @@ export const dummyApi: Api = {
     /* Alle Sterne und die Woche ist vorbei: Bonusrunde mit Aufgaben aus allen Levels */
     const wartet = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe ? null : bonusTage(gewaehlt)
     const istBonus = wartet === 0
-    const auswahl = istBonus ? { aufgaben: bonusAufgaben(pool, gesehen, RUNDENLAENGE), vorrat: [] } : vertiefenNiveau && nurLernziele?.length ? waehleVertiefen(pool, vertiefenNiveau) : waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
+    const auswahl = istBonus ? { aufgaben: bonusAufgaben(pool, gesehen, RUNDENLAENGE), vorrat: [] } : vertiefenNiveau && nurLernziele?.length ? waehleVertiefen(pool, vertiefenNiveau, nurLernziele) : waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
@@ -1187,7 +1193,7 @@ export const dummyApi: Api = {
     return kopie(runde)
   },
   getLernzielInhalt: (lernzielId) => {
-    const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
+    const as = aufgabenPool.filter((a) => gehoertZu(a, lernzielId))
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null
     return kopie({ aufgaben: as.length, erklaerung })
   },

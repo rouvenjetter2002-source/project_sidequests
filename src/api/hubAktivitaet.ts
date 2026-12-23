@@ -8,7 +8,7 @@ import { tausender } from './zahlAnzeige'
 import { supabase } from './supabase'
 import { anwesenheit, praesenzAus, type AnwesenheitFelder, type PraesenzZeile } from './hubAnwesenheit'
 import { LEKTIONEN } from './lektionen'
-import { LERNZIELE } from './lernziele'
+import { zielName } from './lernziele'
 import { api } from './index'
 import { GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId } from './hubKurse'
 import { hubThemenLaden } from './hubAufgaben'
@@ -146,7 +146,7 @@ export interface AktivitaetText {
 
 const anteilTon = (r: number, g: number): AktivitaetTon => (g > 0 && r >= g ? 'gut' : r * 2 >= g ? 'mittel' : 'hilfe')
 const lektionName = (id: string | null) => LEKTIONEN.find((l) => l.id === id)?.name ?? 'Lektion'
-const lernzielName = (id: string | null) => LERNZIELE.find((l) => l.id === id)?.name ?? 'Grundlage'
+const lernzielName = (id: string | null) => zielName(id ?? '') ?? 'Grundlage'
 
 export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>): AktivitaetText {
   const thema = `«${(e.thema && themen.get(e.thema)) ?? 'Thema'}»`

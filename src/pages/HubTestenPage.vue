@@ -51,6 +51,7 @@ const LEKTIONEN_TESTEN: { id: string; name: string }[] = [
   { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
   { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
   { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
+  { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen (2. Sek)' },
 ]
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const lektionPunkte = (id: string, n: (typeof NIVEAUS)[number]) => [
