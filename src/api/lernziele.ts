@@ -144,6 +144,8 @@ export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl1-flaeche', stufe: 1, name: 'Flächen mit Einheitsquadraten auszählen und vergleichen', vorlagen: ['flaechen1-boden', 'flaechen1-gleich'] },
   { id: 'fl2-unterscheiden', stufe: 2, name: 'Umfang und Fläche unterscheiden', vorlagen: ['flaechen2-sortieren', 'flaechen2-wunsch'] },
   { id: 'fl2-berechnen', stufe: 2, name: 'Umfang, Fläche und fehlende Seiten berechnen', vorlagen: ['flaechen2-zimmer', 'flaechen2-plan'] },
+  { id: 'fl3-zerlegen', stufe: 3, name: 'Flächen durch Zerlegen oder Ergänzen berechnen', vorlagen: ['flaechen3-schnitt', 'flaechen3-rahmen'] },
+  { id: 'fl3-umfang', stufe: 3, name: 'Den Umfang zusammengesetzter Figuren bestimmen und Veränderungen erkennen', vorlagen: ['flaechen3-treppe', 'flaechen3-schere'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */
@@ -158,6 +160,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa4-leisten', stufe: 4, name: 'Verstehen, was Partikeln leisten', vorlagen: ['wortarten4-verbinden', 'wortarten4-sortieren'] },
   { id: 'wa5-satz', stufe: 5, name: 'Ganze Sätze bestimmen', vorlagen: ['wortarten5-anmalen', 'wortarten5-fehler'] },
   { id: 'wa5-bauplan', stufe: 5, name: 'Sätze nach Bauplan bauen', vorlagen: ['wortarten5-bauen', 'wortarten5-bauplan'] },
+  { id: 'wa6-nomen', stufe: 6, name: 'Erkennen, wenn Verben und Adjektive zu Nomen werden', vorlagen: ['wortarten6-gross', 'wortarten6-gleich'] },
+  { id: 'wa6-verwandeln', stufe: 6, name: 'Wörter in eine andere Wortart verwandeln', vorlagen: ['wortarten6-verwandeln', 'wortarten6-familie'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
