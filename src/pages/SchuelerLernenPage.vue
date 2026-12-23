@@ -150,7 +150,7 @@ watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
   geladen.value = false
   lektion.value = await api.getLektion(id)
   fach.value = lektion.value ? await api.getSchuelerFach(k, lektion.value.fachId) : null
-  if (lektion.value && !n) { router.replace(zielThema.value); return }
+  if (lektion.value && (!n || lektion.value.ersetzt)) { router.replace(zielThema.value); return }
   if (lektion.value && n) {
     await platzLaden(k)
     const gespeichert = (await api.getLektionLaeufe(k)).find((x) => x.lektionId === id && x.niveau === n)
