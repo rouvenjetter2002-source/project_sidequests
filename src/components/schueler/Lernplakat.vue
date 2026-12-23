@@ -63,6 +63,22 @@ const INHALT: Record<string, Inhalt> = {
       { nein: '25 gleich durch 3 teilen.', ja: 'Zuerst das Startstück abziehen: 25 − 4 = 21. Erst dann teilen: 21 : 3 = 7 Schritte, also Figur 8.' },
     ],
   },
+  'tv-1-3': {
+    titel: 'Folgen als Tabelle',
+    satz: 'Zwei Zahlen reichen, um eine Tabelle zu füllen. Teile den Unterschied durch die Anzahl Sprünge.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Zähle die Sprünge von Figur 1 bis Figur 4.', rechnung: '4 − 1 = 3' },
+      { text: 'Berechne den Unterschied der zwei Zahlen.', rechnung: '13 − 4 = 9' },
+      { text: 'Teile den Unterschied durch die Anzahl Sprünge. Das ist der Zuwachs.', rechnung: '9 ÷ 3 = 3' },
+      { text: 'Fülle die Lücken mit dem Zuwachs.', rechnung: '4 + 3 = 7' },
+    ],
+    fehler: [
+      { nein: 'Den ganzen Unterschied 9 als Zuwachs nehmen.', ja: '9 gehört zu allen 3 Sprüngen zusammen. Für einen Sprung sind es 3.' },
+      { nein: 'Von Figur 1 bis Figur 4 die Figuren zählen: 4.', ja: 'Zähle die Sprünge dazwischen. Es sind 3.' },
+    ],
+  },
   'tv-3-2': {
     titel: 'Die Regel als Term',
     satz: 'Der Term gilt für jede Figur: Zuwachs mal Figurnummer, plus das, was immer gleich bleibt.',

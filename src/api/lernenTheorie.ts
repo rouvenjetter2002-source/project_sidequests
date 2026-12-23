@@ -23,6 +23,8 @@ export type TheorieBild =
   | { art: 'trick'; schritte: TrickSchritt[]; werte: string[]; bilder: number; terme: number; hell?: number }
   /** Summanden untereinander: eine Reihe pro Zahl. kugeln = so liegen die einzelnen Kugeln, da = so viele Reihen sind gefüllt */
   | { art: 'summanden'; teile: TrickStand[]; kugeln: number[]; da: number; werte?: string[]; hell?: number }
+  /** Reihe aus Plättchen (Figur 1 bis 3) über ihrer Tabelle. zahlen: diese Figuren haben schon eine Zahl. boegen: Sprünge von – bis, bogenText darauf. ohneFiguren: Die Figuren sind weg, ihr Platz bleibt */
+  | { art: 'tabelle'; s: number; k: number; spalten: number; zahlen: number[]; hell?: number[]; boegen?: [number, number]; bogenText?: string; ohneFiguren?: boolean; /** Plakat: ohne Platz für die Figuren */ knapp?: boolean }
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -751,6 +753,47 @@ function immerWahr(m: number): Theorie {
   }
 }
 
+/* ---------- 2. Sek, Lektion 1 «Folgen darstellen» ---------- */
+function wasZeigtTabelle(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n
+  /* Die Anzahl Sprünge ist nie gleich gross wie der Zuwachs */
+  const d = niveau === 'leicht' ? (k === 2 ? 3 : 2) : k === 3 ? 4 : 3
+  const spalten = niveau === 'leicht' ? 6 : 7, von = spalten - d, bis = spalten, u = A(bis) - A(von)
+  const b = { art: 'tabelle' as const, s, k, spalten }, zwei = { ...b, ohneFiguren: true, zahlen: [von, bis] }, boegen: [number, number] = [von, bis]
+  const t1 = `Sprünge: ${d}`, t2 = `Unterschied: ${A(bis)} − ${A(von)} = ${u}`, t3 = `Zuwachs: ${u} ÷ ${d} = ${k}`
+  return {
+    bildText: 'Figuren aus Plättchen und darunter ihre Tabelle',
+    schritte: [
+      { text: 'Hier siehst du eine Reihe aus Plättchen. Darunter steht eine leere Tabelle.', bild: { ...b, zahlen: [] } },
+      { text: 'Oben in der Tabelle steht die Figurnummer. Darunter schreibst du, wie viele Plättchen die Figur hat.', bild: { ...b, zahlen: [1, 2, 3] } },
+      { text: 'Figur 4 ist nicht gezeichnet. Du findest ihre Zahl trotzdem.', bild: { ...b, zahlen: [1, 2, 3], hell: [4] },
+        frage: zahl('Figur 4 hat ', A(4), ' Plättchen.', `Figur 3 hat ${A(3)} Plättchen. Wie viel kam von Figur 2 zu Figur 3 dazu?`, `Genau, ${A(3)} + ${k} = ${A(4)}.`), geloest: { bild: { ...b, zahlen: [1, 2, 3, 4], hell: [4] } } },
+      { text: 'Stell dir vor, die Figuren sind weg und fast alle Zahlen auch. Du kennst nur noch zwei.', bild: zwei },
+      { text: `Du gehst von Figur ${von} bis Figur ${bis}. Jeder Bogen ist ein Sprung.`, bild: { ...zwei, boegen },
+        frage: zahl('Das sind ', d, ' Sprünge.', 'Zähle die Bögen, nicht die Felder.', 'Ja. Ein Sprung geht immer von einer Figur zur nächsten.'), geloest: { tafel: [t1] } },
+      { text: 'Vergleiche die beiden Zahlen. Der Unterschied kommt bei allen Sprüngen zusammen dazu.', bild: { ...zwei, boegen, hell: [von, bis] }, tafel: [t1, t2] },
+      { text: 'Bei jedem Sprung kommt gleich viel dazu. Darum verteilst du den Unterschied auf die Sprünge.', bild: { ...zwei, boegen }, tafel: [t1, t2],
+        frage: zahl(`${u} ÷ ${d} = `, k, '', `Verteile ${u} auf ${d} Sprünge. Wie viel bekommt jeder?`, `Bei jedem Sprung kommen ${k} Plättchen dazu.`), geloest: { bild: { ...zwei, boegen, bogenText: `+${k}` }, tafel: [t1, t2, t3] } },
+      { text: 'Jetzt füllst du jede Lücke. Nach rechts zählst du den Zuwachs dazu, nach links nimmst du ihn weg.', bild: { ...zwei, zahlen: Array.from({ length: spalten }, (_, i) => i + 1), boegen: [1, spalten], bogenText: `+${k}` }, tafel: [t1, t2, t3] },
+    ],
+    merke: 'Zwei Zahlen reichen, um eine Tabelle zu füllen. Teile den Unterschied durch die Anzahl Sprünge, dann kennst du den Zuwachs.',
+    plakat: {
+      bilder: [{ bild: { ...zwei, boegen, bogenText: `+${k}`, knapp: true } }],
+      schritte: [
+        { text: `Zähle die Sprünge von Figur ${von} bis Figur ${bis}.`, rechnung: `${bis} − ${von} = ${d}` },
+        { text: 'Berechne den Unterschied der zwei Zahlen.', rechnung: `${A(bis)} − ${A(von)} = ${u}` },
+        { text: 'Teile den Unterschied durch die Anzahl Sprünge. Das ist der Zuwachs.', rechnung: `${u} ÷ ${d} = ${k}` },
+        { text: 'Fülle die Lücken: nach rechts mit +, nach links mit −.', rechnung: `${A(von)} + ${k} = ${A(von + 1)}, ${A(von)} − ${k} = ${A(von - 1)}` },
+      ],
+      spaeter: [{ text: 'Prüfen: Von jeder Zahl zur nächsten muss gleich viel dazukommen. Sonst ist eine Zahl falsch.' }],
+      fehler: [
+        { nein: `Den ganzen Unterschied ${u} als Zuwachs nehmen.`, ja: `${u} gehört zu allen ${d} Sprüngen zusammen. Für einen Sprung sind es ${k}.` },
+        { nein: `Von Figur ${von} bis Figur ${bis} die Felder zählen: ${d + 1}.`, ja: `Zähle die Sprünge dazwischen. Es sind ${d}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -784,6 +827,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
     'schritt-3': { titel: 'Wie funktioniert ein Zahlentrick?', erarbeiten: 2, bauen: (s) => { const x = s.trick!.schritte[0]; return zahlentrick(x.art === 'plus' ? x.z : 3) } },
     'schritt-4': { titel: 'Wie beweist man etwas?', erarbeiten: 2, bauen: (s) => immerWahr(s.beweis!.start ?? 4) },
+  },
+  'm6-7-folgen-darstellen': {
+    'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
   },
 }
 
