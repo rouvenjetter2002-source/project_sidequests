@@ -7,6 +7,7 @@ import { chatDialog, chatDownload, chatListe, chatUpload, tafelBlattAnlegen, taf
 import { chatAktiv, chatAnsicht, chatBild, chatFrage, chatOffen } from '../composables/chat'
 import { figurKarten } from '../assets/design'
 import AppIcon from '../icons/AppIcon.vue'
+import ChatKnopf from './schueler/ChatKnopf.vue'
 import ChatAufgabe from './ChatAufgabe.vue'
 import ChatBild from './ChatBild.vue'
 import BruchText from './schueler/BruchText.vue'
@@ -342,10 +343,7 @@ function tafel(f: string) {
       <b v-if="ungelesen" aria-hidden="true">{{ ungelesen > 99 ? '99+' : ungelesen }}</b>
     </button>
   </Teleport>
-  <button v-else-if="kontakte.length" type="button" class="postfach" title="Nachrichten" :aria-label="ungelesen ? `Nachrichten, ${ungelesen} ungelesen` : 'Nachrichten'" @click="oeffnen">
-    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z" /></svg>
-    <b v-if="ungelesen" aria-hidden="true">{{ ungelesen }}</b>
-  </button>
+  <ChatKnopf v-else-if="kontakte.length" :neu="ungelesen" @click="oeffnen" />
 
   <Teleport to="body">
     <dialog ref="fenster" class="chat" :class="[lehrer ? 'chat--lehrer' : 'chat--seite', { 'chat--weit': gross, 'chat--geht': geht }]" aria-label="Nachrichten" @keydown.stop @keydown.esc="esc" @cancel="esc" @close="geschlossen" @click.self="lehrer && !wartet && zu()">
@@ -565,9 +563,6 @@ textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 
   .ruhig { padding: 0 var(--abstand-3); }
 }
 
-.postfach { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: var(--radius-flaeche); color: var(--chat-leise); }
-.postfach:hover { color: var(--farbe-text); }
-.postfach b { position: absolute; top: -2px; right: -4px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--farbe-warn); color: var(--farbe-auf-akzent); font-size: 0.8125rem; line-height: 20px; }
 .chat-zugang { position: fixed; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: var(--ebene-menue); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; color: var(--hub-knopf-text); background: var(--hub-knopf-flaeche); box-shadow: var(--hub-knopf-schatten), var(--schatten-flaeche); }
 .chat-zugang b { position: absolute; top: -5px; right: -5px; min-width: 24px; padding: 0 5px; border: 2px solid var(--farbe-seite); border-radius: 16px; background: var(--farbe-warn); color: var(--farbe-auf-akzent); font: 700 13px/20px var(--schrift); }
 @media (max-width: 720px) {

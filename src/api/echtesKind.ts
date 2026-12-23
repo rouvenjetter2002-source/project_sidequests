@@ -211,6 +211,9 @@ export function ansichtWettbewerb(): Wettbewerb {
   return { rangliste: an('rangliste'), duelle: an('duelle') }
 }
 
+/** In der Ansicht der Lehrperson: Hat dieses Kind «Lernen»? (sonst immer) */
+export const ansichtLernenAn = (): boolean => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === 'lernen')
+
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
     Bei einem echten Kind wird sie in der Datenbank gespeichert. Das Beispiel-Kind der Lehrperson merkt sie sich nur bis zum Neuladen. */
 export async function kindFachFarbeSetzen(fachId: string, farbe: string | null): Promise<boolean> {

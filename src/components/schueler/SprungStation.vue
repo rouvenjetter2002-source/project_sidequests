@@ -1,12 +1,16 @@
 <script setup lang="ts">
 /* Stationen der 2. Sek, Lektion «Folgen darstellen». Schritt 2: Punkt ziehen, Sprünge zählen, Rechnung aus Karten legen, Rechnungen prüfen.
    Schritt 3: Rechenschritte für Hin- und Rückweg legen, Zahlen in Felder sortieren, mit dem Regler die passende Figur suchen.
+   Schritt 4: Punkte im Graphen setzen, den Term schreiben, Karten zu Graphen und Reihen legen.
    Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
-import { tabWert, type StrahlBild, type WegBild as WegDaten, type WegBilder } from '../../api/lernenSek2Basis'
+import { tabWert, type GraphBilder, type StrahlBild, type WegBild as WegDaten, type WegBilder } from '../../api/lernenSek2Basis'
 import type { Springen } from '../../api/lernenSek2L1Sprung'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import SprungStrahl from './SprungStrahl.vue'
+import { termGleich } from '../../api/termPruefen'
+import GraphFeld from './GraphFeld.vue'
+import ReihenKarte from './ReihenKarte.vue'
 import WegBild from './WegBild.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
@@ -30,16 +34,19 @@ const wahl = ref<number | null>(f.z<number | null>('wahl', null))
 const gelegt = ref<(number | null)[]>(f.z('gelegt', [null, null, null]))
 /** Felder: In welchem Feld liegt die Zahl i? 0 = gibt es, 1 = gibt es nicht */
 const korb = ref<(number | null)[]>(f.z('korb', []))
+/** Graph: Figur → Höhe, auf die das Kind den Punkt gesetzt hat */
+const hoehen = ref<Record<number, number>>(f.z('hoehen', {}))
 const satz = ref(f.z('satz', ''))
 const muster = ref(f.z('muster', false))
 const gewaehlt = ref<number | null>(null)
-function leeren() { punkt.value = 1; zahl.value = ''; wahl.value = null; gelegt.value = [null, null, null]; korb.value = []; gewaehlt.value = null }
+function leeren() { punkt.value = 1; zahl.value = ''; wahl.value = null; gelegt.value = [null, null, null]; korb.value = []; hoehen.value = {}; gewaehlt.value = null }
 function anders() { tipp.value = '' }
 
 /* ---------- Bild ---------- */
-const bild = computed((): StrahlBild | WegBilder => {
+const bild = computed((): StrahlBild | WegBilder | GraphBilder => {
   const a = jetzt.value
   if (a.art === 'regler' && !gemacht.value) return { ...a.bild, figur: punkt.value } as WegBilder
+  if (a.art === 'punkte' && gemacht.value && !a.geloest) return { ...a.bild, punkte: Object.fromEntries(a.setzen.map((n) => [n, tabWert(a.reihe, n)])) } as GraphBilder
   if (a.art === 'schritte') {
     /* Gelegte Karten stehen gleich im Bild. Der Rückweg beginnt rechts bei den Plättchen */
     const k = [0, 1].map((i) => (gelegt.value[i] === null ? undefined : a.karten[gelegt.value[i]!])) as [string | undefined, string | undefined]
@@ -51,12 +58,15 @@ const bild = computed((): StrahlBild | WegBilder => {
   const b = a.bild as StrahlBild
   return { ...b, punkt: punkt.value, boegen: da.slice(0, -1), plus: `+${a.reihe.k}`, werte: { ...b.werte, ...Object.fromEntries(da.map((n) => [n, tabWert(a.reihe, n)])) } }
 })
+/** Punkte, die das Kind gerade ziehen darf. Am Anfang liegen sie unten auf der Achse */
+const setzbar = computed(() => { const a = jetzt.value; return a.art === 'punkte' && spielt.value ? Object.fromEntries(a.setzen.map((n) => [n, hoehen.value[n] ?? 0])) : undefined })
+function setzePunkt(n: number, h: number) { if (setzbar.value) { hoehen.value = { ...hoehen.value, [n]: h }; anders() } }
 const zaehler = computed(() => { const a = jetzt.value; return a.art === 'springen' ? [`Sprünge: ${punkt.value - 1}`, `Plättchen: ${[tabWert(a.reihe, 1), ...Array.from({ length: punkt.value - 1 }, () => a.reihe.k)].join(' + ')}`] : [] })
 function springe(n: number) { if (spielt.value) { punkt.value = n; anders() } }
 
 /* ---------- Karten in die Rechnung legen ---------- */
 const lose = (k: number) => !gelegt.value.includes(k)
-const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => spielt.value && ['rechnung', 'schritte', 'koerbe'].includes(jetzt.value.art), fallen: (k, ziel) => (jetzt.value.art === 'koerbe' ? sortiere : lege)(k, ziel === null ? null : Number(ziel)) })
+const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => spielt.value && ['rechnung', 'schritte', 'koerbe', 'zuordnen', 'sorten'].includes(jetzt.value.art), fallen: (k, ziel) => (['koerbe', 'zuordnen', 'sorten'].includes(jetzt.value.art) ? sortiere : lege)(k, ziel === null ? null : Number(ziel)) })
 /** So viele Lücken hat die Rechnung */
 const luecken = computed(() => (jetzt.value.art === 'schritte' ? 2 : 3))
 const plaetze = computed(() => gelegt.value.slice(0, luecken.value))
@@ -71,31 +81,42 @@ function tippeKarte(k: number) { const frei = plaetze.value.indexOf(null); if (f
 function tippeLuecke(i: number) { if (gewaehlt.value !== null) lege(gewaehlt.value, i); else if (gelegt.value[i] !== null) lege(gelegt.value[i]!, null) }
 
 /* ---------- Zahlen sortieren ---------- */
-const FELDER = ['Gibt es', 'Gibt es nicht']
+const FELDER = computed(() => (jetzt.value.art === 'sorten' ? ['Reihe A', 'Reihe B'] : ['Gibt es', 'Gibt es nicht']))
+/** Alles, was in ein Feld gelegt wird: Zahlen, Terme oder Karten. soll = Nummer des richtigen Feldes */
+const lose2 = computed((): { soll: number[] } | null => { const a = jetzt.value; return a.art === 'koerbe' ? { soll: a.richtig.map((x) => (x ? 0 : 1)) } : a.art === 'zuordnen' ? { soll: a.richtig } : a.art === 'sorten' ? { soll: a.karten.map((x) => x.r) } : null })
+const imFeld = (k: number) => korb.value[k] ?? null
 function sortiere(i: number, feld: number | null) {
-  const a = jetzt.value
-  if (!spielt.value || a.art !== 'koerbe') return
-  korb.value = a.zahlen.map((_, k) => (k === i ? feld : korb.value[k] ?? null)); gewaehlt.value = null; anders()
+  const l = lose2.value
+  if (!spielt.value || !l) return
+  /* Auf jedem Graphen liegt nur eine Karte: Die alte geht zurück */
+  const einzeln = jetzt.value.art === 'zuordnen' && feld !== null
+  korb.value = l.soll.map((_, k) => (k === i ? feld : einzeln && korb.value[k] === feld ? null : korb.value[k] ?? null)); gewaehlt.value = null; anders()
 }
 /** Antippen: zuerst die Zahl, dann das Feld. Eine Zahl im Feld geht zurück */
 function tippeZahl(i: number) { if ((korb.value[i] ?? null) !== null) sortiere(i, null); else gewaehlt.value = gewaehlt.value === i ? null : i }
+/** Bei den vier Graphen liegt das Ziel im Bild */
+function tippeBild(e: MouseEvent) { const z = (e.target as HTMLElement).closest<HTMLElement>('[data-ziel]')?.dataset.ziel; if (jetzt.value.art === 'zuordnen' && z !== undefined) tippeFeld(Number(z)) }
 function tippeFeld(feld: number) { if (gewaehlt.value !== null) sortiere(gewaehlt.value, feld) }
 
 /* ---------- Prüfen ---------- */
 const nurZahl = (e: Event) => { const el = e.target as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 3); return el.value }
+const nurTerm = (e: Event) => { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^0-9nN+\-−⋅*\s]/g, '').slice(0, 10); return el.value }
 const kannPruefen = computed(() => {
   const a = jetzt.value
   if (!spielt.value) return false
   if (a.art === 'springen') return punkt.value > 1
   if (a.art === 'rechnung' || a.art === 'schritte') return plaetze.value.every((x) => x !== null)
-  if (a.art === 'koerbe') return a.zahlen.every((_, i) => (korb.value[i] ?? null) !== null)
+  if (lose2.value) return lose2.value.soll.every((_, i) => imFeld(i) !== null)
+  if (a.art === 'punkte') return a.setzen.every((n) => (hoehen.value[n] ?? 0) > 0)
   if (a.art === 'regler') return true
-  return a.art === 'zahl' ? zahl.value !== '' : wahl.value !== null
+  return a.art === 'zahl' || a.art === 'term' ? zahl.value !== '' : wahl.value !== null
 })
 function loesen() {
   const a = jetzt.value
   if (a.art === 'springen' || a.art === 'regler') punkt.value = a.ziel
-  else if (a.art === 'koerbe') korb.value = a.richtig.map((x) => (x ? 0 : 1))
+  else if (lose2.value) korb.value = [...lose2.value.soll]
+  else if (a.art === 'punkte') hoehen.value = Object.fromEntries(a.setzen.map((n) => [n, tabWert(a.reihe, n)]))
+  else if (a.art === 'term') zahl.value = a.richtig
   else if (a.art === 'schritte') gelegt.value = [...a.richtig.map((x) => a.karten.indexOf(x)), null]
   else if (a.art === 'zahl') zahl.value = String(a.richtig)
   else if (a.art === 'wahl') wahl.value = a.richtig
@@ -113,10 +134,15 @@ function pruefen() {
     const da = plaetze.value.map((k) => a.karten[k!])
     if (da.every((x, i) => x === a.richtig[i])) f.richtig(); else f.falsch(da.every((x) => a.richtig.includes(x)) ? a.verkehrt : a.tipp, loesen)
   }
-  else if (a.art === 'koerbe') {
-    const falsch = a.richtig.filter((x, i) => (korb.value[i] === 0) !== x).length
-    if (!falsch) f.richtig(); else f.falsch(`${falsch === 1 ? 'Eine Zahl liegt' : `${falsch} Zahlen liegen`} im falschen Feld. ${a.tipp}`, loesen)
+  else if (lose2.value) {
+    const falsch = lose2.value.soll.filter((x, i) => korb.value[i] !== x).length, zahlen = a.art === 'koerbe', wort = zahlen ? ['Eine Zahl liegt', 'Zahlen liegen'] : ['Eine Karte liegt', 'Karten liegen']
+    if (!falsch) f.richtig(); else f.falsch(`${falsch === 1 ? wort[0] : `${falsch} ${wort[1]}`} ${zahlen ? 'im falschen Feld' : 'am falschen Ort'}. ${a.tipp}`, loesen)
   }
+  else if (a.art === 'punkte') {
+    const falsch = a.setzen.find((n) => hoehen.value[n] !== tabWert(a.reihe, n))
+    if (falsch === undefined) f.richtig(); else f.falsch(`Der Punkt von Figur ${falsch} liegt ${hoehen.value[falsch] > tabWert(a.reihe, falsch) ? 'zu hoch' : 'zu tief'}. ${a.tipp}`, loesen)
+  }
+  else if (a.art === 'term') { if (termGleich(zahl.value, a.richtig)) f.richtig(); else f.falsch(a.fallen.find(([t]) => termGleich(zahl.value, t))?.[1] ?? a.tipp, loesen) }
   else if (a.art === 'zahl') { const w = Number(zahl.value); if (w === a.richtig) f.richtig(); else f.falsch(a.fallen[w] ?? a.tipp, loesen) }
   else if (a.art === 'wahl') { if (wahl.value === a.richtig) f.richtig(); else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
   else if (a.art === 'rechnung') {
@@ -127,7 +153,7 @@ function pruefen() {
     f.falsch(falle ?? a.tipp, loesen)
   }
 }
-standMelden(() => ({ ...f.stand(), punkt: punkt.value, zahl: zahl.value, wahl: wahl.value, gelegt: gelegt.value, korb: korb.value, satz: satz.value, muster: muster.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), punkt: punkt.value, zahl: zahl.value, wahl: wahl.value, gelegt: gelegt.value, korb: korb.value, hoehen: hoehen.value, satz: satz.value, muster: muster.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -144,8 +170,11 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <p v-for="(t, k) in saetze" :key="t" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
 
-    <section class="st-bild sp__bild" :aria-label="daten.bildText">
-      <WegBild v-if="'art' in bild" :bild="bild" />
+    <section class="st-bild sp__bild" :class="{ 'sp__bild--ziel': jetzt.art === 'zuordnen' && spielt && gewaehlt !== null }" :aria-label="daten.bildText" @click="tippeBild">
+      <GraphFeld v-if="'art' in bild && (bild.art === 'graph' || bild.art === 'graphen' || bild.art === 'reihen')" :bild="bild" :setzen="setzbar" @setze="setzePunkt">
+        <template #karte="{ i }"><template v-if="jetzt.art === 'zuordnen'"><template v-for="(w, k) in jetzt.karten" :key="k"><button v-if="imFeld(k) === i" type="button" class="sp__karte sp__schild" :disabled="!spielt" :aria-label="`${w} zurücklegen`" @click.stop="tippeZahl(k)">{{ w }}</button></template><span v-if="!korb.includes(i)" class="sp__schild sp__schild--leer" /></template></template>
+      </GraphFeld>
+      <WegBild v-else-if="'art' in bild" :bild="bild" />
       <SprungStrahl v-else :bild="bild" :ziehbar="spielt && jetzt.art === 'springen'" @zu="springe" />
       <label v-if="jetzt.art === 'regler' && spielt" class="sp__reglerzeile">
         <span>Figur {{ punkt }}</span>
@@ -176,6 +205,21 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
         <p v-else-if="ausgang[i] !== 'offen'" class="st-satz">{{ a.danach }}</p>
         <template v-else-if="i === nr">
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="zahl" @input="zahl = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
+          <p v-if="a.art === 'term'" class="st-satz">{{ a.vor }}<input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 7n+9" aria-label="Dein Term" :value="zahl" @input="zahl = nurTerm($event); anders()" @keydown.enter.prevent="pruefen" /></p>
+          <template v-if="a.art === 'zuordnen' || a.art === 'sorten'">
+            <div class="sp__karten sp__karten--vorne" :class="{ 'sp__karten--gross': a.art === 'sorten' }" role="group" aria-label="Karten">
+              <template v-for="(w, k) in a.karten" :key="k">
+                <button v-if="a.art === 'zuordnen' || imFeld(k) === null" type="button" class="sp__karte" :class="[typeof w === 'string' ? 'sp__karte--text' : 'sp__karte--reihe', { 'sp__karte--fort': imFeld(k) !== null || (zug?.aktiv && zug.teil === k), 'sp__karte--an': gewaehlt === k }]" :disabled="imFeld(k) !== null" @pointerdown="greif($event, k)" @click="getippt(() => tippeZahl(k))"><template v-if="typeof w === 'string'">{{ w }}</template><ReihenKarte v-else-if="a.art === 'sorten'" :typ="w.typ" :r="w.r ? a.b : a.a" :max="a.max" /></button>
+              </template>
+            </div>
+            <div v-if="a.art === 'sorten'" class="sp__felder" :class="{ 'st-wackel': wackeln }">
+              <div v-for="(name, q) in FELDER" :key="name" class="sp__feld" :class="{ 'sp__feld--ueber': (zug?.aktiv && zug.ueber === String(q)) || gewaehlt !== null }" :data-ziel="q" @click="tippeFeld(q)">
+                <button type="button" class="sp__feldname" :aria-label="`Zu ${name} legen`">{{ name }}</button>
+                <div class="sp__liegt"><template v-for="(w, k) in a.karten" :key="k"><button v-if="korb[k] === q" type="button" class="sp__karte sp__karte--reihe" aria-label="Karte zurücklegen" @pointerdown="greif($event, k)" @click.stop="getippt(() => tippeZahl(k))"><ReihenKarte :typ="w.typ" :r="w.r ? a.b : a.a" :max="a.max" /></button></template></div>
+              </div>
+            </div>
+            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :class="a.art === 'sorten' ? 'sp__karte--reihe' : 'sp__karte--text'" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><ReihenKarte v-if="a.art === 'sorten'" :typ="a.karten[zug.teil].typ" :r="a.karten[zug.teil].r ? a.b : a.a" :max="a.max" /><template v-else>{{ a.karten[zug.teil] }}</template></span></Teleport>
+          </template>
           <template v-if="a.art === 'rechnung' || a.art === 'schritte'">
             <div class="sp__rechnung" :class="{ 'st-wackel': wackeln }">
               <template v-for="(k, p) in plaetze" :key="p">
@@ -235,6 +279,11 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 .sp__hand { position: fixed; left: 0; top: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; border-color: var(--aufg-gold-1); box-shadow: var(--knopf-kopf-schatten); }
 .sp__folge { font-size: 19px; color: var(--aufg-text-leise); }
 .sp__karten--vorne { padding-top: 0; border-top: 0; }
+.sp__karte--text { width: 116px; height: 52px; font-size: 21px; }
+.sp__karte.sp__karte--reihe.sp__karte--reihe { display: grid; place-items: center; width: 124px; height: 96px; padding: 4px 6px; font-size: 18px; }
+.sp__schild { width: 104px; height: 40px; font-size: 19px; border-radius: 9px; cursor: pointer; }
+.sp__schild--leer { box-sizing: border-box; border: 2px dashed var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); }
+.sp__bild--ziel :deep(.gf-vier__feld) { border-color: var(--aufg-gold-1); cursor: pointer; }
 .sp__felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sp__feld { min-height: 176px; padding: 10px; border: 2px dashed var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); }
 .sp__feld--ueber { border-color: var(--aufg-gold-1); cursor: pointer; }
@@ -252,6 +301,9 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
   .sp__rechnung { gap: 6px; }
   .sp__luecke, .sp__karte { width: 60px; height: 54px; font-size: 20px; }
   .sp__karten--vier { width: 134px; margin: 0 auto; }
+  .sp__karte--text { width: 100px; height: 48px; font-size: 18px; }
+  .sp__karte.sp__karte--reihe.sp__karte--reihe { width: 104px; height: 82px; padding: 3px; }
+  .sp__schild { width: 78px; height: 32px; font-size: 15px; }
   .sp__folge { font-size: 16px; }
   .sp__feld { min-height: 150px; padding: 8px 4px; }
   .sp__feldname { font-size: 17px; }

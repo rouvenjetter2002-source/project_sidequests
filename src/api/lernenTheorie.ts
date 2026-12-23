@@ -5,7 +5,7 @@ import type { ErkBild } from './erklaerungKarte'
 import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
-import type { StrahlBild, WegBild } from './lernenSek2Basis'
+import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
 export type TheorieBrett = 'n' | number
@@ -30,6 +30,8 @@ export type TheorieBild =
   | ({ art: 'strahl' } & StrahlBild)
   /** Weg von der Figurnummer zur Anzahl Plättchen und zurück */
   | WegBild
+  /** Graph aus Punkten */
+  | GraphBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -876,6 +878,41 @@ function hinUndHer(s: number, k: number, niveau: string): Theorie {
   }
 }
 
+function graphLesen(s: number, k: number, niveau: string): Theorie {
+  const R = { s, k }, A = (n: number) => s + k * n, leicht = niveau === 'leicht', t = `${k}n+${s}`, alle = [1, 2, 3, 4], a = A(1)
+  const b = (punkte: number[], mehr: Partial<GraphBild> = {}): GraphBild => ({ art: 'graph', figuren: 4, max: graphMax([R], 4), punkte: graphPunkte(R, punkte), ...mehr })
+  const t1 = 'Nach rechts: Figur, nach oben: Plättchen', t2 = `Figur 4: ${A(4)} Plättchen`, t3 = `Zuwachs: ${A(2)} − ${a} = ${k}`, t4 = `Startstück: ${a} − ${k} = ${s}`
+  return {
+    bildText: 'Ein Graph: nach rechts die Figuren, nach oben die Plättchen',
+    schritte: [
+      { text: 'Das sind Figur 1, 2 und 3 einer Reihe. Die Plättchen jeder Figur stehen als Turm da.', bild: b([], { tuerme: graphPunkte(R, [1, 2, 3]) }) },
+      { text: 'Vom Turm bleibt nur der Punkt ganz oben. Das nennt man einen Graphen.', bild: b([1, 2, 3]) },
+      { text: 'Nach rechts liest du die Figur ab, nach oben die Anzahl Plättchen.', bild: b([1, 2, 3], { hell: 2 }), tafel: [t1] },
+      { text: 'Jetzt kommt Figur 4 dazu.', bild: b(alle), tafel: [t1],
+        frage: zahl('Figur 4 hat ', A(4), ' Plättchen.', 'Geh vom Punkt bei Figur 4 gerade nach links und lies die Zahl ab.', 'Ja, so hoch liegt der Punkt.'), geloest: { bild: b(alle, { hell: 4 }), tafel: [t1, t2] } },
+      { text: 'Vergleiche zwei Punkte nebeneinander.', bild: b(alle), tafel: [t1, t2],
+        frage: zahl('Es steigt immer um ', k, '.', 'Lies die Höhe von Figur 1 und Figur 2 ab. Wie gross ist der Unterschied?', 'Das ist der Zuwachs. Je grösser er ist, desto steiler steigen die Punkte.'), geloest: { bild: b(alle, { stufen: [1, 2, 3] }), tafel: [t1, t2, t3] } },
+      ...(leicht ? [] : [{ text: 'Geh von Figur 1 noch einen Schritt zurück. Dort liegt nur noch das Startstück.', bild: b([0, ...alle], { stufen: [0, 1, 2, 3] }), tafel: [t1, t2, t3, t4],
+        frage: term('Der Term heisst ', t, '.', 'Vor dem n steht der Zuwachs, nach dem + das Startstück.', 'So kommst du vom Graphen zum Term.'), geloest: { bild: b([0, ...alle], { stufen: [0, 1, 2, 3], term: t }) } }]),
+      { text: 'Zwischen den Punkten ist keine Linie. Eine Figur 1.5 gibt es nicht.', bild: b(alle), tafel: leicht ? [t1, t2, t3] : [t1, t2, t3, t4] },
+    ],
+    merke: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',
+    plakat: {
+      bilder: [{ bild: leicht ? b(alle, { stufen: [1, 2, 3] }) : b([0, ...alle], { stufen: [0, 1, 2, 3], term: t }) }],
+      schritte: [
+        { text: 'Lies ab: nach rechts die Figur, nach oben die Anzahl Plättchen.', rechnung: `Figur 1: ${a}` },
+        { text: 'Der Zuwachs ist der Unterschied von Punkt zu Punkt.', rechnung: `${A(2)} − ${a} = ${k}` },
+        ...(leicht ? [] : [{ text: 'Geh von Figur 1 einen Schritt zurück. Das ist das Startstück.', rechnung: `${a} − ${k} = ${s}` }, { text: 'Schreibe den Term: Zuwachs vor das n, Startstück nach dem +.', rechnung: t }]),
+        { text: 'Zeichne nur Punkte, keine Linie dazwischen.' },
+      ],
+      fehler: [
+        leicht ? { nein: `Den ersten Punkt bei ${k} setzen, weil immer ${k} dazukommen.`, ja: `Figur 1 hat ${a} Plättchen. Der erste Punkt liegt bei ${a}.` } : { nein: `Als Startstück ${a} nehmen, weil der erste Punkt dort liegt.`, ja: 'Der erste Punkt ist Figur 1. Geh noch einen Schritt zurück.' },
+        { nein: 'Einen höheren Anfang mit einem grösseren Zuwachs verwechseln.', ja: 'Der Zuwachs zeigt sich darin, wie steil die Punkte steigen.' },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -914,6 +951,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
     'schritt-2': { titel: 'Wie komme ich zu weit entfernten Figuren?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'springen') throw new Error('Reihe fehlt'); return weiteFigur(a.reihe.s, a.reihe.k, n) } },
     'schritt-3': { titel: 'Welche Figur hat so viele Plättchen?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'schritte') throw new Error('Reihe fehlt'); return hinUndHer(a.reihe.s, a.reihe.k, n) } },
+    'schritt-4': { titel: 'Wie liest man einen Graphen?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'punkte') throw new Error('Reihe fehlt'); return graphLesen(a.reihe.s, a.reihe.k, n) } },
   },
 }
 

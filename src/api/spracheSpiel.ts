@@ -30,7 +30,8 @@ export type SpracheSpiel =
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
-  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[] }
+  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[];
+      /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FallSpiel = Extract<SpracheSpiel, { art: 'sFall' }>
@@ -57,7 +58,7 @@ const luecken = (s: FamilieSpiel) => s.felder.filter((f) => f.richtig)
 const mitGross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
 
 export function spielStartS(s: SpracheSpiel): string[] {
-  if (s.art === 'sFall') return [...s.richtig.map(() => ''), ...(s.fall === undefined ? [] : [''])]
+  if (s.art === 'sFall') return [...(s.vorgabe ?? s.richtig.map(() => '')), ...(s.fall === undefined ? [] : [''])]
   if (s.art === 'sLuecken') return s.zeilen.map(() => '')
   if (s.art === 'sFamilie') return luecken(s).map(() => '')
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
@@ -71,7 +72,7 @@ export function spielLoesungS(s: SpracheSpiel): string[] {
   if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
   return s.art === 'sKoerbe' ? s.richtig.map(String) : [s.richtig[0]]
 }
-export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
+export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
@@ -109,12 +110,31 @@ const fuelle = (satz: string, ein: string[]) => { let i = 0; return satz.replace
 /** «den», «dem» und «der» gehören zusammen, ebenso «ein» und «einen» */
 const begleiter = (w: string) => (/^(der|die|das|den|dem|des)$/i.test(w) ? 'der' : w.toLowerCase().replace(/(?<=ein|dies)(e|er|en|em|es)$/, ''))
 const zeilenTipp = (f: number) => `Prüfe die Zeile ${FALLNAMEN[f]}. Setze ein: «${FALLSATZ[f]}»`
+/** Nur die Endung prüfen. Wer das ganze Wort schreibt, bekommt einen Tipp */
+function endungTipp(s: FallSpiel, i: number, ein: string): string {
+  const e = wortSchluessel(ein.replace(/^-/, ''))
+  if ([s.richtig[i], s.auch?.[i]].some((r) => r && wortSchluessel(r) === e)) return ''
+  return e.startsWith(wortSchluessel(s.grund[i])) ? 'Schreibe nur die Endung, nicht das ganze Wort.' : s.eigen![i]
+}
 /** Eine Form im Satz prüfen: leer, wenn sie stimmt, sonst der Tipp */
+/** Fehler verbessern: Der Tipp passt zu dem, was jetzt im Feld steht, nicht nur zum ersten Fehler */
+function vorgabeTipp(eigen: string, vorgabe: string, e: string, soll: string[]): string {
+  const teile = e.split(' '), stamm = wortSchluessel(vorgabe.split(' ').at(-1)!).slice(0, 3)
+  if (e === vorgabe || vorgabe === soll.join(' ')) return eigen
+  if (teile.length !== soll.length || !wortSchluessel(teile.at(-1)!).startsWith(stamm)) return `Ändere nur die Endungen von «${vorgabe}».`
+  const passt = wortSchluessel(teile[0]) === wortSchluessel(soll[0])
+  if (!passt && eigen.includes('Das Begleitwort stimmt')) return 'Das Begleitwort war schon richtig. Prüfe die anderen Wörter.'
+  if (passt && soll.length > 1 && !eigen.includes('Das Begleitwort stimmt')) return 'Das Begleitwort stimmt jetzt. Prüfe die anderen Wörter.'
+  return eigen.replace(`«${vorgabe}»`, `«${e}»`)
+}
 function formTipp(s: FallSpiel, i: number, ein: string): string {
   const e = ein.trim().replace(/\s+/g, ' '), teile = e.split(' '), auch = s.auch?.[i], ziel = auch && wortSchluessel(auch.split(' ').at(-1)!) === wortSchluessel(teile.at(-1)!) ? auch : s.richtig[i], soll = ziel.split(' '), nomen = soll.at(-1)!, grund = s.grund[i]
+  if (s.endung) return endungTipp(s, i, e)
   const stimmt = wortSchluessel(e) === wortSchluessel(ziel), grundNomen = wortSchluessel(grund.split(' ').at(-1)!)
   if (wortSchluessel(teile.at(-1)!) === wortSchluessel(nomen) && !istGross(teile.at(-1)!)) return stimmt ? 'Die Form stimmt. Schreibt man Nomen gross oder klein?' : 'Schreibt man Nomen gross oder klein? Prüfe auch das Begleitwort.'
   if (stimmt) return ''
+  if (s.vorgabe) return vorgabeTipp(s.eigen![i], s.vorgabe[i], e, soll)
+  if (s.ohneGrund) return s.eigen![i]
   if (teile.length < soll.length) return `Da fehlt noch ein Wort. Schreibe alle Wörter von «${grund}» in der richtigen Form.`
   /* Die Endung am Nomen fehlt oder ist falsch: «den Kinder», «des Haus», «der Frauens» */
   if (teile.length === soll.length && wortSchluessel(teile.at(-1)!) !== wortSchluessel(nomen) && wortSchluessel(teile.at(-1)!).startsWith(grundNomen)) return wortSchluessel(teile.slice(0, -1).join(' ')) === wortSchluessel(soll.slice(0, -1).join(' ')) ? 'Das Begleitwort stimmt. Prüfe die Endung des Nomens.' : 'Prüfe das Begleitwort und die Endung des Nomens.'

@@ -6,7 +6,8 @@ import HoelzchenFolge from './HoelzchenFolge.vue'
 import PlaettchenFolge from './PlaettchenFolge.vue'
 
 const props = defineProps<{ aufgabe: DossierAufgabe; nr: number }>()
-const svgUrl = computed(() => (props.aufgabe.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.aufgabe.svg)}` : ''))
+const alsUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+const svgUrl = computed(() => (props.aufgabe.svg ? alsUrl(props.aufgabe.svg) : ''))
 /** Bei Ankreuz-Aufgaben braucht es kaum Platz zum Rechnen */
 const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter && !props.aufgabe.rechteck)
 </script>
@@ -26,7 +27,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
       <thead><tr><th /><th v-for="k in aufgabe.spalten ?? ['immer', 'manchmal', 'nie']" :key="k">{{ k }}</th></tr></thead>
       <tbody><tr v-for="x in aufgabe.aussagen" :key="x"><td>{{ x }}</td><td v-for="k in 3" :key="k"><i class="da__kasten" /></td></tr></tbody>
     </table>
-    <ul v-if="aufgabe.optionen" class="da__optionen"><li v-for="(o, i) in aufgabe.optionen" :key="o"><i class="da__kasten" /><b>{{ BUCHSTABEN[i] }}</b><span>{{ o }}</span></li></ul>
+    <ul v-if="aufgabe.optionen" class="da__optionen" :class="{ 'da__optionen--bild': aufgabe.optionenBild }"><li v-for="(o, i) in aufgabe.optionen" :key="o"><i class="da__kasten" /><b>{{ BUCHSTABEN[i] }}</b><img v-if="aufgabe.optionenBild" :src="alsUrl(aufgabe.optionenBild[o])" alt="" /><span v-else>{{ o }}</span></li></ul>
     <div v-if="platz" class="da__platz" :class="{ 'da__platz--gross': aufgabe.zeichnen, 'da__platz--klein': aufgabe.optionen }" />
     <p v-if="aufgabe.etikett" class="da__antwort"><span>{{ aufgabe.etikett }}</span><i /></p>
   </article>
@@ -50,7 +51,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
 .da__bild--platte :deep(.folge__name) { font-size: 13px; }
 .da__bild--platte :deep(.folge__chip) { min-width: 11mm; height: 9mm; padding: 0 1mm; font-size: 18px; }
 .da__svg { text-align: center; }
-.da__svg img { max-width: 100%; height: 30mm; object-fit: contain; }
+.da__svg img { max-width: 100%; height: 42mm; object-fit: contain; }
 .da__zettel { align-self: center; border: 1.5px solid var(--aufg-text-klein); border-collapse: collapse; }
 .da__zettel td { padding: 1mm 4mm; border-top: 1px solid var(--aufg-chip-rand); }
 .da__zettel td + td { text-align: right; font-weight: 700; }
@@ -63,6 +64,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
 .da__gitter { align-self: center; display: grid; grid-template-columns: repeat(3, 21mm); border: 1px solid var(--aufg-text-klein); }
 .da__gitter span { display: grid; place-items: center; height: 11mm; border: 1px solid var(--aufg-text-klein); font-weight: 700; }
 .da__rechteck { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-weight: 700; }
+.da__rechteck td:first-child:not(:only-child) { width: 20mm; }
 .da__rechteck td { height: 15mm; padding: 1mm; border: 1.5px solid var(--aufg-text-klein); }
 .da__rechteck tr:first-child td { height: 10mm; }
 .da__rechteck tr:first-child td:first-child { font-size: 12px; font-weight: 400; }
@@ -73,6 +75,8 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
 .da__kasten { flex: none; display: inline-block; width: 4.5mm; height: 4.5mm; border: 1.5px solid var(--aufg-text-klein); border-radius: 0.8mm; vertical-align: middle; }
 .da__optionen { display: grid; gap: 1.5mm; margin: 0; padding: 0; list-style: none; }
 .da__optionen li { display: flex; align-items: flex-start; gap: 2mm; }
+.da__optionen--bild { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.da__optionen img { flex: 1; min-width: 0; height: 27mm; object-fit: contain; object-position: left; }
 .da__platz { flex: 1 0 10mm; }
 .da__platz--gross { flex-basis: 24mm; }
 .da__platz--klein { flex-basis: 0; }
