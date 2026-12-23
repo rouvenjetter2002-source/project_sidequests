@@ -9,7 +9,6 @@ import { pruefeSpielU, spielBereitU, spielLoesungU, spielStartU, spielTextU } fr
 import { pruefeSpielW, spielBereitW, spielLoesungW, spielStartW, spielTextW, type WinkelSpiel } from './winkelSpiel'
 import { winkelAuswahl } from './winkelAufgaben'
 import { pruefeSpielS, spielBereitS, spielLoesungS, spielStartS, spielTextS, type SpracheSpiel } from './spracheSpiel'
-import { wortartenAuswahl } from './wortarten'
 import { pruefeSpielA, spielBereitA, spielLoesungA, spielStartA, spielTextA } from './alltagSpiel'
 import { grundStufe6Auswahl, pruefeSpiel6, spielBereit6, spielLoesung6, spielStart6, spielText6 } from './grundStufe6'
 import { grundStufe7Auswahl, pruefeSpiel7, spielBereit7, spielLoesung7, spielStart7, spielText7 } from './grundStufe7'
@@ -70,4 +69,4 @@ export const pruefeSpiel = (s: GrundSpiel, ein: string[]): eins.SpielPruefung =>
 
 let bereit: Aufgabe[] | null = null
 /** Alle Spiel-Aufgaben als Fragen mit vier Antworten (Live-Quiz und Wandtafel). Einmal berechnet und dann behalten. */
-export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl(), ...grundStufe4Auswahl(), ...grundStufe5Auswahl(), ...grundStufe6Auswahl(), ...grundStufe7Auswahl(), ...winkelAuswahl(), ...wortartenAuswahl()])
+export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl(), ...grundStufe4Auswahl(), ...grundStufe5Auswahl(), ...grundStufe6Auswahl(), ...grundStufe7Auswahl(), ...winkelAuswahl()])
