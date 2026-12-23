@@ -25,7 +25,7 @@ const SPIEL_ZEIT: Record<1.5 | 2 | 3, string[]> = {
   2: ['aAnhaenger', 'aDetektiv', 'aGruppen', 'aKoerbe', 'auswahl', 'detektiv', 'fOrdnen', 'falsche', 'gleich', 'immer', 'ordnen', 'plan', 'rGegen', 'rKoerbe', 'rPaare', 'rTerm', 'regel', 'rest', 'sKoerbe', 'sSatz', 'spruenge', 'uKleckse', 'uKoerbe',
     'uLuecke', 'uQuadrat', 'uRechteck', 'verteilen', 'wDrehen', 'wLegen', 'wMessen', 'wOrdnen', 'wSortieren', 'wStaebe', 'wTippen', 'wenn', 'zeichen', 'ziel', 'ziffern'],
   3: ['aBudget', 'aErfinden', 'aKlecks', 'aStrahl', 'ausflug', 'bauen', 'endziffer', 'etappen', 'fBauen', 'fErgaenzen', 'fRechnen', 'fZiehen', 'fehler', 'feld', 'gitter', 'kasse', 'klammern', 'maschine', 'mauer', 'rBeet', 'rBeweis', 'rFinden',
-    'rKette', 'rLesen', 'rSchnitt', 'rTabelle', 'rTrick', 'rechteck', 'schloss', 'schrumpfen', 'summe', 'symbole', 'tafel', 'uBauen', 'uDomino', 'uHeft', 'uTarnen', 'uWeg', 'wPunkt', 'widerlege', 'zielzahl'],
+    'rKette', 'rLesen', 'rSchnitt', 'rTabelle', 'rTrick', 'rechteck', 'sPlan', 'schloss', 'schrumpfen', 'summe', 'symbole', 'tafel', 'uBauen', 'uDomino', 'uHeft', 'uTarnen', 'uWeg', 'wPunkt', 'widerlege', 'zielzahl'],
 }
 const spielZeit = new Map(([1.5, 2, 3] as const).flatMap((f) => SPIEL_ZEIT[f].map((art) => [art, f] as const)))
 /** Gibt es für diese Spielart schon eine Zeit? Der Test prüft, dass keine neue Art vergessen geht. */
@@ -37,6 +37,8 @@ export const istAuswahl = (a: Aufgabe): boolean =>
 
 export function quizZeitFaktor(a: Aufgabe): ZeitFaktor {
   if (istAuswahl(a)) return 1
+  /* Einen ganzen Satz mit vier oder fünf Farben anmalen dauert länger als einzelne Wörter antippen */
+  if (a.spiel?.art === 'sSatz' && a.spiel.farben.length > 3) return 3
   if (a.spiel) return spielZeit.get(a.spiel.art) ?? 3
   if (a.eingabe || a.zahl || a.freieZahl) return 1.5
   if (a.ordnen || a.strahl || a.faerben || a.eingabe2 || a.tabelleFehler) return 2

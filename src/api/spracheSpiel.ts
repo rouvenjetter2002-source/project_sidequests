@@ -17,28 +17,43 @@ export type SpracheSpiel =
   /** Ein Satz auf Wortkarten. richtig: pro Wort '0' Nomen, '1' Verb, '2' Adjektiv oder '' (bleibt weiss). farben: Damit darf man malen (nur eine: ohne Farbwahl).
       mia: So hat Mia gemalt, Fehler richtig umfärben. einzeln: Mias Fehler nur antippen. fest: Diese Wörter sind schon angemalt.
       belege: die Probe pro Wort. fallen: Tipp, wenn ein Wort fälschlich zum Verb gezählt wird. vor: Artikel, der nach der Lösung vor das Wort gleitet. klammer: verbindet die Verbteile */
-  | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean; /** Partikeln: Tipp, wenn noch Wörter fehlen */ fehlt?: string }
+  | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean; /** Partikeln: Tipp, wenn noch Wörter fehlen */ fehlt?: string; /** Mia: Das Kind weiss nicht, wie viele Fehler es sind */ offen?: boolean; /** Die «Wörter» sind ganze Sätze, darüber steht dieser Bauplan */ plan?: number[] }
+  /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
+  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][] }
+export type PlanSpiel = Extract<SpracheSpiel, { art: 'sPlan' }>
 export type SatzSpiel = Extract<SpracheSpiel, { art: 'sSatz' }>
 /** Das Wort ohne Satzzeichen */
 export const nurWort = (t: string) => t.replace(/[.,!?]/g, '')
+
+/** Die Probe zu jeder Wortart als Frage */
+export function wortFrage(gewaehlt: number, wirklich: number): string {
+  if (gewaehlt === 0 && wirklich === 2) return 'Passt «der», «die» oder «das» davor, ohne dass danach ein Wort fehlt?'
+  if (gewaehlt === 3 && wirklich === 5) return 'Kannst du es verändern, so wie «der, den, dem» oder «ich, mich, mir»?'
+  return ['Passt «der», «die» oder «das» davor?', 'Ändert es sich mit der Zeit?', 'Kannst du es steigern?', 'Begleitet es ein Nomen, oder steht es für eines?', '', 'Bleibt es immer gleich?'][gewaehlt]
+}
+/** Welche Karte liegt auf jedem Feld? -1: leer */
+const aufFeld = (s: PlanSpiel, ein: string[]) => s.plan.map((_, f) => ein.indexOf(String(f)))
 
 /** Gross/klein, Umlaute als ae/oe/ue und ß spielen beim Vergleichen keine Rolle */
 export const wortSchluessel = (t: string) => t.trim().toLowerCase().normalize('NFC').replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/\s+/g, ' ')
 
 export function spielStartS(s: SpracheSpiel): string[] {
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
-  return s.art === 'sKoerbe' ? s.karten.map(() => '') : ['']
+  return s.art === 'sKoerbe' || s.art === 'sPlan' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungS(s: SpracheSpiel): string[] {
   if (s.art === 'sSatz') return s.einzeln ? s.richtig.map((r, i) => (r === s.mia![i] ? '' : r)) : [...s.richtig]
+  if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
   return s.art === 'sKoerbe' ? s.richtig.map(String) : [s.richtig[0]]
 }
-export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : ein.every((x) => x.trim() !== ''))
+export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
+  if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(' '); return `${t[0].toUpperCase()}${t.slice(1)}` }
   if (s.art === 'sSatz') {
+    if (s.plan) return s.woerter.filter((_, i) => ein[i]).join(' | ')
     const mit = (f: number) => s.woerter.filter((_, i) => ein[i] === String(f)).map(nurWort).join(', ')
-    return s.einzeln || s.farben.length === 1 ? s.woerter.filter((_, i) => ein[i] && !s.fest?.[i]).map(nurWort).join(', ') : WORTARTEN.map((w, f) => `${w}: ${mit(f) || '–'}`).join(' | ')
+    return s.einzeln || s.farben.length === 1 ? s.woerter.filter((_, i) => ein[i] && !s.fest?.[i]).map(nurWort).join(', ') : s.farben.map((f) => `${WORTFARBEN[f]}: ${mit(f) || '–'}`).join(' | ')
   }
   return ein[0]
 }
@@ -51,6 +66,13 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
+  if (s.art === 'sPlan') {
+    const da = aufFeld(s, ein)
+    if (s.loesungen.some((l) => l.every((k, f) => k === da[f]))) return { ...gut, marken: ein.map((x): SpielMarke => (x ? 'richtig' : '')) }
+    const f = da.findIndex((k, i) => s.arten[k] !== s.plan[i])
+    if (f < 0) return nein('Alle Wortarten stimmen. Lies den Satz laut: Passt jedes Wort an seinen Platz?', ein.map((): SpielMarke => ''))
+    return nein(`Auf Feld ${f + 1} liegt «${s.karten[da[f]]}». ${wortFrage(s.plan[f], s.arten[da[f]])}`, ein.map((x, k): SpielMarke => (x && s.arten[k] !== s.plan[Number(x)] ? 'fast' : '')))
+  }
   /* Steht der erste Buchstabe schon da, darf man ihn trotzdem nochmals tippen */
   const roh = wortSchluessel(ein[0]), e = s.anfang && roh.startsWith(s.anfang + s.anfang) ? roh.slice(1) : roh
   if (s.richtig.some((r) => wortSchluessel(r) === e)) return gut
@@ -63,12 +85,14 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   const falsch = ein.map((x, i) => x !== '' && x !== loesung[i] && (!s.mia || s.einzeln || x !== start[i]))
   const nein = (rueck: string, marken = falsch): SpielPruefung => ({ richtig: false, rueck, marken: marken.map((x): SpielMarke => (x ? 'fast' : '')) })
   if (ein.every((x, i) => x === loesung[i])) return { richtig: true, rueck: '', marken: ein.map((x, i): SpielMarke => (x && x !== start[i] ? 'richtig' : '')) }
+  const fuenf = s.farben.length > 1 && s.farben.includes(5)
   if (s.mia) {
     /* Ein Wort, das Mia richtig angemalt hat */
     const gut = ein.findIndex((x, i) => (s.einzeln ? x !== '' && !loesung[i] : x !== s.mia![i] && s.mia![i] === s.richtig[i]))
     if (gut >= 0) return nein(`«${nurWort(s.woerter[gut])}» hat Mia richtig angemalt: ${s.belege![gut]}. Prüfe ein anderes Wort.`, ein.map((_, i) => i === gut))
+    if (fuenf && falsch.some(Boolean)) { const i = falsch.indexOf(true); return nein(`«${nurWort(s.woerter[i])}» braucht noch eine andere Farbe. ${wortFrage(Number(ein[i]), Number(s.richtig[i]))}`) }
     if (falsch.some(Boolean)) return nein(falsch.filter(Boolean).length > 1 ? 'Du hast die richtigen Wörter gefunden, aber ihre neuen Farben stimmen noch nicht. Mache die Probe.' : `«${nurWort(s.woerter[falsch.indexOf(true)])}» braucht noch eine andere Farbe. Mache die Probe.`)
-    return nein('Ein Wort hat noch die falsche Farbe.')
+    return nein(s.offen ? 'Bis hier stimmt es. Mia hat aber noch mehr falsch angemalt.' : 'Ein Wort hat noch die falsche Farbe.')
   }
   const n = falsch.filter(Boolean).length, fehlt = loesung.filter((x, i) => x && !ein[i]).length
   if (s.farben.length === 1 && s.farben[0] === 1) {
@@ -82,9 +106,10 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   if (s.farben.length === 1 && s.farben[0] > 2) {
     const i = falsch.indexOf(true)
     if (i >= 0) return nein(s.fallen?.[i] || (i && /^[A-ZÄÖÜ]/.test(s.woerter[i]) ? `«${nurWort(s.woerter[i])}» ist selbst ein Nomen. Gesucht sind Wörter, die ein Nomen begleiten oder ersetzen.` : '') || `«${nurWort(s.woerter[i])}» ist kein Pronomen. Es begleitet kein Nomen und steht nicht für eines.`)
-    if (s.farben[0] === 4) return nein('Ein Wort fehlt noch.')
+    if (s.farben[0] === 4) return nein(s.plan ? 'Dieser Satz passt. Ein Satz fehlt noch.' : 'Ein Wort fehlt noch.')
     return nein(`${fehlt === 1 ? 'Ein Pronomen fehlt' : `${fehlt} Pronomen fehlen`} noch. Prüfe auch die kleinen Wörter.`)
   }
+  if (fuenf && n) { const i = falsch.indexOf(true); return nein(`${n === 1 ? 'Ein Wort stimmt' : `${n} Wörter stimmen`} noch nicht. Prüfe «${nurWort(s.woerter[i])}»: ${wortFrage(Number(ein[i]), Number(s.richtig[i]))}`) }
   if (n) return nein(n === 1 ? 'Ein Wort stimmt noch nicht. Mache die Probe.' : `${n} Wörter stimmen noch nicht. Mache bei jedem die Probe.`)
   return nein(fehlt === 1 ? 'Ein Wort fehlt noch.' : `${fehlt} Wörter fehlen noch.`)
 }

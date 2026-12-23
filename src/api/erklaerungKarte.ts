@@ -61,6 +61,8 @@ export type ErkBild =
   | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2 }
   /** Partikeln: Das Wort liegt als Brücke zwischen zwei Teilen. gleitet: Dieser Teil kommt erst nach der Antwort. falsch: Das Wort passt nicht */
   | { art: 'bruecke'; links: string; wort: string; rechts: string; gleitet: 'wort' | 'links' | 'rechts' | 'keins'; falsch?: boolean }
+  /** Der Bauplan eines Satzes: farbige Felder mit Nummer und Name */
+  | { art: 'bauplan'; plan: number[] }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }

@@ -1,13 +1,14 @@
 /*
-  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts, Level 4 in wortarten4.ts.
+  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts, Level 4 in wortarten4.ts, Level 5 in wortarten5.ts.
   Jedes Wort ist von Hand bestimmt. Wörter, die zwei Wortarten sein können (ESSEN, LAUT, MACHT, SUCHT, REISE), kommen nicht vor.
 */
 import { mische, zufallVon } from './grundStufe1'
 import type { ErkKarte } from './erklaerungKarte'
 import type { SpracheSpiel } from './spracheSpiel'
 import { spielLoesungS, spielTextS, WORTARTEN } from './spracheSpiel'
-import type { Aufgabe, Schwierigkeit } from './types'
+import type { Aufgabe, AufgabeBild, Schwierigkeit } from './types'
 import { begleiter, gemeint, pronomenAntippen, pronomenSortieren } from './wortarten3'
+import { bauplanWahl, fehlerjagdFuenf, ganzerSatz, satzBauen } from './wortarten5'
 import { bleibtGleich, partikelnAntippen, partikelnSortieren, saetzeVerbinden } from './wortarten4'
 import { fehlerjagd, grundform, satzAnmalen, spielKarte, verbteile } from './wortarten2'
 
@@ -54,7 +55,7 @@ const FELDER: Wort[][][] = [
 
 /** Auswahl: genau die gleiche Aufgabenart wie bei Mathe (Antworten A bis D), nie ein eigener Nachbau */
 export type Wahl = { text: string; feedback: string }[]
-export interface Roh { spiel?: SpracheSpiel; /** Die erste Antwort ist richtig */ wahl?: Wahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
+export interface Roh { /** Bild über der Auswahl */ bild?: AufgabeBild; /** Bauplan für die Karten der Erklärung */ plan?: number[]; spiel?: SpracheSpiel; /** Die erste Antwort ist richtig */ wahl?: Wahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
 
 /* ---------- Karten der Erklärung ---------- */
 type Probe = { satz: [string, string]; passt: boolean }
@@ -286,11 +287,13 @@ function formen(s: Schwierigkeit): Roh[] {
 
 const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortarten1-sortieren': sortieren, 'wortarten1-kuckuck': kuckuck, 'wortarten1-probe': proben, 'wortarten1-form': formen, 'wortarten2-anmalen': satzAnmalen, 'wortarten2-fehler': fehlerjagd, 'wortarten2-verbteile': verbteile, 'wortarten2-grundform': grundform,
   'wortarten3-gemeint': gemeint, 'wortarten3-begleiter': begleiter, 'wortarten3-antippen': pronomenAntippen, 'wortarten3-sortieren': pronomenSortieren,
-  'wortarten4-gleich': bleibtGleich, 'wortarten4-antippen': partikelnAntippen, 'wortarten4-verbinden': saetzeVerbinden, 'wortarten4-sortieren': partikelnSortieren }
+  'wortarten4-gleich': bleibtGleich, 'wortarten4-antippen': partikelnAntippen, 'wortarten4-verbinden': saetzeVerbinden, 'wortarten4-sortieren': partikelnSortieren,
+  'wortarten5-anmalen': ganzerSatz, 'wortarten5-fehler': fehlerjagdFuenf, 'wortarten5-bauen': satzBauen, 'wortarten5-bauplan': bauplanWahl }
 export const WORTARTEN_VORLAGEN = Object.keys(ERZEUGER)
 export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren': 'Wörter sortieren', 'wortarten1-kuckuck': 'Das Kuckucksei', 'wortarten1-probe': 'Die Probe machen', 'wortarten1-form': 'Form eintippen', 'wortarten2-anmalen': 'Satz anmalen', 'wortarten2-fehler': 'Fehlerjagd im Satz', 'wortarten2-verbteile': 'Alle Verbteile antippen', 'wortarten2-grundform': 'Grundform eintippen',
   'wortarten3-gemeint': 'Wer ist gemeint?', 'wortarten3-begleiter': 'Begleiter oder Stellvertreter?', 'wortarten3-antippen': 'Alle Pronomen antippen', 'wortarten3-sortieren': 'Pronomen sortieren',
-  'wortarten4-gleich': 'Bleibt es immer gleich?', 'wortarten4-antippen': 'Alle Partikeln antippen', 'wortarten4-verbinden': 'Sätze verbinden', 'wortarten4-sortieren': 'Partikeln sortieren' }
+  'wortarten4-gleich': 'Bleibt es immer gleich?', 'wortarten4-antippen': 'Alle Partikeln antippen', 'wortarten4-verbinden': 'Sätze verbinden', 'wortarten4-sortieren': 'Partikeln sortieren',
+  'wortarten5-anmalen': 'Den ganzen Satz anmalen', 'wortarten5-fehler': 'Fehlerjagd mit fünf Farben', 'wortarten5-bauen': 'Satz bauen', 'wortarten5-bauplan': 'Welcher Satz passt zum Bauplan?' }
 
 const rohe = new Map<string, Roh>()
 const fertig = new Map<string, Aufgabe[]>()
@@ -303,7 +306,7 @@ export function wortartenAufgaben(vorlage: string): Aufgabe[] {
     let k: ErkKarte[] | null = null
     rohe.set(id, { ...r, schritte: () => (k ??= r.schritte()) })
     return {
-      id, vorlage, themaId: 'd1', stufe: Number(vorlage[9]) as Aufgabe['stufe'], schwierigkeit, frage: r.frage, bild: null, richtig: 0, hinweise: [...r.hinweise],
+      id, vorlage, themaId: 'd1', stufe: Number(vorlage[9]) as Aufgabe['stufe'], schwierigkeit, frage: r.frage, bild: r.bild ?? null, richtig: 0, hinweise: [...r.hinweise],
       ...(r.wahl ? { mischen: true, antworten: r.wahl.map((x, k) => (k ? x : { ...x, feedback: r.weg })) } : { mischen: false, spiel: r.spiel, antworten: [{ text: spielTextS(r.spiel!, spielLoesungS(r.spiel!)), feedback: r.weg }] }),
       erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg },
     }
@@ -318,7 +321,8 @@ export function wortartenKarte(a: Aufgabe, titel: string, neu = false): ErkKarte
   if (a.spiel) return { ...spielKarte(titel, a.frage, a.spiel as SpracheSpiel, r.feedback), ...x }
   const wahl = a.antworten.map((y) => y.text)
   /* Die Karte «Neue Aufgabe» kommt ungemischt aus dem Vorrat */
-  return { titel, auftrag: a.frage, bild: null, label: '', art: 'wahl', wahl: a.richtig === 0 ? [...wahl].sort((p, q) => p.split('').reverse().join('').localeCompare(q.split('').reverse().join(''))) : wahl, richtig: r.text, tipp: a.hinweise[0], tippZu: (e) => a.antworten.find((y) => y.text === e && y !== r)?.feedback ?? a.hinweise[0], loesung: r.feedback, lob: r.feedback, ...x }
+  const plan = rohe.get(a.id)?.plan
+  return { titel, auftrag: a.frage, bild: plan ? { art: 'bauplan', plan } : null, label: '', art: 'wahl', wahl: a.richtig === 0 ? [...wahl].sort((p, q) => p.split('').reverse().join('').localeCompare(q.split('').reverse().join(''))) : wahl, richtig: r.text, tipp: a.hinweise[0], tippZu: (e) => a.antworten.find((y) => y.text === e && y !== r)?.feedback ?? a.hinweise[0], loesung: r.feedback, lob: r.feedback, ...x }
 }
 /** Mitmach-Erklärung: die Schritte zu dieser Aufgabe, am Schluss die Aufgabe selbst */
 export const wortartenWeg = (a: Aufgabe): ErkKarte[] => [...rohe.get(a.id)!.schritte(), wortartenKarte(a, 'Deine Aufgabe')]
