@@ -95,7 +95,6 @@ export const router = createRouter({
         },
         { path: 'nachrichten', component: () => import('../components/ChatPost.vue'), props: {lehrer:true}, meta: {titel:'Nachrichten',menu:'nachrichten'} },
         { path: 'live-quiz', component: () => import('../pages/HubQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
-        { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
         { path: 'abo', component: () => import('../pages/HubAboPage.vue'), meta: { titel: 'Abo', menu: 'abo' } },
         { path: 'testen', component: () => import('../pages/HubTestenPage.vue'), meta: { titel: 'Seite testen', menu: 'testen' } },
         { path: 'testen/aufgaben', redirect: '/lehrperson/testen/pruefen' },
@@ -164,7 +163,6 @@ export const router = createRouter({
         { path: 'profil', redirect: '/schueler/shop' },
       ],
     },
-    { path: '/bausteine', redirect: '/lehrperson/bausteine' },
     {
       path: '/:pfad(.*)*',
       component: () => import('../pages/NichtGefundenPage.vue'),

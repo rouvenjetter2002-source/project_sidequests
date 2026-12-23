@@ -83,10 +83,6 @@ import type { FlammenStand } from './flamme'
 export const RAENGE = ['Bronze', 'Silber', 'Gold', 'Platin', 'Smaragd', 'Diamant', 'Champion'] as const
 export type Rang = (typeof RAENGE)[number]
 
-export function rangVonStufe(stufe: Stufe): Rang {
-  return RAENGE[stufe - 1]
-}
-
 export interface Fortschritt {
   schuelerId: Id
   themaId: Id
