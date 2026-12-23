@@ -24,6 +24,7 @@ import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './er
 import { heftJetztDu } from './erklaerungHeft'
 import { BRUCH2_WEGE } from './erklaerungBruch2'
 import { BRUCH5_WEGE } from './erklaerungBruch5'
+import { KOPF_WEGE } from './erklaerungKopf'
 import { TERM_WEGE } from './erklaerungTerm'
 import { TERM5_WEGE } from './erklaerungTerm5'
 import { gleicherTerm } from './termRechner'
@@ -39,7 +40,7 @@ export type { ErkBild, ErkKarte }
 /** Wege mit dem gemeinsamen Bildbaustein (Bild und Rechenzeilen) */
 /* Die neuen Aufgaben (Kennung «-neu-») haben eigene Wege */
 const BRUCH_WEGE = Object.fromEntries(Object.entries({ ...BRUCH2_WEGE, ...BRUCH5_WEGE }).map(([v, weg]) => [v, (a: Aufgabe) => dazuWeg(a) ?? weg(a)]))
-export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH_WEGE, ...TERM_WEGE, ...TERM5_WEGE }
+export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH_WEGE, ...TERM_WEGE, ...TERM5_WEGE, ...KOPF_WEGE }
 const hatHeft = (a: Aufgabe) => (a.vorlage ?? '') in HEFT_WEGE
 export type ErkLernziel = string & {} | 'tv-4-1' | 'tv-4-2' | 'tv-4-3' | 'tv-5-1' | 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
@@ -106,7 +107,8 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const heftArt = (a: Aufgabe) => `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
+/* Kopfrechnen: gleiche Form der Rechnung, zum Beispiel «7 ⋅ ? = 56» */
+const heftArt = (a: Aufgabe) => (a.vorlage ?? '') in KOPF_WEGE ? `${a.vorlage}|${a.frage.replace(/\d+/g, '')}` : `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
 const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 let heftNach: Map<string, Aufgabe[]> | null = null
