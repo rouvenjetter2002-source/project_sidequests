@@ -5,8 +5,9 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen } from '../api'
+import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen, mitFachfarbe } from '../api'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
+import { useAuffrischen } from '../composables/auffrischen'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
 interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number; materialien: number }
@@ -16,11 +17,13 @@ const start = inject(startKey)
 const router = useRouter()
 const faecher = ref<FachMitThemen[]>([])
 const weiter = ref<ZuletztEintrag | null>(null)
+/* Immer in der heutigen Farbe des Fachs, auch gleich nach dem Ändern */
+const weiterFarbig = computed(() => weiter.value && mitFachfarbe(weiter.value, faecher.value))
 const geladen = ref(false)
 const fehler = ref(false)
 const kurse = computed(() => start?.value?.kurse ?? [])
 
-async function laden(kind: string) {
+async function laden(kind: string, leise = false) {
   if (faecher.value.length === 0) geladen.value = false
   fehler.value = false
   try {
@@ -60,6 +63,7 @@ async function laden(kind: string) {
     faecher.value = ergebnis.map((f) => ({ ...f, themen: f.themen.filter((t) => t.anzahl || t.materialien) })).filter((f) => f.themen.length)
     weiter.value = (await api.getZuletzt(kind).catch(() => [])).find(istLernen) ?? null
   } catch {
+    if (leise && faecher.value.length) return
     faecher.value = []
     weiter.value = null
     fehler.value = true
@@ -116,6 +120,9 @@ async function farbeStandard() {
   if (ok) farbeFach.value = null
 }
 
+/* Neues Material der Lehrperson erscheint von selbst */
+useAuffrischen(() => (farbeFach.value ? undefined : laden(testSchuelerId.value, true)), 30_000)
+
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
 /** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
@@ -137,11 +144,11 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
       </div>
     </header>
 
-    <button v-if="weiter" type="button" class="stein weiter" :class="farbKlasse(weiter.farbe)" :style="farbStil(weiter.farbe)" @click="router.push(weiter.pfad)">
+    <button v-if="weiterFarbig" type="button" class="stein weiter" :class="farbKlasse(weiterFarbig.farbe)" :style="farbStil(weiterFarbig.farbe)" @click="router.push(weiterFarbig.pfad)">
       <span class="weiter__text">
-        <span class="weiter__klein">Weitermachen</span>
-        <span class="weiter__titel">{{ weiter.titel }}</span>
-        <span class="weiter__unter">{{ weiter.unter }}</span>
+        <span class="weiter__klein">{{ anzahlAngefangen ? 'Weitermachen' : 'Zuletzt geöffnet' }}</span>
+        <span class="weiter__titel">{{ weiterFarbig.titel }}</span>
+        <span class="weiter__unter">{{ weiterFarbig.unter }}</span>
       </span>
       <span class="stein-knopf">Weiter</span>
     </button>

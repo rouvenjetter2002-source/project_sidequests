@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { tausender } from '../api/zahlAnzeige'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, bonusTage, bonusText, hoechsterRang, kindFachFarbeSetzen, RAENGE, rangThemen, sterneMax, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import { rangBilder, symbolBilder } from '../assets/design'
-import { testSchuelerId } from '../composables/testSchueler'
+import { startKey, testSchuelerId } from '../composables/testSchueler'
 import RangInfo from '../components/schueler/RangInfo.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { wettbewerb } from '../composables/sperre'
@@ -14,6 +14,7 @@ import SternReihe from '../components/schueler/SternReihe.vue'
 
 const route = useRoute()
 const router = useRouter()
+const start = inject(startKey)
 const fach = ref<SchuelerFach | null>(null)
 const zuletzt = ref<ZuletztEintrag[]>([])
 const rangInfo = ref(false)
@@ -41,8 +42,16 @@ watch(
   { immediate: true },
 )
 
-/* ---------- Eigene Farbe des Fachs ---------- */
 const farbeOffen = ref(false)
+/* Hat die Lehrperson Themen geändert, stehen sie da, ohne dass das Kind neu laden muss */
+if (start) watch(start, async () => {
+  const id = String(route.params.fachId)
+  if (farbeOffen.value) return
+  const f = await api.getSchuelerFach(testSchuelerId.value, id)
+  if (f && id === String(route.params.fachId) && !farbeOffen.value) fach.value = f
+})
+
+/* ---------- Eigene Farbe des Fachs ---------- */
 const farbeLaeuft = ref(false)
 /** Die Farbe, die beim Öffnen des Fensters galt (für «Schliessen ohne zu speichern») */
 let farbeVorher = ''
@@ -59,6 +68,10 @@ function farbeAbbrechen() {
   if (fach.value && farbeVorher) fach.value = { ...fach.value, farbe: farbeVorher as SchuelerFach['farbe'] }
   farbeOffen.value = false
 }
+/** Damit auch «Lernen» und die Startseite gleich die neue Farbe zeigen */
+async function startNeu() {
+  if (start) start.value = await api.getSchuelerStart(testSchuelerId.value).catch(() => start.value)
+}
 async function farbeFertig(hex: string) {
   if (!fach.value || farbeLaeuft.value) return
   farbeLaeuft.value = true
@@ -67,6 +80,7 @@ async function farbeFertig(hex: string) {
   if (!ok) return farbeAbbrechen()
   hatEigeneFarbe.value = true
   farbeOffen.value = false
+  void startNeu()
 }
 async function farbeStandard() {
   if (!fach.value || farbeLaeuft.value) return
@@ -76,6 +90,7 @@ async function farbeStandard() {
   farbeLaeuft.value = false
   hatEigeneFarbe.value = false
   farbeOffen.value = !ok
+  if (ok) void startNeu()
 }
 
 /* ---------- Themen in Gruppen ---------- */
@@ -163,7 +178,7 @@ function mathName(name: string): string {
               <button type="button" class="stein-knopf" :aria-label="`Bonusstern holen: ${t.name}`" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">Holen</button>
             </span>
             <span v-else-if="bonusTage(t) !== null" class="stein__fuss">{{ bonusText(bonusTage(t)!) }}</span>
-            <span v-else-if="t.levelFehlt" class="stein__fuss">Level {{ t.stufe }} kommt bald</span>
+            <span v-else-if="t.levelFehlt" class="stein__fuss">{{ fach.istEigenerKurs ? 'Alles geschafft' : `Level ${t.stufe} kommt bald` }}</span>
             <span v-else class="stein__fuss"><SternReihe :sterne="t.sterne" :max="sterneMax(t)" /></span>
           </div>
         </div>

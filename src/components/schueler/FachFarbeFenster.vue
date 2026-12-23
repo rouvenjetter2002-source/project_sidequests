@@ -38,7 +38,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 </template>
 
 <style scoped>
-.ff { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
+.ff { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); }
 .ff__box { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box; width: min(420px, 100%); max-height: 100%; overflow: auto; padding: 26px 24px 22px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten), 0 30px 70px rgba(0, 0, 0, 0.5); }
 .ff__zu { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--sammlung-rand); background: transparent; color: var(--farbe-text-leise); cursor: pointer; }
 .ff__zu:hover { color: var(--farbe-text); }
