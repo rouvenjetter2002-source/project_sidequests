@@ -230,7 +230,7 @@ export function pronomenLesen(zeile: string): Wort[] {
 }
 const marken = (w: Wort[], an = (x: Wort) => x.z !== '') => w.map((x) => (an(x) ? P : ''))
 /** Der Satz über den Körben. Gleiche Wörter bekommen eine Nummer */
-function satzKarten(w: Wort[]) {
+export function satzKarten(w: Wort[]) {
   const pr = w.filter((x) => x.z), gleich = (x: Wort) => pr.filter((y) => nurWort(y.t).toLowerCase() === nurWort(x.t).toLowerCase())
   const nr = (x: Wort) => (x.z && gleich(x).length > 1 ? gleich(x).indexOf(x) + 1 : 0)
   return { satz: w.map((x) => ({ t: x.t, ...(x.z ? { an: true } : {}), ...(nr(x) ? { nr: nr(x) } : {}) })), karten: pr.map((x) => (nr(x) ? `${nr(x)}. ${nurWort(x.t)}` : nurWort(x.t))) }

@@ -4,18 +4,20 @@
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
-/** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe) */
-export const WORTFARBEN = [...WORTARTEN, 'Pronomen', ''] as const
+/** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe), 5 Partikel */
+export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel'] as const
+/** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei */
+export const wortBuchstabe = (f: number) => WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; tipp: string;
-      /** Satz über den Körben, die gefragten Wörter sind markiert. hilfe: kurze Erklärung pro Korb. fragen: Tipp, wenn eine Karte falsch in diesem Korb liegt */ satz?: { t: string; an?: boolean; nr?: number }[]; hilfe?: string[]; fragen?: string[] }
+      /** Satz über den Körben, die gefragten Wörter sind markiert. hilfe: kurze Erklärung pro Korb. fragen: Tipp, wenn eine Karte falsch in diesem Korb liegt */ satz?: { t: string; an?: boolean; nr?: number }[]; hilfe?: string[]; fragen?: string[]; /** Farbe der markierten Wörter (sonst Pronomen) */ farbe?: 5 }
   /** reihe: Zeilen mit Formen, «□» ist die Lücke */
-  | { art: 'sForm'; reihe: string[]; /** Dieses Wort ist unterstrichen */ unter?: string; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string }
+  | { art: 'sForm'; reihe: string[]; /** Dieses Wort ist unterstrichen */ unter?: string; /** Der erste Buchstabe steht schon da */ anfang?: string; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string }
   /** Ein Satz auf Wortkarten. richtig: pro Wort '0' Nomen, '1' Verb, '2' Adjektiv oder '' (bleibt weiss). farben: Damit darf man malen (nur eine: ohne Farbwahl).
       mia: So hat Mia gemalt, Fehler richtig umfärben. einzeln: Mias Fehler nur antippen. fest: Diese Wörter sind schon angemalt.
       belege: die Probe pro Wort. fallen: Tipp, wenn ein Wort fälschlich zum Verb gezählt wird. vor: Artikel, der nach der Lösung vor das Wort gleitet. klammer: verbindet die Verbteile */
-  | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean }
+  | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean; /** Partikeln: Tipp, wenn noch Wörter fehlen */ fehlt?: string }
 export type SatzSpiel = Extract<SpracheSpiel, { art: 'sSatz' }>
 /** Das Wort ohne Satzzeichen */
 export const nurWort = (t: string) => t.replace(/[.,!?]/g, '')
@@ -49,7 +51,8 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
-  const e = wortSchluessel(ein[0])
+  /* Steht der erste Buchstabe schon da, darf man ihn trotzdem nochmals tippen */
+  const roh = wortSchluessel(ein[0]), e = s.anfang && roh.startsWith(s.anfang + s.anfang) ? roh.slice(1) : roh
   if (s.richtig.some((r) => wortSchluessel(r) === e)) return gut
   const f = s.fehler.find((x) => wortSchluessel(x.wert) === e)
   return nein(f?.text ?? (s.schwach && /te$/.test(e) ? `«${ein[0].trim()}» sagt man nicht. ${s.schwach}` : s.tipp), ['fast'])
@@ -71,6 +74,10 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   if (s.farben.length === 1 && s.farben[0] === 1) {
     if (n) { const i = falsch.indexOf(true), w = nurWort(s.woerter[i]); return nein(s.fallen?.[i] || `«${w}» gehört nicht zum Verb. Was geschieht in diesem Satz?`) }
     return nein(`Das Verb hat noch einen Teil. Lies den Satz ${ein[loesung.findIndex(Boolean)] ? 'bis zum Schluss' : 'von Anfang an'}.`)
+  }
+  if (s.farben.length === 1 && s.farben[0] === 5) {
+    if (n) return nein(s.fallen![falsch.indexOf(true)])
+    return nein(`${fehlt === 1 ? 'Ein Wort fehlt' : `${fehlt} Wörter fehlen`} noch. ${s.fehlt}`)
   }
   if (s.farben.length === 1 && s.farben[0] > 2) {
     const i = falsch.indexOf(true)
