@@ -1,11 +1,14 @@
-import type { Aufgabe } from './types'
+import type { Aufgabe, CheckInFrage, Erklaerung } from './types'
 import { mischen } from './arten'
+import { BLATT_NAME_MAX, blattNameBereinigen, neueId, tafelBlaetterLaden, tafelBlattAnlegen, tafelBlattLoeschen, tafelBlattSpeichern } from './whiteboard'
 
 export interface TafelOption { text: string; svg?: string; alt?: string }
 export interface TafelFrage {
   frage: string
   bild?: { svg?: string; name?: string; alt: string; breit?: boolean }
   antworten: TafelOption[]
+  /** Aufgaben zum Ziehen, Legen, Ausfüllen usw.: die ganze Aufgabe, gezeichnet wie bei den Schülern (ohne Hinweise und Rückmeldungen) */
+  echt?: Aufgabe
 }
 export interface TafelAufgabe extends TafelFrage {
   art: 'aufgabe'
@@ -43,6 +46,31 @@ export function tafelFrage(a: Aufgabe): TafelFrage {
   }
 }
 
+/** Die Aufgabe ohne alles, was die Lösung erklärt */
+function ohneHilfe(a: Aufgabe): Aufgabe {
+  const k = (a as unknown as { kontrolle?: CheckInFrage }).kontrolle
+  const kontrolle = k && {
+    ...k, weg: '',
+    ...(k.zahl === undefined ? {} : { zahl: 0 }),
+    ...(k.term ? { term: { ...k.term, a: 0, b: 0 } } : {}),
+    ...(k.wahl ? { wahl: { ...k.wahl, richtig: -1 } } : {}),
+  }
+  return {
+    ...a, mischen: false, hinweise: [], hinweisBild: undefined, hinweisStrahl: undefined, mitmachen: undefined,
+    erklaerung: { schritte: [], merke: '' } as unknown as Erklaerung,
+    antworten: (a.antworten ?? []).map(x => ({ ...x, feedback: '' })),
+    ...(kontrolle ? { kontrolle } : {}),
+  }
+}
+
+/** Eine gelöste Aufgabe fürs Whiteboard: mit genau den Zahlen und der Reihenfolge, die der Schüler hatte */
+export function tafelFrageGesehen(a: Aufgabe): TafelFrage {
+  const k = (a as unknown as { kontrolle?: CheckInFrage }).kontrolle
+  if (k && !k.folge && !k.reihe) return { frage: k.text, antworten: (k.wahl?.antworten ?? []).map(text => ({ text })) }
+  if (!k && fuerTafel(a)) return tafelFrage({ ...a, mischen: false })
+  return { frage: a.frage.trim() || 'Aufgabe', antworten: [], echt: ohneHilfe(a) }
+}
+
 export function tafelAufgabeAus(o: Record<string, unknown>, id: string): TafelAufgabe | null {
   if (typeof o.frage !== 'string' || !o.frage.trim() || o.frage.length > 4000 ||
       typeof o.x !== 'number' || typeof o.y !== 'number' || typeof o.breite !== 'number' ||
@@ -62,5 +90,26 @@ export function tafelAufgabeAus(o: Record<string, unknown>, id: string): TafelAu
     else return null
     if (b.breit === true) bild.breit = true
   }
-  return { art: 'aufgabe', id, x: o.x, y: o.y, breite: o.breite, frage: o.frage, bild, antworten }
+  const e = o.echt as Aufgabe | undefined
+  const echt = e && typeof e === 'object' && typeof e.frage === 'string' && Array.isArray(e.antworten) ? { echt: e } : {}
+  return { art: 'aufgabe', id, x: o.x, y: o.y, breite: o.breite, frage: o.frage, bild, antworten, ...echt }
+}
+
+/** Neues Blatt mit einer gelösten Aufgabe. Gibt die Kennung des Blattes zurück. */
+export async function aufgabeAufsWhiteboard(klasseId: string, titel: string, a: Aufgabe): Promise<string> {
+  const vorhanden = (await tafelBlaetterLaden(klasseId)).map(b => b.name)
+  const ganz = titel.replace(/\s+/g, ' ').trim().replace(/[.:]$/, '')
+  const platz = BLATT_NAME_MAX - 5
+  const kurz = blattNameBereinigen(ganz.length <= platz ? ganz : ganz.slice(0, platz - 2).replace(/\s\S*$/, '') + ' …')
+  let name = kurz
+  for (let n = 2; vorhanden.includes(name); n++) name = `${kurz} ${n}`
+  const frage = tafelFrageGesehen(a)
+  const blatt = await tafelBlattAnlegen(klasseId, name)
+  try {
+    await tafelBlattSpeichern(blatt.id, { teile: [{ ...frage, art: 'aufgabe', id: neueId(), x: 80, y: 100, breite: frage.echt ? 1000 : 648 }] })
+  } catch (e) {
+    await tafelBlattLoeschen(blatt.id).catch(() => {})
+    throw e
+  }
+  return blatt.id
 }
