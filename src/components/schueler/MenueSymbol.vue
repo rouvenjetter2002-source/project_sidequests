@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Die sechs Menü-Symbole aus dem Design (gefüllt, teils halbtransparent) */
+/* Die Menü-Symbole aus dem Design (gefüllt, teils halbtransparent) */
 export type MenueSymbolName = 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
 withDefaults(defineProps<{ name: MenueSymbolName; size?: number }>(), { size: 31 })
 </script>
