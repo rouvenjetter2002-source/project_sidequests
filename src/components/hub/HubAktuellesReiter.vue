@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { useAuffrischen } from '../../composables/auffrischen'
 import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
 import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
@@ -44,9 +45,9 @@ const fehler = ref('')
 const filter = ref<BeitragStand>('sichtbar')
 const nachId = computed(() => new Map(beitraege.value.map((b) => [b.id, b])))
 
-async function laden() {
+async function laden(leise = false) {
   const id = props.klasse.id
-  ladeFehler.value = ''
+  if (!leise) ladeFehler.value = ''
   try {
     const [liste, s] = await Promise.all([hubBeitraegeLaden(id), hubSchuelerLaden(id)])
     const [a, f, so] = await Promise.all([
@@ -61,11 +62,13 @@ async function laden() {
     fertige.value = f
     solo.value = so
   } catch (e) {
-    if (id === props.klasse.id) ladeFehler.value = e instanceof Error ? e.message : 'Aktuelles konnte nicht geladen werden.'
+    if (id === props.klasse.id && !leise) ladeFehler.value = e instanceof Error ? e.message : 'Aktuelles konnte nicht geladen werden.'
   } finally {
     if (id === props.klasse.id) laedt.value = false
   }
 }
+/* Neue Stimmen und fertige Aufträge erscheinen von selbst */
+useAuffrischen(() => laden(true))
 /** An wen der Beitrag geht */
 const adressaten = (b: AktuellesEintrag) => schueler.value.filter((s) => !b.empfaenger || b.empfaenger.includes(s.id))
 /** Aufträge, die vorbei sind und die alle geschafft haben, räumen sich selbst ins Archiv */
@@ -256,6 +259,7 @@ watch(
           </template>
           <template #aktionen="{ eintrag }">
             <div v-if="bearbeiten?.id !== eintrag.id" class="aktionen">
+              <AppButton v-if="nachId.get(eintrag.id)?.art === 'umfrage'" :text="standText(nachId.get(eintrag.id)!)" variante="sekundaer" groesse="klein" @click="menue('antworten', eintrag.id)" />
               <AppButton text="Bearbeiten" icon="stift" variante="sekundaer" groesse="klein" :gesperrt="!!bearbeiten" @click="beitragBearbeiten(eintrag.id)" />
               <AppMenue :punkte="punkte(eintrag.id)" :label="`Aktionen für «${eintrag.text.slice(0, 40)}»`" @waehle="menue($event, eintrag.id)" />
             </div>

@@ -53,7 +53,7 @@ export type ErkBild =
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
-  | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean; /** Text auf dem Schild, wenn es passt (sonst die Wortart) */ schild?: string; /** Das Kind wählt das Wort: Vorher steht nur «?» da */ raten?: boolean }
+  | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean; /** Text auf dem Schild, wenn es passt (sonst die Wortart) */ schild?: string; /** Das Kind wählt das Wort: Vorher steht nur «?» da */ raten?: boolean; /** Bild über dem Satz */ svg?: string; alt?: string }
   /** Wörter aus zwei Teilen: Nach der Antwort leuchtet der hintere Teil. weg: Der vordere gleitet zusätzlich weg */
   | { art: 'wortteile'; zeilen: [string, string][]; weg?: boolean }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */

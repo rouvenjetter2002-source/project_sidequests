@@ -176,6 +176,10 @@ export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa3-bilden', stufe: 3, name: 'Den Dativ bilden', vorlagen: ['faelle3-form', 'faelle3-luecken'] },
   { id: 'fa4-genitiv', stufe: 4, name: 'Den Genitiv erkennen und bilden', vorlagen: ['faelle4-antippen', 'faelle4-von'] },
   { id: 'fa4-alle', stufe: 4, name: 'Alle vier Fälle unterscheiden', vorlagen: ['faelle4-tabelle', 'faelle4-fall'] },
+  { id: 'fa5-satz', stufe: 5, name: 'Alle Fälle im ganzen Satz bestimmen', vorlagen: ['faelle5-anmalen', 'faelle5-fehler'] },
+  { id: 'fa5-verben', stufe: 5, name: 'Wissen, welchen Fall ein Verb verlangt', vorlagen: ['faelle5-verben', 'faelle5-bauen'] },
+  { id: 'fa6-praep', stufe: 6, name: 'Den Fall nach Präpositionen kennen', vorlagen: ['faelle6-sortieren', 'faelle6-form'] },
+  { id: 'fa6-wo', stufe: 6, name: '«Wo?» und «Wohin?» unterscheiden', vorlagen: ['faelle6-wo', 'faelle6-bild'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */

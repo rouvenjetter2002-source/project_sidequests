@@ -2,6 +2,7 @@
 /* Ein Schüler: «Übersicht» (Kennzahlen, Kurve, Themen, häufige Fehler), «Aufgaben», «Verlauf» und «Coins» */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuffrischen } from '../composables/auffrischen'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppButton from '../components/ui/AppButton.vue'
@@ -135,6 +136,25 @@ watch(
   },
   { immediate: true },
 )
+
+/* Übt das Kind gerade, steht das Neue von selbst da. Der Reiter und die Filter bleiben, wie sie sind. */
+useAuffrischen(async () => {
+  const id = schuelerId.value
+  if (laedt.value || !kind.value) return
+  const [r, s, p, c, z, u] = await Promise.all([hubKindRundenVoll(id), hubThemenStandLaden([id]), protokollLaden([id]), hubCoinsLaden(), hubZuletztAktivLaden(), hubPraesenzLaden()])
+  const neueThemen = r.some((x) => !themaNamen.value.has(x.thema)) ? await namenLaden([...new Set([...r.map((x) => x.fach), ...p.map((x) => x.fach)])]) : null
+  if (id !== schuelerId.value) return
+  runden.value = r
+  stand.value = s
+  protokoll.value = p
+  coins.value = c.get(id) ?? 0
+  zuletzt.value = z.get(id) ?? null
+  praesenz.value = u.get(id)
+  if (neueThemen) {
+    kursNamen.value = neueThemen.kurse
+    themaNamen.value = neueThemen.themen
+  }
+})
 
 const kursName = (fach: string) => kursNamen.value.get(fach) ?? 'Gelöschter Kurs'
 const themaName = (id: string) => themaNamen.value.get(id) ?? 'Gelöschtes Thema'

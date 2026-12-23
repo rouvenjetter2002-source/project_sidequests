@@ -4,6 +4,7 @@
   Präpositionen und Verben mit Genitiv, männliche Nomen mit besonderer Endung (des Löwen) und Sätze, in denen «der Frau»
   Dativ oder Genitiv sein könnte («Er bringt die Tasche der Frau»).
 */
+import type { ErkKarte } from './erklaerungKarte'
 import { frage, gross, lies, malen, mitte, volleFrage, wahlKarte, zeilen, type Fall, type Satz } from './faelle2'
 import { dativ, forme, genus, ohnePlus, type Genus } from './faelle3'
 import { mische, zufallVon } from './grundStufe1'
@@ -89,7 +90,7 @@ Im Regal (der Bibliothek) *fehlt* <ein Buch>.`, `
 
 /** Das Nomen, über das der Genitiv etwas sagt: Es steht direkt davor */
 const bezug = (x: Satz) => { const nr = x.rolle.indexOf('9') - 1; return { nr, wort: nurWort(x.woerter[nr]) } }
-const wessen = (x: Satz) => `Wessen ${bezug(x).wort}`
+export const wessen = (x: Satz) => `Wessen ${bezug(x).wort}`
 const teilSpiel = (x: Satz, fallen: string[]) => malen(x, [9], [], fallen)
 
 export function genitivAntippen(s: Schwierigkeit): Roh[] {
@@ -404,19 +405,29 @@ G|<Das Zimmer> (unserer Klasse) *ist* gross.|Mann:Mannes
 A|{Die Spinne} *trägt* <der Bruder> nach draussen.|Hund:Hundes
 N|{Den Frosch} *fängt* <das Kind> im Garten.`].map((t) => zeilen(t).map((z) => { const [f, satz, w = 'Mann:Mannes'] = z.split('|'), fall = 'NADG'.indexOf(f) as Fall, [wort, gen] = w.split(':'); return { x: lies(satz, fall), f: fall, ersatz: [`der ${wort}`, `den ${wort}`, `dem ${wort}`, `des ${gen}`] } }))
 
+/** Zwei Karten: Welche Frage passt zum Satzteil, dann die Ersatzprobe. bild: Farben der Wortkarten vor und nach der Antwort */
+export function frageUndProbe(x: Satz, f: Fall, ersatz: string[], bild?: { vorher: string[]; nachher: string[] }): ErkKarte[] {
+  const { teil, vor, nach, fragen } = umgebung(x, f), g = (t: string) => (vor ? t : gross(t)), spiel = malen(x, bild ? [6, 7, 8, 9] : [6 + f])
+  return [
+    wahlKarte('Zuerst die Frage', `Welche Frage passt zu «${teil}»?`, { art: 'satz', spiel, ...(bild ?? { vorher: x.woerter.map(() => ''), nachher: spiel.richtig }) }, fragen, fragen[f], f === 3 ? `«${teil}» gehört zum Nomen «${bezug(x).wort}». Setze dieses Nomen hinter das Fragewort.` : `Lies jede Frage laut und antworte mit «${teil}».`, `«${FALLFRAGE[f]}?» gehört zum ${FALLNAMEN[f]}.`),
+    wahlKarte('Ersatzprobe', `Statt «${teil}»: Was passt in den Satz?`, { art: 'wortprobe', wort: g(ersatz[f]), satz: [vor, nach], form: g(ersatz[f]), raten: true, wortart: 6 + f, schild: FALLNAMEN[f] }, ersatz.map(g), g(ersatz[f]), 'Lies den Satz mit jeder Form laut.', `«${ersatz[f]}» passt. Darum ist «${mitte(teil)}» ${FALLNAMEN[f]}.`)]
+}
+/** Der gefragte Satzteil, was davor und danach steht, und die vier Fragen dazu */
+function umgebung(x: Satz, f: Fall) {
+  const r = String(6 + f), von = x.rolle.indexOf(r), bis = x.rolle.lastIndexOf(r), punkt = /\.$/.test(x.woerter[bis]) ? '.' : ''
+  /* Beim Nominativ stehen die anderen Satzteile in der Frage, sonst nur, wer etwas tut */
+  const rest = f ? x.teil[0] : [2, 1].filter((k) => x.teil[k]).map((k) => x.teil[k]).join(' ')
+  return { teil: x.woerter.slice(von, bis + 1).map(nurWort).join(' '), vor: x.woerter.slice(0, von).join(' '), nach: `${x.woerter.slice(bis + 1).join(' ')}${punkt}`, rest, fragen: FALLFRAGE.map((t, k) => (f === 3 ? `${t}?` : frage(x, k, rest))) }
+}
+
 export function welcherFall(s: Schwierigkeit): Roh[] {
   return FAELLE[s - 1].map(({ x, f, ersatz }): Roh => {
-    const r = String(6 + f), von = x.rolle.indexOf(r), bis = x.rolle.lastIndexOf(r), teil = x.woerter.slice(von, bis + 1).map(nurWort).join(' '), punkt = /\.$/.test(x.woerter[bis]) ? '.' : ''
-    /* Beim Nominativ stehen die anderen Satzteile in der Frage, sonst nur, wer etwas tut */
-    const rest = f ? x.teil[0] : [2, 1].filter((k) => x.teil[k]).map((k) => x.teil[k]).join(' '), fragen = FALLFRAGE.map((t, k) => (f === 3 ? `${t}?` : frage(x, k, rest)))
-    const vor = x.woerter.slice(0, von).join(' '), nach = `${x.woerter.slice(bis + 1).join(' ')}${punkt}`, g = (t: string) => (vor ? t : gross(t)), spiel = malen(x, [6 + f])
+    const { teil, rest } = umgebung(x, f)
     return {
       art: `w${s}${f}`, frage: `«${x.text}» In welchem Fall steht «${teil}»?`, weg: `${f === 3 ? `Wessen ${bezug(x).wort}?` : volleFrage(x, f)} ${gross(teil)}. Das ist der ${FALLNAMEN[f]}.`,
       wahl: [f, ...[0, 1, 2, 3].filter((k) => k !== f)].map((k) => ({ text: FALLNAMEN[k], feedback: k === f ? '' : f === 3 ? `«${teil}» gehört zum Nomen «${bezug(x).wort}». Stelle die Frage mit diesem Nomen.` : `Lies laut: «${frage(x, k, rest)} ${gross(teil)}.» Passt das zusammen?` })),
       hinweise: [`Stelle eine Frage. Die Antwort heisst «${teil}».`, 'Die vier Fragen: Wer oder was? Wen oder was? Wem? Wessen?', `Setze ein männliches Wort ein: ${ersatz[0]}, ${ersatz[1]}, ${ersatz[2]} oder ${ersatz[3]}?`],
-      schritte: () => [
-        wahlKarte('Zuerst die Frage', `Welche Frage passt zu «${teil}»?`, { art: 'satz', spiel, vorher: x.woerter.map(() => ''), nachher: spiel.richtig }, fragen, fragen[f], f === 3 ? `«${teil}» gehört zum Nomen «${bezug(x).wort}». Setze dieses Nomen hinter das Fragewort.` : `Lies jede Frage laut und antworte mit «${teil}».`, `«${FALLFRAGE[f]}?» gehört zum ${FALLNAMEN[f]}.`),
-        wahlKarte('Ersatzprobe', `Statt «${teil}»: Was passt in den Satz?`, { art: 'wortprobe', wort: g(ersatz[f]), satz: [vor, nach], form: g(ersatz[f]), raten: true, wortart: 6 + f, schild: FALLNAMEN[f] }, ersatz.map(g), g(ersatz[f]), 'Lies den Satz mit jeder Form laut.', `«${ersatz[f]}» passt. Darum ist «${mitte(teil)}» ${FALLNAMEN[f]}.`)],
+      schritte: () => frageUndProbe(x, f, ersatz),
     }
   })
 }

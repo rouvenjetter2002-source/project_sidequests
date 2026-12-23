@@ -129,14 +129,14 @@ export function zelleVon(spalte: RasterSpalte, kindId: string, name: string, d: 
     if (!s) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht gespielt.` }
     const stufe = Math.min(7, s.sterne + 1)
     if (s.stern) {
-      const text = s.sterne >= 7 ? `${ort}: alle 7 Sterne geholt` : `${ort}: gerade aufgestiegen auf Stufe ${stufe} (${s.sterne} ${s.sterne === 1 ? 'Stern' : 'Sterne'})`
-      return { art: 'gut', haupt: '', oben: `Stufe ${stufe}`, sterne: s.sterne, satz: `${name}: ${text}${wann(s.zuletzt)}.` }
+      const text = s.sterne >= 7 ? `${ort}: alle 7 Sterne geholt` : `${ort}: gerade aufgestiegen auf Level ${stufe} (${s.sterne} ${s.sterne === 1 ? 'Stern' : 'Sterne'})`
+      return { art: 'gut', haupt: '', oben: `Level ${stufe}`, sterne: s.sterne, satz: `${name}: ${text}${wann(s.zuletzt)}.` }
     }
     return {
       art: bewertet(s.richtig, s.gesamt),
       haupt: `${s.richtig}/${s.gesamt}`,
-      oben: `Stufe ${stufe}`,
-      satz: `${name}: ${ort}, Stufe ${stufe}. Letzte Runde ${s.richtig} von ${s.gesamt} richtig${wann(s.zuletzt)}.`,
+      oben: `Level ${stufe}`,
+      satz: `${name}: ${ort}, Level ${stufe}. Letzte Runde ${s.richtig} von ${s.gesamt} richtig${wann(s.zuletzt)}.`,
     }
   }
 

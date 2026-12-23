@@ -1,6 +1,6 @@
 # Stufenplan «Nomen und die 4 Fälle»
 
-Stand: Lernziele freigegeben am 23.12.2026. Level 1 bis 4 sind gebaut (`docs/FAELLE-STUFE-1.md` bis `docs/FAELLE-STUFE-4.md`).
+Stand: Lernziele freigegeben am 23.12.2026. Level 1 bis 6 sind gebaut (`docs/FAELLE-STUFE-1.md` bis `docs/FAELLE-STUFE-6.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/VSXnX4QbByUztH25YmfpCW
 
 | Level | Lernziel A | Aufgabentypen | Lernziel B | Aufgabentypen |

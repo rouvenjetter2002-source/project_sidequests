@@ -5,6 +5,7 @@ import type { ErkBild } from './erklaerungKarte'
 import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
+import type { StrahlBild, WegBild } from './lernenSek2Basis'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
 export type TheorieBrett = 'n' | number
@@ -25,6 +26,10 @@ export type TheorieBild =
   | { art: 'summanden'; teile: TrickStand[]; kugeln: number[]; da: number; werte?: string[]; hell?: number }
   /** Reihe aus Plättchen (Figur 1 bis 3) über ihrer Tabelle. zahlen: diese Figuren haben schon eine Zahl. boegen: Sprünge von – bis, bogenText darauf. ohneFiguren: Die Figuren sind weg, ihr Platz bleibt */
   | { art: 'tabelle'; s: number; k: number; spalten: number; zahlen: number[]; hell?: number[]; boegen?: [number, number]; bogenText?: string; ohneFiguren?: boolean; /** Plakat: ohne Platz für die Figuren */ knapp?: boolean }
+  /** Strahl mit Figurnummern: Ein Punkt springt von Figur zu Figur */
+  | ({ art: 'strahl' } & StrahlBild)
+  /** Weg von der Figurnummer zur Anzahl Plättchen und zurück */
+  | WegBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -794,6 +799,83 @@ function wasZeigtTabelle(s: number, k: number, niveau: string): Theorie {
   }
 }
 
+function weiteFigur(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n
+  const Z = niveau === 'leicht' ? 11 : niveau === 'mittel' ? 16 : 31, X = Z - 1, a = A(1), w = A(Z)
+  const b = { art: 'strahl' as const, orte: [1, 2, 3, 4, 5, Z], punkt: 1 }, nah = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, A(n)])), plus = `+${k}`
+  const bis5 = { ...b, werte: nah, boegen: [1, 2, 3, 4], plus, punkt: 5 }, gross = (text: string) => ({ ...bis5, punkt: 1, werte: { ...nah, [Z]: '?' }, gross: { von: 1, bis: Z, text } })
+  const t1 = `Zuwachs: ${k}`, t2 = 'Bis Figur 5: 5 − 1 = 4 Sprünge', t3 = `Bis Figur ${Z}: ${Z} − 1 = ${X} Sprünge`, t4 = `Alle Sprünge zusammen: ${X} ⋅ ${k} = ${X * k}`
+  return {
+    bildText: 'Ein Strahl mit Figurnummern. Ein Punkt springt von Figur zu Figur.',
+    schritte: [
+      { text: `Das ist eine Reihe aus Plättchen. Figur 1 hat ${a} Plättchen, Figur 2 hat ${A(2)} Plättchen.`, bild: { ...b, werte: { 1: a, 2: A(2) }, hell: [1, 2] } },
+      { text: `Der Punkt springt von Figur 1 zu Figur 2. Bei diesem Sprung kommen ${k} Plättchen dazu.`, bild: { ...b, werte: { 1: a, 2: A(2) }, boegen: [1], plus, punkt: 2 }, tafel: [t1] },
+      { text: 'Bei jedem Sprung kommt gleich viel dazu. Der Punkt springt jetzt bis Figur 5.', bild: bis5, tafel: [t1],
+        frage: zahl('Von Figur 1 bis Figur 5 sind es ', 4, ' Sprünge.', 'Zähle die Bögen, nicht die Figuren.', 'Ja. Figur 1 ist schon da, darum ist es ein Sprung weniger.'), geloest: { tafel: [t1, t2] } },
+      { text: `Du willst wissen, wie viele Plättchen Figur ${Z} hat. Einzeln springen dauert zu lange.`, bild: gross('? Sprünge'), tafel: [t1, t2],
+        frage: zahl(`Von Figur 1 bis Figur ${Z} sind es `, X, ' Sprünge.', 'Bis Figur 5 waren es 4 Sprünge. Es ist immer einer weniger als die Figurnummer.', `Genau, ${Z} − 1 = ${X}.`), geloest: { bild: gross(`${X} Sprünge`), tafel: [t1, t2, t3] } },
+      { text: `Jeder Sprung bringt ${k} Plättchen. Darum rechnest du alle Sprünge auf einmal.`, bild: gross(`${X} ⋅ ${k}`), tafel: [t1, t2, t3],
+        frage: zahl(`${X} ⋅ ${k} = `, X * k, '', `Rechne ${X} ⋅ ${k} noch einmal.`, `So viele Plättchen kommen bis Figur ${Z} dazu.`), geloest: { tafel: [t1, t2, t3, t4] } },
+      { text: `Die ${a} Plättchen von Figur 1 waren schon am Anfang da. Sie gehören auch zu Figur ${Z}.`, bild: { ...gross(`${X} ⋅ ${k}`), hell: [1] }, tafel: [t1, t2, t3, t4],
+        frage: zahl(`${a} + ${X} ⋅ ${k} = `, w, '', `Zähle ${a} und ${X * k} zusammen.`, `Figur ${Z} hat ${w} Plättchen.`), geloest: { bild: { ...gross(`${X} ⋅ ${k}`), werte: { ...nah, [Z]: w }, punkt: Z } } },
+    ],
+    merke: `Zähle die Sprünge, nicht die Figuren. Von Figur 1 bis Figur ${Z} sind es ${X}.`,
+    plakat: {
+      bilder: [{ bild: { ...gross(`${X} Sprünge`), werte: { ...nah, [Z]: w } } }],
+      schritte: [
+        { text: 'Berechne den Zuwachs aus zwei Figuren nebeneinander.', rechnung: `${A(2)} − ${a} = ${k}` },
+        { text: `Zähle die Sprünge von Figur 1 bis Figur ${Z}.`, rechnung: `${Z} − 1 = ${X}` },
+        { text: 'Rechne Figur 1 + Anzahl Sprünge ⋅ Zuwachs.', rechnung: `${a} + ${X} ⋅ ${k} = ${w}` },
+      ],
+      spaeter: [{ text: `Du kannst bei jeder bekannten Figur starten. Von Figur 5 bis Figur ${Z} sind es ${Z - 5} Sprünge.`, rechnung: `${A(5)} + ${Z - 5} ⋅ ${k} = ${w}` }],
+      fehler: [
+        { nein: `${a} + ${Z} ⋅ ${k} rechnen.`, ja: `Das ist ein Sprung zu viel. Figur 1 ist schon da, es sind nur ${X} Sprünge.` },
+        { nein: `Nur ${X} ⋅ ${k} rechnen.`, ja: `Die ${a} Plättchen von Figur 1 gehören auch dazu.` },
+      ],
+    },
+  }
+}
+
+function hinUndHer(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n, t = `${k}n+${s}`, F = niveau === 'schwer' ? 9 : 5, Z = niveau === 'schwer' ? 32 : 17, w = A(Z), m = w - s
+  const G = Z + 2, rest = k > 2 ? 2 : 1, V = A(G) + rest, vm = V - s
+  const b = (werte: WegBild['werte'], zurueck: WegBild['rueck'] = undefined): WegBild => ({ art: 'weg', term: t, werte, hin: [`⋅ ${k}`, `+ ${s}`], rueck: zurueck })
+  const beide: WegBild['rueck'] = [`÷ ${k}`, `− ${s}`]
+  const t1 = `Vorwärts: ⋅ ${k}, dann + ${s}`, t2 = `Rückwärts: ${w} − ${s} = ${m}`, t3 = `${m} ÷ ${k} = ${Z}, also Figur ${Z}`, t4 = `${V} − ${s} = ${vm}, nicht durch ${k} teilbar`
+  return {
+    bildText: 'Der Weg von der Figur zu den Plättchen und zurück',
+    schritte: [
+      { text: `Der Term ${t} gehört zu einer Reihe aus Plättchen. Er macht aus der Figurnummer die Anzahl Plättchen.`, bild: b([undefined, undefined, undefined]) },
+      { text: `Das ist der Weg vorwärts: Du rechnest zuerst ⋅ ${k} und dann + ${s}.`, bild: b([F, F * k, '?']), tafel: [t1],
+        frage: zahl(`Figur ${F} hat `, A(F), ' Plättchen.', `Zähle zu ${F * k} noch das Startstück dazu.`, `Ja, ${F} ⋅ ${k} + ${s} = ${A(F)}.`), geloest: { bild: b([F, F * k, A(F)]) } },
+      { text: `Jetzt ist es umgekehrt. Eine Figur hat ${w} Plättchen, und du suchst ihre Nummer.`, bild: b(['?', undefined, w]), tafel: [t1] },
+      { text: `Rückwärts machst du jeden Schritt rückgängig. + ${s} kam zuletzt dazu, darum nimmst du ${s} zuerst weg.`, bild: b(['?', undefined, w], [undefined, `− ${s}`]), tafel: [t1],
+        frage: zahl(`${w} − ${s} = `, m, '', `Nimm das Startstück ${s} von ${w} weg.`, 'Das Startstück ist weg. Übrig sind nur noch die Plättchen vom Zuwachs.'), geloest: { bild: b(['?', m, w], [undefined, `− ${s}`]), tafel: [t1, t2] } },
+      { text: `Davor kam ⋅ ${k}. Das machst du mit ÷ ${k} rückgängig.`, bild: b(['?', m, w], beide), tafel: [t1, t2],
+        frage: zahl(`${m} ÷ ${k} = `, Z, '', `Wie oft hat ${k} in ${m} Platz?`, `Figur ${Z} hat ${w} Plättchen.`), geloest: { bild: b([Z, m, w], beide), tafel: [t1, t2, t3] } },
+      { text: `Gibt es auch eine Figur mit ${V} Plättchen? Nach dem ersten Schritt bleiben ${vm}.`, bild: b(['?', vm, V], beide), tafel: [t1, t2, t3] },
+      { text: `${vm} ist nicht durch ${k} teilbar. Darum gibt es keine Figur mit ${V} Plättchen.`, bild: b([undefined, vm, V], beide), tafel: [t1, t2, t3, t4] },
+      { text: `Legen kannst du mit ${V} Plättchen höchstens Figur ${G}. Sie braucht ${A(G)} Plättchen.`, bild: b([G, G * k, A(G)]), tafel: [t1, t2, t3, t4],
+        frage: zahl('Übrig bleiben ', rest, ` Plättchen.`, `Du hast ${V} und brauchst ${A(G)}.`, `Genau, ${V} − ${A(G)} = ${rest}.`) },
+    ],
+    merke: 'Rückwärts zuerst das Startstück wegnehmen, dann teilen. Geht es nicht auf, gibt es keine solche Figur.',
+    plakat: {
+      bilder: [{ bild: b([Z, m, w], beide) }],
+      schritte: [
+        { text: 'Vorwärts: Rechne Figurnummer ⋅ Zuwachs + Startstück.', rechnung: `${Z} ⋅ ${k} + ${s} = ${w}` },
+        { text: 'Rückwärts: Nimm zuerst das Startstück weg.', rechnung: `${w} − ${s} = ${m}` },
+        { text: 'Teile dann durch den Zuwachs. Das ist die Figurnummer.', rechnung: `${m} ÷ ${k} = ${Z}` },
+        { text: `Geht es nicht auf, gibt es keine Figur mit so vielen Plättchen.`, rechnung: `${V} − ${s} = ${vm}` },
+      ],
+      spaeter: [{ text: 'Zwei Reihen vergleichen: Teile den Unterschied der Startstücke durch den Unterschied der Zuwächse. Bei dieser Figur sind beide gleich.' }],
+      fehler: [
+        { nein: `${w} zuerst durch ${k} teilen.`, ja: `Das Startstück ${s} ist noch dabei. Nimm es zuerst weg.` },
+        { nein: `Rückwärts + ${s} rechnen.`, ja: `Rückwärts wird aus + ein −, und aus ⋅ wird ÷.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -830,6 +912,8 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
+    'schritt-2': { titel: 'Wie komme ich zu weit entfernten Figuren?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'springen') throw new Error('Reihe fehlt'); return weiteFigur(a.reihe.s, a.reihe.k, n) } },
+    'schritt-3': { titel: 'Welche Figur hat so viele Plättchen?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'schritte') throw new Error('Reihe fehlt'); return hinUndHer(a.reihe.s, a.reihe.k, n) } },
   },
 }
 

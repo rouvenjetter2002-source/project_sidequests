@@ -70,7 +70,9 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
   if (!sp) return false
   /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
-  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ausgeblendetMengen([]))
+  const wegRoh = await hubKindAusgeblendet().catch(() => [])
+  wegStempel = stempel(wegRoh)
+  const weg = ausgeblendetMengen(wegRoh)
   await standAnwenden({
     stand: stand.data as ThemaStandZeile[],
     grundkurse: (kurse.data as string[] | null) ?? [],
@@ -80,14 +82,59 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
     weg,
   })
   verbundenMit = kindId
+  kursStempel = stempel(kurse.data, eigene.data, farben.data)
   nachsendenStarten()
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')
   return true
 }
 
+/* Was die Lehrperson ändern kann, während das Kind angemeldet ist: Kurse, Themen, Aufgaben, Farben und Sichtbarkeit */
+let kursStempel = ''
+const stempel = (...teile: unknown[]) => JSON.stringify(teile.map((t) => t ?? []))
+let wegStempel = ''
+
+/** Holt Änderungen der Lehrperson, ohne die Seite neu zu laden. true = es hat sich etwas geändert.
+    Coins, Gekauftes und Lernstand bleiben unberührt. Nie während einer Runde aufrufen (die Aufgaben werden ersetzt). */
+export async function kurseFrischen(): Promise<boolean> {
+  const kindId = verbundenMit
+  /* Liegen noch Runden zum Nachsenden bereit, wäre der Stand der Datenbank älter als der auf dem Gerät */
+  if (!kindId || offeneRundenVon(kindId).length) return false
+  const db = supabase()
+  const [kurse, eigene, farben, weg] = await Promise.all([
+    db.rpc('hub_meine_grundkurse'),
+    db.rpc('hub_kind_eigene_kurse'),
+    db.rpc('hub_kind_fachfarben'),
+    hubKindAusgeblendet().catch(() => null),
+  ])
+  if (kurse.error || eigene.error || farben.error || !weg) return false
+  const neu = stempel(kurse.data, eigene.data, farben.data)
+  const neuWeg = stempel(weg)
+  if (verbundenMit !== kindId || (neu === kursStempel && neuWeg === wegStempel)) return false
+  const stand = await db.from('themen_stand').select('*').eq('schueler_id', kindId)
+  if (stand.error || verbundenMit !== kindId || offeneRundenVon(kindId).length) return false
+  const eigeneKurse = (eigene.data as EchterEigenerKurs[] | null) ?? []
+  const adressen = await kursBilder(eigeneKurse)
+  fachFarbenSetzen(Object.fromEntries(((farben.data as FarbZeile[] | null) ?? []).map((z) => [z.fach_id, z.farbe])))
+  eigeneKurseSetzen(eigeneKurse, adressen)
+  echtenStandSetzen(stand.data as ThemaStandZeile[], (kurse.data as string[] | null) ?? [])
+  const m = ausgeblendetMengen(weg)
+  ausgeblendetSetzen(m.sidequests, m.aufgaben, m.gegenstaende, m.sterne, m.lernen)
+  kursStempel = neu
+  wegStempel = neuWeg
+  return true
+}
+
 type ThemaStandZeile = { thema: string; sterne: number; prozent: number; bonus?: number; bonus_ab?: string | null }
 type FarbZeile = { fach_id: string; farbe: string }
+
+/** Bilder in eigenen Aufgaben: Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
+async function kursBilder(kurse: EchterEigenerKurs[]): Promise<Map<string, string>> {
+  const pfade = kurse.flatMap((k) =>
+    k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
+  )
+  return pfade.length ? hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+}
 
 /** Setzt den geladenen Stand eines Kindes ins Programm ein (beim Kind selbst und beim Ansehen durch die Lehrperson) */
 async function standAnwenden(d: {
@@ -101,11 +148,7 @@ async function standAnwenden(d: {
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
   const eigeneKurse = d.eigene
   const sp = d.spielstand
-  const pfade = eigeneKurse.flatMap((k) =>
-    k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
-  )
-  /* Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
-  const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+  const adressen = await kursBilder(eigeneKurse)
   /* Fachfarben: klappt das Laden nicht, gelten die Standardfarben */
   fachFarbenSetzen(Object.fromEntries(d.farben.map((z) => [z.fach_id, z.farbe])))
   eigeneKurseSetzen(eigeneKurse, adressen)
@@ -167,6 +210,9 @@ export function ansichtWettbewerb(): Wettbewerb {
   const an = (was: keyof Wettbewerb) => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === was)
   return { rangliste: an('rangliste'), duelle: an('duelle') }
 }
+
+/** In der Ansicht der Lehrperson: Hat dieses Kind «Lernen»? (sonst immer) */
+export const ansichtLernenAn = (): boolean => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === 'lernen')
 
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
     Bei einem echten Kind wird sie in der Datenbank gespeichert. Das Beispiel-Kind der Lehrperson merkt sie sich nur bis zum Neuladen. */

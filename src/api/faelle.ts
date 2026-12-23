@@ -1,5 +1,5 @@
 /*
-  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md). Level 2 bis 4 stehen in faelle2.ts bis faelle4.ts.
+  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md). Level 2 bis 6 stehen in faelle2.ts bis faelle6.ts.
   Jedes Wort ist von Hand bestimmt. Nomen mit zwei Artikeln (Joghurt, Radio, Foto, See, Leiter, Tor) kommen nicht vor,
   ebenso keine Formen, die ein anderer Fall sein könnten (BÄREN, KINDERN).
 */
@@ -7,6 +7,8 @@ import type { ErkKarte } from './erklaerungKarte'
 import { antippen, ersatzprobe, formTippen, frageWaehlen, wahlKarte } from './faelle2'
 import { akkOderDativ, dativAntippen, dativForm, dativLuecken } from './faelle3'
 import { falltabelle, genitivAntippen, ohneVon, welcherFall } from './faelle4'
+import { fallFehler, satzAnmalen, satzBauen, verbenSortieren } from './faelle5'
+import { formNachPraep, praepSortieren, satzZumBild, woOderWohin } from './faelle6'
 import { mische, zufallVon } from './grundStufe1'
 import type { SpracheSpiel } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
@@ -276,11 +278,15 @@ const EINE = new Set(worte('Blume, Stadt, Lampe, Katze, Feder, Gabel, Insel, Mau
 const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'faelle1-artikel': sortieren, 'faelle1-zusammen': zusammen, 'faelle1-mehrzahl': mehrzahl, 'faelle1-anzahl': anzahl,
   'faelle2-antippen': antippen, 'faelle2-frage': frageWaehlen, 'faelle2-ersatz': ersatzprobe, 'faelle2-form': formTippen,
   'faelle3-antippen': dativAntippen, 'faelle3-fall': akkOderDativ, 'faelle3-form': dativForm, 'faelle3-luecken': dativLuecken,
-  'faelle4-antippen': genitivAntippen, 'faelle4-von': ohneVon, 'faelle4-tabelle': falltabelle, 'faelle4-fall': welcherFall }
+  'faelle4-antippen': genitivAntippen, 'faelle4-von': ohneVon, 'faelle4-tabelle': falltabelle, 'faelle4-fall': welcherFall,
+  'faelle5-anmalen': satzAnmalen, 'faelle5-fehler': fallFehler, 'faelle5-verben': verbenSortieren, 'faelle5-bauen': satzBauen,
+  'faelle6-sortieren': praepSortieren, 'faelle6-form': formNachPraep, 'faelle6-wo': woOderWohin, 'faelle6-bild': satzZumBild }
 export const FAELLE_VORLAGEN = Object.keys(ERZEUGER)
 export const FAELLE_NAMEN: Record<string, string> = { 'faelle1-artikel': 'Nach Artikel sortieren', 'faelle1-zusammen': 'Zusammengesetzte Nomen', 'faelle1-mehrzahl': 'Mehrzahl eintippen', 'faelle1-anzahl': 'Einzahl, Mehrzahl oder beides?',
   'faelle2-antippen': 'Satzteil antippen', 'faelle2-frage': 'Welche Frage passt?', 'faelle2-ersatz': 'Ersatzprobe machen', 'faelle2-form': 'Form eintippen',
   'faelle3-antippen': 'Dativ antippen', 'faelle3-fall': 'Akkusativ oder Dativ?', 'faelle3-form': 'Form im Dativ eintippen', 'faelle3-luecken': 'Lücken füllen',
-  'faelle4-antippen': 'Genitiv antippen', 'faelle4-von': 'Ohne «von» sagen', 'faelle4-tabelle': 'Falltabelle ergänzen', 'faelle4-fall': 'Welcher Fall?' }
+  'faelle4-antippen': 'Genitiv antippen', 'faelle4-von': 'Ohne «von» sagen', 'faelle4-tabelle': 'Falltabelle ergänzen', 'faelle4-fall': 'Welcher Fall?',
+  'faelle5-anmalen': 'Satz anmalen', 'faelle5-fehler': 'Fehlerjagd', 'faelle5-verben': 'Verben sortieren', 'faelle5-bauen': 'Satz fertig bauen',
+  'faelle6-sortieren': 'Präpositionen sortieren', 'faelle6-form': 'Form nach der Präposition', 'faelle6-wo': 'Wo oder wohin?', 'faelle6-bild': 'Welcher Satz passt zum Bild?' }
 /** Alle Aufgaben einer Vorlage */
 export const faelleAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd6', Number(vorlage[6]) as Aufgabe['stufe'], ERZEUGER[vorlage])

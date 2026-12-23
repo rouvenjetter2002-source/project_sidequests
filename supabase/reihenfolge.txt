@@ -104,3 +104,5 @@
 20270215_quiz_echte_aufgaben.sql
 20270216_chat_gleiche_fragen.sql
 20270217_runde_nachsenden.sql
+20270218_aktivitaet_alle_coins.sql
+20270219_lernen_schalter.sql

@@ -26,4 +26,7 @@ describe('Zuletzt geöffnet', () => {
     expect(mitFachfarbe(e('ueben:1'), [{ name: 'Mathe', farbe: 'tuerkis' }]).farbe).toBe('tuerkis')
     expect(mitFachfarbe(e('ueben:1'), []).farbe).toBe('gold')
   })
+  it('findet das Fach über die Kennung, wenn der Kurs umbenannt wurde', () => {
+    expect(mitFachfarbe(e('ueben:mathe:m2'), [{ fachId: 'mathe', name: 'Rechnen', farbe: 'tuerkis' }]).farbe).toBe('tuerkis')
+  })
 })

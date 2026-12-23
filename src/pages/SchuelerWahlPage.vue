@@ -52,7 +52,7 @@ function oeffnen(b: SperrBereich, ziel: string) {
 }
 
 const weiter = computed(() => {
-  const erste = (b: SperrBereich) => (zu(b) ? undefined : zuletzt.value.find((z) => istLernen(z) === (b === 'lernen')))
+  const erste = (b: SperrBereich) => (zu(b) || (b === 'lernen' && !hatLernen.value) ? undefined : zuletzt.value.find((z) => istLernen(z) === (b === 'lernen')))
   return (['sidequests', 'lernen'] as const).flatMap((bereich) => {
     const z = erste(bereich)
     return z ? [{ ...mitFachfarbe(z, start?.value?.kurse ?? []), bereich }] : []

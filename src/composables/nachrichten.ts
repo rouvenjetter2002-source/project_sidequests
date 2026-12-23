@@ -1,6 +1,7 @@
 /* Nachrichten der Lehrperson (Prüfungen, Termine, Mitteilungen, Umfragen) und offene Aufträge für das angemeldete Kind */
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ECHTES_KIND_ID, kindAktuelles, kindAktuellesGesehen, kindAntworten, kindAuftraege, type AktuellesFuerKind, type AuftragFuerKind } from '../api'
+import { useAuffrischen } from './auffrischen'
 import { testSchuelerId } from './testSchueler'
 
 export type Nachrichten = ReturnType<typeof useNachrichten>
@@ -64,6 +65,8 @@ export function useNachrichten() {
   watch(alleZeigen, gesehenPlanen)
   document.addEventListener('visibilitychange', gesehenPlanen)
   laden()
+  /* Neue Nachrichten und Aufträge erscheinen von selbst */
+  useAuffrischen(laden, 30_000)
   onBeforeUnmount(() => {
     window.clearTimeout(gesehenTimer)
     document.removeEventListener('visibilitychange', gesehenPlanen)

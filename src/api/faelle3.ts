@@ -239,7 +239,7 @@ const frageKarte = (t: Teil, titel = 'Zuerst die Frage'): ErkKarte => {
   return wahlKarte(titel, `Welche Frage passt zu «${t.text}»?`, { art: 'satz', spiel, vorher: x.woerter.map(() => ''), nachher: spiel.richtig }, wahl, wahl[t.fall], `Lies jede Frage laut und antworte mit «${t.text}».`, `«${FALLFRAGE[t.fall]}?» gehört zum ${FALLNAMEN[t.fall]}.`)
 }
 /** «den» oder «dem» in den Satz setzen */
-function denDem(titel: string, statt: string, vor: string, nach: string, wort: string, f: Fall, lob: (passt: string) => string): ErkKarte {
+export function denDem(titel: string, statt: string, vor: string, nach: string, wort: string, f: Fall, lob: (passt: string) => string): ErkKarte {
   const formen = [`den ${wort}`, `dem ${wort}`].map((t) => (vor ? t : gross(t))), passt = formen[f - 1]
   return wahlKarte(titel, `${statt ? `Statt «${statt}»: ` : ''}Passt «${mitte(formen[0])}» oder «${mitte(formen[1])}»?`, { art: 'wortprobe', wort: passt, satz: [vor, nach], form: passt, raten: true, wortart: 6 + f, schild: FALLNAMEN[f] }, formen, passt, 'Lies den Satz mit beiden Formen laut.', lob(mitte(passt)))
 }
@@ -274,7 +274,7 @@ export function akkOderDativ(s: Schwierigkeit): Roh[] {
 }
 
 /* ---------- Formen bilden. «+» nach der Grundform: Mehrzahl ---------- */
-const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen|Baby|Schwein)$/
+const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen|Baby|Schwein|Fenster|Kissen)$/
 export type Genus = 'm' | 'f' | 'n' | 'p'
 export function genus(g: string): Genus {
   if (g.endsWith('+')) return 'p'
@@ -377,7 +377,7 @@ function muster(roh: string, f: Fall): string {
   const g = genus(roh), [a, adj, n, verb] = MUSTER[g], grund = [a, ...(ohnePlus(roh).split(' ').length > 2 ? [adj] : []), n].join(' ')
   return `Ein ähnlicher Satz als Muster: ${grund}: ${f === 2 ? verb : 'Ich sehe'} ${forme(grund + (g === 'p' ? '+' : ''), f)}.`
 }
-const fragZurLuecke = (vor: string, nach: string, f: Fall): ErkKarte => wahlKarte('Zuerst die Frage', 'Welche Frage passt zur Lücke?', { art: 'wortprobe', still: true, wort: '', satz: [vor, nach], form: '…', wortart: null }, FALLFRAGE.map((t) => `${t}?`), `${FALLFRAGE[f]}?`, 'Lies jede Frage laut mit dem Verb zusammen.', `«${FALLFRAGE[f]}?» gehört zum ${FALLNAMEN[f]}.`)
+export const fragZurLuecke = (vor: string, nach: string, f: Fall): ErkKarte => wahlKarte('Zuerst die Frage', 'Welche Frage passt zur Lücke?', { art: 'wortprobe', still: true, wort: '', satz: [vor, nach], form: '…', wortart: null }, FALLFRAGE.map((t) => `${t}?`), `${FALLFRAGE[f]}?`, 'Lies jede Frage laut mit dem Verb zusammen.', `«${FALLFRAGE[f]}?» gehört zum ${FALLNAMEN[f]}.`)
 
 export function dativForm(s: Schwierigkeit): Roh[] {
   return FORMEN[s - 1].map(({ grund, satz, f, ersatz }): Roh => {
@@ -471,7 +471,7 @@ die Hühner+, der Salat|Oma gibt □ □.
 das Publikum, ein Trick|Die Zauberin zeigt □ □.`
 const LUECKEN_HINWEISE: [string, string, string] = ['Lies den Satz ohne Lücken laut. Wer bekommt etwas? Und was?', 'Wer etwas bekommt, steht im Dativ. Was die Person bekommt, steht im Akkusativ.', 'Ein ähnlicher Satz als Muster: Ich bringe dem Nachbarskind den Schlitten.']
 /** Zuerst die Person, dann die Sache. Beide gleiten in den Satz */
-function personUndSache(satz: string, grund: string[], faelle: Fall[]): ErkKarte[] {
+export function personUndSache(satz: string, grund: string[], faelle: Fall[]): ErkKarte[] {
   const stuecke = satz.split('□'), k = faelle.indexOf(2), a = 1 - k, wort = grund.map((g, i) => forme(g, faelle[i]))
   /* Die andere Lücke zeigt «…», bis sie an der Reihe ist */
   const um = (i: number, andere: string): [string, string] => (i ? [`${stuecke[0]}${stuecke[0] ? andere : gross(andere)}${stuecke[1]}`.trim(), stuecke[2].trim()] : [stuecke[0].trim(), `${stuecke[1]}${andere}${stuecke[2]}`.trim().replace('….', '…')])

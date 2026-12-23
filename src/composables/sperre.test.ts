@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ALLES_OFFEN, OFFEN, WETTBEWERB_AN, sperreGilt, sperreText } from '../api/hubSperre'
-import { bereichVonPfad, darfFertigMachen, ortAus, ortGesperrt, sperreStand, wettbewerb } from './sperre'
+import { bereichVonPfad, darfFertigMachen, lernenAn, ortAus, ortGesperrt, sperreStand, wettbewerb } from './sperre'
 
 describe('Sperre', () => {
   const jetzt = new Date('2027-05-14T10:00:00').getTime()
@@ -31,12 +31,18 @@ describe('Sperre', () => {
     expect(bereichVonPfad('/schueler/shop')).toBe('sidequests')
     expect(bereichVonPfad('/schueler/aufgabe/mathe/m6', { vertiefen: '1' })).toBe('lernen')
   })
-  afterEach(() => { sperreStand.value = ALLES_OFFEN; wettbewerb.value = WETTBEWERB_AN })
+  afterEach(() => { sperreStand.value = ALLES_OFFEN; wettbewerb.value = WETTBEWERB_AN; lernenAn.value = true })
   it('Rangliste und Duelle gibt es nur, wenn sie an sind; ein laufendes Duell geht weiter', () => {
     const aus = () => ['/schueler/rangliste', '/schueler/duell/mathe/m1', '/schueler/aufgabe/mathe/m1', '/schueler/shop'].map((path) => ortAus({ path }))
     expect(aus()).toEqual([false, false, false, false])
     wettbewerb.value = { rangliste: false, duelle: false }
     expect(aus()).toEqual([true, true, false, false])
+  })
+  it('Ohne «Lernen» gibt es weder Lektionen noch Vertiefen, Sidequests bleibt', () => {
+    const aus = () => [ortAus({ path: '/schueler/lernen' }), ortAus({ path: '/schueler/lektionen/mathe/m6' }), ortAus({ path: '/schueler/aufgabe/mathe/m6', query: { vertiefen: '1' } }), ortAus({ path: '/schueler/aufgabe/mathe/m6' }), ortAus({ path: '/schueler' })]
+    expect(aus()).toEqual([false, false, false, false, false])
+    lernenAn.value = false
+    expect(aus()).toEqual([true, true, true, false, false])
   })
   it('Ist nur die Übungszeit vorbei, darf man die Runde fertig machen, sonst nicht', () => {
     const ort = (path: string) => ({ path, query: {} })

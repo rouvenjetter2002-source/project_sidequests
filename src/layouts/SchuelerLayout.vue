@@ -7,7 +7,7 @@ import NochNichtGespeichert from '../components/schueler/NochNichtGespeichert.vu
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuell, liveDuellBeenden, liveDuellStarten, liveHinweis } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, kurseFrischen, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
@@ -160,6 +160,23 @@ async function coinsFrischen() {
     coinsLaeuft = false
   }
 }
+/* Schaltet die Lehrperson einen Kurs, ein Thema oder eine Farbe um, sieht es das Kind ohne Neuladen.
+   Nur auf Übersichtsseiten: Während Aufgaben, Lektionen, Duellen und Quiz bleibt alles, wie es ist. */
+const UEBERSICHT = /^\/schueler(\/(sidequests|kurse(\/[^/]+)?|lernen))?\/?$/
+let kurseZuletzt = Date.now()
+let kurseLaeuft = false
+async function kurseHolen() {
+  if (kurseLaeuft || !kind.value || lehrpersonModus.value || ansichtGewuenscht.value || document.hidden || !UEBERSICHT.test(route.path) || Date.now() - kurseZuletzt < 10_000) return
+  kurseLaeuft = true
+  kurseZuletzt = Date.now()
+  try {
+    if (await kurseFrischen()) start.value = await api.getSchuelerStart(testSchuelerId.value)
+  } catch {
+    /* Beim nächsten Mal wieder */
+  } finally {
+    kurseLaeuft = false
+  }
+}
 let coinsTimer = 0
 let sperreTimer = 0
 /* Sperrt die Lehrperson «Sidequests» oder «Lernen», während ein Kind darin ist, geht es zurück zum Startbildschirm */
@@ -187,12 +204,12 @@ function eingabe() {
 }
 watch(liveStand, () => daMelden())
 
-const sichtbarWieder = () => { if (!document.hidden) void coinsFrischen(); daMelden() }
+const sichtbarWieder = () => { if (!document.hidden) { void coinsFrischen(); void kurseHolen() } daMelden() }
 onMounted(() => {
   for (const e of EINGABEN) window.addEventListener(e, eingabe, { passive: true, capture: true })
   daTimer = window.setInterval(daMelden, 30_000)
   coinsTimer = window.setInterval(() => void coinsFrischen(), 5_000)
-  sperreTimer = window.setInterval(() => void sperrePruefen(), 15_000)
+  sperreTimer = window.setInterval(() => { void sperrePruefen(); void kurseHolen() }, 15_000)
   void sperrePruefen()
   document.addEventListener('visibilitychange', sichtbarWieder)
 })
@@ -204,7 +221,7 @@ onBeforeUnmount(() => {
   coinsLive?.()
   document.removeEventListener('visibilitychange', sichtbarWieder)
 })
-watch(() => route.path, () => void coinsFrischen())
+watch(() => route.path, () => { void coinsFrischen(); void kurseHolen() })
 
 /** Echt angemeldetes Kind (sonst null: dann Beispiel-Kind zum Ausprobieren) */
 const kind = ref<AngemeldetesKind | null>(null)
