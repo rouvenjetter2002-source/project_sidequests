@@ -30,6 +30,8 @@ const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-
 
 /* ---------- Eintippen ---------- */
 const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) => t.split('□')) : []))
+/** Lange Wörter dürfen auf schmalen Karten getrennt werden */
+const trennbar = (t: string) => (t.length > 10 ? t.replace(/(RISCH|SCHAFT|HAFT)$/, '\u00AD$1') : t)
 /** Das gemeinte Nomen in der ersten Zeile unterstreichen */
 const unterteilt = (t: string, i: number) => { const u = s.value.art === 'sForm' && i === 0 ? s.value.unter : undefined; return u && t.includes(u) ? [t.slice(0, t.indexOf(u)), u, t.slice(t.indexOf(u) + u.length)] : [t] }
 const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.value.unter ? 12 : 18)
@@ -73,13 +75,13 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <p v-if="s.satz" class="sp-lauf"><template v-for="(w, i) in s.satz" :key="i"><b v-if="w.an" class="sp-markiert"><sup v-if="w.nr">{{ w.nr }}</sup>{{ w.t.replace(/[.,!?]+$/, '') }}</b><span v-if="w.an">{{ /[.,!?]*$/.exec(w.t)![0] }}</span><span v-if="!w.an">{{ w.t }}</span>{{ ' ' }}</template></p>
       <p v-if="!gesperrt" class="sp-klein">Ziehe jede Karte in einen Korb. Oder tippe zuerst die Karte an und dann den Korb.</p>
       <div class="sp-karten">
-        <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
+        <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
       </div>
       <div class="sp-koerbe" :class="`sp-koerbe--${s.koerbe.length}`">
         <div v-for="(name, j) in s.koerbe" :key="j" class="sp-korb" :class="[farbe(j), { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(j) }]" :data-ziel="j" @click="tippKorb(j)">
           <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name.replace(/(?<=.)pronomen$/, '\u00ADpronomen') }}<small v-if="s.hilfe">{{ s.hilfe[j] }}</small></button>
           <template v-for="(k, i) in karten" :key="i">
-            <button v-if="ein[i] === String(j)" type="button" class="sp-karte sp-karte--drin" :class="marke(i)" :disabled="gesperrt" @pointerdown="greif($event, i)" @click.stop="getippt(() => tippKarte(i))">{{ k }}</button>
+            <button v-if="ein[i] === String(j)" type="button" class="sp-karte sp-karte--drin" :class="marke(i)" :disabled="gesperrt" @pointerdown="greif($event, i)" @click.stop="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
           </template>
         </div>
       </div>
