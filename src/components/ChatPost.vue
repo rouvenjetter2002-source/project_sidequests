@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Der Chat zwischen der Lehrperson und einem Schüler. Lehrperson: runder Knopf unten rechts, grosses Fenster mit Liste und Gespräch.
+/* Der Chat zwischen der Lehrperson und einem Schüler. Lehrperson: runder Knopf unten rechts, Leiste am rechten Rand: zuerst die Liste, dann das Gespräch.
    Schüler: Knopf in der Kopfzeile, Fenster am rechten Rand neben der Aufgabe. Verläufe lädt nur die Datenbank (chat_liste, chat_dialog). */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -11,7 +11,7 @@ import ChatAufgabe from './ChatAufgabe.vue'
 import ChatBild from './ChatBild.vue'
 import BruchText from './schueler/BruchText.vue'
 import { gleicheFrage, namenListe } from './chatGleiche'
-import { chatZeit, trenntZeit } from './chatZeit'
+import { chatZeit, neuerAbschnitt } from './chatZeit'
 
 const props = defineProps<{ lehrer?: boolean }>()
 const router = useRouter()
@@ -36,6 +36,8 @@ const fehler = ref('')
 const wartet = ref(false)
 const mehr = ref(false)
 const suche = ref('')
+const sucht = ref(false)
+const suchfeld = ref<HTMLInputElement | null>(null)
 /** Lehrperson: die Liste zeigt alle Schüler, um ein neues Gespräch zu beginnen */
 const neuWaehlen = ref(false)
 /** Die Aufgabe oder der Lernschritt, zu dem das Kind gerade fragt */
@@ -46,6 +48,10 @@ const erstellt = ref(false)
 /** Bei welchen Nachrichten die Lösung statt der Antwort zu sehen ist, und welche gross offen ist */
 const loesung = ref(new Set<number>())
 const gross = ref<Nachricht>()
+/** Nur Nachrichten nach dieser steigen sichtbar auf, nicht der ganze Verlauf beim Öffnen */
+const bekannt = ref(Infinity)
+/** Die Leiste gleitet gerade hinaus */
+const geht = ref(false)
 const entwuerfe = new Map<string, string>()
 
 const kennung = (c: Kontakt) => c.klasse + c.kind
@@ -102,6 +108,7 @@ async function laden(c: Kontakt, extra: Parameters<typeof chatDialog>[1] = {}) {
     const start = daten[0]?.id
     post.value = [...post.value.filter((n) => start !== undefined && n.id < start), ...daten]
     if (alt !== letzte.value?.id) unten()
+    if (bekannt.value === Infinity) bekannt.value = letzte.value?.id ?? 0
   }
   if (extra.vor || !alt) mehr.value = daten.length === 50
 }
@@ -110,6 +117,7 @@ function reset() {
   version++
   ziel.value = undefined
   post.value = []
+  bekannt.value = Infinity
   text.value = ''
   mehr.value = false
   anAlle.value = false
@@ -124,7 +132,7 @@ async function waehlen(c: Kontakt) {
   reset()
   ziel.value = c
   text.value = entwuerfe.get(kennung(c)) ?? ''
-  neuWaehlen.value = false
+  neuWaehlen.value = sucht.value = false
   suche.value = ''
   try {
     await laden(c)
@@ -167,7 +175,10 @@ function planen() {
 watch(() => gleiche.value.length, (n, vorher) => { if (!n) anAlle.value = false; if (n && !vorher) gewachsen(140) })
 
 /* ---------- Öffnen und schliessen ---------- */
+let ende = 0
 function oeffnen() {
+  clearTimeout(ende)
+  geht.value = false
   if (!fenster.value?.open) {
     if (props.lehrer) fenster.value?.showModal()
     else fenster.value?.show()
@@ -178,8 +189,20 @@ function oeffnen() {
   void aktualisieren()
   planen()
 }
-const zu = () => fenster.value?.close()
+function zu() {
+  if (!fenster.value?.open || geht.value) return
+  geht.value = true
+  ende = window.setTimeout(() => fenster.value?.close(), 200)
+}
+function suchen() {
+  sucht.value = !sucht.value
+  suche.value = ''
+  if (sucht.value) void nextTick(() => suchfeld.value?.focus())
+}
 function geschlossen() {
+  clearTimeout(ende)
+  geht.value = sucht.value = false
+  suche.value = ''
   offen.value = false
   chatOffen.value = false
   neuWaehlen.value = false
@@ -221,6 +244,7 @@ watch(() => router.currentRoute.value.query.chat, (q) => { if (props.lehrer && q
 onMounted(() => { void aktualisieren(); planen() })
 onBeforeUnmount(() => {
   clearTimeout(timer)
+  clearTimeout(ende)
   version++
   chatOffen.value = false
   if (!props.lehrer) { chatAktiv.value = false; verwerfen() }
@@ -324,20 +348,23 @@ function tafel(f: string) {
   </button>
 
   <Teleport to="body">
-    <dialog ref="fenster" class="chat" :class="[lehrer ? 'chat--gross' : 'chat--seite', { 'chat--gespraech': ziel }]" aria-label="Nachrichten" @keydown.stop @keydown.esc="esc" @cancel="esc" @close="geschlossen" @click.self="lehrer && !wartet && zu()">
+    <dialog ref="fenster" class="chat" :class="[lehrer ? 'chat--lehrer' : 'chat--seite', { 'chat--weit': gross, 'chat--geht': geht }]" aria-label="Nachrichten" @keydown.stop @keydown.esc="esc" @cancel="esc" @close="geschlossen" @click.self="lehrer && !wartet && zu()">
       <div class="innen">
-        <aside v-if="lehrer || !ziel">
-          <header>
+        <aside v-if="!ziel">
+          <header class="titel">
             <button v-if="neuWaehlen" type="button" class="still" aria-label="Zurück" @click="neuWaehlen = false"><AppIcon name="winkel-links" :size="24" /></button>
             <h2>{{ neuWaehlen ? 'Neue Nachricht' : 'Nachrichten' }}</h2>
-            <button v-if="lehrer && !neuWaehlen && kontakte.length" type="button" class="kraeftig" @click="neuWaehlen = true"><AppIcon name="plus" :size="18" /> Neu</button>
-            <button type="button" class="still nur-schmal" aria-label="Schliessen" @click="zu"><AppIcon name="schliessen" :size="24" /></button>
+            <template v-if="lehrer && !neuWaehlen && kontakte.length">
+              <button type="button" class="still" aria-label="Suchen" :aria-expanded="sucht" @click="suchen"><AppIcon name="suche" :size="20" /></button>
+              <button type="button" class="ruhig" @click="neuWaehlen = true"><AppIcon name="plus" :size="18" /> Neu</button>
+            </template>
+            <button type="button" class="still" aria-label="Schliessen" @click="zu"><AppIcon name="schliessen" :size="22" /></button>
           </header>
           <div class="liste">
-            <input v-if="lehrer && kontakte.length" v-model="suche" type="search" placeholder="Schüler suchen" aria-label="Schüler suchen" />
+            <input v-if="sucht || neuWaehlen" ref="suchfeld" v-model="suche" type="search" placeholder="Schüler suchen" aria-label="Schüler suchen" />
             <section v-for="g in gruppen" :key="g.titel">
               <h3>{{ g.titel }}</h3>
-              <button v-for="c in g.liste" :key="kennung(c)" type="button" class="zeile" :class="{ 'zeile--wartet': c.wartet && lehrer && !neuWaehlen, 'zeile--da': ziel && kennung(ziel) === kennung(c) }" @click="waehlen(c)">
+              <button v-for="c in g.liste" :key="kennung(c)" type="button" class="zeile" :class="{ glas: (c.wartet || !lehrer) && !neuWaehlen }" @click="waehlen(c)">
                 <span class="figur"><img v-if="figur(c)" alt="" :src="figur(c)" /><template v-else>{{ c.name[0] }}</template></span>
                 <span class="wer">
                   <b>{{ c.name }}</b> <small v-if="!neuWaehlen && (mehrereKlassen || !lehrer)">{{ c.kurs }}</small>
@@ -349,81 +376,69 @@ function tafel(f: string) {
             <p v-if="geladen && !kontakte.length" class="hinweis">Schalte den Chat zuerst ein: Klasse öffnen, «Einstellungen», «Privater Chat».</p>
             <p v-else-if="geladen && !gruppen.length" class="hinweis">{{ suche ? 'Niemand gefunden.' : 'Noch keine Gespräche. Mit «Neu» schreibst du einem Schüler.' }}</p>
           </div>
+          <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
         </aside>
 
-        <main v-if="ziel">
-          <header>
-            <button v-if="lehrer || kontakte.length > 1" type="button" class="still" :class="{ 'nur-schmal': lehrer }" :disabled="wartet" aria-label="Zurück" @click="reset"><AppIcon name="winkel-links" :size="26" /></button>
+        <main v-else :key="kennung(ziel)">
+          <header class="glas">
+            <button v-if="lehrer || kontakte.length > 1" type="button" class="still zurueck" :disabled="wartet" aria-label="Zurück zur Liste" @click="reset"><AppIcon name="winkel-links" :size="24" /></button>
             <span class="figur"><img v-if="figur(ziel)" alt="" :src="figur(ziel)" /><template v-else>{{ ziel.name[0] }}</template></span>
-            <h2>{{ ziel.name }}<small>{{ ziel.kurs }}{{ ziel.online ? ' · online' : '' }}</small></h2>
+            <h2>{{ ziel.name }}<small>{{ lehrer ? ziel.kurs : 'Deine Lehrperson' }}{{ ziel.online ? ' · online' : '' }}</small></h2>
             <button v-if="lehrer && letzte && !letzte.lehrer" type="button" class="ruhig" :disabled="wartet" @click="erledigt"><AppIcon :name="letzte.erledigt ? 'rueckgaengig' : 'haken'" :size="18" /> {{ letzte.erledigt ? 'Wieder öffnen' : 'Erledigt' }}</button>
-            <button type="button" class="still" :disabled="wartet" aria-label="Schliessen" @click="zu"><AppIcon name="schliessen" :size="24" /></button>
+            <button type="button" class="still" :disabled="wartet" aria-label="Schliessen" @click="zu"><AppIcon name="schliessen" :size="22" /></button>
           </header>
 
           <div ref="verlauf" class="verlauf">
             <button v-if="mehr" type="button" class="ruhig mitte" @click="aktion((c) => laden(c, { vor: post[0]?.id }))">Ältere Nachrichten</button>
             <p v-if="!post.length && !frage" class="hinweis">{{ lehrer ? `Schreib ${vorname(ziel)} die erste Nachricht.` : 'Schreib deiner Lehrperson. Nur ihr zwei könnt das lesen.' }}</p>
             <template v-for="(n, i) in post" :key="n.id">
-              <p v-if="i === 0 || tagText(n.zeit) !== tagText(post[i - 1]!.zeit)" class="tag">{{ tagText(n.zeit) }}</p>
-              <article :class="{ meine: n.lehrer === !!lehrer }">
-                <div v-if="n.frage" class="bezug">
-                  <div class="bezug__kopf"><b>{{ n.ansicht ? `${n.ansicht.thema} · Level ${n.ansicht.level}` : istLernschritt(n) ? 'Lernschritt' : 'Aufgabe' }}</b>
-                    <span v-if="lehrer && n.ansicht" class="umschalten" role="group" aria-label="Was gezeigt wird">
-                      <button type="button" :aria-pressed="!loesung.has(n.id)" @click="loesung.has(n.id) && loesungUm(n.id)">{{ `Bei ${vorname(ziel)}` }}</button>
-                      <button type="button" :aria-pressed="loesung.has(n.id)" @click="loesung.has(n.id) || loesungUm(n.id)">Lösung</button>
-                    </span>
-                  </div>
+              <p v-if="neuerAbschnitt(n, post[i - 1])" class="tag"><time :datetime="n.zeit">{{ tagText(n.zeit) }}, {{ uhrzeit(n.zeit) }}</time></p>
+              <article :class="{ meine: n.lehrer === !!lehrer, neu: n.id > bekannt }">
+                <div v-if="n.frage" class="karte glas">
+                  <small>{{ n.ansicht ? `${n.ansicht.thema} · Level ${n.ansicht.level}` : istLernschritt(n) ? 'Lernschritt' : 'Aufgabe' }}</small>
+                  <p class="karte__frage" :class="{ 'karte__frage--lang': n.inhalt.length > 70 }">{{ n.inhalt }}</p>
                   <button v-if="n.ansicht || (n.datei && !n.datei.endsWith('.pdf'))" type="button" class="bild" aria-label="Aufgabe gross zeigen" @click="gross = n">
                     <ChatAufgabe v-if="n.ansicht" :ansicht="n.ansicht" :loesung="loesung.has(n.id)" @gemessen="gewachsen" /><ChatBild v-else :quelle="n.datei!" />
                   </button>
-                  <p v-else class="frage"><BruchText :text="n.frage" /></p>
-                  <div class="bezug__fuss">
-                    <button v-if="n.ansicht || (n.datei && !n.datei.endsWith('.pdf'))" type="button" @click="gross = n"><AppIcon name="vollbild" :size="16" /> Gross zeigen</button>
-                    <button v-if="lehrer" type="button" :disabled="wartet" @click="tafel(n.frage)"><AppIcon name="tafel" :size="16" /> Frage aufs Whiteboard</button>
+                  <p v-else class="bild frage"><BruchText :text="n.frage" /></p>
+                  <div class="karte__fuss">
+                    <span v-if="lehrer && n.ansicht" class="umschalten" role="group" aria-label="Was gezeigt wird">
+                      <button type="button" :aria-pressed="!loesung.has(n.id)" @click="loesung.has(n.id) && loesungUm(n.id)">Antwort</button>
+                      <button type="button" :aria-pressed="loesung.has(n.id)" @click="loesung.has(n.id) || loesungUm(n.id)">Lösung</button>
+                    </span>
+                    <button v-if="lehrer" type="button" class="still" title="Frage aufs Whiteboard" aria-label="Frage aufs Whiteboard" :disabled="wartet" @click="tafel(n.frage)"><AppIcon name="tafel" :size="20" /></button>
+                    <button v-if="n.ansicht || (n.datei && !n.datei.endsWith('.pdf'))" type="button" class="still" title="Gross zeigen" aria-label="Gross zeigen" @click="gross = n"><AppIcon name="vollbild" :size="20" /></button>
                   </div>
                 </div>
-                <p class="blase">{{ n.inhalt }}</p>
+                <p v-else class="blase glas">{{ n.inhalt }}</p>
                 <button v-if="n.datei && (!n.frage || n.ansicht || n.datei.endsWith('.pdf'))" type="button" class="ruhig" @click="aktion(() => chatDownload(n.datei!))"><AppIcon name="herunterladen" :size="18" /> {{ n.datei.endsWith('.pdf') ? 'PDF' : 'Bild' }} herunterladen</button>
-                <time v-if="trenntZeit(n, post[i + 1])" :datetime="n.zeit">{{ uhrzeit(n.zeit) }}</time>
               </article>
             </template>
 
-            <div v-if="frage" class="bezug bezug--neu">
-              <div class="bezug__kopf"><b>Deine Frage zu dieser {{ frage.startsWith('Lernen ·') ? 'Station' : 'Aufgabe' }}</b>
-                <button type="button" class="still" aria-label="Aufgabe nicht mitschicken" @click="verwerfen"><AppIcon name="schliessen" :size="18" /></button></div>
-              <div class="bild"><ChatAufgabe v-if="ansicht" :ansicht="ansicht" @gemessen="gewachsen" /><ChatBild v-else-if="vorschau" :quelle="vorschau" /><p v-else class="frage">{{ erstellt ? 'Bild wird erstellt …' : '' }}<BruchText v-if="!erstellt" :text="frage" /></p></div>
+            <div v-if="frage" class="karte karte--neu glas">
+              <div class="karte__kopf"><p class="karte__frage">Was möchtest du wissen?</p>
+                <button type="button" class="still" title="Aufgabe nicht mitschicken" aria-label="Aufgabe nicht mitschicken" @click="verwerfen"><AppIcon name="schliessen" :size="18" /></button></div>
+              <div class="bild"><ChatAufgabe v-if="ansicht" :ansicht="ansicht" ganze-breite @gemessen="gewachsen" /><ChatBild v-else-if="vorschau" :quelle="vorschau" /><p v-else class="frage">{{ erstellt ? 'Bild wird erstellt …' : '' }}<BruchText v-if="!erstellt" :text="frage" /></p></div>
             </div>
           </div>
 
           <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
           <p v-if="gesendet && !text" class="gesendet" role="status"><AppIcon name="haken" :size="16" /> {{ gesendet }}</p>
           <form @submit.prevent="senden">
-            <div v-if="gleiche.length" class="auch">
-              <span class="stapel"><button v-for="c in gleiche.slice(0, 3)" :key="kennung(c)" type="button" class="figur" :title="`Gespräch mit ${vorname(c)} öffnen`" :aria-label="`Gespräch mit ${vorname(c)} öffnen`" :disabled="wartet" @click="waehlen(c)"><img v-if="figur(c)" alt="" :src="figur(c)" /><template v-else>{{ c.name[0] }}</template></button></span>
-              <p>{{ namenListe(gleiche.map((c) => vorname(c)!)) }} {{ gleiche.length === 1 ? 'fragt' : 'fragen' }} zur gleichen Aufgabe.</p>
-              <span class="umschalten" role="group" aria-label="Wer die Antwort bekommt">
-                <button type="button" :aria-pressed="!anAlle" :disabled="wartet" @click="anAlle = false">Nur {{ vorname(ziel) }}</button>
-                <button type="button" :aria-pressed="anAlle" :disabled="wartet" @click="anAlle = true">{{ gleiche.length === 1 ? 'Beide' : `Alle ${gleiche.length + 1}` }}</button>
-              </span>
-            </div>
-            <div v-if="zeigeSaetze" class="saetze"><button v-for="s in saetze" :key="s" type="button" @click="satz(s)">{{ s }}</button></div>
+            <div v-if="zeigeSaetze" class="saetze" :class="{ 'saetze--kind': !lehrer }"><button v-for="s in saetze" :key="s" type="button" class="glas" @click="satz(s)">{{ s }}</button></div>
+            <label v-if="gleiche.length" class="auch"><input v-model="anAlle" type="checkbox" :disabled="wartet" /><span>Auch an {{ namenListe(gleiche.map((c) => vorname(c)!)) }} <small>(gleiche Aufgabe)</small></span></label>
             <button v-if="datei" type="button" class="ruhig anhang" @click="dateiWeg"><span>{{ datei.name }}</span> <AppIcon name="schliessen" :size="16" /></button>
-            <div class="eingabe">
+            <div class="eingabe glas">
               <input ref="dateiwahl" hidden type="file" accept="image/png,image/jpeg,image/webp,application/pdf" @change="anhaengen" />
-              <button type="button" class="still" :disabled="wartet || !!vorschau || erstellt" title="Bild oder PDF bis 5 MB" aria-label="Bild oder PDF anhängen" @click="dateiwahl?.click()"><AppIcon name="plus" :size="24" /></button>
-              <textarea ref="feld" v-model="text" rows="1" maxlength="2000" :placeholder="lehrer ? (anAlle && gleiche.length ? `Antwort an ${gleiche.length === 1 ? 'beide' : `alle ${gleiche.length + 1}`} …` : `Nachricht an ${vorname(ziel)} …`) : 'Schreib deine Nachricht …'" aria-label="Nachricht" :disabled="wartet" @keydown.enter="enter" />
-              <button class="kraeftig senden" aria-label="Senden" :disabled="!darfSenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+              <button type="button" class="still" :disabled="wartet || !!vorschau || erstellt" title="Bild oder PDF bis 5 MB" aria-label="Bild oder PDF anhängen" @click="dateiwahl?.click()"><AppIcon name="plus" :size="22" /></button>
+              <textarea ref="feld" v-model="text" rows="1" maxlength="2000" :placeholder="lehrer ? (anAlle && gleiche.length ? `Antwort an ${gleiche.length === 1 ? 'beide' : `alle ${gleiche.length + 1}`} …` : `${letzte?.lehrer === false ? 'Antwort' : 'Nachricht'} an ${vorname(ziel)} …`) : zeigeSaetze ? 'Oder schreibe selbst …' : 'Schreib deine Nachricht …'" aria-label="Nachricht" :disabled="wartet" @keydown.enter="enter" />
+              <button class="senden" aria-label="Senden" :disabled="!darfSenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
             </div>
           </form>
         </main>
-        <main v-else-if="lehrer" class="leer">
-          <button type="button" class="still ecke" aria-label="Schliessen" @click="zu"><AppIcon name="schliessen" :size="24" /></button>
-          <p v-if="kontakte.length">Wähle links ein Gespräch.</p>
-        </main>
-        <p v-if="fehler && !ziel" class="fehler" role="alert">{{ fehler }}</p>
 
         <div v-if="gross" class="gross" role="group" aria-label="Aufgabe gross">
-          <header><h2>{{ gross.ansicht?.thema ?? (istLernschritt(gross) ? 'Lernschritt' : 'Aufgabe') }}<small v-if="gross.ansicht && loesung.has(gross.id)">Lösung</small></h2>
+          <header class="titel"><h2>{{ gross.ansicht?.thema ?? (istLernschritt(gross) ? 'Lernschritt' : 'Aufgabe') }}<small v-if="gross.ansicht && loesung.has(gross.id)">Lösung</small></h2>
             <button type="button" class="still" aria-label="Zurück zum Gespräch" @click="gross = undefined"><AppIcon name="schliessen" :size="24" /></button></header>
           <div class="gross__inhalt"><ChatAufgabe v-if="gross.ansicht" :ansicht="gross.ansicht" gross :loesung="loesung.has(gross.id)" /><ChatBild v-else-if="gross.datei" :quelle="gross.datei" /></div>
         </div>
@@ -433,109 +448,121 @@ function tafel(f: string) {
 </template>
 
 <style scoped>
-.chat { position: fixed; z-index: var(--ebene-seitenfenster); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--chat-grund); color: var(--farbe-text); font-family: var(--schrift); font-size: var(--text-normal); line-height: 1.4; }
-.chat--gross { inset: 0; width: min(var(--chat-breite), 94vw); height: min(900px, 92dvh); margin: auto; border-radius: var(--chat-radius); box-shadow: var(--chat-schatten); }
-.chat--gross::backdrop { background: var(--chat-schleier); }
-.chat--seite { inset: 0 0 0 auto; width: var(--chat-breite-seite); height: 100dvh; box-shadow: var(--chat-schatten); }
-.innen { position: relative; display: flex; height: 100%; }
-aside, main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-main { flex: 1; }
-aside { flex: 1; background: var(--chat-liste); }
-.chat--gross aside { flex: 0 0 var(--chat-breite-liste); }
+/* Glas: dunkler Grund mit weichem Licht in Blau und Violett, darauf durchscheinende Flächen mit feiner Lichtkante.
+   Das Licht sind reine Verläufe (kein Weichzeichnen beim Scrollen), damit es auch auf alten Schulgeräten flüssig bleibt. */
+.chat { --chat-platz: var(--chat-breite); position: fixed; inset: var(--chat-abstand) var(--chat-abstand) var(--chat-abstand) auto; z-index: var(--ebene-seitenfenster); width: var(--chat-platz); height: calc(100dvh - 2 * var(--chat-abstand)); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: var(--chat-radius); overflow: hidden; background: var(--chat-grund); color: var(--farbe-text); box-shadow: var(--chat-schatten); font-family: var(--schrift); font-size: var(--text-normal); font-weight: var(--gewicht-mittel, 500); line-height: 1.4; transition: width 0.34s var(--chat-bewegung); }
+.chat[open] { animation: herein 0.38s var(--chat-bewegung); }
+.chat--seite { --chat-platz: var(--chat-breite-seite); }
+.chat--weit { width: min(var(--chat-breite-gross), calc(100vw - 2 * var(--chat-abstand))); }
+.chat::backdrop { background: var(--chat-schleier); animation: auf 0.3s ease; }
+.chat--geht[open] { transform: translateX(40px); opacity: 0; transition: transform 0.2s ease-in, opacity 0.2s ease-in; animation: none; }
+.chat--geht::backdrop { opacity: 0; transition: opacity 0.2s ease-in; }
+.innen { position: relative; display: flex; justify-content: flex-end; height: 100%; }
+aside, main { display: flex; flex-direction: column; flex: none; width: var(--chat-platz); min-height: 0; padding: var(--abstand-4); }
+aside { animation: von-links 0.3s var(--chat-bewegung); }
+main { animation: von-rechts 0.3s var(--chat-bewegung); }
 .chat :is(h2, h3, p) { margin: 0; }
-.chat small, .wann, time, .tag, .hinweis, .leer { color: var(--chat-leise); }
+.chat small, .wann, .tag, .hinweis, h3 { color: var(--chat-leise); font-size: var(--text-klein); font-weight: var(--gewicht-mittel, 500); }
 
-header { display: flex; align-items: center; gap: var(--abstand-3); min-height: 78px; padding: var(--abstand-3) var(--abstand-4) var(--abstand-3) var(--abstand-5); }
-h2 { flex: 1; min-width: 0; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
-h2 small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; margin-top: 2px; font-size: var(--text-klein); font-weight: var(--gewicht-normal); }
-h3 { padding: 0 var(--abstand-2) var(--abstand-2); color: var(--chat-leise); font-size: var(--text-klein); }
+.glas { position: relative; background: var(--chat-glas); box-shadow: var(--chat-glas-schatten); }
+.glas::after, .innen::after { content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--chat-kante); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.innen { border-radius: inherit; }
+.innen::after { z-index: 3; }
+
+header { display: flex; align-items: center; gap: var(--abstand-3); flex: none; padding: 10px; border-radius: 20px; }
+.titel { gap: var(--abstand-1); padding: var(--abstand-1) 0 var(--abstand-1) var(--abstand-2); }
+h2 { flex: 1; min-width: 0; font-size: 1.125rem; line-height: 1.2; overflow-wrap: anywhere; }
+.titel h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+h2 small { display: block; overflow: hidden; margin-top: 2px; letter-spacing: 0; white-space: nowrap; text-overflow: ellipsis; }
+h3 { padding: 0 var(--abstand-2) 10px; }
 
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
-button:focus-visible, textarea:focus-visible, input:focus-visible { outline: var(--fokus-rahmen); outline-offset: 2px; }
-.still { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: var(--radius-flaeche); color: var(--chat-leise); }
-.still:hover:not(:disabled) { color: var(--farbe-text); background: var(--chat-blase); }
-.kraeftig, .ruhig { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-2); flex: none; min-height: 42px; padding: 0 var(--abstand-4); border-radius: var(--radius-flaeche); font-size: var(--text-klein); font-weight: var(--gewicht-fett); }
-.kraeftig { background: var(--hub-knopf-flaeche); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-schatten); }
-.ruhig { background: var(--chat-blase); box-shadow: var(--chat-knopf-schatten); }
+button:focus-visible, .liste input:focus-visible, .auch input:focus-visible { outline: var(--fokus-rahmen); outline-offset: 2px; }
+.still { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 13px; }
+.still:hover:not(:disabled) { background: var(--chat-flaeche); }
+.zurueck { width: 34px; margin-right: calc(-1 * var(--abstand-1)); }
+.ruhig { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-2); flex: none; min-height: 42px; padding: 0 var(--abstand-4); border-radius: 13px; background: var(--chat-flaeche); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 
-.liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--abstand-3) var(--abstand-5); }
-.liste input { width: 100%; min-height: 44px; margin-bottom: var(--abstand-5); padding: 0 var(--abstand-4); border: 0; border-radius: var(--radius-flaeche); background: var(--chat-feld); color: inherit; font: inherit; }
+.liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--abstand-2)); padding: var(--abstand-4) var(--abstand-2) var(--abstand-5); }
+.liste input { width: 100%; min-height: 48px; margin-bottom: var(--abstand-5); padding: 0 var(--abstand-4); border: 0; border-radius: 16px; background: var(--chat-feld); color: inherit; font: inherit; }
 .liste input::placeholder, textarea::placeholder { color: var(--chat-leise); opacity: 1; }
 .liste section + section { margin-top: var(--abstand-5); }
-.zeile { display: flex; align-items: center; gap: var(--abstand-3); width: 100%; padding: var(--abstand-3); border-radius: 14px; text-align: left; }
-.zeile:hover { background: var(--chat-grund); }
-.zeile--wartet, .zeile--wartet:hover { margin-bottom: var(--abstand-2); background: var(--chat-zeile); box-shadow: var(--chat-zeile-schatten); }
-.zeile--da { outline: 2px solid var(--chat-meine); outline-offset: -2px; background: var(--chat-grund); }
-.figur { display: grid; place-items: center; flex: none; overflow: hidden; width: var(--chat-figur); height: var(--chat-figur); border-radius: 50%; background: var(--chat-meine); font-weight: var(--gewicht-fett); }
+.zeile { display: flex; align-items: center; gap: var(--abstand-3); width: 100%; padding: 10px var(--abstand-4) 10px 10px; border-radius: 20px; text-align: left; }
+.zeile.glas { margin-bottom: 9px; }
+.zeile:not(.glas):hover { background: var(--chat-flaeche); }
+.figur { display: grid; place-items: center; flex: none; overflow: hidden; width: var(--chat-figur); height: var(--chat-figur); border-radius: 13px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-figur-rand); font-size: 1.125rem; font-weight: var(--gewicht-fett); }
 .figur img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .wer { flex: 1; min-width: 0; }
-.kurz { display: block; overflow: hidden; color: var(--chat-leise); font-size: var(--text-klein); white-space: nowrap; text-overflow: ellipsis; }
-.zeile--wartet .kurz { color: var(--farbe-text); font-weight: var(--gewicht-halbfett); }
-.wann { display: grid; justify-items: end; align-self: flex-start; gap: var(--abstand-2); padding-top: 3px; font-size: 0.8125rem; }
-.punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--farbe-warn); }
+.kurz { display: block; overflow: hidden; color: var(--chat-leise); font-size: 0.9375rem; white-space: nowrap; text-overflow: ellipsis; }
+.glas .kurz { color: var(--farbe-text); }
+.wann { display: grid; justify-items: end; align-self: flex-start; gap: 9px; padding-top: 3px; }
+.punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--chat-senden); box-shadow: var(--chat-leuchten); }
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hinweis { padding: var(--abstand-5) var(--abstand-2); text-align: center; }
 
-.verlauf { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding: var(--abstand-4) var(--abstand-5); }
+.verlauf { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; margin: 0 calc(-1 * var(--abstand-3)); padding: var(--abstand-5) var(--abstand-4); mask-image: linear-gradient(transparent, #000 20px calc(100% - 20px), transparent); }
+.verlauf > * { flex: none; }
 .mitte, .tag { align-self: center; }
-.tag { margin: var(--abstand-3) 0 var(--abstand-2); font-size: 0.8125rem; font-weight: var(--gewicht-fett); }
+.tag { padding: var(--abstand-2) 0 2px; }
 article { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 article.meine { align-items: flex-end; }
-.blase { max-width: min(82%, 520px); padding: var(--abstand-3) var(--abstand-4); border-radius: 18px 18px 18px 5px; background: var(--chat-blase); font-weight: var(--gewicht-mittel, 500); white-space: pre-wrap; overflow-wrap: anywhere; }
-.meine .blase { border-radius: 18px 18px 5px 18px; background: var(--chat-meine); }
-time { margin: 0 var(--abstand-1) var(--abstand-2); font-size: 0.8125rem; }
+article.neu { animation: steigt 0.36s var(--chat-bewegung); }
+.blase { max-width: min(86%, 520px); padding: 11px 17px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.meine .glas { background: var(--chat-meine); }
 
-.bezug { width: 100%; padding: var(--abstand-3); border-radius: 14px; background: var(--chat-zeile); box-shadow: var(--chat-zeile-schatten); }
-.bezug--neu { margin-top: var(--abstand-3); }
-.bezug__kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-2); padding: 0 var(--abstand-1) var(--abstand-3); font-size: var(--text-klein); }
-.bezug__kopf .still { width: 32px; height: 32px; }
-.bild { display: block; width: 100%; padding: 0; text-align: left; }
+.karte { width: 100%; padding: var(--abstand-2); border-radius: 22px; }
+.karte--neu { margin-top: auto; animation: steigt 0.36s var(--chat-bewegung); }
+.karte > small { display: block; padding: var(--abstand-2) var(--abstand-3) 0; }
+.karte__frage { padding: 2px var(--abstand-3) var(--abstand-3); font-size: 1.25rem; font-weight: var(--gewicht-fett); line-height: 1.25; letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.karte__frage--lang { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); letter-spacing: 0; line-height: 1.4; }
+.karte__kopf { display: flex; align-items: center; }
+.karte__kopf p { flex: 1; padding-block: var(--abstand-2); }
+.bild { display: block; width: 100%; padding: 0; border-radius: 15px; text-align: left; }
 button.bild { cursor: zoom-in; }
-.frage { padding: var(--abstand-3); border-radius: var(--radius-flaeche); background: var(--chat-feld); font-weight: var(--gewicht-halbfett); white-space: pre-line; }
-.bezug__fuss { display: flex; flex-wrap: wrap; gap: var(--abstand-1) var(--abstand-4); padding: var(--abstand-2) var(--abstand-1) 0; }
-.bezug__fuss button { display: inline-flex; align-items: center; gap: var(--abstand-2); min-height: 36px; padding: 0; color: var(--farbe-akzent); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
-.umschalten { display: flex; padding: 3px; border-radius: var(--radius-flaeche); background: var(--chat-feld); }
-.umschalten button { min-height: 34px; padding: 0 var(--abstand-3); border-radius: calc(var(--radius-flaeche) - 2px); color: var(--chat-leise); font-weight: var(--gewicht-halbfett); }
-.umschalten button[aria-pressed='true'] { background: var(--chat-meine); color: var(--farbe-text); }
+/* Vor dem Senden reicht der Anfang: am Handy würde die hohe Aufgabe sonst den ganzen Chat füllen. Gesendet wird sie ganz */
+.karte--neu .bild { max-height: 230px; overflow: hidden; mask-image: linear-gradient(#000 190px, transparent 230px); }
+.frage { padding: var(--abstand-3); border-radius: 15px; background: var(--chat-feld); font-weight: var(--gewicht-halbfett); white-space: pre-line; }
+.karte__fuss { display: flex; align-items: center; justify-content: flex-end; gap: var(--abstand-1); padding-top: 6px; }
+.umschalten { display: flex; margin-right: auto; padding: 3px; border-radius: 13px; background: var(--chat-mulde); }
+.umschalten button { min-height: 36px; padding: 0 var(--abstand-4); border-radius: 10px; color: var(--chat-leise); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); transition: background 0.2s, color 0.2s; }
+.umschalten button[aria-pressed='true'] { background: var(--chat-gewaehlt); color: var(--farbe-text); }
 
-form { padding: var(--abstand-2) var(--abstand-5) var(--abstand-5); }
-.saetze { display: flex; flex-wrap: wrap; gap: var(--abstand-2); padding-bottom: var(--abstand-4); }
-.saetze button { min-height: 40px; padding: 0 var(--abstand-4); border-radius: 99px; background: var(--chat-blase); box-shadow: var(--chat-knopf-schatten); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
-/* Andere fragen zur gleichen Aufgabe */
-.auch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2) var(--abstand-3); margin-bottom: var(--abstand-3); padding: var(--abstand-3); border-radius: 14px; background: var(--chat-zeile); box-shadow: var(--chat-zeile-schatten); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
-.auch p { flex: 1; min-width: 160px; }
-.stapel { display: flex; flex: none; }
-.stapel .figur { width: 36px; height: 36px; padding: 0; box-shadow: 0 0 0 3px var(--chat-zeile); }
-.stapel .figur + .figur { margin-left: calc(-1 * var(--abstand-3)); }
-.gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: 0 var(--abstand-5) var(--abstand-2); color: var(--farbe-akzent); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+form { flex: none; padding-top: var(--abstand-2); }
+.saetze { display: flex; flex-wrap: wrap; gap: var(--abstand-2); padding: 0 var(--abstand-1) var(--abstand-3); }
+.saetze button { min-height: 42px; padding: 0 var(--abstand-4); border-radius: 14px; font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.saetze--kind { flex-direction: column; }
+.saetze--kind button { min-height: 48px; border-radius: 16px; font-size: var(--text-normal); text-align: left; }
+.auch { display: flex; align-items: center; gap: var(--abstand-3); min-height: 44px; padding: 0 var(--abstand-2) var(--abstand-2); font-size: 0.9375rem; font-weight: var(--gewicht-halbfett); cursor: pointer; }
+.auch input { flex: none; width: 22px; height: 22px; margin: 0; appearance: none; display: grid; place-items: center; border: 1.5px solid var(--chat-leise); border-radius: 7px; background: var(--chat-mulde); cursor: pointer; }
+.auch input:checked { border-color: transparent; background: var(--chat-senden); }
+.auch input:checked::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--chat-senden-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-2); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 .anhang { max-width: 100%; margin-bottom: var(--abstand-3); }
 .anhang span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.eingabe { display: flex; align-items: flex-end; gap: var(--abstand-2); padding: 6px; border-radius: 14px; background: var(--chat-feld); }
-.eingabe:focus-within { box-shadow: 0 0 0 2px var(--chat-meine); }
-textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; line-height: 24px; resize: none; field-sizing: content; }
-textarea:focus-visible { outline: none; }
-.senden { width: 46px; min-height: 42px; padding: 0; }
-.fehler { padding: var(--abstand-2) var(--abstand-5); color: var(--farbe-warn); font-size: var(--text-klein); }
-.leer { position: relative; display: grid; place-items: center; }
-.ecke { position: absolute; top: 18px; right: var(--abstand-4); }
-.gross { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--chat-grund); }
-.gross__inhalt { flex: 1; overflow-y: auto; padding: 0 var(--abstand-5) var(--abstand-5); }
-.nur-schmal { display: none; }
-.chat--seite .nur-schmal { display: grid; }
+.eingabe { display: flex; align-items: flex-end; gap: var(--abstand-1); padding: 7px; border-radius: 20px; }
+.eingabe:focus-within::after { padding: 2px; background: var(--chat-senden); }
+textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 24px; resize: none; field-sizing: content; }
+.senden { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-senden-schatten); transition: opacity 0.2s; }
+.fehler { padding: var(--abstand-2); color: var(--farbe-warn); font-size: var(--text-klein); }
+.gross { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; padding: var(--abstand-4); border-radius: inherit; background: var(--chat-grund); animation: auf 0.25s ease; }
+.gross__inhalt { flex: 1; overflow-y: auto; padding-top: var(--abstand-4); }
+
+@keyframes herein { from { transform: translateX(60px); opacity: 0; } }
+@keyframes von-links { from { transform: translateX(-28px); opacity: 0; } }
+@keyframes von-rechts { from { transform: translateX(28px); opacity: 0; } }
+@keyframes steigt { from { transform: translateY(16px); opacity: 0; } }
+@keyframes auf { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat, .chat *, .chat::backdrop { animation: none !important; transition: none !important; }
+}
 
 @media (max-width: 860px) {
-  .chat--gross, .chat--seite { inset: 0; width: 100vw; height: 100dvh; margin: 0; border-radius: 0; }
-  .chat--gross aside { flex: 1; }
-  .chat--gespraech aside, .leer { display: none; }
-  .nur-schmal { display: grid; }
-  header { min-height: 68px; padding: var(--abstand-2) var(--abstand-3); }
-  .verlauf { padding: var(--abstand-3); }
-  form { padding: var(--abstand-2) var(--abstand-3) var(--abstand-4); }
+  .chat { --chat-platz: 100vw; inset: 0; width: 100vw; height: 100dvh; border-radius: 0; }
+  aside, main, .gross { padding: calc(var(--abstand-3) + env(safe-area-inset-top, 0px)) var(--abstand-3) calc(var(--abstand-3) + env(safe-area-inset-bottom, 0px)); }
+  .innen::after { display: none; }
+  header { gap: var(--abstand-2); }
   .ruhig { padding: 0 var(--abstand-3); }
-  header .figur { width: 40px; height: 40px; }
-  h2 { font-size: 1.125rem; }
-  main header { gap: var(--abstand-2); }
 }
 
 .postfach { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: var(--radius-flaeche); color: var(--chat-leise); }

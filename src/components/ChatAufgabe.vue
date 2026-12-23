@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /* Die Aufgabe im Chat, genau wie das Kind sie beim Fragen sah: die echte Aufgabenseite mit seinem Stand, auf die Aufgabenkarte zugeschnitten.
    Sie lädt erst, wenn sie im Verlauf sichtbar wird. Nur zum Anschauen, nichts wird gespeichert. */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { loesungStand, type ChatAnsicht } from '../api'
 import { aufgabeMitBildern } from '../composables/aufgabeBilder'
 
 const emit = defineEmits<{ gemessen: [mehrHoehe: number] }>()
-const props = defineProps<{ ansicht: ChatAnsicht; loesung?: boolean; gross?: boolean }>()
+const props = defineProps<{ ansicht: ChatAnsicht; loesung?: boolean; gross?: boolean; ganzeBreite?: boolean }>()
 
 const grenze = (n: unknown, von: number, bis: number, sonst: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(bis, Math.max(von, n)) : sonst)
 /* Höchstens 1024 breit: am Computer hat die Karte sonst viel leeren Rand und würde zu klein */
@@ -21,6 +21,13 @@ const sichtbar = ref(false)
 /** Die Seite im Rahmen ist da (nach dem Wegräumen beginnt das Laden neu) */
 const da = ref(false)
 const karte = ref<{ x: number; y: number; b: number; h: number } | null>(null)
+
+/** Eine hohe Aufgabe (am Handy gefragt) wird schmaler gezeigt, damit die Frage darüber sichtbar bleibt. Gross gibt es sie mit einem Tipp */
+const HOECHSTENS = 380
+const maxBreite = computed(() => {
+  if (props.gross) return breite * 1.15
+  return karte.value && !props.ganzeBreite ? Math.min(breite, (HOECHSTENS * karte.value.b) / karte.value.h) : breite
+})
 
 let bereit = false
 let taktgeber = 0
@@ -77,11 +84,15 @@ onBeforeUnmount(() => {
   sicht?.disconnect()
   clearInterval(taktgeber)
 })
-watch(() => props.loesung, () => void senden())
+watch(() => props.loesung, () => {
+  void senden()
+  /* Antwort und Lösung blenden weich ineinander */
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) fenster.value?.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' })
+})
 </script>
 
 <template>
-  <div ref="rahmen" class="aufgabe-bild" :style="{ maxWidth: `${breite * (gross ? 1.15 : 1)}px`, height: karte && platz ? `${(karte.h * platz) / karte.b}px` : undefined }">
+  <div ref="rahmen" class="aufgabe-bild" :style="{ maxWidth: `${maxBreite}px`, height: karte && platz ? `${(karte.h * platz) / karte.b}px` : undefined }">
     <span v-if="!da" class="laedt">Aufgabe wird geladen …</span>
     <iframe
       v-if="sichtbar"
@@ -97,7 +108,7 @@ watch(() => props.loesung, () => void senden())
 </template>
 
 <style scoped>
-.aufgabe-bild { position: relative; overflow: hidden; width: 100%; margin-inline: auto; border-radius: var(--radius-flaeche); background: var(--chat-feld); }
+.aufgabe-bild { position: relative; overflow: hidden; width: 100%; margin-inline: auto; border-radius: 15px; background: var(--chat-feld); }
 .aufgabe-bild:has(.laedt) { min-height: 120px; }
 .laedt { position: absolute; inset: 0; display: grid; place-items: center; color: var(--chat-leise); font-size: var(--text-klein); }
 iframe { position: absolute; top: 0; left: 0; border: 0; opacity: 0; pointer-events: none; transform-origin: 0 0; }

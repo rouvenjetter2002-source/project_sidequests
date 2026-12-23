@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatZeit, trenntZeit } from './chatZeit'
+import { chatZeit, neuerAbschnitt } from './chatZeit'
 
 const jetzt = new Date(2026, 11, 23, 15, 0)
 const am = (tag: number, h = 14, m = 5) => new Date(2026, 11, tag, h, m).toISOString()
@@ -10,11 +10,11 @@ describe('Zeiten im Chat', () => {
     expect(chatZeit(am(20), jetzt)).toBe('Sonntag')
     expect(chatZeit(am(7), jetzt)).toBe('7.12.')
   })
-  it('Uhrzeit nur am Ende einer Gruppe', () => {
-    const n = (m: number, lehrer = false) => ({ zeit: am(23, 14, m), lehrer })
-    expect(trenntZeit(n(1), n(3))).toBe(false)
-    expect(trenntZeit(n(1), n(9))).toBe(true)
-    expect(trenntZeit(n(1), n(2, true))).toBe(true)
-    expect(trenntZeit(n(1))).toBe(true)
+  it('Tag und Uhrzeit nur über einem neuen Abschnitt', () => {
+    const n = (tag: number, h: number, m: number) => ({ zeit: am(tag, h, m) })
+    expect(neuerAbschnitt(n(23, 14, 1))).toBe(true)
+    expect(neuerAbschnitt(n(23, 14, 20), n(23, 14, 1))).toBe(false)
+    expect(neuerAbschnitt(n(23, 14, 40), n(23, 14, 1))).toBe(true)
+    expect(neuerAbschnitt(n(23, 0, 5), n(22, 23, 55))).toBe(true)
   })
 })

@@ -9,7 +9,7 @@ export function chatZeit(iso: string, jetzt = new Date()): string {
   return jetzt.getTime() - d.getTime() < 6 * 86_400_000 ? d.toLocaleDateString('de-CH', { weekday: 'long' }) : `${d.getDate()}.${d.getMonth() + 1}.`
 }
 
-/** Die Uhrzeit steht nur unter der letzten von mehreren Nachrichten kurz hintereinander */
-export function trenntZeit(n: { zeit: string; lehrer: boolean }, danach?: { zeit: string; lehrer: boolean }): boolean {
-  return !danach || danach.lehrer !== n.lehrer || new Date(danach.zeit).getTime() - new Date(n.zeit).getTime() > 5 * 60_000
+/** Tag und Uhrzeit stehen nur über einem neuen Abschnitt: am Anfang, an einem neuen Tag oder nach einer halben Stunde Pause */
+export function neuerAbschnitt(n: { zeit: string }, vorher?: { zeit: string }): boolean {
+  return !vorher || tagText(n.zeit) !== tagText(vorher.zeit) || new Date(n.zeit).getTime() - new Date(vorher.zeit).getTime() > 30 * 60_000
 }

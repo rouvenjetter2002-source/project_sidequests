@@ -23,21 +23,33 @@
   --farbwahl-band-hoehe: 14px;
   --farbwahl-regler-schatten: 0 0 0 2px rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.45);
   /* Chat (Nachrichten): gleich im Lehrer-Hub und bei den Schülern */
-  --chat-grund: #16223b;
-  --chat-liste: #101a2f;
-  --chat-zeile: #22315a;
-  --chat-zeile-schatten: 0 3px 0 #0b1322;
-  --chat-blase: #2c3d66;
-  --chat-meine: #6a49e0;
-  --chat-feld: #0d1628;
-  --chat-leise: #a9bbd2;
-  --chat-knopf-schatten: 0 3px 0 #0d1628;
-  --chat-schleier: rgba(4, 9, 18, 0.72);
-  --chat-schatten: 0 30px 80px rgba(0, 0, 0, 0.6);
-  --chat-radius: 18px;
-  --chat-breite: 1120px;
-  --chat-breite-liste: 370px;
-  --chat-breite-seite: 416px;
+  --chat-grund:
+    radial-gradient(75% 46% at 8% 0%, rgba(63, 111, 224, 0.72), rgba(63, 111, 224, 0) 100%),
+    radial-gradient(80% 48% at 108% 56%, rgba(138, 63, 208, 0.66), rgba(138, 63, 208, 0) 100%),
+    radial-gradient(95% 40% at 28% 106%, rgba(44, 79, 192, 0.66), rgba(44, 79, 192, 0) 100%),
+    #10183a;
+  --chat-glas: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07));
+  --chat-glas-schatten: 0 10px 28px rgba(3, 7, 21, 0.32);
+  --chat-kante: linear-gradient(165deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.11) 32%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.2));
+  --chat-meine: linear-gradient(160deg, rgba(108, 124, 240, 0.82), rgba(118, 74, 214, 0.78));
+  --chat-flaeche: rgba(255, 255, 255, 0.12);
+  --chat-gewaehlt: rgba(255, 255, 255, 0.2);
+  --chat-mulde: rgba(0, 0, 0, 0.24);
+  --chat-feld: #1b2745;
+  --chat-leise: #c3cbe4;
+  --chat-senden: linear-gradient(160deg, #aab4ff, #8d6bff);
+  --chat-senden-text: #0d1430;
+  --chat-senden-schatten: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.32);
+  --chat-leuchten: 0 0 12px #aab4ff;
+  --chat-figur-rand: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  --chat-schleier: rgba(4, 9, 18, 0.55);
+  --chat-schatten: 0 24px 80px rgba(0, 0, 0, 0.6);
+  --chat-bewegung: cubic-bezier(0.22, 1, 0.36, 1);
+  --chat-radius: 28px;
+  --chat-abstand: 12px;
+  --chat-breite: 472px;
+  --chat-breite-seite: 392px;
+  --chat-breite-gross: 1100px;
   --chat-figur: 48px;
   --farbe-seite: #0f1a2b;
   --farbe-kopf: #0b1424;
