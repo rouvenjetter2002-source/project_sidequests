@@ -10,6 +10,7 @@ import AppIcon from '../icons/AppIcon.vue'
 import ChatAufgabe from './ChatAufgabe.vue'
 import ChatBild from './ChatBild.vue'
 import BruchText from './schueler/BruchText.vue'
+import { gleicheFrage, namenListe } from './chatGleiche'
 import { chatZeit, trenntZeit } from './chatZeit'
 
 const props = defineProps<{ lehrer?: boolean }>()
@@ -72,6 +73,10 @@ const gruppen = computed(() => {
 const hatFehler = computed(() => !!ansicht.value && (!ansicht.value.stand.offen || Number(ansicht.value.stand.versuch) > 0))
 const saetze = computed(() => (props.lehrer ? SAETZE_LEHRER : !frage.value ? [] : hatFehler.value ? SAETZE_NACH_FEHLER : SAETZE_KIND))
 const zeigeSaetze = computed(() => !text.value && saetze.value.length > 0 && (!props.lehrer || letzte.value?.lehrer === false))
+/** Lehrperson: andere, die gerade zur gleichen Aufgabe fragen. Die Antwort geht nur mit «Alle» auch an sie, jedes Kind bekommt sie in seinem eigenen Gespräch */
+const gleiche = computed(() => (props.lehrer ? gleicheFrage(ziel.value, kontakte.value) : []))
+const anAlle = ref(false)
+const gesendet = ref('')
 const istLernschritt = (n: { frage: string | null }) => !!n.frage?.startsWith('Lernen ·')
 
 /* ---------- Laden ---------- */
@@ -107,6 +112,8 @@ function reset() {
   post.value = []
   text.value = ''
   mehr.value = false
+  anAlle.value = false
+  gesendet.value = ''
   gross.value = undefined
   loesung.value = new Set()
   dateiWeg()
@@ -156,6 +163,8 @@ function planen() {
   clearTimeout(timer)
   timer = window.setTimeout(() => { void aktualisieren(); planen() }, offen.value ? 5000 : 30000)
 }
+
+watch(() => gleiche.value.length, (n, vorher) => { if (!n) anAlle.value = false; if (n && !vorher) gewachsen(140) })
 
 /* ---------- Öffnen und schliessen ---------- */
 function oeffnen() {
@@ -225,7 +234,7 @@ async function aktion(fn: (c: Kontakt) => Promise<void>) {
   try {
     await fn(ziel.value)
   } catch {
-    fehler.value = 'Das hat nicht geklappt. Bitte versuche es nochmals.'
+    fehler.value ||= 'Das hat nicht geklappt. Bitte versuche es nochmals.'
   } finally {
     wartet.value = false
     void aktualisieren()
@@ -240,9 +249,26 @@ function senden() {
   if (!darfSenden.value) return
   void aktion(async (c) => {
     const f = datei.value ?? vorschau.value
+    const inhalt = text.value.trim() || 'Anhang'
+    const andere = anAlle.value ? [...gleiche.value] : []
+    const da: string[] = []
+    gesendet.value = ''
+    /* Zuerst die anderen: Klappt es bei jemandem nicht, wartet dieses Gespräch noch, und ein neuer Versuch geht nur an die, die noch fehlen */
+    for (const a of andere) {
+      try {
+        await chatDialog(a, { nachricht: inhalt, anhang: f ? await chatUpload(a, f) : undefined, gesehen: a.id ?? undefined })
+      } catch (e) {
+        if (da.length) fehler.value = `${namenListe(da)} ${da.length === 1 ? 'hat' : 'haben'} die Antwort schon. Tippe nochmals auf Senden für die anderen.`
+        throw e
+      }
+      a.wartet = a.neu = false
+      da.push(vorname(a)!)
+    }
     const anhang = f ? await chatUpload(c, f) : undefined
-    await laden(c, { nachricht: text.value.trim() || 'Anhang', aufgabe: frage.value || undefined, p_ansicht: ansicht.value, anhang, gesehen: letzte.value?.id })
+    await laden(c, { nachricht: inhalt, aufgabe: frage.value || undefined, p_ansicht: ansicht.value, anhang, gesehen: letzte.value?.id })
     text.value = ''
+    anAlle.value = false
+    if (andere.length) gesendet.value = `Gesendet an ${namenListe([c, ...andere].map((a) => vorname(a)!), 4)}.`
     entwuerfe.delete(kennung(c))
     verwerfen()
     dateiWeg()
@@ -370,13 +396,22 @@ function tafel(f: string) {
           </div>
 
           <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
+          <p v-if="gesendet && !text" class="gesendet" role="status"><AppIcon name="haken" :size="16" /> {{ gesendet }}</p>
           <form @submit.prevent="senden">
+            <div v-if="gleiche.length" class="auch">
+              <span class="stapel"><button v-for="c in gleiche.slice(0, 3)" :key="kennung(c)" type="button" class="figur" :title="`Gespräch mit ${vorname(c)} öffnen`" :aria-label="`Gespräch mit ${vorname(c)} öffnen`" :disabled="wartet" @click="waehlen(c)"><img v-if="figur(c)" alt="" :src="figur(c)" /><template v-else>{{ c.name[0] }}</template></button></span>
+              <p>{{ namenListe(gleiche.map((c) => vorname(c)!)) }} {{ gleiche.length === 1 ? 'fragt' : 'fragen' }} zur gleichen Aufgabe.</p>
+              <span class="umschalten" role="group" aria-label="Wer die Antwort bekommt">
+                <button type="button" :aria-pressed="!anAlle" :disabled="wartet" @click="anAlle = false">Nur {{ vorname(ziel) }}</button>
+                <button type="button" :aria-pressed="anAlle" :disabled="wartet" @click="anAlle = true">{{ gleiche.length === 1 ? 'Beide' : `Alle ${gleiche.length + 1}` }}</button>
+              </span>
+            </div>
             <div v-if="zeigeSaetze" class="saetze"><button v-for="s in saetze" :key="s" type="button" @click="satz(s)">{{ s }}</button></div>
             <button v-if="datei" type="button" class="ruhig anhang" @click="dateiWeg"><span>{{ datei.name }}</span> <AppIcon name="schliessen" :size="16" /></button>
             <div class="eingabe">
               <input ref="dateiwahl" hidden type="file" accept="image/png,image/jpeg,image/webp,application/pdf" @change="anhaengen" />
               <button type="button" class="still" :disabled="wartet || !!vorschau || erstellt" title="Bild oder PDF bis 5 MB" aria-label="Bild oder PDF anhängen" @click="dateiwahl?.click()"><AppIcon name="plus" :size="24" /></button>
-              <textarea ref="feld" v-model="text" rows="1" maxlength="2000" :placeholder="lehrer ? `Nachricht an ${vorname(ziel)} …` : 'Schreib deine Nachricht …'" aria-label="Nachricht" :disabled="wartet" @keydown.enter="enter" />
+              <textarea ref="feld" v-model="text" rows="1" maxlength="2000" :placeholder="lehrer ? (anAlle && gleiche.length ? `Antwort an ${gleiche.length === 1 ? 'beide' : `alle ${gleiche.length + 1}`} …` : `Nachricht an ${vorname(ziel)} …`) : 'Schreib deine Nachricht …'" aria-label="Nachricht" :disabled="wartet" @keydown.enter="enter" />
               <button class="kraeftig senden" aria-label="Senden" :disabled="!darfSenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
             </div>
           </form>
@@ -467,6 +502,13 @@ button.bild { cursor: zoom-in; }
 form { padding: var(--abstand-2) var(--abstand-5) var(--abstand-5); }
 .saetze { display: flex; flex-wrap: wrap; gap: var(--abstand-2); padding-bottom: var(--abstand-4); }
 .saetze button { min-height: 40px; padding: 0 var(--abstand-4); border-radius: 99px; background: var(--chat-blase); box-shadow: var(--chat-knopf-schatten); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+/* Andere fragen zur gleichen Aufgabe */
+.auch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2) var(--abstand-3); margin-bottom: var(--abstand-3); padding: var(--abstand-3); border-radius: 14px; background: var(--chat-zeile); box-shadow: var(--chat-zeile-schatten); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.auch p { flex: 1; min-width: 160px; }
+.stapel { display: flex; flex: none; }
+.stapel .figur { width: 36px; height: 36px; padding: 0; box-shadow: 0 0 0 3px var(--chat-zeile); }
+.stapel .figur + .figur { margin-left: calc(-1 * var(--abstand-3)); }
+.gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: 0 var(--abstand-5) var(--abstand-2); color: var(--farbe-akzent); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 .anhang { max-width: 100%; margin-bottom: var(--abstand-3); }
 .anhang span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .eingabe { display: flex; align-items: flex-end; gap: var(--abstand-2); padding: 6px; border-radius: 14px; background: var(--chat-feld); }

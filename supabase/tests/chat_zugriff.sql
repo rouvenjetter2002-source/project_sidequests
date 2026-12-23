@@ -23,7 +23,7 @@ begin
  assert public.chat_datei(d,true);
  n:=(public.chat_dialog(k,a,'Frage','1+2',d)->0->>'id')::bigint;
  /* Die Aufgabe mit dem Stand des Kindes kommt mit; Unsinn wird abgelehnt */
- n:=(public.chat_dialog(k,a,'Warum?','1+2',p_ansicht=>'{"aufgabe":{"frage":"1+2"},"stand":{"eingabeZahl":"4"}}')->1->>'id')::bigint;
+ n:=(public.chat_dialog(k,a,'Warum?','1+2',p_ansicht=>'{"level":2,"aufgabe":{"frage":"1+2","themaId":"m2","vorlage":"plus"},"stand":{"eingabeZahl":"4"}}')->1->>'id')::bigint;
  assert public.chat_dialog(k,a)->1->'ansicht'->'stand'->>'eingabeZahl'='4';
  begin
    perform public.chat_dialog(k,a,'Unsinn','x',p_ansicht=>'[1]');
@@ -43,12 +43,20 @@ begin
  assert public.chat_liste()->0->>'neu'='true';
  assert public.chat_liste()->0->>'wartet'='true';
  assert public.chat_liste()->0->>'online'='false';
+ assert public.chat_liste()->0->>'aufgabe_art'='m2|2|plus';
  perform public.chat_dialog(k,a,gesehen=>n,fertig=>true);
  assert public.chat_liste()->0->>'neu'='false';
  assert public.chat_liste()->0->>'erledigt'='true';
  assert public.chat_liste()->0->>'wartet'='false';
+ assert public.chat_liste()->0->>'aufgabe_art' is null;
  perform public.chat_dialog(k,a,'Antwort');
  assert public.chat_liste()->0->>'von_mir'='true';
+ /* Nach der Antwort zählt die alte Aufgabe nicht mehr, auch wenn das Kind weiterschreibt */
+ perform pg_temp.als('c1');
+ perform public.chat_dialog(k,a,'Danke');
+ perform pg_temp.als('a1');
+ assert public.chat_liste()->0->>'wartet'='true';
+ assert public.chat_liste()->0->>'aufgabe_art' is null;
  perform public.chat_schalter(k,false);
  assert not public.chat_datei(d,false);
  assert public.chat_liste()='[]';

@@ -12,7 +12,9 @@ export interface ChatAnsicht {
 export interface Kontakt {
   figur?:string; klasse:string; kurs:string; kind:string; name:string; zeit:string|null
   vorschau:string|null; neu:boolean; erledigt:boolean|null
-  wartet?:boolean; online?:boolean; von_mir?:boolean|null; zu_aufgabe?:boolean
+  wartet?:boolean; online?:boolean; von_mir?:boolean|null; zu_aufgabe?:boolean; id?:number|null
+  /** Art der Aufgabe (Thema, Level, Vorlage), zu der die offene Frage gehört */
+  aufgabe_art?:string|null
 }
 export interface Nachricht {
   id:number; zeit:string; lehrer:boolean; inhalt:string; frage:string|null; datei:string|null; erledigt:boolean; ansicht?:ChatAnsicht|null
