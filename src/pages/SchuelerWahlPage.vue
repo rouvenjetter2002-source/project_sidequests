@@ -13,8 +13,10 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppIcon from '../icons/AppIcon.vue'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 import AuftragKarte from '../components/schueler/AuftragKarte.vue'
+import QuizBanner from '../components/schueler/QuizBanner.vue'
 import BuchBild from '../components/schueler/BuchBild.vue'
 import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
+import PruefungStreifen from '../components/schueler/PruefungStreifen.vue'
 import FlammenBild from '../components/schueler/FlammenBild.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
@@ -44,6 +46,10 @@ const antwortLaeuft = ref('')
 const alleZeigen = ref(false)
 const ANZAHL_OBEN = 2
 const sichtbar = computed(() => (alleZeigen.value ? aktuelles.value : aktuelles.value.slice(0, ANZAHL_OBEN)))
+/* Prüfungen bekommen einen eigenen Streifen, ausser wenn das Kind sie noch bestätigen soll */
+const alsStreifen = (e: AktuellesFuerKind) => e.art === 'pruefung' && !e.bestaetigen
+const pruefungen = computed(() => sichtbar.value.filter(alsStreifen))
+const andere = computed(() => sichtbar.value.filter((e) => !alsStreifen(e)))
 
 async function antworten(id: string, wahl: number | null) {
   if (antwortLaeuft.value) return
@@ -115,18 +121,25 @@ const LERNEN_ZIEL = '/schueler/lernen'
 
 <template>
   <div class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
-    <header class="gruss">
-      <span class="gruss__figur"><img v-if="figurBild" :src="figurBild" alt="" /><FigurPlatzhalter v-else /></span>
-      <div>
-        <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
-        <p class="frage">Was möchtest du heute tun?</p>
+<div class="oben" :class="{ 'oben--neben': pruefungen.length }">
+      <header class="gruss">
+        <span class="gruss__figur"><img v-if="figurBild" :src="figurBild" alt="" /><FigurPlatzhalter v-else /></span>
+        <div>
+          <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
+          <p class="frage">Was möchtest du heute tun?</p>
+        </div>
+      </header>
+      <!-- Prüfungen stehen neben dem Gruss, dort ist am Computer Platz -->
+      <div v-if="pruefungen.length" class="pruefungen">
+        <PruefungStreifen v-for="e in pruefungen" :key="e.id" :pruefung="e" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
       </div>
-    </header>
+    </div>
+    <QuizBanner />
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
-    <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
+    <section v-if="andere.length || fehlt || aktuelles.length > ANZAHL_OBEN" class="nachrichten" aria-label="Nachrichten">
       <AktuellesListe
-        v-if="aktuelles.length" :eintraege="sichtbar" :antwort-laeuft="antwortLaeuft" :antwort-fehler="antwortFehler"
+        v-if="andere.length" :eintraege="andere" :antwort-laeuft="antwortLaeuft" :antwort-fehler="antwortFehler"
         :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" @antworten="antworten"
       />
       <button v-if="aktuelles.length > ANZAHL_OBEN" type="button" class="mehr" :aria-expanded="alleZeigen" @click="alleZeigen = !alleZeigen">
@@ -208,6 +221,10 @@ h1 {
   font-size: var(--text-titel);
   color: var(--farbe-text-leise);
 }
+
+.oben--neben { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wahl-abstand); align-items: center; }
+.oben--neben h1 { font-size: 58px; }
+.pruefungen { display: flex; flex-direction: column; gap: 12px; }
 
 /* Die eigene Figur begrüsst das Kind */
 .gruss { display: flex; align-items: center; gap: 28px; }
@@ -425,6 +442,8 @@ h1 {
 @media (max-width: 760px) {
   .wahl-seite { gap: 18px; padding-top: 24px; }
   h1 { font-size: 38px; }
+  .oben--neben { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .oben--neben h1 { font-size: 38px; }
   .gruss { gap: 16px; }
   .gruss__figur { width: 74px; height: 96px; }
   .frage { margin-top: 4px; font-size: 18px; }

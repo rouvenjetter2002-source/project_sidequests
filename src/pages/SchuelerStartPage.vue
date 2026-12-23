@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { sterneMax, api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
-import { wettbewerb } from '../composables/sperre'
-import { useAbfrage } from '../composables/abfrage'
+import { useRoute, useRouter } from 'vue-router'
+import { sterneMax, api, kindAktuelles, heuteSchweiz, type AktuellesFuerKind, istLernen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
@@ -15,23 +13,12 @@ import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import { boosterPlatz, type BoosterStand, type QuestTag, type Truhe } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
-import LeerFeld from '../components/schueler/LeerFeld.vue'
+import QuizBanner from '../components/schueler/QuizBanner.vue'
+import PruefungStreifen from '../components/schueler/PruefungStreifen.vue'
 import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
-import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
 
-/* Live-Quiz: läuft eines für meine Klasse? Nur für angemeldete Kinder; ohne Anmeldung (Beispiel-Kinder) hört das Fragen nach dem ersten Fehler auf. */
-let quizAus = false
-const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
-  if (quizAus) return null
-  try {
-    return await quizAktiv()
-  } catch {
-    quizAus = true
-    return null
-  }
-}, 3000)
 const figurWechsel = ref(false)
 const rangFenster = ref(false)
 /** Rang für die Karte wählen (nur Ränge, die man besitzt, lassen sich wählen) */
@@ -43,9 +30,17 @@ async function rangWaehlen(id: string) {
 }
 const router = useRouter()
 
-/** Auf der Startseite stehen höchstens vier Kurse und drei zuletzt Gespielte. */
-const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
-const zuletzt = ref<ZuletztEintrag[]>([])
+/** Auf der Startseite stehen höchstens vier Kurse, zuerst nur die mit Aufgaben. «Kommt bald» steht bei «Alle Kurse». */
+const kurse = computed(() => { const alle = start?.value?.kurse ?? []; const da = alle.filter((k) => k.sterneMax > 0); return (da.length ? da : alle).slice(0, 4) })
+/* Die nächste Prüfung (heute oder später). Beispiel-Kinder haben keine. */
+const pruefung = ref<AktuellesFuerKind | null>(null)
+watch(testSchuelerId, () => {
+  kindAktuelles()
+    .then((l) => { pruefung.value = l.filter((e) => e.art === 'pruefung' && !!e.datum && e.datum >= heuteSchweiz()).sort((a, b) => a.datum!.localeCompare(b.datum!))[0] ?? null })
+    .catch(() => { pruefung.value = null })
+}, { immediate: true })
+/* Entwurf: zwei Anordnungen zum Vergleichen, bis die Lehrperson gewählt hat */
+const entwurfB = useRoute().query.entwurf === 'b'
 /* Nur Sidequests (Üben, Duelle): Lektionen stehen auf der Seite «Lernen», damit man hier nicht dorthin gerät.
    Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
 const weiter = ref<{ fach: SchuelerFach; thema: ThemaStand; eintrag: ZuletztEintrag } | null>(null)
@@ -54,8 +49,6 @@ watch(testSchuelerId, async (id) => {
   const gefunden = await weiterSuchen(id, liste)
   if (id !== testSchuelerId.value) return
   weiter.value = gefunden
-  /* Was schon gross im Streifen steht, kommt unten nicht noch einmal */
-  zuletzt.value = liste.filter((z) => z.id !== gefunden?.eintrag.id && (wettbewerb.value.duelle || !z.id.startsWith('duell:'))).slice(0, 3)
 }, { immediate: true })
 
 /** Das zuletzt geübte Thema, bei dem es noch einen Stern zu holen gibt */
@@ -90,32 +83,27 @@ async function truhenZu() {
   if (start) start.value = await api.getSchuelerStart(testSchuelerId.value)
 }
 onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
-/* «Zuletzt» zeigt die aktuelle Fachfarbe */
-const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, start?.value?.kurse ?? [])))
 </script>
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" kompakt wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
-    <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
-      <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>
-      <span class="quiz-banner__knopf">Mitmachen</span>
-    </RouterLink>
+    <QuizBanner />
 
     <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
     <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
 
     <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
 
-    <!-- Links spielen, rechts sammeln: am Computer hat alles ohne Scrollen Platz -->
-    <div class="tafel">
-      <div class="spalte">
-        <WeiterStreifen v-if="weiter" class="platz-weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
-
+    <!-- Oben die Spielerkarte, darunter alles für heute: weitermachen, Quests, Wochenziel -->
+    <div class="tafel" :class="{ 'tafel--b': entwurfB }">
+      <HeldKarte class="platz-held" :start="start" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
+      <PruefungStreifen v-if="pruefung" :pruefung="pruefung" class="platz-pruefung" />
+      <div class="platz-spielen">
+        <div v-if="weiter" class="platz-weiter"><WeiterStreifen :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" /></div>
         <section class="abschnitt platz-kurse" aria-labelledby="kurse-titel">
           <div class="kopfzeile">
             <h2 id="kurse-titel">Deine Kurse</h2>
@@ -130,51 +118,25 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
             <KursKachel v-for="(k, i) in kurse" :key="k.fachId" :kurs="k" :style="{ '--i': i }" />
           </div>
         </section>
-
-        <section v-if="zuletzt.length || !weiter" class="abschnitt platz-zuletzt" aria-labelledby="zuletzt-titel">
-          <h2 id="zuletzt-titel">Zuletzt</h2>
-          <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch keine Aufgaben geöffnet" />
-          <div v-else class="zuletzt">
-            <ZuletztKarte v-for="z in zuletztFarbig" :key="z.id" :eintrag="z" />
-          </div>
-        </section>
       </div>
-      <div class="spalte">
-        <div v-if="quests" class="platz-quests"><QuestListe :quests="quests" :booster="!!booster && boosterPlatz(booster)" /></div>
-        <div class="platz-flamme"><FlammenWoche :flamme="start.flamme" schmal /></div>
-      </div>
+      <div v-if="quests" class="platz-quests"><QuestListe :quests="quests" :booster="!!booster && boosterPlatz(booster)" /></div>
+      <div class="platz-flamme"><FlammenWoche :flamme="start.flamme" schmal /></div>
     </div>
   </template>
 </template>
 
 <style scoped>
-.quiz-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
-  border-radius: var(--stein-radius);
-  background: var(--aufg-knopf-flaeche);
-  box-shadow: var(--aufg-knopf-schatten);
-  color: var(--aufg-knopf-text);
-  font-size: 22px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.quiz-banner__knopf {
-  flex: none;
-  padding: 8px 18px;
-  border-radius: 10px;
-  background: var(--aufg-knopf-text);
-  color: var(--aufg-frage-text);
-}
-
-/* Links «Weiter», Kurse und Zuletzt, rechts Quests und Flamme */
-.tafel { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 26px; align-items: start; }
-.spalte { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.platz-quests, .platz-flamme { container-type: inline-size; }
+/* A: Spielerkarte über die ganze Breite, darunter drei Spalten */
+.tafel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 330px; gap: 16px 24px; align-items: start; }
+.platz-held, .platz-pruefung { grid-column: 1 / -1; }
+.platz-spielen { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.platz-weiter, .platz-quests, .platz-flamme { container-type: inline-size; min-width: 0; }
+/* B: Quests neben der Spielerkarte */
+.tafel--b { grid-template-columns: minmax(0, 1fr) 400px; }
+.tafel--b .platz-held { grid-area: 1 / 1; }
+.tafel--b .platz-quests { grid-area: 1 / 2; align-self: center; }
+.tafel--b .platz-spielen { grid-area: 3 / 1; }
+.tafel--b .platz-flamme { grid-area: 3 / 2; }
 
 .abschnitt {
   display: flex;
@@ -216,48 +178,24 @@ h2 {
 
 .kacheln {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 18px;
 }
 .kacheln :deep(.stein__name) { font-size: 28px; overflow-wrap: normal; }
-.kacheln :deep(.kachel) { min-height: 146px; }
-
-.zuletzt {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  height: 112px;
-}
-
+.kacheln :deep(.kachel) { min-height: 116px; }
 
 @media (max-width: 760px) {
   .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kacheln :deep(.stein__name) { font-size: 23px; }
   .kacheln :deep(.kachel) { min-height: 122px; }
-  /* Handy: zuerst weiterspielen, dann die Quests von heute */
+  /* Handy: Karte, Prüfung, weiterspielen, Quests, dann der Rest */
   .tafel { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
-  .spalte { display: contents; }
-  .tafel > * > * { min-width: 0; max-width: 100%; }
+  .platz-spielen { display: contents; }
   .platz-weiter { order: 1; }
   .platz-quests { order: 2; }
-  .platz-zuletzt { order: 3; }
+  .platz-flamme { order: 3; }
   .platz-kurse { order: 4; }
-  .platz-flamme { order: 5; }
   h2 { font-size: 22px; }
   .alle { font-size: 17px; min-height: 44px; }
-  /* Zuletzt: Karten nebeneinander, seitlich wischen */
-  .zuletzt {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 190px;
-    overflow-x: auto;
-    height: auto;
-    margin: 0 calc(-1 * var(--seitenrand-handy));
-    padding: 4px var(--seitenrand-handy) 10px;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--seitenrand-handy);
-    scrollbar-width: none;
-  }
-  .zuletzt > * { scroll-snap-align: start; min-height: var(--hoehe-karte); }
 }
 </style>

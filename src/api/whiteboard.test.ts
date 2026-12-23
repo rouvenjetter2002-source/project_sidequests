@@ -5,6 +5,7 @@ import {
   kameraMitAnker,
   linealKante,
   startKamera,
+  kameraFuerAlles,
   teilung,
   winkelEinrasten,
   winkelText,
@@ -87,6 +88,18 @@ describe('Whiteboard', () => {
     expect(a.y).toBeCloseTo(0)
     expect(a.w).toBeCloseTo(1600)
     expect(a.h).toBeCloseTo(900)
+  })
+  it('holt beim Nachlesen alles ins Bild, wenn etwas abgeschnitten wäre', () => {
+    const strich = (punkte: number[]) => ({ art: 'strich' as const, id: 's', farbe: 'blau' as const, dicke: 1 as const, punkte })
+    const innen = [strich([100, 100, 400, 300])]
+    expect(kameraFuerAlles(startKamera(), innen, 390, 700)).toEqual(startKamera())
+    const aussen = [strich([-140, 100, 1500, 300])]
+    const k = kameraFuerAlles(startKamera(), aussen, 390, 700)
+    const a = ausschnitt(k, 390, 700)
+    expect(a.x).toBeLessThan(-140)
+    expect(a.x + a.w).toBeGreaterThan(1500)
+    /* Herangezoomt: Die Lehrperson wollte genau diese Stelle zeigen */
+    expect(kameraFuerAlles({ ...startKamera(), zoom: 2 }, aussen, 390, 700).zoom).toBe(2)
   })
   it('hält beim Zoomen den Punkt unter dem Finger fest', () => {
     const k = kameraMitAnker([400, 300], 100, 50, 2, 1600, 900)

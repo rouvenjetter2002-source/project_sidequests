@@ -577,7 +577,7 @@ async function laden() {
     return
   }
   if (r.nurUebung) uebung.value = true
-  if (!nurVorlage.value && !nurStufe.value && !liveId.value && !vertiefen.value && r.aufgaben.length > 0) {
+  if (!vorschau.value && !nurVorlage.value && !nurStufe.value && !liveId.value && !vertiefen.value && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
