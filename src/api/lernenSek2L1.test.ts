@@ -4,6 +4,7 @@ import { klassenKind } from './lernenL1'
 import type { StrahlBild, TabReihe, WegBilder } from './lernenSek2Basis'
 import type { SprungAufgabe } from './lernenSek2L1Sprung'
 import { rechnungenStimmen } from './rechnungTest'
+import { termGleich } from './termPruefen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const KINDER = Array.from({ length: 300 }, (_, i) => `kind${i}`)
@@ -139,7 +140,7 @@ describe('2. Sek, Lektion 1, Schritt 2: Weit entfernte Figuren', () => {
     it(`${niveau}: Lernkontrolle neu gerechnet`, () => {
       for (const kind of KINDER) {
         const alleK = kontrolleFolgen(niveau, kind), k3 = alleK.find((k) => k.id === 'k3')!, k4 = alleK.find((k) => k.id === 'k4')
-        expect(alleK).toHaveLength(niveau === 'leicht' ? 2 : 6)
+        expect(alleK).toHaveLength(niveau === 'leicht' ? 3 : 8)
         const [[, a], [, b]] = bekannt(k3.teile[0].frage), F = Number(/bis Figur (\d+)/.exec(k3.teile[0].frage)![1])
         expect(k3.teile.map((t) => Number(t.richtig))).toEqual([F - 1, a + (F - 1) * (b - a)])
         if (k4) {
@@ -164,7 +165,7 @@ describe('2. Sek, Lektion 1, Schritt 3: Vorwärts und rückwärts', () => {
   const terme = (t: string): TabReihe[] => [...t.matchAll(/(\d+)n\+(\d+)/g)].map((m) => ({ k: Number(m[1]), s: Number(m[2]) }))
   const gibt = (R: TabReihe, w: number) => w > R.s && (w - R.s) % R.k === 0
   const zahlIn = (t: string, r: RegExp) => Number(r.exec(t)![1])
-  it('leicht hat diesen Schritt nicht', () => { expect(folgenNiveau('leicht', 'kind1')).toHaveLength(2) })
+  it('leicht hat diesen Schritt nicht', () => { expect(folgenNiveau('leicht', 'kind1').map((x) => x.id)).toEqual(['schritt-1', 'schritt-2', 'schritt-4']) })
   for (const niveau of ['mittel', 'schwer'] as const) {
     it(`${niveau}: Lösungen aus den gezeigten Termen neu gerechnet`, () => {
       for (const kind of KINDER) for (const [nr, st] of stationen(niveau, kind).entries()) {
@@ -231,6 +232,64 @@ describe('2. Sek, Lektion 1, Schritt 3: Vorwärts und rückwärts', () => {
           for (const x of [...t.hinweise!, ...(t.fehler ?? []).map((q) => q.text)]) { expect(x).not.toContain('='); expect(x).not.toMatch(/undefined|NaN|ß/) }
           expect((t.fehler ?? []).map((q) => q.antwort)).not.toContain(t.richtig)
         }
+      }
+    })
+  }
+})
+
+describe('2. Sek, Lektion 1, Schritt 4: Graph', () => {
+  const stationen = (n: (typeof NIVEAUS)[number], kind: string) => folgenNiveau(n, kind).find((x) => x.id === 'schritt-4')!.stationen.map((s) => s.sprung!)
+  const worte = (a: SprungAufgabe): string[] => [a.text, a.tipp, a.danach, ...a.hinweise, a.rede ?? '', ...(a.art === 'zahl' ? Object.values(a.fallen) : []), ...(a.art === 'term' ? a.fallen.map((x) => x[1]) : []), ...(a.art === 'wahl' ? [...a.antworten, ...a.tipps] : [])]
+  /** Zuwachs und Startstück aus den gezeigten Punkten */
+  const ausPunkten = (p: Record<number, number>): TabReihe => { const [[a, x], [b, y]] = Object.entries(p).map(([n, w]) => [Number(n), w]), k = (y - x) / (b - a); return { k, s: x - k * a } }
+  const ausTerm = (t: string): TabReihe => { const m = /(\d+)n\+(\d+)/.exec(t)!; return { k: Number(m[1]), s: Number(m[2]) } }
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Lösungen aus den gezeigten Bildern neu gerechnet`, () => {
+      for (const kind of KINDER) {
+        const st = stationen(niveau, kind)
+        expect(st).toHaveLength(4)
+        for (const s of st) for (const a of s.aufgaben) {
+          for (const x of worte(a)) { expect(x).not.toMatch(/undefined|NaN|ß|\*|·|-\d/); rechnungenStimmen(x) }
+          if (niveau === 'leicht') expect(worte(a).join(' ')).not.toMatch(/\bTerm|Startstück|\dn/)
+          if (a.art === 'wahl') { expect(new Set(a.antworten).size).toBe(4); expect(a.tipps[a.richtig]).toBe(''); expect(a.tipps.filter((t) => t)).toHaveLength(3) }
+          if (a.art === 'zahl') { expect(Object.keys(a.fallen)).not.toContain(String(a.richtig)); expect(a.hinweise.join(' ')).not.toContain(`= ${a.richtig}`) }
+          if (a.art === 'term') for (const [t] of a.fallen) expect(termGleich(t, a.richtig), `${t} ${a.richtig}`).toBe(false)
+          const b = a.bild
+          if (!('art' in b)) throw new Error('kein Graph')
+          if (b.art === 'graph') {
+            for (const h of Object.values({ ...b.punkte, ...(a.geloest && 'art' in a.geloest && a.geloest.art === 'graph' ? a.geloest.punkte : {}) })) expect(h).toBeLessThan(b.max)
+            if (a.art === 'punkte') { for (const n of a.setzen) { expect(b.punkte[n]).toBeUndefined(); expect(tabWert(a.reihe, n)).toBeLessThan(b.max) } if (b.tabelle) expect(ausPunkten(b.tabelle)).toEqual(a.reihe); if (b.term) expect(ausTerm(b.term)).toEqual(a.reihe) }
+            if (Object.keys(b.punkte).length >= 2) {
+              const q = ausPunkten(b.punkte)
+              if (a.art === 'term') expect(ausTerm(a.richtig)).toEqual(q)
+              if (a.art === 'zahl') { const F = /^Figur (\d+) hat/.exec(a.vor); expect(a.richtig).toBe(F ? tabWert(q, Number(F[1])) : a.vor.startsWith('Es steigt') ? q.k : q.s) }
+            }
+          }
+          if (a.art === 'zuordnen' && b.art === 'graphen') a.karten.forEach((t, k) => {
+            const R = b.reihen[a.richtig[k]]
+            if (niveau === 'leicht') expect(t).toBe([1, 2, 3].map((n) => tabWert(R, n)).join(', ')); else expect(ausTerm(t)).toEqual(R)
+            expect(new Set(b.reihen.map((x) => `${x.s}|${x.k}`)).size).toBe(4)
+          })
+          if (a.art === 'zahl' && b.art === 'graphen') { const m = /liegen ([A-D]) und ([A-D]) bei Figur (\d)/.exec(a.text)!, h = (x: string) => tabWert(b.reihen['ABCD'.indexOf(x)], Number(m[3])); expect(a.richtig).toBe(Math.abs(h(m[1]) - h(m[2]))); expect(tabWert(b.reihen['ABCD'.indexOf(m[1])], 1)).toBe(tabWert(b.reihen['ABCD'.indexOf(m[2])], 1)) }
+          if (a.art === 'zahl' && b.art === 'reihen') expect(a.richtig).toBe(tabWert(b.b, Number(/Figur (\d+)/.exec(a.text)![1])))
+        }
+      }
+    })
+    it(`${niveau}: Lernkontrolle neu gerechnet`, () => {
+      for (const kind of KINDER) {
+        const k = kontrolleFolgen(niveau, kind).filter((x) => x.lernziel === 'tv-3-4')
+        expect(k.map((x) => x.id)).toEqual(niveau === 'leicht' ? ['k7'] : ['k7', 'k8'])
+        const [a, w] = k[0].teile, R = ausPunkten(a.graph!.punkte), F = Number(/Figur (\d+)/.exec(w.frage)![1])
+        if (niveau === 'leicht') expect(Number(a.richtig)).toBe(R.k); else expect(ausTerm(a.richtig)).toEqual(R)
+        expect(Number(w.richtig)).toBe(tabWert(R, F))
+        if (k[1]) {
+          const [x, y] = k[1].teile
+          const von = x.antworten!.map((t) => { if (t.startsWith('Term')) return ausTerm(t); const z = t.match(/\d+/g)!.map(Number); return t.startsWith('Tabelle') ? { k: z[1] - z[0], s: 2 * z[0] - z[1] } : t.startsWith('Graph') ? { k: z[1], s: z[0] - z[1] } : { k: z[2], s: z[1] - z[2] } })
+          const falsch = von.filter((_, i) => i !== Number(x.richtig))
+          expect(new Set(falsch.map((q) => `${q.s}|${q.k}`)).size).toBe(1); expect(von[Number(x.richtig)]).not.toEqual(falsch[0]); expect(ausTerm(y.richtig)).toEqual(von[Number(x.richtig)])
+          expect(tabWert(von[Number(x.richtig)], 1)).toBe(tabWert(falsch[0], 1)); expect(von[Number(x.richtig)].s).toBeGreaterThan(0); expect(von[Number(x.richtig)].k).toBeGreaterThan(1)
+        }
+        for (const t of k.flatMap((x) => x.teile)) { expect((t.fehler ?? []).map((q) => q.antwort)).not.toContain(t.richtig); if (t.art === 'term') for (const f of t.fehler!) expect(termGleich(f.antwort, t.richtig)).toBe(false) }
       }
     })
   }

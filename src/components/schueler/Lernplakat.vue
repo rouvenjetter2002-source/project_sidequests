@@ -111,6 +111,22 @@ const INHALT: Record<string, Inhalt> = {
       { nein: 'Rückwärts + 1 rechnen.', ja: 'Rückwärts wird aus + ein −, und aus ⋅ wird ÷.' },
     ],
   },
+  'tv-3-4': {
+    titel: 'Reihen als Graph',
+    satz: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Lies ab: nach rechts die Figur, nach oben die Anzahl Hölzchen.', rechnung: 'Figur 1: 4' },
+      { text: 'Der Zuwachs ist der Unterschied von Punkt zu Punkt.', rechnung: '7 − 4 = 3' },
+      { text: 'Geh von Figur 1 einen Schritt zurück. Das ist das Startstück.', rechnung: '4 − 3 = 1' },
+      { text: 'Schreibe den Term: Zuwachs vor das n, Startstück nach dem +.', rechnung: '3n+1' },
+    ],
+    fehler: [
+      { nein: 'Als Startstück 4 nehmen, weil der erste Punkt dort liegt.', ja: 'Der erste Punkt ist Figur 1. Geh noch einen Schritt zurück.' },
+      { nein: 'Die Punkte mit einer Linie verbinden.', ja: 'Eine Figur 1.5 gibt es nicht. Zeichne nur Punkte.' },
+    ],
+  },
   'tv-3-2': {
     titel: 'Die Regel als Term',
     satz: 'Der Term gilt für jede Figur: Zuwachs mal Figurnummer, plus das, was immer gleich bleibt.',
