@@ -13,7 +13,7 @@ const LEKTIONEN = [
   { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
   { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
   { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
-  { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek, in Arbeit)' },
+  { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
 const lektionName = computed(() => LEKTIONEN.find((l) => l.id === lektion.value)?.name ?? '')

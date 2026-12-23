@@ -53,12 +53,12 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
     schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
   }),
-  /* 2. Sek. In Arbeit: Nur die Lehrperson sieht die Lektion. */
+  /* ---------- 2. Sek ---------- */
   { ...lektion('m6-7-folgen-darstellen', 'Folgen darstellen', 'Du zeigst eine Folge als Tabelle, Term und Graph und wechselst von einer Darstellung zur anderen.', {
     leicht: ['tv-1-3', 'tv-3-1', 'tv-3-4'],
     mittel: ['tv-1-3', 'tv-3-1', 'tv-3-3', 'tv-3-4'],
     schwer: ['tv-1-3', 'tv-3-1', 'tv-3-3', 'tv-3-4'],
-  }, '2. Sek'), inArbeit: true },
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
