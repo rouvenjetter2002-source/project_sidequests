@@ -176,8 +176,8 @@ export * from './hubQuiz'
 export * from './hubAusblenden'
 export * from './hubThemenwahl'
 export * from './hubLernen'
-export { quizMischung, grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
-export type { QuizGrundFrage } from './hubQuizGrund'
+export { quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
+export { quizZusammenstellen, quizSekunden, type QuizAbgabe, type QuizAnsicht, type QuizEchteFrage } from './quizAufgaben'
 export {
   EINHEIT_MAX,
   FEHLER_ZAHLEN_MAX,

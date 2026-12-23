@@ -17,7 +17,9 @@ So wurde «Brüche» gebaut. So bauen wir jedes weitere Thema. Die Lehrperson pr
 
 ## Live-Quiz: jedes Thema ist dabei
 
-Jedes Thema mit Aufgaben muss auch im Live-Quiz stehen, auf jedem Level. Das Quiz braucht vier Antworten zum Auswählen. Haben die Aufgaben keine (eintippen, ziehen, anmalen), entstehen die Quizfragen in `src/api/quizWandler.ts` (Vorbild: Kopfrechnen). Die falschen Antworten sind typische Fehler. `src/api/quizWandler.test.ts` wird rot, wenn ein Thema oder Level fehlt.
+Das Live-Quiz nimmt genau dieselben Aufgaben wie Sidequests, in derselben Ansicht (`QuizAufgabe.vue` zeigt die echte Aufgabenseite). Ein neues Thema ist automatisch dabei, nichts wird umgeschrieben. Nur eines ist zu tun: Eine **neue Spielart** bekommt in `src/api/quizAufgaben.ts` (`SPIEL_ZEIT`) ihre Zeit: 1.5 = Zahl oder Wort eintippen, 2 = ziehen, ordnen, anmalen, 3 = zeichnen, bauen, mehrere Teile. `src/api/quizAufgaben.test.ts` wird rot, wenn sie fehlt.
+
+Im Quiz gibt es einen Versuch und keine Hinweise. Nach «Abgeben» darf die Aufgabe nicht verraten, ob es stimmt.
 
 ## Stolpersteine aus «Brüche»
 - **Ziehen mit dem Finger:** Die gezogene Karte als schwebendes Element in `<Teleport to="body">` zeigen (sonst verschiebt ein Fenster mit Transformation die Position), die Karte mit Pointer Capture fassen und ein verpasstes Loslassen auffangen (Maustaste bereits oben, Fenster verlassen, Rechtsklick). Immer am Handy testen.

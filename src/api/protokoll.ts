@@ -152,7 +152,7 @@ export function richtigeAntwort(e: Pick<ProtokollEintrag, 'aufgabe' | 'versuche'
   if (a.tabelleFehler) return String(a.tabelleFehler.werte[a.tabelleFehler.fehler])
   if (a.strahl) return `${a.strahl.z}/${a.strahl.n}`
   if (a.ordnen) return a.ordnen.reihenfolge.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
-  if (a.zahl) return String(a.zahl.wert)
+  if (a.zahl) return a.zahl.term?.richtig ?? String(a.zahl.wert)
   if (a.freieZahl) return zahlText(a.freieZahl.wert)
   if (a.eigeneArt) return artLoesung(a.eigeneArt.art, a.eigeneArt.inhalt)
   const r = a.antworten?.[a.richtig]
@@ -176,7 +176,7 @@ export function loesungStand(a: Aufgabe): Record<string, unknown> {
   }
   if (a.strahl) stand.strahlWahl = a.strahl.z
   if (a.ordnen) Object.assign(stand, { ordnenWahl: [...a.ordnen.reihenfolge], ordnenMarken: a.ordnen.reihenfolge.map(() => true) })
-  if (a.zahl) Object.assign(stand, { eingabeZahl: String(a.zahl.wert), feldZahl: 'richtig' })
+  if (a.zahl) Object.assign(stand, { eingabeZahl: a.zahl.term?.richtig ?? String(a.zahl.wert), feldZahl: 'richtig' })
   if (a.freieZahl) Object.assign(stand, { eingabeFrei: String(a.freieZahl.wert), feldFrei: 'richtig' })
   if (a.eigeneArt) stand.art = { loesung: true }
   if (a.spiel) Object.assign(stand, { spielEin: spielLoesung(a.spiel), spielMarken: spielLoesung(a.spiel).map((t) => (t ? 'richtig' : '')) })

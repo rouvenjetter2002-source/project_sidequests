@@ -18,6 +18,8 @@ const props = defineProps<{
   anteil: number
   teilnehmer: QuizTeilnehmer[]
   namenZeigen: boolean
+  /** Bei echten Auswahl-Aufgaben: wie viele Antworten es gibt */
+  anzahlAntworten?: number
   /** Nur in der Auswertung: richtige Antworten und wie viele Kinder welche gewählt haben */
   auswertung?: { richtig: number[]; verteilung: Record<string, number>; richtigAnzahl: number }
 }>()
@@ -39,6 +41,8 @@ onMounted(() => {
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 const gezaehlt = (n: number) => Math.round(n * fortschritt.value)
 const istRichtig = (i: number) => props.auswertung?.richtig.includes(i) ?? false
+/** Bis zu welchem Buchstaben die Zählung geht: mindestens bis D */
+const hoechste = computed(() => Math.max(props.anzahlAntworten ? props.anzahlAntworten - 1 : 3, ...(props.auswertung?.richtig ?? [])))
 const knapp = computed(() => props.countdown <= 5)
 const fertig = computed(() => props.teilnehmer.filter((t) => t.beantwortet).length)
 const figurVon = (t: QuizTeilnehmer) => {
@@ -60,6 +64,9 @@ const figurVon = (t: QuizTeilnehmer) => {
       <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: `${Math.round(anteil * 100)}%` }" /></span>
     </div>
 
+    <!-- Echte Aufgabe wie bei Sidequests -->
+    <slot v-if="$slots.aufgabe" name="aufgabe" />
+    <template v-else>
     <div class="frage-zeile" :class="{ 'frage-zeile--bild': bildUrl }">
       <h1 class="frage"><BruchText :text="frage.frage" /></h1>
       <ZoomBild v-if="bildUrl" :url="bildUrl" :alt="frage.bild?.alt ?? ''" />
@@ -73,8 +80,12 @@ const figurVon = (t: QuizTeilnehmer) => {
         <span v-if="auswertung" class="antwort__zahl">{{ gezaehlt(auswertung.verteilung[String(i)] ?? 0) }}</span>
       </li>
     </ul>
+    </template>
 
     <footer v-if="auswertung" class="stand">
+      <ul v-if="$slots.aufgabe && auswertung.richtig.length" class="gewaehlt" aria-label="So oft gewählt">
+        <li v-for="(b, i) in BUCHSTABEN.slice(0, hoechste + 1)" :key="b" :class="[`antwort--${FARBEN[i]}`, { 'gewaehlt--weg': !istRichtig(i) }]"><b>{{ b }}</b>{{ gezaehlt(auswertung.verteilung[String(i)] ?? 0) }}</li>
+      </ul>
       <p class="stand__zahl"><strong>{{ gezaehlt(auswertung.richtigAnzahl) }}</strong> von {{ teilnehmer.length }} waren richtig</p>
     </footer>
     <footer v-else class="stand">
@@ -131,6 +142,15 @@ const figurVon = (t: QuizTeilnehmer) => {
 .stand { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 0.4rem; }
 .stand__zahl { margin: 0; font-size: 1.5rem; font-weight: 600; opacity: 0.9; }
 .stand__zahl strong { font-size: 2rem; color: var(--aufg-antwort-a-1); }
+.gewaehlt { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0; padding: 0; list-style: none; font-size: 1.6rem; font-weight: 700; }
+.gewaehlt li { --a2: var(--aufg-antwort-a-2); display: flex; align-items: center; gap: 0.9rem; padding: 0.35rem 1.1rem; border-radius: 0.8rem; background: var(--a2); }
+.gewaehlt b { opacity: 0.75; }
+.gewaehlt .gewaehlt--weg { opacity: 0.45; }
+.gewaehlt .antwort--b { --a2: var(--aufg-antwort-b-2); }
+.gewaehlt .antwort--c { --a2: var(--aufg-antwort-c-2); }
+.gewaehlt .antwort--d { --a2: var(--aufg-antwort-d-2); }
+.gewaehlt .antwort--e { --a2: var(--aufg-antwort-e-2); }
+.gewaehlt .antwort--f { --a2: var(--aufg-antwort-f-2); }
 .stand__balken { display: block; height: 0.9rem; border-radius: 0.45rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .stand__balken span { display: block; height: 100%; background: var(--aufg-antwort-a-1); transition: width 0.4s; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
