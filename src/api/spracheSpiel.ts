@@ -46,3 +46,5 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   const f = s.fehler.find((x) => wortSchluessel(x.wert) === e)
   return nein(f?.text ?? (s.schwach && /te$/.test(e) ? `«${ein[0].trim()}» sagt man nicht. ${s.schwach}` : s.tipp), ['fast'])
 }
+/** Reine Auswahl: Ein Klick zählt sofort, es braucht kein «Prüfen» */
+export const spielDirekt = (s: { art: string }): boolean => s.art === 'sWahl' && (s as SpracheSpiel & { wortart?: number }).wortart === undefined
