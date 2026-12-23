@@ -22,8 +22,8 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
       }
     })
   }
-  it('m7, Level 1', async () => {
-    for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'mathe', 'm7', undefined, 1); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]); expect(doppelt(runde!.aufgaben, genauGleich)).toEqual([]) }
+  for (const stufe of [1, 2] as Stufe[]) it(`m7, Level ${stufe}`, async () => {
+    for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]); expect(doppelt(runde!.aufgaben, genauGleich)).toEqual([]) }
   })
   for (const stufe of [1, 2, 3, 4] as Stufe[]) it(`Wortarten, Level ${stufe}`, async () => {
     for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }

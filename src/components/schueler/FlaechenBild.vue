@@ -73,6 +73,44 @@ const einzelne = computed(() => {
   return { b, h, zellen: Array.from({ length: x.anzahl }, (_, i) => { const a = [(b - (spalten * ab - 0.4)) / 2 + (i % spalten) * ab, (h - (2 * ab - 0.4)) / 2 + Math.floor(i / spalten) * ab], z = x.zu?.[i]; return z ? { x: a[0] + ((b - m.b) / 2 + z[0] - a[0]) * t, y: a[1] + ((h - m.h) / 2 + z[1] - a[1]) * t } : { x: a[0], y: a[1] } }) }
 })
 
+/* ---------- Ein Rechteck füllt sich Reihe für Reihe oder verändert seine Form ---------- */
+const feld = computed(() => {
+  const x = props.bild
+  if (x.art !== 'feld') return null
+  const t = weich(lauf.value), [zb, zh] = x.zu ?? [x.b, x.h], mb = Math.max(x.b, zb), mh = Math.max(x.h, zh), k = Math.min(36, 320 / mb, 190 / mh)
+  const b = x.b + (zb - x.b) * t, h = x.h + (zh - x.h) * t, alt = Math.min(x.reihen ?? 0, x.h), neu = x.bis ?? alt
+  /* Gefüllt: ganze Reihen und eine angefangene. Die letzte Reihe kann eine halbe sein */
+  const zahl = x.zu ? h : alt + (neu - alt) * lauf.value, ganz = x.zu ? h : Math.min(neu, lauf.value === 1 ? neu : Math.floor(zahl + 1e-9)), teil = Math.min(1, zahl - ganz), hoch = Math.min(1, neu - ganz)
+  const linien = (bis: number) => [...Array.from({ length: Math.ceil(b) - 1 }, (_, i) => `M${(i + 1) * k} 0V${bis * k}`), ...Array.from({ length: Math.max(0, Math.ceil(bis) - 1) }, (_, i) => `M0 ${(i + 1) * k}H${b * k}`)].join('')
+  const offen = 'offen' in x && x.offen
+  return { k, bb: mb * k, hh: mh * k, dx: ((mb - b) / 2) * k, dy: ((mh - h) / 2) * k, b: b * k, h: h * k, voll: ganz * k, teil: teil * b * k, hoch: hoch * k, netz: offen ? '' : linien(h), netzVoll: linien(ganz), summe: x.bis !== undefined && lauf.value > 0 ? (lauf.value === 1 ? neu * x.b : Math.floor(zahl) * x.b) : null, unten: Math.max(1, ganz) * k, zaun: x.zaun === 'da' ? 1 : x.zaun ? t : 0, lab: x.lab }
+})
+
+/* ---------- Die vier Seiten als zwei gleiche Paare, dann als eine Strecke ---------- */
+const PB = 460
+const paare = computed(() => {
+  const x = props.bild
+  if (x.art !== 'paare') return null
+  const { b, h } = x, liegt = !!x.reihe || !!x.weg, t = weich(lauf.value), auf = liegt ? 1 : t, zu = x.reihe ? t : 0
+  const k = Math.min(34, (PB - 110) / (b + h), 170 / h), kEnd = Math.min(k, (PB - 30) / (2 * (b + h))), kk = k + (kEnd - k) * zu
+  const hoch = liegt ? 150 : Math.max(h * k, 60) + 80, mx = PB / 2, my = hoch / 2, halb = ((b + h) * kk) / 2
+  const mal = (p: number, q: number, u: number) => p + (q - p) * u
+  /* Je Seite: Mitte und Winkel im Rechteck, dann in der Reihe */
+  const l = [
+    { n: b, lang: true, r: 0, x: mx, y: my - (h * k) / 2, w: 0, sx: 0, sy: -14 },
+    { n: h, lang: false, r: 0, x: mx + (b * k) / 2, y: my, w: 90, sx: 24, sy: 7 },
+    { n: b, lang: true, r: 1, x: mx, y: my + (h * k) / 2, w: 0, sx: 0, sy: 28 },
+    { n: h, lang: false, r: 1, x: mx - (b * k) / 2, y: my, w: 90, sx: -24, sy: 7 },
+  ].map((s) => {
+    const ende = (s.lang ? b / 2 : b + h / 2) * kk, seite = s.r ? 1 : -1
+    const rx = mal(mx - halb + ende, mx + (s.r ? 0 : -2 * halb) + ende, zu), ry = mal(my + seite * 24, my, zu)
+    const cx = mal(s.x, rx, auf), cy = mal(s.y, ry, auf)
+    const zeigen = x.weg ? (x.weg === 'lang') === s.lang || props.fertig : !x.ohne || props.fertig
+    return { lang: s.lang, d: `M${(-s.n * kk) / 2} 0H${(s.n * kk) / 2}`, ort: `translate(${cx} ${cy}) rotate(${mal(s.w, 0, auf)})`, tx: cx + mal(s.sx, 0, auf), ty: cy + mal(s.sy, s.r ? 28 : -14, auf), text: zeigen ? String(s.n) : '', leise: !!x.weg && props.fertig && (x.weg === 'lang') === s.lang }
+  })
+  return { hoch, l }
+})
+
 /* ---------- Kästchen ordnen sich zu Reihen mit 5, zwei halbe werden ein ganzes ---------- */
 interface Stueck { ecken: Z[]; x: number; y: number; w: number }
 /** e: Lage des halben Kästchens. Das erste wird unten links, das zweite oben rechts gedreht */
@@ -132,6 +170,21 @@ const gruppen = computed(() => {
 
     <FlaechenFigur v-else-if="bild.art === 'reihen'" :figur="bild.figur" :b="figurMasse.b" :h="figurMasse.h" :hell="bild.hell" :teppich="bild.teppich" :teppich-weg="fertig && bild.hebt" class="fb-figur" />
 
+    <svg v-else-if="feld" :viewBox="`-60 -34 ${feld.bb + 120} ${feld.hh + 46}`" class="fb-feld" :style="{ '--b': feld.bb + 120 }" role="img" aria-label="Rechteck aus Quadraten">
+      <g :transform="`translate(${feld.dx} ${feld.dy})`">
+        <rect :width="feld.b" :height="feld.h" class="fb-leer" /><path :d="feld.netz" class="fb-netz" />
+        <rect :width="feld.b" :height="feld.voll" class="fb-voll" /><rect v-if="feld.teil > 0" :y="feld.voll" :width="feld.teil" :height="feld.hoch" class="fb-voll" /><path :d="feld.netzVoll" class="fb-fugen" />
+        <rect v-if="feld.zaun" :width="feld.b" :height="feld.h" class="fb-rand" pathLength="100" :stroke-dasharray="feld.zaun < 1 ? `${feld.zaun * 100} 200` : undefined" />
+      </g>
+      <text v-if="feld.lab" :x="feld.bb / 2" y="-14" class="fb-zahl fb-zahl--klein">{{ feld.lab[0] }}</text><text v-if="feld.lab" x="-32" :y="feld.hh / 2 + 6" class="fb-zahl fb-zahl--klein">{{ feld.lab[1] }}</text>
+      <text v-if="feld.summe" :x="feld.bb + 30" :y="feld.unten - feld.k / 2 + 7" class="fb-zahl">{{ feld.summe }}</text>
+    </svg>
+
+    <svg v-else-if="paare" :viewBox="`0 0 ${PB} ${paare.hoch}`" class="fb-breit" role="img" aria-label="Zwei lange und zwei kurze Seiten">
+      <path v-for="(p, i) in paare.l" :key="i" :d="p.d" :transform="p.ort" class="fb-rand" :class="{ 'fb-rand--zwei': !p.lang, 'fb-leise': p.leise }" />
+      <text v-for="(p, i) in paare.l" :key="`t${i}`" :x="p.tx" :y="p.ty" class="fb-zahl fb-zahl--klein">{{ p.text }}</text>
+    </svg>
+
     <ul v-else class="fb-gruppen" :class="{ 'fb-gruppen--viele': gruppen.length > 2, 'fb-gruppen--eine': gruppen.length === 1 }">
       <li v-for="g in gruppen" :key="g.name" class="fb-gruppe" :class="{ 'fb-gruppe--muster': g.name === 'Muster' && gruppen.length > 2 }">
         <span v-if="g.name" class="fb-name">{{ g.name }}: <b>{{ g.wert }}</b></span>
@@ -147,6 +200,11 @@ const gruppen = computed(() => {
 .fb { display: flex; justify-content: center; width: 100%; padding: 12px 0; }
 .fb-figur { max-height: 250px; }
 .fb-breit { display: block; width: min(100%, 460px); max-height: 260px; overflow: visible; }
+.fb-feld { display: block; width: min(100%, calc(var(--b) * 1px)); max-height: 250px; }
+.fb-leer { fill: none; stroke: var(--aufg-text-klein); stroke-width: 2; }
+.fb-netz { fill: none; stroke: var(--aufg-trenner); stroke-width: 1.5; }
+.fb-voll { fill: var(--aufg-bild-blau); }
+.fb-fugen { fill: none; stroke: var(--aufg-karte); stroke-width: 2; }
 .fb-paar { display: block; width: min(100%, 340px); }
 .fb-einzeln { display: block; width: min(100%, calc(var(--b) * 1px)); max-height: 240px; }
 .fb-rand { fill: none; stroke: var(--aufg-bild-orange); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.5s; }
