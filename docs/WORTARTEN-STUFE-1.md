@@ -1,4 +1,4 @@
-# Wortarten, Level 1: Nomen, Verben und Adjektive erkennen (Entwurf zum Freigeben)
+# Wortarten, Level 1: Nomen, Verben und Adjektive erkennen (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
 Alle einzelnen Wörter stehen in GROSSBUCHSTABEN. In einer Serie kommt keine Aufgabe zweimal vor.
@@ -55,5 +55,6 @@ Beispiel zu HUNGER, MÜDE, DURST, ANGST:
 
 Beim ersten Fehler kommt ein Tipp mit dem Wort, beim zweiten die Lösung. Die Zeichnung springt nicht.
 
-## Was dafür neu gebaut wird
-Die Körbe, die Karten und das Fenster der Erklärung gibt es schon. Neu sind der Testsatz mit Lücke und das Eintippen von Wörtern auf der Aufgabenseite.
+## Wo es steht
+- Wörter und Aufgaben: `src/api/wortarten.ts`. Regeln: `src/api/spracheSpiel.ts` (für alle Sprachfächer brauchbar). Zeichnung: `SpracheSpiel.vue`, `WortprobeBild.vue`. Test: `src/api/wortarten.test.ts`.
+- Solange ein Level noch keine Aufgaben hat, steht dort «Level 2 kommt bald», und es gibt keinen Stern dafür.

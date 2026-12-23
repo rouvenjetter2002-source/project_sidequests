@@ -1,0 +1,35 @@
+<script setup lang="ts">
+/* Erklärung «Wortarten»: Die Wortkarte gleitet nach der Antwort in den Testsatz. Passt sie, trägt sie ihre Wortart und Farbe, sonst ✗. */
+import { computed } from 'vue'
+import { WORTARTEN } from '../../api'
+import type { ErkBild } from '../../api/erklaerungKarte'
+
+const props = defineProps<{ bild: Extract<ErkBild, { art: 'wortprobe' }>; fertig: boolean }>()
+const passt = computed(() => props.bild.wortart !== null)
+</script>
+
+<template>
+  <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still }">
+    <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.wort }}</p>
+    <p class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.form }}</span></b><span>{{ bild.satz[1] }}</span></p>
+    <p v-if="!bild.still" class="wp-schild" :class="passt ? `wp-art--${bild.wortart}` : 'wp-nein'">{{ passt ? `✓ ${WORTARTEN[bild.wortart!]}` : '✗ passt nicht' }}</p>
+  </div>
+</template>
+
+<style scoped>
+.wp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--abstand-3); width: 100%; min-height: 190px; color: var(--aufg-frage-text); }
+.wp p { margin: 0; }
+.wp-karte { padding: var(--abstand-2) var(--abstand-4); font-size: var(--spiel-geschichte); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); transition: transform 0.6s ease-in-out, opacity 0.25s ease-in 0.45s; }
+.wp--fertig .wp-karte { transform: translateY(62px); opacity: 0; }
+.wp-satz { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); font-size: var(--spiel-geschichte); text-align: center; }
+.wp-satz > span:empty { display: none; }
+.wp-luecke { box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); min-width: 90px; border: var(--linie-mittel) dashed var(--farbe-art, var(--aufg-gold-rand)); border-radius: var(--radius-klein); transition: border-color 0.3s 0.6s, color 0.3s 0.6s; }
+.wp--fertig .wp-luecke { border-style: solid; color: var(--farbe-art, inherit); }
+.wp-schild { font-size: var(--text-normal); font-weight: var(--gewicht-fett); color: var(--farbe-art); opacity: 0; transition: opacity 0.3s 0.7s; }
+.wp--fertig .wp-schild { opacity: 1; }
+.wp-art--0 { --farbe-art: var(--wort-nomen); }
+.wp-art--1 { --farbe-art: var(--wort-verb); }
+.wp-art--2 { --farbe-art: var(--wort-adjektiv); }
+.wp-nein { --farbe-art: var(--aufg-falsch); }
+@media (prefers-reduced-motion: reduce) { .wp * { transition: none; } }
+</style>

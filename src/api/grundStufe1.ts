@@ -228,7 +228,7 @@ export function pruefeSpiel(s: GrundSpiel, ein: string[]): SpielPruefung {
 
 /* ---------- Aufgaben ---------- */
 
-function zufallVon(samen: number) {
+export function zufallVon(samen: number) {
   let a = samen >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0

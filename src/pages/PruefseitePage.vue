@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
             <button v-for="g in ANSICHTEN" :key="g.id" type="button" class="pille" :class="{ 'pille--an': ansicht === g.id }" :aria-pressed="ansicht === g.id" @click="ansicht = g.id">{{ g.label }}</button>
           </div>
         </div>
-        <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" fach-name="Mathe" :thema-name="kurzName(typ)" @blaettern="blaettern" />
+        <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" :fach-name="aufgabe?.themaId.startsWith('d') ? 'Deutsch' : 'Mathe'" :thema-name="kurzName(typ)" @blaettern="blaettern" />
         <div class="zeile">
           <AppButton text="Vorherige Aufgabe" icon="pfeil-links" nur-icon variante="sekundaer" groesse="klein" :gesperrt="nr === 0 || notizOffen" @click="blaettern(-1)" />
           <span class="leise">Probe {{ nr + 1 }} von {{ probe.length }} <template v-if="pool.length > probe.length">(aus {{ tausender(pool.length) }})</template></span>
