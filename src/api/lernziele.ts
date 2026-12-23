@@ -144,6 +144,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa1-proben', stufe: 1, name: 'Wortarten mit Proben prüfen', vorlagen: ['wortarten1-probe', 'wortarten1-form'] },
   { id: 'wa2-satz', stufe: 2, name: 'Nomen, Verben und Adjektive im Satz bestimmen', vorlagen: ['wortarten2-anmalen', 'wortarten2-fehler'] },
   { id: 'wa2-verb', stufe: 2, name: 'Das ganze Verb im Satz finden', vorlagen: ['wortarten2-verbteile', 'wortarten2-grundform'] },
+  { id: 'wa3-rolle', stufe: 3, name: 'Pronomen als Begleiter und Stellvertreter unterscheiden', vorlagen: ['wortarten3-gemeint', 'wortarten3-begleiter'] },
+  { id: 'wa3-finden', stufe: 3, name: 'Pronomen finden und benennen', vorlagen: ['wortarten3-antippen', 'wortarten3-sortieren'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */

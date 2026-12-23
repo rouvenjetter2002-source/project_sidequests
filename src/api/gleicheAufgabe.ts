@@ -21,7 +21,7 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'wZahlen': return `${k}${zahlen(s.felder.map((f) => f.wert))}|${zahlen((s.figur.boegen ?? []).map((b) => b.t ?? ''))}|${zahlen((s.figur.linien ?? []).map((l) => l.t ?? ''))}`
     case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
     case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
-    case 'sKoerbe': return `${k}${zahlen(s.karten)}`
+    case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
     case 'sForm': return `${k}${s.reihe.join()}`
     case 'sSatz': return `${a.vorlage}|${s.woerter.join(' ')}`
     default: return JSON.stringify(a, (n, w) => (OHNE.has(n) ? undefined : w))

@@ -2,7 +2,7 @@
 /* Spiel-Aufgaben der Sprachfächer: Karten in Körbe legen, eine Form eintippen, Wörter im Satz anmalen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in spracheSpiel.ts). */
 import { computed, ref } from 'vue'
-import { WORTARTEN, type SpielMarke, type SpracheSpiel } from '../../api'
+import { WORTFARBEN, type SpielMarke, type SpracheSpiel } from '../../api'
 import { useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: SpracheSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Nur ansehen (Bild in der Erklärung): ohne Farbwahl */ bild?: boolean }>()
@@ -20,7 +20,9 @@ function lege(k: number, ziel: string) { gewaehlt.value = null; setze(k, ziel) }
 function weg(k: number) { gewaehlt.value = null; if (liegt(k)) setze(k, '') }
 function tippKarte(k: number) {
   if (props.gesperrt) return
-  if (liegt(k)) weg(k)
+  /* Ist eine andere Karte gewählt, kommt sie in diesen Korb (sonst nähme ein Tipp in den vollen Korb eine Karte heraus) */
+  if (liegt(k) && gewaehlt.value !== null) lege(gewaehlt.value, props.ein[k])
+  else if (liegt(k)) weg(k)
   else gewaehlt.value = gewaehlt.value === k ? null : k
 }
 function tippKorb(j: number) { if (!props.gesperrt && gewaehlt.value !== null) lege(gewaehlt.value, String(j)) }
@@ -28,7 +30,9 @@ const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-
 
 /* ---------- Eintippen ---------- */
 const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) => t.split('□')) : []))
-const lang = (z: string[]) => z.join('').length > 18
+/** Das gemeinte Nomen in der ersten Zeile unterstreichen */
+const unterteilt = (t: string, i: number) => { const u = s.value.art === 'sForm' && i === 0 ? s.value.unter : undefined; return u && t.includes(u) ? [t.slice(0, t.indexOf(u)), u, t.slice(t.indexOf(u) + u.length)] : [t] }
+const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.value.unter ? 12 : 18)
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
 const satz = computed(() => (s.value.art === 'sSatz' ? s.value : null))
@@ -66,13 +70,14 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 <template>
   <div class="sp" :class="{ 'sp--bild': bild }" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <template v-if="s.art === 'sKoerbe'">
+      <p v-if="s.satz" class="sp-lauf"><template v-for="(w, i) in s.satz" :key="i"><b v-if="w.an" class="sp-markiert"><sup v-if="w.nr">{{ w.nr }}</sup>{{ w.t.replace(/[.,!?]+$/, '') }}</b><span v-if="w.an">{{ /[.,!?]*$/.exec(w.t)![0] }}</span><span v-if="!w.an">{{ w.t }}</span>{{ ' ' }}</template></p>
       <p v-if="!gesperrt" class="sp-klein">Ziehe jede Karte in einen Korb. Oder tippe zuerst die Karte an und dann den Korb.</p>
       <div class="sp-karten">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
       <div class="sp-koerbe" :class="`sp-koerbe--${s.koerbe.length}`">
         <div v-for="(name, j) in s.koerbe" :key="j" class="sp-korb" :class="[farbe(j), { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(j) }]" :data-ziel="j" @click="tippKorb(j)">
-          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name }}</button>
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name.replace(/(?<=.)pronomen$/, '\u00ADpronomen') }}<small v-if="s.hilfe">{{ s.hilfe[j] }}</small></button>
           <template v-for="(k, i) in karten" :key="i">
             <button v-if="ein[i] === String(j)" type="button" class="sp-karte sp-karte--drin" :class="marke(i)" :disabled="gesperrt" @pointerdown="greif($event, i)" @click.stop="getippt(() => tippKarte(i))">{{ k }}</button>
           </template>
@@ -82,7 +87,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 
     <div v-else-if="satz" class="sp-satzfeld" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
       <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt }" role="group" aria-label="Farbe wählen">
-        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="farbe1 = f">{{ WORTARTEN[f] }}</button>
+        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="farbe1 = f">{{ WORTFARBEN[f] }}</button>
       </div>
       <p v-if="!gesperrt" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
       <div class="sp-satz" :class="{ 'sp-satz--klammer': satz.klammer }">
@@ -92,15 +97,15 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
           :style="{ '--nr': i - ersterTeil }" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)"
         >
           <span>{{ w }}</span>
-          <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? WORTARTEN[Number(wortFarbe(i))][0] : '' }}</small>
-          <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTARTEN[Number(wortFarbe(i))] }}</span>
+          <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? WORTFARBEN[Number(wortFarbe(i))].slice(0, 1) : '' }}</small>
+          <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] || 'gewählt' }}</span>
         </button>
       </div>
     </div>
 
     <div v-else class="sp-reihe">
       <p v-for="(z, i) in zeilen" :key="i" class="sp-form" :class="{ 'sp-form--lang': lang(z) }">
-        <span>{{ z[0] }}</span>
+        <span><template v-for="(t, k) in unterteilt(z[0], i)" :key="k"><u v-if="k === 1">{{ t }}</u><template v-else>{{ t }}</template></template></span>
         <template v-if="z.length > 1"><input class="sp-feld" :class="marke(0)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" aria-label="Die fehlende Form" :value="ein[0]" :disabled="gesperrt" @input="setze(0, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" /><span>{{ z[1] }}</span></template>
       </p>
     </div>
@@ -120,6 +125,9 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-weg { visibility: hidden; }
 .sp-karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); outline: var(--linie-mittel) solid var(--aufg-gold-1); }
 .sp-koerbe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); width: var(--spiel-text); }
+.sp-koerbe--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.sp-koerbe--4 .sp-korb { min-height: 170px; }
+@media (max-width: 700px) { .sp-koerbe--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-koerbe--4 .sp-korb { min-height: 130px; } }
 .sp-koerbe--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sp-korb { display: flex; flex-direction: column; gap: var(--abstand-1); min-width: 0; min-height: 210px; padding: var(--abstand-1); background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--farbe-art, var(--aufg-chip-rand)); border-radius: var(--radius); }
 .sp-korb--bereit { cursor: pointer; border-style: solid; }
@@ -127,9 +135,17 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-korbname { padding: var(--abstand-1) 0; background: none; border: 0; font: inherit; font-size: clamp(14px, 4vw, 19px); font-weight: var(--gewicht-fett); color: var(--farbe-art, var(--aufg-gold-text)); }
 .sp-korbname:disabled { opacity: 1; cursor: default; }
 .sp-karte--drin { width: 100%; min-height: 44px; font-size: clamp(11px, 3vw, 16px); border-color: var(--farbe-art, var(--aufg-gold-rand)); }
+.sp-koerbe--2 .sp-karte--drin, .sp-koerbe--4 .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
 .sp-art--0 { --farbe-art: var(--wort-nomen); }
 .sp-art--1 { --farbe-art: var(--wort-verb); }
 .sp-art--2 { --farbe-art: var(--wort-adjektiv); }
+.sp-art--3 { --farbe-art: var(--wort-pronomen); }
+.sp-art--4 { --farbe-art: var(--aufg-gold-1); }
+.sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
+.sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
+.sp-markiert sup { margin-right: 3px; font-size: 0.65em; line-height: 1; }
+.sp-form u { text-decoration: underline; text-decoration-color: var(--wort-pronomen); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.sp-korbname small { display: block; margin-top: 2px; font-size: var(--text-klein); font-weight: var(--gewicht-normal); line-height: 1.3; color: var(--aufg-frage-text); }
 .sp-reihe { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: center; }
 .sp-form { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 48px; font-size: var(--spiel-schrift); }
 .sp-form > span:empty { display: none; }
