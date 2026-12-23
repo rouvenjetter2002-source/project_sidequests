@@ -308,12 +308,13 @@ const ZAHLWORT: Record<string, number> = { zwei: 2, drei: 3, vier: 4, fünf: 5, 
 const beweisTeilbar: Weg = (a) => {
   const v = teileDerId(a)[2]
   const wort = /(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf) aufeinander/i.exec(a.frage)?.[1].toLowerCase()
-  const zahlen = wort ? bisN(ZAHLWORT[wort]).map((i) => i - 1) : (/Zahlen (.+?)(?: zusammen)?\. Schreibe/.exec(a.frage)![1].split(', ').map((t) => bausteine(t)[1]?.k ?? 0))
-  const n = zahlen.length, s = zahlen.reduce((x, y) => x + y, 0)
+  const ab = Number(/(?:beginnen mit|erste heisst) n\+(\d+)/.exec(a.frage)?.[1] ?? 0)
+  const zahlen = wort ? bisN(ZAHLWORT[wort]).map((i) => i - 1 + ab) : (/Zahlen (.+?)(?: zusammen)?\. Schreibe/.exec(a.frage)![1].split(', ').map((t) => bausteine(t)[1]?.k ?? 0))
+  const n = zahlen.length, s = zahlen.reduce((x, y) => x + y, 0), plus = zahlen.filter((x) => x > 0)
   const text = zahlen.map((x) => (x ? `${v}+${x}` : v))
   const kurz = n > 5 ? `${text.slice(0, 3).join(', ')}, …, ${text[n - 1]}` : text.join(', ')
   const teil3 = a.id.includes('teilbar-3')
-  const summe = z('Die Zahlen', `Zähle die Zahlen ohne ${v} zusammen: ${zahlen.slice(1).join(' + ')}.`, 'Zusammen:', s, n > 3 ? 'Nimm immer die kleinste und die grösste zusammen, das geht schneller.' : n === 2 ? 'Es ist nur eine Zahl da.' : 'Zähle Schritt für Schritt zusammen.', n === 2 ? `Es ist nur die ${s}.` : `${zahlen.slice(1).join(' + ')} = ${s}`, L(kurz))
+  const summe = z('Die Zahlen', `Zähle die Zahlen ohne ${v} zusammen: ${plus.join(' + ')}.`, 'Zusammen:', s, n > 3 ? 'Nimm immer die kleinste und die grösste zusammen, das geht schneller.' : plus.length === 1 ? 'Es ist nur eine Zahl da.' : 'Zähle Schritt für Schritt zusammen.', plus.length === 1 ? `Es ist nur die ${s}.` : `${plus.join(' + ')} = ${s}`, L(kurz))
   if (teil3) return [summe, z('Durch die Anzahl teilen', `Die Summe ist ${n}${v}+${s}. Teile die ${s} durch ${n}.`, 'Ergebnis:', s / n, `Wie oft passt ${n} in ${s}?`, `${s} : ${n} = ${s / n}`, L([`${n}${v}+${s} = ${n}(${v}+?)`, `${n}${v}+${s} = ${n}(${v}+${s / n})`])), w('Beispiel oder Beweis?', 'Reicht ein Beispiel, um «immer» zu zeigen?', ['Nein, es zeigt nur diese eine Zahl.', 'Ja, ein Beispiel genügt.'], '«Immer» meint unendlich viele Zahlen.', 'Ein Beispiel genügt nicht. Es braucht einen Term.'), ende(a, `Welche Antwort zeigt, dass die ganze Summe ${n} mal etwas ist?`, null, `${n}${v}+${s} = ${n}(${v}+${s / n}): Das ist ${n} mal eine ganze Zahl.`)]
   return [z(`Wie viele ${v}?`, wort ? `Die Zahlen heissen ${kurz}. Wie oft kommt ${v} vor?` : `Wie oft kommt ${v} in ${kurz} vor?`, 'So oft:', n, `In jeder der Zahlen steht ein ${v}.`, `${n}-mal ${v}: ${n}${v}`, L(kurz)), summe, ende(a, `Schreibe zuerst die ${v}, dann plus die Zahl.`, L(kurz), `Zusammen: ${n}${v}+${s}`)]
 }

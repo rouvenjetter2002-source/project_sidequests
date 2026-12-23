@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { dossierUebungen } from './dossier'
+import { aufgabenPool } from './dummyAufgaben'
+import { dossierUebungen, fuerPapier } from './dossier'
+import { RECHTECK_VORLAGEN } from './rechteckSpiel'
 import { lektionSchritte } from './lektionSchritte'
 
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
 
 describe('Übungsseiten im Dossier', () => {
   for (const id of FERTIG) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
@@ -19,7 +21,7 @@ describe('Übungsseiten im Dossier', () => {
             expect(`${d.frage} ${d.loesung} ${d.weg ?? ''}`).not.toMatch(/undefined|NaN|null/)
             expect(d.loesung.length, d.frage).toBeGreaterThan(0)
             /* Jede Aufgabe hat einen Platz für die Antwort */
-            expect(!!(d.etikett || d.optionen || d.gitter || d.aussagen || d.zeichnen), d.frage).toBe(true)
+            expect(!!(d.etikett || d.optionen || d.gitter || d.aussagen || d.zeichnen || d.rechteck?.flat().includes(null) || d.zeilen?.some((z) => z.includes('____'))), d.frage).toBe(true)
             if (d.optionen) expect(d.optionen['ABCDEF'.indexOf(d.loesung[0])]).toBe(d.loesung.slice(3))
           }
         }
@@ -30,6 +32,18 @@ describe('Übungsseiten im Dossier', () => {
       expect(alle.size, 'jedes Kind hat andere Aufgaben').toBe(6)
     })
   }
+  it('Lektion 5: jeder der zwölf Aufgabentypen geht auch auf Papier', () => {
+    for (const v of RECHTECK_VORLAGEN) for (const a of aufgabenPool.filter((x) => x.vorlage === v)) {
+      const d = fuerPapier(a)
+      expect(d, a.id).not.toBeNull()
+      expect(d!.frage, a.id).not.toMatch(/Stecke|Schnur|Griff|Lege |Korb|Karte/)
+      if (a.spiel?.art === 'rSchnitt') {
+        /* Teil links und rechts zusammen sind das ganze Beet */
+        const { beet, stelle, seite } = a.spiel
+        expect(d!.loesung.startsWith(seite === 'rechts' ? `${beet.kurz - stelle} m` : `${beet.lang > 1 ? beet.lang : ''}n+${stelle} m`) || stelle === 0, d!.loesung).toBe(true)
+      }
+    }
+  })
   it('gleicher Samen: gleiche Aufgaben', () => {
     expect(dossierUebungen(['tv-4-2', 'tv-5-1'], 'x')).toEqual(dossierUebungen(['tv-4-2', 'tv-5-1'], 'x'))
   })

@@ -9,7 +9,7 @@ import { fuerKindAusgeblendet } from './dummy'
 import { lernzielVon } from './lernziele'
 import { zufall } from './plaettchen'
 import type { Aufgabe, AufgabeLegen, PlaettchenReihen, Schwierigkeit } from './types'
-import { gegenText } from './rechteckSpiel'
+import { gegenText, KORB_NAME, tabelleFeld } from './rechteckSpiel'
 import { schrittText, standTerm, trickStaende, trickWert } from './trick'
 import { quadratWeg, umTerm } from './umformSpiel'
 
@@ -32,6 +32,10 @@ export interface DossierAufgabe {
   reihe?: (number | null)[]
   /** Behauptungen zum Ankreuzen: immer, manchmal, nie */
   aussagen?: string[]
+  /** Andere Spalten zum Ankreuzen als immer, manchmal, nie */
+  spalten?: string[]
+  /** Rechteck als Tabelle, erste Zeile die Längen, erste Spalte die Breite, null = leer */
+  rechteck?: (string | null)[][]
   optionen?: string[]
   /** Beschriftung vor der Antwortlinie */
   etikett?: string
@@ -51,7 +55,7 @@ const bildHoehe = (p: PlaettchenReihen) => p.reihen.reduce((h, r) => h + Math.ma
 
 /** Macht aus einer Bildschirm-Aufgabe eine für Papier. null = geht auf Papier nicht. */
 export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
-  const basis = { id: a.id, stufe: a.schwierigkeit ?? 2, frage: ohneFarbe(a.frage) }
+  const basis = { id: a.id, stufe: a.schwierigkeit ?? 2, frage: ohneFarbe(a.frage).replace(/(\d) m²/g, '$1\u00a0m²') }
   const s = a.spiel
   if (s) {
     const weg = a.erklaerung.kontrolle ?? undefined
@@ -67,7 +71,20 @@ export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
     if (s.art === 'uHeft') return { ...basis, frage: `${s.wer} hat eine Klammer aufgelöst und dabei einen Fehler gemacht. Kreise die erste falsche Zeile ein und schreibe sie richtig.`, zeilen: s.zeilen, etikett: 'Richtig:', loesung: a.antworten[0].text }
     if (s.art === 'uKoerbe') return { ...basis, frage: 'Stimmt das für jede Zahl n (immer), nur für eine Zahl (manchmal) oder für keine (nie)? Kreuze an.', aussagen: s.aussagen.map((x) => `${x.l} = ${x.r}`), loesung: s.aussagen.map((x) => `${x.l} = ${x.r}: ${KORB[x.korb]}`).join('; ') }
     if (s.art === 'rTerm') return { ...basis, frage: s.form === 'bild' ? `Ein Beet ist ${s.beet.breit} m breit und ${umTerm({ a: s.beet.lang, b: s.beet.kurz })} m lang. Zeichne es und schreibe die Fläche als Term.` : a.frage, etikett: 'Fläche:', loesung: a.antworten[0].text, weg }
-    if (s.art === 'rFinden') return { ...basis, ohneNummer: true, frage: `${a.frage} Schreibe zu jedem die Breite und die Länge auf.`, zeilen: s.breiten.map((k) => `Breite: ${k ?? '______'}     Länge: ____________`), loesung: weg ?? '' }
+    if (s.art === 'rBeet') return { ...basis, frage: `Ein Beet hat die Fläche ${s.term} Quadratmeter. Seine Länge ist ${umTerm({ a: s.lang, b: 0 })} plus eine Zahl. Zeichne das Beet und schreibe Breite und Länge an.`, zeichnen: true, etikett: 'Breite und Länge:', loesung: a.antworten[0].text }
+    if (s.art === 'rPaare') return { ...basis, ohneNummer: true, frage: `Welcher Term passt wozu? Ein Term bleibt übrig: ${s.karten.join(',  ')}`, zeilen: s.plaetze.map((p) => `${p.beet ? `Fläche: ${p.beet.breit} m breit und ${umTerm({ a: p.beet.lang, b: p.beet.kurz })} m lang` : p.text.replace(' m²', '\u00a0m²')}\nTerm: ____________`), loesung: s.loesung.map((k) => s.karten[k]).join(', ') }
+    if (s.art === 'rSchnitt') {
+      const { breit, lang, kurz } = s.beet
+      const teil = s.seite === 'rechts' ? String(breit * (kurz - s.stelle)) : umTerm({ a: breit * lang, b: breit * s.stelle })
+      return { ...basis, frage: `Ein Beet ist ${breit} m breit und ${umTerm({ a: lang, b: kurz })} m lang. Du teilst es in zwei Teile. Der ${s.seite === 'rechts' ? 'rechte' : 'linke'} Teil soll ${teil} m² gross sein. Wie lang ist er?${s.ganz ? ' Schreibe auch die ganze Fläche ohne Klammer.' : ''}`, etikett: s.ganz ? 'Länge, ganze Fläche:' : 'Länge:', loesung: `${s.seite === 'rechts' ? kurz - s.stelle : umTerm({ a: lang, b: s.stelle })} m${s.ganz ? `, ganze Fläche ${umTerm({ a: breit * lang, b: breit * kurz })}` : ''}` }
+    }
+    if (s.art === 'rTabelle') {
+      const feld = (f: string) => (s.weg.includes(f) ? null : tabelleFeld(s, f))
+      return { ...basis, frage: `${a.frage} Fülle die leeren Felder aus.`, rechteck: [['Breite ⋅ Länge', ...s.laengen.map((_, i) => feld(`l${i}`))], [feld('b'), ...s.laengen.map((_, i) => feld(`f${i}`))]], loesung: a.antworten[0].text }
+    }
+    if (s.art === 'rTrick') return { ...basis, ohneNummer: true, frage: a.frage.replace(/ Lege die Anweisungen.*$/, ` Schreibe die Anweisungen in der richtigen Reihenfolge auf.${s.karten.length > s.plaetze ? ' Eine bleibt übrig.' : ''}`), zeilen: [s.karten.map((k) => schrittText(k).replace(/\.$/, '')).join('  |  '), ...Array.from({ length: s.plaetze }, (_, i) => `${i + 1}.  ______________________`)], loesung: `Zum Beispiel: ${a.antworten[0].text}` }
+    if (s.art === 'rKoerbe') return { ...basis, frage: 'Für n setzt du ganze Zahlen ein. Ist das Ergebnis immer gerade, immer ungerade oder mal so, mal so? Kreuze an.', aussagen: s.terme.map((x) => x.t), spalten: Object.values(KORB_NAME), loesung: s.terme.map((x) => `${x.t}: ${KORB_NAME[x.korb]}`).join('; ') }
+    if (s.art === 'rFinden') return { ...basis, ohneNummer: true, frage: `${a.frage} Schreibe zu jedem die Breite und die Länge auf.`, zeilen: s.breiten.map((k) => `Breite: ${k ?? '______'}     Länge: _________`), loesung: weg ?? '' }
     if (s.art === 'rKette') return { ...basis, ohneNummer: true, zeilen: ['Denk dir eine Zahl:  n', ...s.schritte.map((x, i) => `${schrittText(x)}  ${s.weg.includes(i) ? '____________' : standTerm(trickStaende(s.schritte)[i + 1])}`)], loesung: a.antworten[0].text }
     if (s.art === 'rLesen') return { ...basis, ohneNummer: true, frage: `${a.frage} Der Trick: Denk dir eine Zahl. ${s.schritte.map(schrittText).join(' ')}`, zeilen: s.personen.map((x) => `${x.name}: Ergebnis ${trickWert(trickStaende(s.schritte)[s.schritte.length], x.zahl)}, gedachte Zahl ______`), loesung: s.personen.map((x) => `${x.name}: ${x.zahl}`).join(', ') }
     if (s.art === 'rGegen') return { ...basis, ohneNummer: true, zeilen: s.saetze.map((x) => `${gegenText(x)} n\u00a0=\u00a0____`), loesung: weg ?? '' }

@@ -8,7 +8,7 @@ import PlaettchenFolge from './PlaettchenFolge.vue'
 const props = defineProps<{ aufgabe: DossierAufgabe; nr: number }>()
 const svgUrl = computed(() => (props.aufgabe.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.aufgabe.svg)}` : ''))
 /** Bei Ankreuz-Aufgaben braucht es kaum Platz zum Rechnen */
-const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter)
+const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter && !props.aufgabe.rechteck)
 </script>
 
 <template>
@@ -21,8 +21,9 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter)
     <ul v-if="aufgabe.zeilen" class="da__zeilen" :class="{ 'da__zeilen--frei': aufgabe.ohneNummer }"><li v-for="(z, i) in aufgabe.zeilen" :key="i"><span v-if="aufgabe.zeilen.length > 1 && !aufgabe.ohneNummer">{{ i ? `Zeile ${i}` : 'Aufgabe' }}</span>{{ z }}</li></ul>
     <div v-if="aufgabe.reihe" class="da__reihe"><span v-for="(z, i) in aufgabe.reihe" :key="i">{{ z ?? '' }}</span></div>
     <div v-if="aufgabe.gitter" class="da__gitter"><span v-for="(f, i) in aufgabe.gitter" :key="i">{{ f ?? '' }}</span></div>
+    <table v-if="aufgabe.rechteck" class="da__rechteck"><tbody><tr v-for="(z, i) in aufgabe.rechteck" :key="i"><td v-for="(f, k) in z" :key="k">{{ f ?? '' }}</td></tr></tbody></table>
     <table v-if="aufgabe.aussagen" class="da__aussagen">
-      <thead><tr><th /><th>immer</th><th>manchmal</th><th>nie</th></tr></thead>
+      <thead><tr><th /><th v-for="k in aufgabe.spalten ?? ['immer', 'manchmal', 'nie']" :key="k">{{ k }}</th></tr></thead>
       <tbody><tr v-for="x in aufgabe.aussagen" :key="x"><td>{{ x }}</td><td v-for="k in 3" :key="k"><i class="da__kasten" /></td></tr></tbody>
     </table>
     <ul v-if="aufgabe.optionen" class="da__optionen"><li v-for="(o, i) in aufgabe.optionen" :key="o"><i class="da__kasten" /><b>{{ BUCHSTABEN[i] }}</b><span>{{ o }}</span></li></ul>
@@ -61,6 +62,10 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter)
 .da__reihe span { display: grid; place-items: center; min-width: 11mm; height: 9mm; border: 1.5px solid var(--aufg-text-klein); border-radius: 1.5mm; font-weight: 700; }
 .da__gitter { align-self: center; display: grid; grid-template-columns: repeat(3, 21mm); border: 1px solid var(--aufg-text-klein); }
 .da__gitter span { display: grid; place-items: center; height: 11mm; border: 1px solid var(--aufg-text-klein); font-weight: 700; }
+.da__rechteck { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-weight: 700; }
+.da__rechteck td { height: 15mm; padding: 1mm; border: 1.5px solid var(--aufg-text-klein); }
+.da__rechteck tr:first-child td { height: 10mm; }
+.da__rechteck tr:first-child td:first-child { font-size: 12px; font-weight: 400; }
 .da__aussagen { width: 100%; border-collapse: collapse; }
 .da__aussagen th { font-size: 13px; }
 .da__aussagen td { padding: 1.2mm 0; border-top: 1px solid var(--aufg-chip-rand); font-weight: 700; }

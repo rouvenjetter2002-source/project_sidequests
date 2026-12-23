@@ -141,38 +141,42 @@ export function beweisErgebnisAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 /* ═══════ Vorlage 3: «Teilbarkeit begründen» ═══════ */
 const summeK = (k: number, d = 1) => (d * k * (k - 1)) / 2
 const WORT: Record<number, string> = { 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs', 7: 'sieben', 9: 'neun', 11: 'elf' }
+/** Die Zahl heisst hier immer n, wie in der Lektion. Verschieden sind Anzahl, Abstand und Anfang (n, n+1 oder n+2) */
 export function beweisTeilbarAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const L = 'n'
   const e: Aufgabe[] = []
   let v = 200
-  const l1: { k: number; L: string }[] = []
-  for (const k of [2, 3, 4, 5]) for (const L of ['n', 'a', 'x']) l1.push({ k, L })
-  l1.forEach(({ k, L }, i) => {
-    const r = lin5(k, summeK(k), L)
+  const l1: { k: number; ab: number }[] = []
+  for (const ab of [0, 1, 2]) for (const k of [2, 3, 4, 5]) l1.push({ k, ab })
+  l1.forEach(({ k, ab }, i) => {
+    const T = summeK(k) + k * ab
+    const r = lin5(k, T, L)
     const x = auswahl({
-      id: `beweis-teilbar-1-${i}-${L}-${k}`, vorlage: 'beweis-teilbar', s: 1, themaId, stufe, frage: `${WORT[k].replace(/^./, (c) => c.toUpperCase())} aufeinanderfolgende Zahlen beginnen mit ${L}. Welcher Term ist ihre Summe?`, richtig: r, dreh: i, hinweise: H_TEILBAR, v: v++,
-      antworten: wahl([[r, 'Die Zahlen werden grösser, das gibt zusammen eine Zahl dazu.'], [lin5(k, 0, L), `Nur ${L} gezählt, die nächsten Zahlen sind grösser.`], [lin5(1, summeK(k), L), `Der Buchstabe ${L} kommt in jeder Zahl vor.`], [lin5(k, summeK(k) + 1, L), 'Die Zahl hinter dem Plus stimmt nicht. Zähle die Zahlen einzeln zusammen.']]),
+      id: `beweis-teilbar-1-${i}-${L}-${k}-${ab}`, vorlage: 'beweis-teilbar', s: 1, themaId, stufe, frage: `${WORT[k].replace(/^./, (c) => c.toUpperCase())} aufeinanderfolgende Zahlen beginnen mit ${lin5(1, ab, L)}. Welcher Term ist ihre Summe?`, richtig: r, dreh: i, hinweise: H_TEILBAR, v: v++,
+      antworten: wahl([[r, 'Die Zahlen werden grösser, das gibt zusammen eine Zahl dazu.'], [lin5(k, 0, L), `Nur ${L} gezählt, die nächsten Zahlen sind grösser.`], [lin5(1, T, L), `Der Buchstabe ${L} kommt in jeder Zahl vor.`], [lin5(k, T + 1, L), 'Die Zahl hinter dem Plus stimmt nicht. Zähle die Zahlen einzeln zusammen.']]),
     })
     if (x) e.push(x)
   })
-  const l2: { k: number; d: number; L: string }[] = []
-  for (const k of [2, 3, 4, 5]) for (const d of [1, 2]) for (const L of ['n', 'a', 'x']) l2.push({ k, d, L })
-  waehle5(l2, 14).forEach(({ k, d, L }, i) => {
-    const zahlenText = Array.from({ length: k }, (_, j) => lin5(1, j * d, L)).join(', ')
-    const r = lin5(k, summeK(k, d), L)
+  const l2: { k: number; d: number; ab: number }[] = []
+  for (const k of [2, 3, 4, 5]) for (const d of [1, 2]) for (const ab of [0, 1, 2]) l2.push({ k, d, ab })
+  waehle5(l2, 14).forEach(({ k, d, ab }, i) => {
+    const T = summeK(k, d) + k * ab
+    const zahlenText = Array.from({ length: k }, (_, j) => lin5(1, ab + j * d, L)).join(', ')
+    const r = lin5(k, T, L)
     e.push(termAufgabe({
-      id: `beweis-teilbar-2-${i}-${L}-${k}-${d}`, vorlage: 'beweis-teilbar', s: 2, themaId, stufe, frage: `Du zählst die Zahlen ${zahlenText} zusammen. ${ganzOhneK}`, richtig: r,
-      fehler: [{ term: lin5(k, 0, L), text: `Nur ${L} gezählt. Die anderen Zahlen sind grösser.` }, { term: lin5(1, summeK(k, d), L), text: `Der Buchstabe ${L} kommt in jeder Zahl vor.` }, { term: lin5(k, summeK(k, d) + d, L), text: 'Die Zahl hinter dem Plus stimmt nicht. Zähle die Zahlen noch einmal zusammen.' }],
-      weg: `${L} kommt ${k}-mal vor: ${lin5(k, 0, L)}. Dazu: ${Array.from({ length: k }, (_, j) => j * d).join(' + ')} = ${summeK(k, d)}. Term: ${r}.`, tipp: `Der Buchstabe ${L} kommt ${k}-mal vor. Zähle dann die Zahlen ohne ${L} zusammen.`, hinweise: H_TEILBAR, v: v++,
+      id: `beweis-teilbar-2-${i}-${L}-${k}-${d}-${ab}`, vorlage: 'beweis-teilbar', s: 2, themaId, stufe, frage: `Du zählst die Zahlen ${zahlenText} zusammen. ${ganzOhneK}`, richtig: r,
+      fehler: [{ term: lin5(k, 0, L), text: `Nur ${L} gezählt. Die anderen Zahlen sind grösser.` }, { term: lin5(1, T, L), text: `Der Buchstabe ${L} kommt in jeder Zahl vor.` }, { term: lin5(k, T + d, L), text: 'Die Zahl hinter dem Plus stimmt nicht. Zähle die Zahlen noch einmal zusammen.' }],
+      weg: `${L} kommt ${k}-mal vor: ${lin5(k, 0, L)}. Dazu: ${Array.from({ length: k }, (_, j) => ab + j * d).join(' + ')} = ${T}. Term: ${r}.`, tipp: `Der Buchstabe ${L} kommt ${k}-mal vor. Zähle dann die Zahlen ohne ${L} zusammen.`, hinweise: H_TEILBAR, v: v++,
     }))
   })
-  const l3: { k: number; L: string }[] = []
-  for (const k of [3, 5, 7, 9, 11]) for (const L of ['n', 'a', 'x']) l3.push({ k, L })
-  waehle5(l3, 14).forEach(({ k, L }, i) => {
-    const T = summeK(k)
-    const r = `${lin5(k, T, L)} = ${k}(${L}+${(k - 1) / 2})`
+  const l3: { k: number; ab: number }[] = []
+  for (const k of [3, 5, 7, 9, 11]) for (const ab of [0, 1, 2]) l3.push({ k, ab })
+  waehle5(l3, 14).forEach(({ k, ab }, i) => {
+    const T = summeK(k) + k * ab, M = (k - 1) / 2 + ab
+    const r = `${lin5(k, T, L)} = ${k}(${L}+${M})`
     const x = auswahl({
-      id: `beweis-teilbar-3-${i}-${L}-${k}`, vorlage: 'beweis-teilbar', s: 3, themaId, stufe, frage: `Die Summe von ${WORT[k]} aufeinanderfolgenden Zahlen ist immer durch ${k} teilbar. Wie zeigt man das für alle Zahlen?`, richtig: r, dreh: i, hinweise: H_TEILBAR, v: v++,
-      antworten: wahl([[r, `So steht ${k} als Faktor vor der Klammer.`], [`Für ${L} = 4 ist die Summe ${k * 4 + T}. Das ist durch ${k} teilbar, also stimmt es immer.`, 'Ein Beispiel zeigt nur einen einzelnen Fall, nicht alle Zahlen.'], [`${L}+${(k - 1) / 2} ist immer durch ${k} teilbar.`, `Das stimmt nicht für jede Zahl. Entscheidend ist die ${k} vor der Klammer.`], [`${lin5(k, T, L)} ist immer grösser als ${L}.`, 'Das sagt nichts über die Teilbarkeit.']]),
+      id: `beweis-teilbar-3-${i}-${L}-${k}-${ab}`, vorlage: 'beweis-teilbar', s: 3, themaId, stufe, frage: `Du zählst ${WORT[k]} aufeinanderfolgende Zahlen zusammen. Die erste heisst ${lin5(1, ab, L)}. Die Summe ist immer durch ${k} teilbar. Wie zeigst du das für alle Zahlen?`, richtig: r, dreh: i, hinweise: H_TEILBAR, v: v++,
+      antworten: wahl([[r, `So steht ${k} als Faktor vor der Klammer.`], [`Für ${L} = 4 ist die Summe ${k * 4 + T}. Das ist durch ${k} teilbar, also stimmt es immer.`, 'Ein Beispiel zeigt nur einen einzelnen Fall, nicht alle Zahlen.'], [`${L}+${M} ist immer durch ${k} teilbar.`, `Das stimmt nicht für jede Zahl. Entscheidend ist die ${k} vor der Klammer.`], [`${lin5(k, T, L)} ist immer grösser als ${L}.`, 'Das sagt nichts über die Teilbarkeit.']]),
     })
     if (x) e.push(x)
   })

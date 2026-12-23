@@ -9,7 +9,9 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
+/** Abgenommen, aber noch nicht freigeschaltet: Die Lehrperson entscheidet, wann die Kinder sie sehen */
+const WARTET = ['m6-6-rechtecke-zahlentricks']
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks', 'rTerm', 'rTabelle', 'rFinden', 'rKette', 'rLesen', 'rGegen', 'rBeweis']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -18,7 +20,7 @@ for (const id of FERTIG) {
   const lektion = LEKTIONEN.find((l) => l.id === id)!
   describe(`Abnahme: ${lektion.name}`, () => {
     it('Kinder sehen die Lektion, und ihre Lernziele sind pro Niveau genau die der Schritte', () => {
-      expect(lektion.inArbeit).toBeFalsy()
+      expect(!!lektion.inArbeit).toBe(WARTET.includes(id))
       /* Lektion 1 zeigt tv-1-2 als Teil von «Muster weiterbauen» */
       if (id !== 'm6-1-figurenfolgen-terme') for (const niveau of NIVEAUS) expect([...lektion.niveaus[niveau].lernziele].sort()).toEqual([...new Set(lektionSchritte(id, niveau, 'abnahme', 1, undefined, undefined, {}).map((s) => s.lernziel))].sort())
     })
