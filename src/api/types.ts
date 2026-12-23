@@ -1677,6 +1677,8 @@ export interface Lektion {
   niveaus: Record<Niveau, LektionNiveau>
   /** Noch nicht fertig: nur die Lehrperson sieht die Lektion («Seite testen») */
   inArbeit?: boolean
+  /** Durch eine neue Lektion ersetzt: erscheint nirgends mehr zur Auswahl, auch nicht bei der Lehrperson. Alte Ergebnisse behalten so ihren Namen. */
+  ersetzt?: boolean
 }
 
 /** Ergebnis des Check-Ins pro Lernziel: wie viele Fragen richtig waren (ohne Hilfe, beim ersten Versuch) */

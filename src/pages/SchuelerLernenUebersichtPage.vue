@@ -33,7 +33,7 @@ async function laden(kind: string) {
         const fach = await api.getSchuelerFach(kind, k.fachId)
         const themen = await Promise.all(
           (fach?.themen ?? []).map(async (t) => {
-            const lektionen = (await api.getLektionen(k.fachId, t.themaId)).filter((l) => !l.inArbeit || lehrpersonModus.value)
+            const lektionen = (await api.getLektionen(k.fachId, t.themaId)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))
             const staende = lektionen.map((l) => stand(l.id))
             const summe = staende.reduce((a, b) => a + b, 0)
             return {
