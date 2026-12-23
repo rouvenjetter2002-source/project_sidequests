@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { folgenNiveau, kontrolleFolgen, paarGehtAuf, seedsFuerPlatzFolgen, tabTipp, tabWert, type TabAufgabe } from './lernenSek2L1'
 import { klassenKind } from './lernenL1'
+import type { SprungAufgabe } from './lernenSek2L1Sprung'
 import { rechnungenStimmen } from './rechnungTest'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -59,7 +60,7 @@ describe('2. Sek, Lektion 1, Schritt 1: Tabelle', () => {
     })
     it(`${niveau}: Lernkontrolle: Lösungen neu gerechnet, drei Hinweise ohne Lösung`, () => {
       for (const kind of KINDER) {
-        const [k1, k2] = kontrolleFolgen(niveau, kind)
+        const alleK = kontrolleFolgen(niveau, kind), k1 = alleK[0], k2 = alleK.find((k) => k.id === 'k2')
         const [v, a, b, c] = k1.teile[0].frage.match(/\d+/g)!.map(Number), z = (c - a) / (b - v), fig = Number(k1.teile[1].frage.match(/\d+/)![0])
         expect(Number(k1.teile[0].richtig)).toBe(z)
         expect(Number(k1.teile[1].richtig)).toBe(a + (fig - v) * z)
@@ -78,4 +79,79 @@ describe('2. Sek, Lektion 1, Schritt 1: Tabelle', () => {
     expect(tabTipp(a, 5, 22)).toContain('alle Sprünge zusammen')
     expect(tabTipp(a, 5, 13)).toContain('Figur daneben')
   })
+})
+
+describe('2. Sek, Lektion 1, Schritt 2: Weit entfernte Figuren', () => {
+  const alleS = (n: (typeof NIVEAUS)[number], kind: string) => folgenNiveau(n, kind)[1].stationen.map((s) => s.sprung!)
+  const worte = (a: SprungAufgabe) => [a.text, a.tipp, a.danach, ...a.hinweise, a.rede ?? '', ...('fallen' in a ? Object.values(a.fallen) : []), ...(a.art === 'wahl' ? [...a.antworten, ...a.tipps] : [])]
+  /** Alle «Figur x hat y Plättchen» eines Textes */
+  const bekannt = (t: string) => [...t.matchAll(/Figur (\d+) hat (\d+) Plättchen/g)].map((m) => [Number(m[1]), Number(m[2])])
+  const rechne = (t: string) => { const [a, b, c] = t.match(/\d+/g)!.map(Number); return c === undefined ? a * b : a + b * c }
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Lösungen aus den gezeigten Zahlen neu gerechnet`, () => {
+      const max = { leicht: 12, mittel: 25, schwer: 50 }[niveau]
+      for (const kind of KINDER) for (const st of alleS(niveau, kind)) {
+        let zahlen = bekannt(st.rede), aufgabe = ''
+        for (const a of st.aufgaben) {
+          for (const x of worte(a)) { expect(x).not.toMatch(/undefined|NaN|ß|\*|·/); rechnungenStimmen(x) }
+          expect(a.bild.orte).toEqual([...a.bild.orte].sort((x, y) => x - y)); expect(Math.max(...a.bild.orte)).toBeLessThanOrEqual(max)
+          if (a.rede && bekannt(a.rede).length) zahlen = bekannt(a.rede)
+          const wert = (n: number) => { const [[v, x], [w, y]] = zahlen; return x + ((y - x) / (w - v)) * (n - v) }
+          if (a.art === 'zahl') {
+            aufgabe = a.text
+            const figur = /Figur (\d+) hat $/.exec(a.vor)?.[1], weg = /von Figur (\d+) bis Figur (\d+)/.exec(a.text), ab = /startest bei Figur (\d+).*bis Figur (\d+)/.exec(a.text)
+            if (figur) expect(a.richtig, aufgabe).toBe(wert(Number(figur)))
+            else if (weg ?? ab) { const m = (weg ?? ab)!; expect(a.richtig).toBe(Number(m[2]) - Number(m[1])) }
+            else if (a.vor.startsWith('Es kommen immer')) expect(a.richtig).toBe(wert(2) - wert(1))
+            else { const [k, x] = a.text.match(/\d+/g)!.map(Number); expect(a.richtig).toBe(k * x) }
+            expect(a.fallen[a.richtig]).toBeUndefined()
+            expect(a.richtig).toBeLessThan(1000)
+          }
+          if (a.art === 'rechnung') {
+            expect(a.richtig[0] + a.richtig[1] * a.richtig[2]).toBe(wert(Number(/Figur (\d+)/.exec(a.text)![1])))
+            const rest = [...a.karten]; for (const x of a.richtig) { expect(rest).toContain(x); rest.splice(rest.indexOf(x), 1) }
+            expect(rest.length, 'Zwei Karten bleiben übrig').toBe(2)
+          }
+          if (a.art === 'wahl') {
+            expect(new Set(a.antworten).size).toBe(4)
+            expect(a.tipps.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0)).toEqual([a.richtig])
+            const ziel = /passt zu Figur (\d+)/.exec(a.text)
+            if (ziel) expect(a.antworten.map((x) => rechne(x.split(': ')[1]) === wert(Number(ziel[1])))).toEqual(a.antworten.map((_, i) => i === a.richtig))
+          }
+        }
+      }
+    })
+    it(`${niveau}: Hinweise und Tipps verraten die Lösung nicht`, () => {
+      for (const kind of KINDER) for (const st of alleS(niveau, kind)) for (const a of st.aufgaben) {
+        for (const x of [...a.hinweise, a.tipp]) expect(x).not.toContain('=')
+        if (a.art === 'zahl' && a.vor.startsWith('Figur')) for (const x of [...a.hinweise, a.tipp, ...Object.values(a.fallen)]) expect(x.replace(/Figur \d+/g, '').match(/\d+/g) ?? [], x).not.toContain(String(a.richtig))
+      }
+    })
+    it(`${niveau}: 30 Kinder, keine zwei mit derselben Aufgabe`, () => {
+      for (const klasse of ['2a', '2b']) {
+        const kinder = Array.from({ length: 30 }, (_, p) => folgenNiveau(niveau, klassenKind(klasse), seedsFuerPlatzFolgen(niveau, klasse, p))[1].stationen)
+        for (let i = 0; i < 4; i++) expect(new Set(kinder.map((s) => JSON.stringify(s[i]))).size).toBe(30)
+        expect(new Set(Array.from({ length: 30 }, (_, p) => kontrolleFolgen(niveau, klassenKind(klasse), 1, p, klasse).find((k) => k.id === 'k3')!.teile[0].frage)).size).toBe(30)
+      }
+    })
+    it(`${niveau}: Lernkontrolle neu gerechnet`, () => {
+      for (const kind of KINDER) {
+        const alleK = kontrolleFolgen(niveau, kind), k3 = alleK.find((k) => k.id === 'k3')!, k4 = alleK.find((k) => k.id === 'k4')
+        expect(alleK).toHaveLength(niveau === 'leicht' ? 2 : 4)
+        const [[, a], [, b]] = bekannt(k3.teile[0].frage), F = Number(/bis Figur (\d+)/.exec(k3.teile[0].frage)![1])
+        expect(k3.teile.map((t) => Number(t.richtig))).toEqual([F - 1, a + (F - 1) * (b - a)])
+        if (k4) {
+          const [w, z] = k4.teile, [, s, k, n] = w.frage.match(/\d+/g)!.map(Number)
+          expect(w.antworten!.map((x) => rechne(x) === s + (n - 1) * k)).toEqual(w.antworten!.map((_, i) => String(i) === w.richtig))
+          const [[v, x], [m, y]] = bekannt(z.frage), Z = Number(/hat Figur (\d+)\?/.exec(z.frage)![1])
+          expect(Number(z.richtig)).toBe(y + ((y - x) / (m - v)) * (Z - m))
+        }
+        for (const t of [...k3.teile, ...(k4?.teile ?? [])]) {
+          expect(new Set(t.hinweise).size).toBe(3)
+          for (const x of [...t.hinweise!, ...(t.fehler ?? []).map((q) => q.text)]) { expect(x).not.toContain('='); expect(x).not.toMatch(/undefined|NaN|ß/) }
+          expect((t.fehler ?? []).map((q) => q.antwort)).not.toContain(t.richtig)
+        }
+      }
+    })
+  }
 })

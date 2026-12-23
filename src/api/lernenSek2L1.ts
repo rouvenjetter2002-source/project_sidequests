@@ -3,14 +3,11 @@
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
+import { bis, NAMEN, ohne, reihe, tabWert, und, VON, ZUWACHS, type Bauplan, type Niveau, type TabReihe, type Zufall } from './lernenSek2Basis'
+import { kontrolleSprung, STATIONEN_2 } from './lernenSek2L1Sprung'
 
-type Niveau = 'leicht' | 'mittel' | 'schwer'
-type Zufall = ReturnType<typeof zufall>
-const NAMEN = ['Ben', 'Mia', 'Lena', 'Noah', 'Jana', 'Luca', 'Sara', 'Timo']
-const VON: Record<Niveau, number> = { leicht: 0, mittel: 1, schwer: 2 }
+export { tabWert }
 
-export interface TabReihe { s: number; k: number }
-export const tabWert = (r: TabReihe, n: number) => r.s + r.k * n
 export interface TabPaar { von: number; a: number; bis: number; b: number }
 
 interface Grund extends StandSchritt {
@@ -46,15 +43,6 @@ export type TabAufgabe = Grund & (
   | { art: 'satz'; muster: string }
 )
 export interface Tabelle { rede: string; bildText: string; aufgaben: TabAufgabe[]; lob: string }
-
-const bis = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
-const ohne = (l: number[], weg: number[]) => l.filter((x) => !weg.includes(x))
-const und = (l: number[]) => (l.length === 1 ? String(l[0]) : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`)
-/** Zuwachs und Startstück sind nie gleich gross, damit klar ist, was woher kommt */
-function reihe(r: Zufall, niveau: Niveau, meide: number[] = []): TabReihe {
-  const k = r.wahl(ohne([[2, 3, 4, 5], [2, 3, 4, 5, 6, 7], [3, 4, 5, 6, 7, 8, 9]][VON[niveau]], meide))
-  return { k, s: r.wahl(ohne([[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 5, 6, 7, 8, 9]][VON[niveau]], [k])) }
-}
 
 /* ═══════ Tipps: Was wurde wohl gerechnet? ═══════ */
 /** Rückmeldung zur ersten falschen Zahl in der Tabelle (n = Figur) */
@@ -170,7 +158,6 @@ function zudecken(r: Zufall, niveau: Niveau): Tabelle {
   return { aufgaben, bildText: 'Eine ausgefüllte Tabelle, in der man Zahlen zudecken kann', rede: 'Diese Tabelle ist ganz ausgefüllt. Viele Zahlen darin braucht man gar nicht, weil man sie ausrechnen kann.', lob: 'Merke dir: Zwei Zahlen reichen, um die ganze Tabelle auszufüllen.' }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'tabelle'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'ta1', titel: 'Figuren einordnen', bau: (r, n) => ({ tabelle: einordnen(r, n) }) },
   { id: 'ta2', titel: 'Tabelle mit Lücken', bau: (r, n) => ({ tabelle: luecken(r, n) }) },
@@ -183,6 +170,8 @@ export function folgenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): S
   return [
     { id: 'schritt-1', lernziel: 'tv-1-3', titel: 'Folgen als Tabelle', stationen: stationen(STATIONEN_1, 'tv-1-3'),
       zusammenfassung: ['In der Tabelle steht zu jeder Figurnummer die Anzahl Plättchen.', 'Zwei Zahlen reichen: Teile den Unterschied durch die Anzahl Sprünge, dann kennst du den Zuwachs.'] },
+    { id: 'schritt-2', lernziel: 'tv-3-1', titel: 'Weit entfernte Figuren', stationen: stationen(STATIONEN_2, 'tv-3-1'),
+      zusammenfassung: ['Zähle die Sprünge, nicht die Figuren.', 'Rechne: bekannte Figur + Anzahl Sprünge ⋅ Zuwachs.'] },
   ]
 }
 
@@ -190,7 +179,7 @@ export function folgenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): S
 export function kontrolleFolgen(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
   /* Jeder Platz in der Klasse beginnt mit einer eigenen Reihe */
-  const alle = [[2, 3, 4, 5], [2, 3, 4, 5, 6, 7], [3, 4, 5, 6, 7, 8, 9]][VON[niveau]].flatMap((k) => bis(12).filter((s) => s !== k).map((s) => ({ s, k })))
+  const alle = ZUWACHS[VON[niveau]].flatMap((k) => bis(12).filter((s) => s !== k).map((s) => ({ s, k })))
   const R = zufall(hash(`${wurzel}|mischenS2L1|${samen}`)).mischen(alle)[(hash(`${wurzel}#kontrolleS2L1#${samen}`) + (platz ?? 0)) % alle.length]
   const r = zufall(hash(`${kind}|${platz}|kontrolleS2L1|${R.s}-${R.k}|${samen}`))
   const zahl = (frage: string, richtig: number, hinweise: string[], etikett: string): AufgabeTeil => ({ frage, art: 'zahl', richtig: String(richtig), etikett, hinweise })
@@ -201,13 +190,14 @@ export function kontrolleFolgen(niveau: Niveau, kind: string, samen = 1, platz?:
   const zuwachsT = zahl(`In einer Tabelle stehen nur zwei Zahlen: Figur ${von} hat ${W(von)} Plättchen, Figur ${nach} hat ${W(nach)} Plättchen. Bei jeder neuen Figur kommen gleich viele dazu. Wie viele sind es?`, R.k, [`Wie viele Sprünge sind es von Figur ${von} bis Figur ${nach}?`, 'Teile den Unterschied der zwei Zahlen durch die Anzahl Sprünge.', `Rechne zuerst ${W(nach)} − ${W(von)}.`], 'Zuwachs:')
   const figurT = zahl(`Wie viele Plättchen hat Figur ${fig} in dieser Tabelle?`, W(fig), [`Welche bekannte Figur liegt am nächsten bei Figur ${fig}?`, fig > von ? 'Zähle den Zuwachs einmal dazu.' : 'Nach links nimmst du den Zuwachs weg.', `Beginne bei Figur ${von} mit ${W(von)} Plättchen.`], 'Plättchen:')
   const k1: KontrollAufgabe = { id: 'k1', station: 'ta2', lernziel: 'tv-1-3', titel: 'Tabelle mit Lücken', teile: [zuwachsT, figurT] }
-  if (niveau === 'leicht') return [k1]
+  const weiter = kontrolleSprung(niveau, kind, samen, platz, klasse)
+  if (niveau === 'leicht') return [k1, ...weiter]
 
   const F = reihe(r, niveau, [2, R.k]), spalten = niveau === 'schwer' ? 6 : 5, figur = r.int(3, spalten - 1), ist = tabWert(F, figur) + r.wahl([1, -1]), liste = bis(spalten).map((n) => (n === figur ? ist : tabWert(F, n)))
   const einleitung = `In einer Tabelle stehen für Figur 1 bis ${spalten} diese Zahlen: ${liste.join(', ')}. Eine Zahl ist falsch.`
   const findenT = zahl(`${einleitung} Bei welcher Figur steht sie?`, figur, ['Wie viel kommt bei den meisten Sprüngen dazu?', 'Bei der falschen Zahl stimmt der Sprung davor nicht und auch der Sprung danach nicht.', `Der erste Sprung ist ${tabWert(F, 2)} − ${tabWert(F, 1)}.`], 'Figur:')
   const richtigT = zahl('Wie heisst die richtige Zahl an dieser Stelle?', tabWert(F, figur), ['Welche Zahl steht links von der falschen Zahl?', 'Zähle zu dieser Zahl den Zuwachs dazu.', `Von Figur 1 zu Figur 2 kommen ${F.k} dazu.`], 'Richtige Zahl:')
-  return [k1, { id: 'k2', station: 'ta3', lernziel: 'tv-1-3', titel: 'Der Fehler in der Tabelle', teile: [findenT, richtigT] }]
+  return [k1, { id: 'k2', station: 'ta3', lernziel: 'tv-1-3', titel: 'Der Fehler in der Tabelle', teile: [findenT, richtigT] }, ...weiter]
 }
 
 /* Jeder Platz in der Klasse bekommt pro Station eine eigene Aufgabe (wie in den anderen Lektionen) */
