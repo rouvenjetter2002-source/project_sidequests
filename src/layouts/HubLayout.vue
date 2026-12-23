@@ -198,7 +198,7 @@ async function abmelden() {
 .inhalt {
   max-width: var(--breite-inhalt);
   margin: 0 auto;
-  padding: var(--abstand-6) var(--abstand-5);
+  padding: var(--abstand-6) var(--abstand-5) var(--hub-platz-chat);
 }
 
 .hilfe-satz {
@@ -232,7 +232,7 @@ async function abmelden() {
     white-space: nowrap;
   }
   .inhalt {
-    padding: var(--abstand-4) var(--abstand-3);
+    padding: var(--abstand-4) var(--abstand-3) var(--hub-platz-chat);
   }
 }
 </style>

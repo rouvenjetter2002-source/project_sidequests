@@ -104,6 +104,6 @@ onBeforeUnmount(() => { lauf++; window.clearTimeout(timer) })
 dialog { background: var(--farbe-flaeche); color: var(--farbe-text); padding: var(--abstand-4); }
 strong { color: var(--farbe-akzent); }
 .status { display: grid; gap: var(--abstand-1); margin-right: auto; }
-dialog { margin: auto; width: 100%; height: 100dvh; max-height: none; max-width: none; border: 0; }
+dialog { margin: auto; width: 100%; height: 100%; max-height: none; max-width: none; border: 0; }
 dialog[open] { display: flex; }
 </style>

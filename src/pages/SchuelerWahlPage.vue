@@ -13,6 +13,7 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppIcon from '../icons/AppIcon.vue'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 import AuftragKarte from '../components/schueler/AuftragKarte.vue'
+import QuizBanner from '../components/schueler/QuizBanner.vue'
 import BuchBild from '../components/schueler/BuchBild.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
@@ -113,6 +114,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
 <template>
   <div class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
     <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
+    <QuizBanner />
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
     <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
