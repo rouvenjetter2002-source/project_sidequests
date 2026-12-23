@@ -13,11 +13,14 @@ import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { jetzt as sperreJetzt, darfFertigMachen, ortAus, ortGesperrt, sperreFrischen, wettbewerb } from '../composables/sperre'
+import { ersteSeite, lernenPruefen } from '../composables/hauptseite'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import HandyHinweis from '../components/schueler/HandyHinweis.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
+import ChatKnopf from '../components/schueler/ChatKnopf.vue'
+import KontoMenue from '../components/schueler/KontoMenue.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { handyAnzeige, useHandy } from '../composables/handy'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
@@ -61,6 +64,8 @@ const fenster = ref({ b: 1440, h: HOEHE })
 const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.b>=1050?416:0))
 const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
+/** Wenig Platz in der Kopfzeile (Tablet, offener Chat): Das Menü zeigt nur die Wörter */
+const eng = computed(() => !handy.value && nutzbreite.value / massstab.value < 1300)
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
 const HANDY_OK = 'sidequests-handy-ok'
 const handyOk = ref((() => { try { return sessionStorage.getItem(HANDY_OK) === '1' } catch { return false } })())
@@ -141,7 +146,7 @@ provide(startKey, start)
    Auf der Aufgabenseite nicht, dort zählt die Münzen-Animation selbst. */
 /** Im Modus «Lernen» (Lektionen) gibt es keine Coins und Sterne, darum auch keine Münzanzeige */
 const imLernen = computed(() => route.path.startsWith('/schueler/lektion') || route.query.vertiefen === '1')
-/** Vertiefen (aus einer Lektion) sieht aus wie «Lernen»: ohne Sidequests-Menü und ohne Konto-Knöpfe */
+/** Startbildschirm, «Lernen» und Vertiefen: ohne Sidequests-Menü und ohne Coins. Der Konto-Knopf ist überall da. */
 const schlicht = computed(() => !!route.meta.schlicht || route.query.vertiefen === '1')
 let coinsLaeuft = false
 async function coinsFrischen() {
@@ -287,6 +292,7 @@ watch(
     if (daten && vorname) {
       daten.schueler = { ...daten.schueler, spielername: vorname }
     }
+    await lernenPruefen(id, daten?.kurse.map((k) => k.fachId) ?? [])
     start.value = daten
     geladen.value = true
     /* Erste Anmeldung: zuerst die Figur wählen */
@@ -335,6 +341,7 @@ async function abmelden() {
 }
 
 const hilfeOffen = ref(false)
+const chatTest = ref(false)
 const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
@@ -344,9 +351,9 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 
 <template>
   <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
-  <div class="seite" :style="buehneStil">
+  <div class="seite" :class="{ 'seite--eng': eng }" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
-      <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
+      <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe(ersteSeite)">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
       </button>
@@ -367,37 +374,22 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           class="menue__punkt"
           @click="gehe(punkt.to)"
           :class="{ 'menue__punkt--aktiv': route.meta.menu === punkt.id }"
-          :aria-label="punkt.label"
           :aria-current="route.meta.menu === punkt.id ? 'page' : undefined"
-          :title="punkt.label"
         >
-          <MenueSymbol :name="punkt.symbol" :size="31" />
+          <MenueSymbol :name="punkt.symbol" :size="handy ? 26 : 28" />
+          <span class="menue__wort">{{ punkt.label }}</span>
           <span v-if="route.meta.menu === punkt.id" class="menue__strich" />
         </button>
       </nav>
 
-      <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
-      <div v-if="!schlicht" class="rechts">
-        <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
+      <div class="rechts">
+        <p v-if="start && !imLernen && !schlicht" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>
-        <button type="button" class="knopf" aria-label="Mein Konto" title="Mein Konto" @click="kontoOffen = true">
-          <MenueSymbol name="profil" :size="24" />
-        </button>
-        <button type="button" class="knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path class="innen" d="M9.3 9.6a2.8 2.8 0 1 1 4.2 2.4c-.9.5-1.5 1-1.5 2" fill="none" stroke-width="2.3" stroke-linecap="round" />
-            <circle class="innen-fuell" cx="12" cy="17.3" r="1.3" />
-          </svg>
-        </button>
-        <button type="button" class="knopf" :aria-label="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" :title="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @click="abmelden">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M3.5 5A2 2 0 0 1 5.5 3H11.5v3.6H7.1v10.8H11.5V21H5.5a2 2 0 0 1-2-2z" fill-opacity=".62" />
-            <path d="M13.2 6.8 21 12l-7.8 5.2v-3.2H9v-4h4.2z" />
-          </svg>
-        </button>
+        <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
+        <ChatKnopf v-else-if="!chatGesperrt && !kind && start && !route.meta.vorschau" @click="chatTest = true" />
+        <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
       </div>
     </header>
 
@@ -427,6 +419,12 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       <PasswortAendern v-if="kind" />
       <p v-else-if="ansichtGewuenscht">Hier ändert der Schüler sein Passwort. In deiner Ansicht geht das nicht.</p>
       <p v-else>Als Test-Kind hast du kein eigenes Passwort.</p>
+    </AppModal>
+
+    <!-- Beim Testen gibt es kein echtes Gespräch: Der Knopf erklärt nur, was ein Kind hier sieht -->
+    <AppModal v-model:offen="chatTest" titel="Chat">
+      <p>Hier schreibt das Kind seiner Lehrperson. Beim Testen gibt es keinen Chat.</p>
+      <p>Kinder sehen den Knopf nur, wenn der Chat in der Klasse eingeschaltet ist: Klasse öffnen, «Einstellungen», «Privater Chat».</p>
     </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
@@ -554,7 +552,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   align-items: center;
   justify-content: center;
   height: var(--hoehe-kopf);
-  width: var(--breite-menuepunkt);
+  gap: 9px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 700;
   color: var(--menue-aus);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -591,6 +593,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   box-shadow: 0 0 14px 1px var(--menue-strich-leuchten);
 }
 
+.seite--eng .menue { gap: 0; margin-left: 28px; }
+.seite--eng .menue__punkt { padding: 0 12px; }
+.seite--eng .menue__punkt svg { display: none; }
+.seite--eng .menue__strich { left: 12px; right: 12px; }
+
 .rechts {
   margin-left: auto;
   display: flex;
@@ -609,42 +616,6 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   font-size: var(--text-muenze);
   font-weight: 600;
   letter-spacing: 0.01em;
-}
-
-.knopf {
-  width: var(--hoehe-bedienelement);
-  height: var(--hoehe-bedienelement);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-kopf-knopf);
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: var(--knopf-kopf-symbol);
-  background: var(--knopf-kopf-flaeche);
-  box-shadow: var(--knopf-kopf-schatten);
-  transition: transform 0.18s ease, filter 0.18s ease;
-}
-
-.knopf:hover {
-  filter: brightness(1.2);
-}
-
-.knopf:active {
-  transform: translateY(1px);
-}
-
-.knopf .innen {
-  stroke: var(--knopf-kopf-innen);
-}
-
-.knopf .innen-fuell {
-  fill: var(--knopf-kopf-innen);
-}
-
-.knopf:hover {
-  color: var(--farbe-text-hell);
 }
 
 a:focus-visible,
@@ -674,6 +645,8 @@ button:focus-visible {
   min-width: 0;
 }
 .inhalt { position: relative; }
+/* Die leere Meldung «Noch nicht gespeichert» braucht keinen Platz */
+.inhalt > :deep([role='status']:empty) { position: absolute; }
   /* Jeder Teil einer Seite gleitet beim Erscheinen sanft von unten ein, auch wenn er erst nach dem Laden dazukommt */
   .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .wechsel > :nth-child(2) { animation-delay: 50ms; }
@@ -715,10 +688,6 @@ button:focus-visible {
 .aussen--handy .muenzen {
   font-size: var(--text-muenze-handy);
 }
-.aussen--handy .knopf {
-  width: 44px;
-  height: 44px;
-}
 .aussen--handy .inhalt {
   padding: 16px var(--seitenrand-handy) calc(var(--hoehe-menue-handy) + 28px + env(safe-area-inset-bottom));
 }
@@ -742,6 +711,10 @@ button:focus-visible {
   flex: 1;
   width: auto;
   height: var(--hoehe-menue-handy);
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  font-size: 13px;
 }
 .aussen--handy .menue__strich {
   top: 0;

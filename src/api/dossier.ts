@@ -37,6 +37,8 @@ export interface DossierAufgabe {
   /** Rechteck als Tabelle, erste Zeile die Längen, erste Spalte die Breite, null = leer */
   rechteck?: (string | null)[][]
   optionen?: string[]
+  /** Sind die Antworten Bilder: Name der Antwort → Bild */
+  optionenBild?: Record<string, string>
   /** Beschriftung vor der Antwortlinie */
   etikett?: string
   zeichnen?: boolean
@@ -57,6 +59,15 @@ const bildHoehe = (p: PlaettchenReihen) => p.reihen.reduce((h, r) => h + Math.ma
 export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
   const basis = { id: a.id, stufe: a.schwierigkeit ?? 2, frage: ohneFarbe(a.frage).replace(/(\d) m²/g, '$1\u00a0m²') }
   const s = a.spiel
+  /* Tabelle ergänzen oder den Fehler darin finden: als Tabelle zum Ausfüllen */
+  const t = a.tabelle ?? a.tabelleFehler
+  if (t) {
+    const zeilen = (werte: (number | null)[]) => [['Figur', ...t.figuren.map(String)], ['Hölzchen', ...werte.map((w) => (w === null ? null : String(w)))]]
+    const bild = a.folge && !a.folge.nurHilfe ? { folge: a.folge } : {}
+    if (a.tabelle) { const l = a.tabelle; return { ...basis, ...bild, frage: 'Fülle die Tabelle aus. Es kommen immer gleich viele Hölzchen dazu.', rechteck: zeilen(l.werte.map((w, i) => (l.gegeben[i] ? w : null))), loesung: l.figuren.flatMap((n, i) => (l.gegeben[i] ? [] : [`Figur ${n}: ${l.werte[i]}`])).join(', ') } }
+    const l = a.tabelleFehler!
+    return { ...basis, ...bild, frage: 'In der Tabelle ist eine Zahl falsch. Kreise sie ein und schreibe die richtige auf.', rechteck: zeilen(l.angezeigt), etikett: 'Richtig:', loesung: `Figur ${l.figuren[l.fehler]}: ${l.werte[l.fehler]} statt ${l.angezeigt[l.fehler]}` }
+  }
   if (s) {
     const weg = a.erklaerung.kontrolle ?? undefined
     if (s.art === 'aSchild') return { ...basis, etikett: 'Term:', loesung: a.antworten[0].text, weg }
@@ -93,7 +104,7 @@ export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
     return null
   }
   if (a.legen) return a.legen.n <= 6 && a.legen.zeige.length > 1 && !a.legen.rueckwaerts ? { ...basis, frage: `Zeichne Figur ${a.legen.n}.`, folge: { ...a.legen, ohneGesucht: true }, zeichnen: true, loesung: `Figur ${a.legen.n} hat ${a.antworten[0].text}.` } : null
-  if (NUR_BILDSCHIRM.test(a.frage) || a.eingabe || a.eingabe2 || a.faerben || a.strahl || a.ordnen || a.teile || a.tabelle || a.tabelleFehler || a.eigeneArt || a.freieZahl || a.schachtelBild || a.bild?.name || a.bild?.url) return null
+  if (NUR_BILDSCHIRM.test(a.frage) || a.eingabe || a.eingabe2 || a.faerben || a.strahl || a.ordnen || a.teile || a.eigeneArt || a.freieZahl || a.schachtelBild || a.bild?.name || a.bild?.url) return null
   if (a.plaettchenFolge && bildHoehe(a.plaettchenFolge) > 8) return null
   /* Quadrate mit mehr als 8 Plättchen pro Seite wären gedruckt zu fein zum Zählen */
   if (Number(/mit (\d+) Plättchen pro Seite/.exec(a.bild?.alt ?? '')?.[1] ?? 0) > 8) return null
@@ -104,6 +115,7 @@ export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
     return { ...basis, ...bilder, ...(r && { reihe: r.zahlen.map((z, i) => (i === r.luecke ? null : z)) }), etikett: a.zahl.etikett ?? 'Anzahl:', loesung: a.antworten[0].text, ...(a.zahl.weg && { weg: ohneFarbe(a.zahl.weg) }) }
   }
   if (a.antworten.length < 2) return null
+  if (a.antworten.every((x) => x.svg)) { const name = (i: number) => `Bild ${i + 1}`; return { ...basis, ...bilder, optionen: a.antworten.map((_, i) => name(i)), optionenBild: Object.fromEntries(a.antworten.map((x, i) => [name(i), x.svg!])), loesung: name(a.richtig) } }
   return { ...basis, ...bilder, optionen: a.antworten.map((x) => ohneFarbe(x.text)), loesung: ohneFarbe(a.antworten[a.richtig].text) }
 }
 
@@ -136,7 +148,8 @@ export function dossierUebungen(lernziele: string[], samen: string, kindId = '')
         const o = [...x.d.optionen]
         for (let i = o.length - 1; i > 0; i--) { const k = z.int(0, i); [o[i], o[k]] = [o[k], o[i]] }
         x.d.optionen = o
-        x.d.loesung = `${BUCHSTABEN[o.indexOf(x.d.loesung)]}: ${x.d.loesung}`
+        const b = BUCHSTABEN[o.indexOf(x.d.loesung)]
+        x.d.loesung = x.d.optionenBild ? b : `${b}: ${x.d.loesung}`
       }
       seite.push(x)
     }

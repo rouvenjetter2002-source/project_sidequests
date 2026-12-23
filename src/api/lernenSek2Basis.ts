@@ -45,3 +45,33 @@ export interface VorratBild { art: 'vorrat'; vorrat: number; reihe: TabReihe; fi
 export interface RennBild { art: 'rennen'; a: TabReihe; b: TabReihe; max: number; figur?: number }
 export type WegBilder = WegBild | VorratBild | RennBild
 export const termVon = (r: TabReihe) => `${r.k}n+${r.s}`
+
+/** Graph aus Punkten: nach rechts die Figur, nach oben die Plättchen. Nie eine Linie dazwischen */
+export interface GraphBild {
+  art: 'graph'
+  /** So viele Figuren haben nach rechts Platz, so viele Plättchen nach oben */
+  figuren: number
+  max: number
+  /** Figur → Höhe. Figur 0 ist der Schritt zurück vor Figur 1 (hohler Punkt) */
+  punkte: Record<number, number>
+  /** Über diesen Figuren steht ein Turm aus Plättchen */
+  tuerme?: Record<number, number>
+  /** Stufen von dieser Figur zur nächsten, angeschrieben mit «+ Zuwachs» */
+  stufen?: number[]
+  /** Gestrichelte Linie von diesem Punkt zu beiden Achsen */
+  hell?: number
+  /** Term oder Tabelle dazu */
+  term?: string
+  /** Höheres Gitter: Beim Ziehen trifft auch ein Finger die richtige Zahl */
+  hoch?: boolean
+  tabelle?: Record<number, number>
+}
+/** Mehrere kleine Graphen nebeneinander, angeschrieben mit A, B, C, D */
+export interface GraphenBild { art: 'graphen'; reihen: TabReihe[]; figuren: number; max: number }
+/** Figur 1 bis 3 von zwei Reihen */
+export interface ReihenBild { art: 'reihen'; a: TabReihe; b: TabReihe }
+export type GraphBilder = GraphBild | GraphenBild | ReihenBild
+/** Höhe der Achse: Vielfaches von 5, über dem höchsten Punkt bleibt Platz */
+export const graphMax = (l: TabReihe[], figuren: number) => Math.ceil((Math.max(...l.map((r) => tabWert(r, figuren))) + 1) / 5) * 5
+export const graphPunkte = (r: TabReihe, figuren: number[]) => Object.fromEntries(figuren.map((n) => [n, tabWert(r, n)]))
+export type KartenArt = 'tabelle' | 'term' | 'regel' | 'graph'

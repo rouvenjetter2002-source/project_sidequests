@@ -513,8 +513,6 @@
   --rang-7-leuchten: #ffd24a;
   --rang-schild-innen-licht: rgba(255, 255, 255, 0.1);
   --rang-funke: #fff3c4;
-  --rang-leer-flaeche: linear-gradient(180deg, #8d9bb0, #3a475b);
-  --rang-leer-text: rgba(255, 255, 255, 0.58);
 
   /* Karten der Kinderseiten («Stein»): flach, schräges Licht, dicke Kante. Siehe stein.css */
   --stein-winkel: 112deg;

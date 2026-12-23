@@ -7,6 +7,7 @@ import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubPassend from './HubPassend.vue'
 import HubZeiten from './HubZeiten.vue'
+import HubLernenSchalter from './HubLernenSchalter.vue'
 import HubWettbewerb from './HubWettbewerb.vue'
 import HubSchulstufe from './HubSchulstufe.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
@@ -14,6 +15,8 @@ import AppButton from '../ui/AppButton.vue'
 import { abweichungen, hubStandardsLaden, hubStandardStand, SCHULSTUFEN, type Schulstufe, type StandardFeld, type Standards, type StandardWerte, ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
+/** Schalter «Bereich «Lernen»»: ist er aus, braucht es Sperre und Handy-Einstellung dafür nicht */
+const lernenAn = ref(true)
 
 const OPTIONEN: Wahl[] = [
   { id: 'aus', label: 'Offen' },
@@ -260,7 +263,8 @@ async function waehlen(neu: string) {
       <section>
         <h2>Was dürfen die Kinder öffnen?</h2>
         <div class="flaeche">
-          <HubEinstellZeile v-for="b in SPERR_BEREICHE" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
+          <HubLernenSchalter v-model="lernenAn" :klasse="klasse" />
+          <HubEinstellZeile v-for="b in SPERR_BEREICHE.filter((x) => x !== 'lernen' || lernenAn)" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
             <span v-if="sperrGespeichert === b" class="leise" role="status">Gespeichert</span>
             <div v-if="sperrArt[b] === 'zeit'" class="zeit">
               <input v-model="sperrZeit[b]" type="datetime-local" :aria-label="`${SPERR_NAME[b]} gesperrt bis`" />
@@ -281,7 +285,7 @@ async function waehlen(neu: string) {
       <section>
         <h2>Geräte</h2>
         <div class="flaeche">
-          <HubEinstellZeile titel="«Lernen» auf dem Handy" :text="mitAusnahmen(ERKLAERUNG[modus], 'handy')">
+          <HubEinstellZeile v-if="lernenAn" titel="«Lernen» auf dem Handy" :text="mitAusnahmen(ERKLAERUNG[modus], 'handy')">
             <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
             <span v-if="hinweise.handy" class="leise">{{ hinweise.handy }}</span>
             <HubWahl :model-value="modus" :optionen="OPTIONEN" label="Lernen auf dem Handy" @update:model-value="waehlen" />

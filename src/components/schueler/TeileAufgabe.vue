@@ -8,6 +8,7 @@ import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
 import BeetFigur from './BeetFigur.vue'
+import GraphFeld from './GraphFeld.vue'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
@@ -222,6 +223,7 @@ void feldWahl
           </span>
           <span class="teil__frage">{{ t.frage }}</span>
         </div>
+        <div v-if="t.graph && i <= nr" class="teil__graph"><GraphFeld :bild="t.graph" /></div>
         <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
@@ -311,6 +313,7 @@ void feldWahl
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: var(--stein-radius); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .teil__beet { margin: 10px 0 0 42px; max-width: 420px; }
+.teil__graph { max-width: 420px; margin: 10px 0 0 42px; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__quadrate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 10px 0 0 42px; }
 .teil__quadrat { margin: 0; }
@@ -332,7 +335,7 @@ void feldWahl
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__graph, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }

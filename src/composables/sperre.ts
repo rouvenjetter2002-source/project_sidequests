@@ -1,11 +1,13 @@
 /* Sperren von «Sidequests» und «Lernen» aus Sicht des Kindes. Nur echt angemeldete Kinder werden gesperrt (nicht Lehrpersonen beim Testen). */
 import { computed, ref } from 'vue'
-import { ALLES_OFFEN, aktuellesKind, ansichtWettbewerb, kindSperreLaden, sperreGilt, type SperrBereich, type SperrStand, type Wettbewerb, WETTBEWERB_AN } from '../api'
+import { ALLES_OFFEN, aktuellesKind, ansichtWettbewerb, ansichtLernenAn, kindSperreLaden, sperreGilt, type SperrBereich, type SperrStand, type Wettbewerb, WETTBEWERB_AN } from '../api'
 import { soundsErlaubt } from './sound'
 
 export const sperreStand = ref<SperrStand>(ALLES_OFFEN)
 /** Rangliste und Duelle: aus heisst, das Kind sieht sie gar nicht */
 export const wettbewerb = ref<Wettbewerb>(WETTBEWERB_AN)
+/** Schalter «Lernen» der Klasse: aus heisst, das Kind sieht den Bereich gar nicht */
+export const lernenAn = ref(true)
 /** Wird regelmässig neu gesetzt, damit eine Sperre «bis 14:00» von selbst endet */
 export const jetzt = ref(Date.now())
 let zuletzt = 0
@@ -32,20 +34,23 @@ export async function sperreFrischen(erzwingen = false): Promise<void> {
       sperreStand.value = ALLES_OFFEN
       soundsErlaubt.value = true
       wettbewerb.value = ansichtWettbewerb()
+      lernenAn.value = ansichtLernenAn()
       return
     }
     const stand = await kindSperreLaden()
     sperreStand.value = stand.sperren
     soundsErlaubt.value = stand.soundsErlaubt
     wettbewerb.value = stand.wettbewerb
+    lernenAn.value = stand.lernenAn
   } catch {
     /* alter Stand bleibt */
   }
   jetzt.value = Date.now()
 }
 
-/** Seiten, die es gerade nicht gibt, weil Rangliste oder Duelle aus sind (ein laufendes Duell ist auf der Aufgabenseite und geht weiter) */
-export const ortAus = (ort: Pick<Ort, 'path'>): boolean =>
+/** Seiten, die es gerade nicht gibt, weil Rangliste, Duelle oder «Lernen» aus sind (ein laufendes Duell ist auf der Aufgabenseite und geht weiter) */
+export const ortAus = (ort: Pick<Ort, 'path'> & Partial<Ort>): boolean =>
+  (!lernenAn.value && bereichVonPfad(ort.path, ort.query) === 'lernen') ||
   (!wettbewerb.value.rangliste && ort.path.startsWith('/schueler/rangliste')) || (!wettbewerb.value.duelle && ort.path.startsWith('/schueler/duell/'))
 
 export const ortGesperrt = (ort: Ort): boolean => {

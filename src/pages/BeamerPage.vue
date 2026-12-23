@@ -131,6 +131,8 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__tafel--vier { font-size: 18px; line-height: 1.25; }
 .bm__zeichnung :deep(:is(.hrr__name, .hrr__anzahl, .th-name)), .bm__messen :deep(:is(.hrr__name, .hrr__anzahl, .th-name)) { font-size: 22px; }
 .bm__zeichnung :deep(.hrr__anzahl b), .bm__messen :deep(.hrr__anzahl b) { font-size: 28px; }
+.bm__bild :deep(.gf) { max-width: none; }
+.bm__bild :deep(.gf__bild) { max-width: min(100%, 64vh); }
 .bm__bild :deep(.hrr__plus--hell span) { color: var(--aufg-gold-text); }
 .bm__bild :deep(.th-chip small) { font-size: 14px; }
 /* Kassenzettel: Waren links, Zettel gross rechts, damit man ihn auch hinten lesen kann */
