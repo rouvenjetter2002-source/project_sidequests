@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {chatOffen,chatGesperrt} from '../composables/chat'
+import {chatOffen,chatGesperrt,chatProbe,chatTest} from '../composables/chat'
 import ChatPost from "../components/ChatPost.vue"
 import { tausender } from '../api/zahlAnzeige'
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect } from 'vue'
 import NochNichtGespeichert from '../components/schueler/NochNichtGespeichert.vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuell, liveDuellBeenden, liveDuellStarten, liveHinweis } from '../composables/liveDuell'
@@ -341,7 +341,9 @@ async function abmelden() {
 }
 
 const hilfeOffen = ref(false)
-const chatTest = ref(false)
+/* Beim Testen ohne echtes Kind erklären die Chat-Knöpfe nur, was ein Kind sieht */
+watchEffect(() => (chatProbe.value = !chatGesperrt.value && !kind.value && !!start.value && !route.meta.vorschau))
+onBeforeUnmount(() => (chatProbe.value = false))
 const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
@@ -388,7 +390,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           {{ coinsText(start.schueler.coins) }}
         </p>
         <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
-        <ChatKnopf v-else-if="!chatGesperrt && !kind && start && !route.meta.vorschau" @click="chatTest = true" />
+        <ChatKnopf v-else-if="chatProbe" @click="chatTest = true" />
         <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
       </div>
     </header>

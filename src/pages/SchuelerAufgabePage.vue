@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chatAktiv, chatOffen, fragen } from "../composables/chat"
+import { chatAktiv, chatOffen, chatProbe, chatTest, fragen } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -9,7 +9,8 @@ import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
 import { api, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
-import { rangBilder, symbolBilder } from '../assets/design'
+import { figurKarten, rangBilder, symbolBilder } from '../assets/design'
+import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
 import { effektStoppen, sternEffekt } from '../effekte'
 import { liveDuell, liveDuellUebernehmen, liveEnde, liveMeinId } from '../composables/liveDuell'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
@@ -65,7 +66,7 @@ import BoosterLeiste from '../components/schueler/BoosterLeiste.vue'
 import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
 import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
-import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
+import { QUEST_COINS, ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
 import { istAuswahl, type QuizAbgabe, type QuizAnsicht } from '../api/quizAufgaben'
 import { loesungStand } from '../api/protokoll'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
@@ -685,6 +686,8 @@ function antwortText(): string {
 
 /** Frage an die Lehrperson: Aufgabe und alles, was das Kind gerade sieht, kommen mit */
 function lehrpersonFragen() {
+  /* Beim Testen gibt es keinen Chat: Ein Fenster erklärt, was ein Kind hier sieht */
+  if (!chatAktiv.value) return void (chatTest.value = true)
   const a = aufgabe.value
   const r = runde.value
   if (!a || !r) return
@@ -2075,7 +2078,10 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
               </span>
             </li>
           </ul>
-          <button v-if="chatAktiv" type="button" class="hinweis-knopf fragen-knopf" @click="lehrpersonFragen"><span class="hinweis-knopf__text"><b>Lehrperson fragen</b></span></button>
+          <button v-if="chatAktiv || chatProbe" type="button" class="hinweis-knopf fragen-knopf" @click="lehrpersonFragen">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z" fill="currentColor" /></svg>
+            <span class="hinweis-knopf__text"><b>Lehrperson fragen</b></span>
+          </button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -2106,7 +2112,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
             <span v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</span>
           </div>
           <div class="leiste__rechts">
-            <button v-if="chatAktiv && !duell && !richtigGewaehlt" type="button" class="knopf fragen-kurz" title="Lehrperson fragen" aria-label="Lehrperson fragen" @click="lehrpersonFragen">Fragen</button>
+            <button v-if="(chatAktiv || chatProbe) && !duell && !richtigGewaehlt" type="button" class="knopf fragen-kurz" @click="lehrpersonFragen">Lehrperson fragen</button>
             <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': erklaerungNoetig }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -2153,57 +2159,50 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" aria-live="polite">
-      <div class="ende-oben">
-        <div class="ende-kopf">
-          <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
-          <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
-            <template v-if="aufstieg">{{ geschafftesLevel ?? ergebnis.neueStufe }}</template>
-            <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">{{ geschafftesLevel ? `Level ${geschafftesLevel} geschafft!` : `Level ${ergebnis.neueStufe} erreicht!` }}</span><span v-else-if="bonusGeholt" class="ende-titel--gold">Bonusstern geholt!</span><template v-else>{{ titelAbschluss }}</template></h2>
-          <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
-          <!-- So viele Sterne hat das Kind in diesem Thema -->
-          <SternReihe v-if="endeSterne !== null" class="ende-sterne" :sterne="endeSterne" :max="runde.sterneMax ?? 7" />
-          <p v-if="!aufstieg" class="ende-text">
-            <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
-            <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
-            <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
-            <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
-            <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
-            <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
-            <template v-else-if="runde.istBonus">Für den Bonusstern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein. Du kannst es gleich nochmals versuchen.</template>
-            <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
-          </p>
+      <!-- Oben die Karte in der Farbe des Fachs: Ergebnis, Sterne und die eigene Figur. Im dunklen Fuss steht, was es gegeben hat. -->
+      <div class="stein ende-held">
+        <div class="stein__feld ende-feld">
+          <div class="ende-kopf">
+            <h2 class="ende-titel">{{ aufstieg ? (geschafftesLevel ? `Level ${geschafftesLevel} geschafft!` : `Level ${ergebnis.neueStufe} erreicht!`) : bonusGeholt ? 'Bonusstern geholt!' : titelAbschluss }}</h2>
+            <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
+            <SternReihe v-if="endeSterne !== null" class="ende-sterne" :sterne="endeSterne" :max="runde.sterneMax ?? 7" />
+            <p v-if="!aufstieg" class="ende-text">
+              <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
+              <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
+              <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
+              <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
+              <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
+              <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
+              <template v-else-if="runde.istBonus">Für den Bonusstern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein. Du kannst es gleich nochmals versuchen.</template>
+              <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
+            </p>
+          </div>
+          <div class="ende-figur">
+            <img v-if="runde.figur && figurKarten[runde.figur]" :src="figurKarten[runde.figur]" alt="" />
+            <FigurPlatzhalter v-else />
+          </div>
         </div>
-
-        <!-- Was diese Runde gebracht hat: lauter gleiche Zeilen -->
-        <ul class="ende-liste">
-          <li v-if="aufstieg || bonusGeholt" class="lohn">
-            <span class="lohn__bild"><img :src="symbolBilder.stern" alt="" /></span>
-            <span class="lohn__name">{{ bonusGeholt ? 'Bonusstern' : 'Stern' }}</span>
-            <b class="lohn__plus">+ 1</b>
-          </li>
-          <li v-if="aufstieg && ergebnis.neuerRang" class="lohn">
-            <span class="lohn__bild"><img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" /></span>
-            <span class="lohn__name">Neuer Rang in {{ ergebnis.neuerRang.fachName }}</span>
-            <b class="lohn__plus">{{ ergebnis.neuerRang.rang }}</b>
-          </li>
-          <li class="lohn">
-            <span class="lohn__bild"><MuenzeSymbol :size="40" /></span>
-            <span class="lohn__name">Coins</span>
-            <b class="lohn__plus">+ {{ tausender(ergebnis.coins) }}</b>
-          </li>
-          <li v-if="flamme" class="lohn">
-            <span class="lohn__bild lohn__bild--flamme"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
-            <span class="lohn__name">{{ flammeHeute >= ZIEL_AUFGABEN ? 'Tagesziel für deine Flamme geschafft!' : 'Aufgaben heute für deine Flamme' }}<span class="lohn__balken" aria-hidden="true"><span :style="{ width: `${Math.min(100, (flammeHeute / ZIEL_AUFGABEN) * 100)}%` }" /></span></span>
-            <b class="lohn__stand">{{ Math.min(flammeHeute, ZIEL_AUFGABEN) }} von {{ ZIEL_AUFGABEN }}</b>
-          </li>
-          <li v-if="naechsteQuest" class="lohn">
-            <span class="lohn__bild"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg></span>
-            <span class="lohn__name"><span class="nur-vorlesen">Quest: </span>{{ questText(naechsteQuest) }}<span class="lohn__balken" aria-hidden="true"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /></span></span>
-            <b class="lohn__stand">{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b>
-          </li>
+        <ul class="stein__fuss ende-lohn">
+          <li v-if="aufstieg || bonusGeholt"><img :src="symbolBilder.stern" alt="" /><b>+ 1</b> {{ bonusGeholt ? 'Bonusstern' : 'Stern' }}</li>
+          <li><MuenzeSymbol :size="38" /><b>+ {{ tausender(ergebnis.coins) }}</b> {{ ergebnis.coins === 1 ? 'Coin' : 'Coins' }}</li>
+          <li v-if="aufstieg && ergebnis.neuerRang"><img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" /><b>{{ ergebnis.neuerRang.rang }}</b> in {{ ergebnis.neuerRang.fachName }}</li>
         </ul>
+      </div>
+
+      <!-- Was heute noch läuft: gleiche Karten wie auf der Startseite -->
+      <div v-if="flamme || naechsteQuest" class="ende-ziele">
+        <div v-if="naechsteQuest" class="ziel">
+          <small>Quest von heute</small>
+          <span class="ziel__lohn"><MuenzeSymbol :size="26" />{{ QUEST_COINS }}</span>
+          <span class="ziel__text">{{ questText(naechsteQuest) }}</span>
+          <span class="ziel__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
+        </div>
+        <div v-if="flamme" class="ziel">
+          <small>Deine Flamme</small>
+          <span class="ziel__lohn ziel__flamme"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
+          <span class="ziel__text">{{ flammeHeute >= ZIEL_AUFGABEN ? 'Für heute geschafft!' : `Löse heute ${ZIEL_AUFGABEN} Aufgaben richtig.` }}</span>
+          <span class="ziel__balken"><span :style="{ width: `${Math.min(100, (flammeHeute / ZIEL_AUFGABEN) * 100)}%` }" /><b>{{ Math.min(flammeHeute, ZIEL_AUFGABEN) }} von {{ ZIEL_AUFGABEN }}</b></span>
+        </div>
       </div>
 
       <BoosterLeiste v-if="!vertiefen && !vorschau && !duell && booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" @gestartet="booster = $event" />
@@ -2664,7 +2663,9 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 .hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 800; color: var(--aufg-falsch-kante); }
 .hinweis-knopf--warnung .hinweis-knopf__symbol { background: var(--aufg-falsch-kante); color: var(--aufg-frage-text); }
 .fragen-kurz { width: auto; min-width: 0; padding: 0 var(--abstand-5); color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
-.fragen-knopf { color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf { gap: 12px; height: 60px; margin-right: auto; padding: 0 22px 0 18px; color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf .hinweis-knopf__text b { font-size: 20px; }
+.fragen-knopf svg { flex: none; color: var(--knopf-kopf-symbol); }
 .fragen-knopf:not(:disabled):active { box-shadow: none; }
 .hinweis-knopf--sicher { outline: 2px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .hinweis-knopf--leer {
@@ -2794,46 +2795,32 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 .faerbe-hilfe { margin: 0; font-size: 17px; line-height: 1.35; color: var(--aufg-text-klein); }
 
 /* Ende: eine Karte in der Mitte, alles zentriert */
-.karte--ende { width: min(1120px, 100%); flex: none; margin: 0 auto; padding: 36px 40px 40px; gap: 32px; }
-.ende-oben { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 40px; }
-.ende-kopf { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.ende-kreis {
-  width: 104px;
-  height: 104px;
-  margin-bottom: 6px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2));
-  box-shadow: 0 6px 0 var(--aufg-richtig-kante);
-  color: var(--aufg-frage-text);
-}
-.ende-kreis--stufe {
-  background: var(--aufg-gold-flaeche);
-  box-shadow: 0 6px 0 var(--aufg-gold-kante);
-  font-size: 54px;
-  font-weight: 700;
-  color: var(--aufg-aufstieg-zahl);
-}
-.ende-titel { margin: 0; font-size: 46px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
-.ende-titel--gold { color: var(--aufg-gold-1); }
-.ende-klein { font-size: 24px; font-weight: 600; color: var(--aufg-text-leise); }
-.ende-sterne { --stern-hoehe: 34px; margin-top: 6px; }
-.ende-text { margin: 0; font-size: 19px; font-weight: 500; line-height: 1.35; text-wrap: balance; color: var(--aufg-text-leise); }
-.ende-stern { width: 120px; animation: stern-herein 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-@keyframes stern-herein { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
-@media (prefers-reduced-motion: reduce) { .ende-stern { animation: none; } }
-.ende-liste { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.lohn { display: flex; align-items: center; gap: 16px; min-height: 76px; box-sizing: border-box; padding: 10px 22px 10px 16px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); color: var(--farbe-text-hell); }
-.lohn__bild { flex: none; display: grid; place-items: center; width: 46px; height: 46px; color: var(--aufg-gold-1); }
-.lohn__bild img { height: 44px; width: auto; }
-.lohn__bild--flamme > * { width: 32px; }
-.lohn__name { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }
-.lohn__plus { flex: none; font-size: 28px; line-height: 1; }
-.lohn__stand { flex: none; font-size: 18px; }
-.lohn__balken { display: block; height: 10px; margin-top: 7px; border-radius: 5px; background: var(--quest-rille); overflow: hidden; }
-.lohn__balken span { display: block; height: 100%; border-radius: inherit; background: var(--quest-balken); animation: fuellen 0.9s ease-out; }
+.karte--ende { flex: none; padding: 0; gap: 26px; background: none; box-shadow: none; }
+.ende-feld { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; min-height: 300px; box-sizing: border-box; padding: 24px 90px 24px 44px; }
+.ende-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.ende-titel { margin: 0; font-size: 62px; font-weight: 700; line-height: 1.05; text-shadow: var(--stein-text-schatten); }
+.ende-klein { font-size: 26px; line-height: 1.1; }
+.ende-sterne { --stern-hoehe: 54px; --stern-abstand: 5px; margin-left: -2px; }
+.ende-text { margin: 0; max-width: 620px; font-size: 19px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.ende-figur { flex: none; position: relative; width: 188px; aspect-ratio: 0.73; border-radius: 6% / 4.36%; overflow: hidden; rotate: 4deg; filter: var(--stat-schatten); animation: figur-rein 0.6s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.ende-figur::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--karte-ohne-kante); }
+.ende-figur > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@keyframes figur-rein { from { opacity: 0; transform: translateY(40px) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .ende-figur { animation: none; } }
+.ende-lohn { flex-wrap: wrap; gap: 10px 40px; min-height: 78px; margin: 0; padding: 10px 44px; list-style: none; font-size: 21px; }
+.ende-lohn li { display: flex; align-items: center; gap: 10px; }
+.ende-lohn img { height: 40px; width: auto; }
+.ende-lohn b { font-size: 30px; line-height: 1; }
+.ende-ziele { display: flex; gap: 20px; }
+.ende-ziele .ziel { flex: 1 1 0; }
+.ziel { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 4px 14px; padding: 16px 20px 18px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); color: var(--farbe-text-hell); }
+.ziel small { font-size: 15px; font-weight: 600; color: var(--quest-text); }
+.ziel__lohn { grid-column: 2; grid-row: 1 / 3; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; color: var(--muenze-text); }
+.ziel__flamme { width: 34px; }
+.ziel__text { font-size: 19px; font-weight: 700; line-height: 1.25; }
+.ziel__balken { grid-column: 1 / -1; position: relative; display: grid; place-items: center; height: 28px; margin-top: 8px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
+.ziel__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); animation: fuellen 0.9s ease-out; }
+.ziel__balken b { position: relative; font-size: 16px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
 .ende-bald { margin: 0; font-size: var(--text-gross); text-align: center; }
 .ende-knoepfe { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: center; gap: 16px; }
 .knopf--gross { width: 340px; height: 66px; font-size: 24px; }
@@ -2843,10 +2830,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 @keyframes rein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes richtig-pop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes wackeln { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-.ende-kopf, .lohn, .ende-knoepfe { animation: rein 0.5s ease-out backwards; }
-.lohn:nth-child(2) { animation-delay: 0.15s; }
-.lohn:nth-child(3) { animation-delay: 0.3s; }
-.lohn:nth-child(n + 4) { animation-delay: 0.45s; }
+.ziel, .ende-knoepfe { animation: rein 0.5s 0.25s ease-out backwards; }
 @keyframes fuellen { from { width: 0; } }
 
 @media (max-width: 760px) {
@@ -2905,6 +2889,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
   .leiste__text { font-size: 20px; }
   .leiste__rechts { flex-wrap: wrap; gap: 14px 10px; }
   .leiste .serienchip, .leiste .coinchip { font-size: 19px; }
+  .leiste .fragen-kurz { order: 2; }
   .leiste .knopf, .leiste .erklaerung-knopf { flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
   .leiste--frage { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; background: none; }
   .hinweise { flex: none; flex-direction: column; gap: 10px; overflow: visible; max-height: none; }
@@ -2914,7 +2899,9 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
   .hinweis__glut { width: 42px; height: 42px; }
   .hinweis__text { font-size: calc(21px * var(--f, 1)); line-height: 1.3; }
   .hinweis-knopf { width: 100%; height: 72px; }
+  .fragen-knopf { order: 1; height: 54px; margin: 0; justify-content: center; }
   .hinweis-knopf__text { flex: 1; }
+  .fragen-knopf .hinweis-knopf__text { flex: none; }
   .hinweis-knopf__text b { font-size: 21px; white-space: nowrap; }
   .hinweis-knopf__text small { font-size: 13px; }
   .hinweis-knopf__preis { font-size: 24px; }
@@ -2922,26 +2909,25 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
   /* Ende der Runde */
-  .karte--ende { padding: 20px 14px 22px; gap: 20px; }
-  .ende-oben { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .ende-kopf { gap: 7px; }
-  .ende-kreis { width: 68px; height: 68px; margin-bottom: 4px; }
-  .ende-kreis svg { width: 34px; height: 34px; }
-  .ende-kreis--stufe { font-size: 36px; }
-  .ende-stern { width: 80px; }
-  .ende-titel { font-size: 33px; }
-  .ende-klein { font-size: 18px; }
-  .ende-sterne { --stern-hoehe: 27px; margin-top: 2px; }
+  .karte--ende { padding: 0; gap: 18px; }
+  .ende-feld { gap: 10px; min-height: 0; padding: 18px 20px 18px 16px; }
+  .ende-kopf { gap: 9px; }
+  .ende-titel { font-size: 32px; }
+  .ende-klein { font-size: 19px; }
+  .ende-sterne { --stern-hoehe: 27px; --stern-abstand: 1px; }
   .ende-text { font-size: 16px; }
-  .ende-liste { gap: 11px; }
-  .lohn { min-height: 54px; gap: 11px; padding: 7px 14px 7px 10px; }
-  .lohn__bild { width: 34px; height: 34px; }
-  .lohn__bild img { height: 32px; }
-  .lohn__bild--flamme > * { width: 24px; }
-  .lohn__name { font-size: 16px; }
-  .lohn__plus { font-size: 22px; }
-  .lohn__stand { font-size: 15px; }
-  .lohn__balken { height: 8px; margin-top: 5px; }
+  .ende-figur { width: 92px; }
+  .ende-lohn { gap: 8px 22px; min-height: 58px; padding: 8px 16px; font-size: 17px; }
+  .ende-lohn img { height: 30px; }
+  .ende-lohn b { font-size: 23px; }
+  .ende-ziele { flex-direction: column; gap: 14px; }
+  .ziel { padding: 11px 14px 13px; }
+  .ziel small { font-size: 14px; }
+  .ziel__text { font-size: 16px; }
+  .ziel__lohn { font-size: 18px; }
+  .ziel__flamme { width: 26px; }
+  .ziel__balken { height: 22px; margin-top: 5px; }
+  .ziel__balken b { font-size: 14px; }
   .ende-knoepfe { flex-direction: column; align-items: stretch; gap: 16px; }
   .knopf--gross { width: 100%; height: 60px; font-size: 21px; }
   .ende-zweit { flex-wrap: nowrap; gap: 12px; }
