@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { sterneMax, api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
+import { sterneMax, api, istLernen, mitFachfarbe, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { wettbewerb } from '../composables/sperre'
-import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
@@ -15,23 +14,13 @@ import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import { boosterPlatz, type BoosterStand, type QuestTag, type Truhe } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
+import QuizBanner from '../components/schueler/QuizBanner.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
 
-/* Live-Quiz: läuft eines für meine Klasse? Nur für angemeldete Kinder; ohne Anmeldung (Beispiel-Kinder) hört das Fragen nach dem ersten Fehler auf. */
-let quizAus = false
-const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
-  if (quizAus) return null
-  try {
-    return await quizAktiv()
-  } catch {
-    quizAus = true
-    return null
-  }
-}, 3000)
 const figurWechsel = ref(false)
 const rangFenster = ref(false)
 /** Rang für die Karte wählen (nur Ränge, die man besitzt, lassen sich wählen) */
@@ -101,10 +90,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
-    <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
-      <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>
-      <span class="quiz-banner__knopf">Mitmachen</span>
-    </RouterLink>
+    <QuizBanner />
 
     <WeiterStreifen v-if="weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
 
@@ -146,29 +132,6 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
 </template>
 
 <style scoped>
-.quiz-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
-  border-radius: var(--stein-radius);
-  background: var(--aufg-knopf-flaeche);
-  box-shadow: var(--aufg-knopf-schatten);
-  color: var(--aufg-knopf-text);
-  font-size: 22px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.quiz-banner__knopf {
-  flex: none;
-  padding: 8px 18px;
-  border-radius: 10px;
-  background: var(--aufg-knopf-text);
-  color: var(--aufg-frage-text);
-}
-
 .abschnitt--kurse {
   flex: 0 0 auto;
 }
