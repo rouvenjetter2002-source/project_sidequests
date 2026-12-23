@@ -54,12 +54,12 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
     schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
   }), inArbeit: true },
-  /* Alte Lektion mit Check-In: für Kinder ausgeblendet (inArbeit), nur die Lehrperson sieht sie noch. Fällt weg, sobald «Rechtecke und Zahlentricks» fertig ist. */
+  /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
     mittel: [rechteck, teilbarkeit],
     schwer: [rechteck, teilbarkeit],
-  }), inArbeit: true },
+  }), inArbeit: true, ersetzt: true },
 ]
 
 /** So viele Schritte haben die gebauten Lektionen: [leicht, mittel, schwer]. Der Test in lernenTheorie.test.ts vergleicht sie mit den echten Schritten. */
