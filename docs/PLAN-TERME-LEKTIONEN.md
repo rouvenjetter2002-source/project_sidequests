@@ -17,7 +17,7 @@ Die Nummer in Klammern ist das Lernziel (Level.Nummer) in `src/api/lernziele.ts`
 4. Flächen und Volumen
 5. Klammern und binomische Formeln
 
-Stand: Lektion 1 «Folgen darstellen» ist mit allen vier Schritten gebaut (leicht drei, ohne «Vorwärts und rückwärts»). Sie ist noch in Arbeit (`inArbeit`), nur die Lehrperson sieht sie. Beim Freigeben: `inArbeit` wegnehmen, in `lektionKomplett.test.ts` aus `WARTET` streichen, «in Arbeit» auf den zwei Lehrerseiten löschen.
+Stand: Lektion 1 «Folgen darstellen» ist mit allen vier Schritten gebaut (leicht drei, ohne «Vorwärts und rückwärts»). Von der Lehrperson am 23.12.2026 für die Kinder freigegeben. Als Nächstes: Lektion 2 «Besondere Folgen» beschreiben.
 Jede weitere Lektion wird zuerst beschrieben und freigegeben. 7.2 und 7.3 aus der 3. Sek werden vorgezogen.
 Vor dem Aufteilen von Lernzielen (5.4, 6.2, 6.5, 7.2) der Lehrperson zeigen, was sich bei den Sidequests-Runden ändert.
 

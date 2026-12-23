@@ -50,7 +50,7 @@ const LEKTIONEN_TESTEN: { id: string; name: string }[] = [
   { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
   { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
   { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
-  { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek, in Arbeit)' },
+  { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
 ]
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const lektionPunkte = (id: string, n: (typeof NIVEAUS)[number]) => [
