@@ -158,8 +158,6 @@ if (adlerBilder.steht) {
 }
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
-
-export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.{webp,png,jpg,jpeg}', { eager: true, query: '?url', import: 'default' }))
 /** Bilder der Stern-Effekte für den Shop (Dateiname = Kennung ohne «effekt-») */
 export const effektBilder = sammle(import.meta.glob<string>('./effekte/*.webp', { eager: true, query: '?url', import: 'default' }))

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
-import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgaben, rechteckFehlerAufgaben } from './vorlagenRechteck5'
 import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
 import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
@@ -20,7 +19,6 @@ import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, 
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { grundMalZerlegen, grundTeilenZerlegen } from './grundZerlegung'
-import { grundFehlerImRechenweg, grundRechenluecke, grundRechneZuerst, grundSetzeKlammern } from './grundReihenfolge'
 import { grundUmformen } from './grundUmformen'
 import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
@@ -34,9 +32,6 @@ import { umformSpiele, UMFORM_VORLAGEN } from './umformSpiel'
 import { alltagSpiele, ALLTAG_VORLAGEN } from './alltagSpiel'
 import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
 import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
-import { grundFragen } from './grundFragen'
-import { grundGeschichten } from './grundGeschichten'
-import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import { bruchDazuAufgaben } from './vorlagenBruchDazu'
 import { KOPF_VORLAGEN, kopfrechnen } from './kopfrechnen'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
@@ -65,18 +60,10 @@ const pools: [string, Aufgabe[]][] = [
   ['grund-fehlender-faktor', grundUmformen('grund-fehlender-faktor')],
   ['grund-fasse-zusammen', grundUmformen('grund-fasse-zusammen')],
   ['grund-umformfehler', grundUmformen('grund-umformfehler')],
-  ['grund-rechne-zuerst', grundRechneZuerst()],
-  ['grund-rechenluecke', grundRechenluecke()],
-  ['grund-setze-klammern', grundSetzeKlammern()],
-  ['grund-fehler-im-rechenweg', grundFehlerImRechenweg()],
   ['grund-mal-zerlegen', grundMalZerlegen()],
   ['grund-teilen-zerlegen', grundTeilenZerlegen()],
   ['grund-hilfsrechnung', grundHilfsrechnung()],
   ['grund-denkfehler', grundDenkfehler()],
-  ['grund-frage', grundFragen()],
-  ['grund-geschichte', grundGeschichten()],
-  ['grund-rechnung', rechnungZuBildAufgaben()],
-  ['grund-bild', grundBildAufgaben()],
   ['schachtel', schachtelAufgaben('m6', 2)],
   ['term-lesen', termLesenAufgaben('m6', 2)],
   ['satz-term', satzTermAufgaben('m6', 2)],
@@ -110,10 +97,6 @@ const pools: [string, Aufgabe[]][] = [
   ['klammer-minus', klammerMinusAufgaben('m6', 5)],
   ['klammer-zusammen', klammerZusammenAufgaben('m6', 5)],
   ['klammer-fehler', klammerFehlerAufgaben('m6', 5)],
-  ['rechteck-flaeche', rechteckFlaecheAufgaben('m6', 5)],
-  ['rechteck-summe', rechteckSummeAufgaben('m6', 5)],
-  ['rechteck-rechnung', rechteckRechnungAufgaben('m6', 5)],
-  ['rechteck-fehler', rechteckFehlerAufgaben('m6', 5)],
   ['reihenfolge-zuerst', reihenfolgeZuerstAufgaben('m6', 5)],
   ['reihenfolge-berechnen', reihenfolgeBerechnenAufgaben('m6', 5)],
   ['reihenfolge-fehler', reihenfolgeFehlerAufgaben('m6', 5)],

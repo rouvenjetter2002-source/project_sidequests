@@ -32,17 +32,6 @@ export interface AktivitaetEintrag {
   bemerkung: string | null
 }
 
-/** Pro Kind: online, letzte Tätigkeit und Zahlen von heute */
-export interface AktivitaetKind {
-  schuelerId: string
-  onlineAm: string | null
-  zuletztAktiv: string | null
-  heuteRunden: number
-  heuteDuelle: number
-  heuteCoins: number
-  letzte: AktivitaetEintrag | null
-}
-
 interface RohZeile {
   schueler_id: string
   zeit: string | null
@@ -90,22 +79,6 @@ export async function hubAktivitaetLaden(klasseId: string, schuelerId: string | 
   const { data, error } = await supabase().rpc('hub_aktivitaet', { p_klasse: klasseId, p_schueler: schuelerId, p_anzahl: anzahl })
   if (error) throw new Error(meldung(error, 'Der Verlauf'))
   return ((data as RohZeile[] | null) ?? []).map(eintragAus).filter((e): e is AktivitaetEintrag => e !== null)
-}
-
-/** Pro Kind der Klasse: online, letzte Tätigkeit, heute */
-export async function hubAktivitaetUebersichtLaden(klasseId: string): Promise<AktivitaetKind[]> {
-  const { data, error } = await supabase().rpc('hub_aktivitaet_uebersicht', { p_klasse: klasseId })
-  if (error) throw new Error(meldung(error, 'Die Aktivität'))
-  type Zeile = RohZeile & { online_am: string | null; zuletzt_aktiv: string | null; heute_runden: number; heute_duelle: number; heute_coins: number }
-  return ((data as Zeile[] | null) ?? []).map((z) => ({
-    schuelerId: z.schueler_id,
-    onlineAm: z.online_am,
-    zuletztAktiv: z.zuletzt_aktiv,
-    heuteRunden: z.heute_runden ?? 0,
-    heuteDuelle: z.heute_duelle ?? 0,
-    heuteCoins: z.heute_coins ?? 0,
-    letzte: eintragAus(z),
-  }))
 }
 
 /** Online heisst: Die Seite hat sich in den letzten 2 Minuten gemeldet */
