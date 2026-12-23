@@ -1,6 +1,6 @@
 # Stufenplan «Wortarten»
 
-Stand: Level 1 bis 3 sind gebaut (`docs/WORTARTEN-STUFE-1.md`, `-2.md`, `-3.md`).
+Stand: Level 1 bis 3 sind gebaut (`docs/WORTARTEN-STUFE-1.md`, `-2.md`, `-3.md`). Level 4 ist ausgearbeitet (`-4.md`, wartet auf das OK).
 
 7 Level, vom einfachsten Einstieg (1) bis Gymi-Niveau (7). Jedes Level hat 2 Lernziele mit je 2 Aufgabentypen.
 In Klammern steht die Lösung.
@@ -59,7 +59,7 @@ In Klammern steht die Lösung.
 
 | Aufgabentyp | leicht | mittel | schwer |
 |---|---|---|---|
-| **Bleibt es immer gleich?** Wörter antippen, die man nicht verändern kann. | UND, KIND, AUF, GEHEN (UND, AUF) | SEHR, SCHÖN, NIE, NEU (SEHR, NIE) | HEUTE, HELL, OFT, OFFEN, KAUM, KAHL (HEUTE, OFT, KAUM) |
+| **Bleibt es immer gleich?** Wörter antippen, die man nicht verändern kann. | UND, KIND, AUF, GEHEN (UND, AUF) | SEHR, SCHÖN, NIE, NEU (SEHR, NIE) | HEUTE, HELL, KAUM, KAHL, DORT, DÜRR (HEUTE, KAUM, DORT) |
 | **Alle Partikeln antippen** | Die Katze schläft unter dem Tisch. (unter) | Heute regnet es leider sehr stark. (Heute, leider, sehr) | Wir warten drinnen, weil es noch immer stürmt. (drinnen, weil, noch, immer) |
 
 **Lernziel B: Was Partikeln leisten**
@@ -67,7 +67,7 @@ In Klammern steht die Lösung.
 | Aufgabentyp | leicht | mittel | schwer |
 |---|---|---|---|
 | **Sätze verbinden** | Ich bleibe im Bett, □ ich krank bin. (weil) | Er ging zur Schule, □ er Fieber hatte. (obwohl) | Beeil dich, □ verpassen wir den Zug. (sonst) |
-| **Partikeln sortieren** | Präposition oder Konjunktion: UNTER, WEIL, OHNE, UND | dazu Adverbien: OFT, GESTERN | im Satz: **Während** der Pause / **Während** wir essen (Präposition, Konjunktion) |
+| **Partikeln sortieren** | Präposition oder Konjunktion: UNTER, WEIL, OHNE, UND | dazu Adverbien: NIE, GESTERN | im Satz: **Während** der Pause / **Während** wir essen (Präposition, Konjunktion) |
 
 ## Level 5: Alle fünf Wortarten
 **Lernziel A: Ganze Sätze bestimmen**
