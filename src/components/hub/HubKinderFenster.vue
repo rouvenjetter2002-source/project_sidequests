@@ -24,7 +24,7 @@ let bereit = false
 function senden() {
   if (!bereit) return
   fenster.value?.contentWindow?.postMessage(
-    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe: props.aufgabe, fachName: props.fachName, themaName: props.themaName, farbe: 'mathe' })),
+    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe: props.aufgabe, fachName: props.fachName, themaName: props.themaName, farbe: props.fachName === 'Deutsch' ? 'deutsch' : 'mathe' })),
     window.location.origin,
   )
 }

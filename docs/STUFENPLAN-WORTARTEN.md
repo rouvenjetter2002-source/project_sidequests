@@ -1,4 +1,6 @@
-# Stufenplan «Wortarten» (Entwurf zum Korrigieren)
+# Stufenplan «Wortarten»
+
+Stand: Level 1 ist gebaut (`docs/WORTARTEN-STUFE-1.md`).
 
 7 Level, vom einfachsten Einstieg (1) bis Gymi-Niveau (7). Jedes Level hat 2 Lernziele mit je 2 Aufgabentypen.
 In Klammern steht die Lösung.

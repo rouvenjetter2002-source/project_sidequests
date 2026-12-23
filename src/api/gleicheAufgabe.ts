@@ -21,6 +21,9 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'wZahlen': return `${k}${zahlen(s.felder.map((f) => f.wert))}|${zahlen((s.figur.boegen ?? []).map((b) => b.t ?? ''))}|${zahlen((s.figur.linien ?? []).map((l) => l.t ?? ''))}`
     case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
     case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
+    case 'sKoerbe': return `${k}${zahlen(s.karten)}`
+    case 'sWahl': return `${k}${s.satz?.join('□') ?? ''}|${zahlen(s.karten)}`
+    case 'sForm': return `${k}${s.reihe.join()}`
     default: return JSON.stringify(a, (n, w) => (OHNE.has(n) ? undefined : w))
   }
 })
@@ -28,10 +31,15 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
 /** Für ein Kind sieht es gleich aus: gleiche Frage mit gleicher Antwort, auch wenn das Bild etwas anders ist */
 export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (!a.frage) return a.id
+  /* Kopfrechnen: 4 ⋅ 9, 9 ⋅ 4 und 4 ⋅ ? = 36 sind in einer Runde dieselbe Rechnung */
+  const kopf = /^kopf\d-[a-z]+-([^_]+)_/.exec(a.id)
+  if (kopf) return `kopf|${kopf[1]}`
   const s = a.spiel
   if (s?.art === 'wDrehen') return `${a.vorlage}|${s.ziel}`
   if (a.vorlage === 'winkel1-teile' || a.vorlage === 'winkel6-reihenfolge') return `${a.vorlage}|${ohneNamen(a.frage)}`
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
+  if (s?.art === 'sWahl') return `${a.vorlage}|${s.lang ? s.wort : s.karten[s.richtig]}`
+  if (s?.art === 'sKoerbe' || s?.art === 'sForm') return genauGleich(a)
   if (s?.art === 'wSortieren' || s?.art === 'wOrdnen' || s?.art.startsWith('w')) return genauGleich(a)
   return `${a.vorlage ?? a.themaId}|${a.frage}|${zahlen(a.antworten.map((x) => x.text || (x.svg ?? '')))}|${a.antworten[a.richtig]?.text ?? ''}`
 })

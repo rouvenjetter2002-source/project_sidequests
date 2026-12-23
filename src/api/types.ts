@@ -1,4 +1,5 @@
 import type { TrickSchritt } from './trick'
+import type { SpracheSpiel } from './spracheSpiel'
 import type { WinkelSpiel } from './winkelSpiel'
 import type { GrundStrategieSchritt } from './grundStrategien'
 import type { Rechenmaschine, Rechenwege } from './grundRueckwaerts'
@@ -1014,7 +1015,7 @@ export interface Aufgabe {
 }
 
 /** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe7.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel | UmformSpiel | RechteckSpiel | WinkelSpiel
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel | UmformSpiel | RechteckSpiel | WinkelSpiel | SpracheSpiel
 type AlltagWare = 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'
 interface AlltagOrt { ort: string; /** mit Artikel: «die Grundgebühr» */ einmal: string; einmalKurz: string; eins: string; viele: string; jede: string }
 /** Handlungs-Aufgaben zu «Terme im Alltag». Prüfung und Lösung stehen in alltagSpiel.ts, gezeichnet wird in AlltagSpiel.vue. */
@@ -1427,6 +1428,8 @@ export interface Runde {
   hinweiseFrei: number
   /** Für das Thema gibt es Aufgaben, aber dieses Kind hat schon alle gelöst */
   alleGeloest: boolean
+  /** Dieses Level hat noch keine Aufgaben, die tieferen schon */
+  kommtBald?: boolean
   /** Mix: zählt für Coins, aber nicht für Sterne */
   istMix: boolean
   /** Bonusrunde: Aufgaben aus allen Levels, am Ende gibt es den Bonusstern */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Zeigt, wie viele Sterne bis zum nächsten Rang fehlen. Der Rang im Fach gilt, wenn in ALLEN Themen mindestens so viele Sterne da sind. */
 import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { hoechsterRang, RAENGE, type SchuelerFach } from '../../api'
+import { hoechsterRang, RAENGE, rangThemen, type SchuelerFach } from '../../api'
 import { rangBilder, symbolBilder } from '../../assets/design'
 
 const props = defineProps<{ fach: SchuelerFach; fachName: string }>()
@@ -15,7 +15,7 @@ const bildJetzt = computed(() => (props.fach.rang ? rangBilder[props.fach.rang.t
 const bildZiel = computed(() => (ziel.value ? rangBilder[ziel.value.toLowerCase()] : undefined))
 
 const themen = computed(() =>
-  props.fach.themen
+  rangThemen(props.fach.themen)
     .map((t) => ({ name: t.name, sterne: t.sterne, noch: Math.max(0, proThema.value - t.sterne) }))
     .sort((a, b) => b.noch - a.noch),
 )
@@ -56,7 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
             </span>
           </div>
           <h2 id="ri-titel" class="ri__titel">Noch {{ summe }} {{ summe === 1 ? 'Stern' : 'Sterne' }} bis {{ ziel }}</h2>
-          <p class="ri__text">Für {{ ziel }} braucht jedes Thema in {{ fachName }} mindestens {{ proThema }} {{ proThema === 1 ? 'Stern' : 'Sterne' }}.</p>
+          <p class="ri__text">Für {{ ziel }} braucht jedes Thema in {{ fachName }} mindestens {{ proThema }} {{ proThema === 1 ? 'Stern' : 'Sterne' }}.<template v-if="rangThemen(fach.themen).length < fach.themen.length"> Kopfrechnen zählt nicht dazu.</template></p>
         </div>
 
         <ul class="ri__liste">

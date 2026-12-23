@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { istAlltag, istRechteck, istUmform, istWinkel, istStufe1, istStufe2, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istRechteck, istUmform, istWinkel, istSprache, spielDirekt, istStufe1, istStufe2, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -35,6 +35,8 @@ import GrundSpiel7 from './GrundSpiel7.vue'
 import { tausender } from '../../api/zahlAnzeige'
 import RechteckSpiel from './RechteckSpiel.vue'
 import UmformSpiel from './UmformSpiel.vue'
+import SpracheSpiel from './SpracheSpiel.vue'
+import WortprobeBild from './WortprobeBild.vue'
 import WinkelSpiel from './WinkelSpiel.vue'
 import AlltagSpiel from './AlltagSpiel.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
@@ -150,7 +152,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= 10))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'wortprobe', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -275,6 +277,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundErkBild6 v-else-if="bild.art === 'grund6'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <GrundErkBild7 v-else-if="bild.art === 'grund7'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <BruchErkBild v-else-if="bild.art === 'bruch'" :bild="bild.b" :fertig="fertigeKarte" :getippt="jetzt.getippt" :gewaehlt="jetzt.eingabe" @tippen="(i) => bruchSetzen(i, !jetzt.getippt.includes(i))" @setzen="bruchSetzen" @platz="(wo) => { jetzt.eingabe = wo }" />
+        <WortprobeBild v-else-if="bild.art === 'wortprobe'" :bild="bild" :fertig="fertigeKarte" />
         <HeftErkBild v-else-if="bild.art === 'heft'" :bild="bild.h" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
           v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
@@ -292,6 +295,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <RechteckSpiel v-else-if="istRechteck(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <UmformSpiel v-else-if="istUmform(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <SpracheSpiel v-else-if="istSprache(karte.spiel)" ohne-buchstaben :key="nr" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <WinkelSpiel v-else-if="istWinkel(karte.spiel)" :key="nr" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel2 v-else-if="istStufe2(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" :zusatz="karte.zusatz" @aendern="spielAendern" @pruefen="spielPruefen" />
@@ -300,7 +304,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundSpiel5 v-else-if="istStufe5(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel6 v-else-if="istStufe6(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
         <GrundSpiel7 v-else-if="istStufe7(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
-        <div v-if="jetzt.ausgang === 'offen' || !(istAlltag(karte.spiel) || istUmform(karte.spiel) || istRechteck(karte.spiel))" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
+        <div v-if="!spielDirekt(karte.spiel) && (jetzt.ausgang === 'offen' || !(istAlltag(karte.spiel) || istUmform(karte.spiel) || istRechteck(karte.spiel)))" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
       </template>
       <div v-else-if="karte.art === 'mehr'" class="ae__frage">
         <button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !(jetzt.getippt.length || jetzt.eingabe)" @click="pruefen">Prüfen</button>
