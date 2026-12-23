@@ -7,6 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import HubTafelAuswahl from './HubTafelAuswahl.vue'
 import TafelKarte from './TafelKarte.vue'
+import HubEchteAufgabe from './HubEchteAufgabe.vue'
 import HubTafelFiguren from './HubTafelFiguren.vue'
 import HubTafelTinte from './HubTafelTinte.vue'
 import { useTafelFiguren, type TafelWerkzeug } from './useTafelFiguren'
@@ -121,6 +122,8 @@ function werkzeugWaehlen(w: TafelWerkzeug) {
 /* ---------- Grösse der Fläche und Ausschnitt ---------- */
 const blatt = ref<HTMLElement | null>(null)
 const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE })
+/** Auf der Schülerseite ist das ganze Fenster verkleinert: so viele Seiten-Pixel hat ein Bildschirm-Pixel */
+const seitenMass = ref(1)
 const kamera = ref<Kamera>({ ...(props.lesemodus ?? startKamera()) })
 let zuletztGestellt = { ...kamera.value }
 const sicht = computed(() => {
@@ -133,6 +136,24 @@ const sicht = computed(() => {
 const aufgabe = computed(() => teile.value.find((t): t is TafelAufgabe => t.art === 'aufgabe'))
 const platzierung = ref<TafelAufgabe>()
 const karte = computed(() => platzierung.value ?? aufgabe.value)
+/** Ganze Aufgaben werden in fester Breite gezeichnet und dann auf die Karte verkleinert */
+const ECHT_BREITE = 1040
+const kartenBreite = computed(() => (karte.value?.echt ? ECHT_BREITE : (karte.value?.breite ?? 1)))
+const kartenStil = computed(() => {
+  const k = karte.value, a = sicht.value
+  if (!k) return undefined
+  const s = a.s * seitenMass.value
+  return {
+    width: `${kartenBreite.value}px`,
+    transform: `translate(${(k.x - a.x) * s}px, ${(k.y - a.y) * s}px) scale(${(k.breite * s) / kartenBreite.value})`,
+    pointerEvents: werkzeug.value === 'auswahl' ? 'auto' as const : 'none' as const,
+  }
+})
+/** Die Tinte liegt über der Aufgabe: getroffen ist sie, wenn an dieser Stelle keine Figur darüber liegt */
+function trifftKarte(e: PointerEvent) {
+  const [oben, ...rest] = document.elementsFromPoint(e.clientX, e.clientY)
+  return !!oben && (oben.classList.contains('flaeche') || !!oben.closest('.tafelkarte')) && rest.concat(oben).some(x => x.closest('.tafelkarte'))
+}
 function einsetzen(frage: TafelFrage | null) {
   werkzeugWaehlen('stift')
   const rest: TafelTeil[] = teile.value.filter(t => t.art !== 'aufgabe')
@@ -160,12 +181,19 @@ onMounted(() => {
     const k = kamera.value
     const unberuehrt = props.lesemodus && k.x === zuletztGestellt.x && k.y === zuletztGestellt.y && k.zoom === zuletztGestellt.zoom
     groesse.value = { w: b.width, h: b.height }
+    seitenMass.value = (blatt.value?.clientWidth ?? b.width) / b.width
     if (unberuehrt) zurMitte()
     if (lineal.value) linealInSicht()
   })
   if (blatt.value) beobachter.observe(blatt.value)
 })
 onBeforeUnmount(() => beobachter?.disconnect())
+/* Die Aufgabe lädt nach dem Blatt und wird dann höher: Beim Nachlesen nochmals alles ins Bild holen */
+const kartenFeld = ref<HTMLElement | null>(null)
+watch(kartenFeld, (neu, alt) => {
+  if (alt) beobachter?.unobserve(alt)
+  if (neu) beobachter?.observe(neu)
+}, { flush: 'post' })
 
 /* Während einer Geste bewegt sich das Blatt nicht: Seine Lage wird nur einmal gemessen */
 let lage: DOMRect | null = null
@@ -196,7 +224,7 @@ function zurMitte() {
 function startAnsicht(): Kamera {
   if (!props.lesemodus) return startKamera()
   const hoehe = blatt.value?.querySelector<HTMLElement>('.tafelkarte')?.offsetHeight
-  return kameraFuerAlles(props.lesemodus, teile.value, groesse.value.w, groesse.value.h, hoehe)
+  return kameraFuerAlles(props.lesemodus, teile.value, groesse.value.w, groesse.value.h, hoehe && karte.value && (hoehe * karte.value.breite) / kartenBreite.value)
 }
 
 /* ---------- Ändern mit Rückgängig ---------- */
@@ -386,8 +414,7 @@ function unten(e: PointerEvent) {
   const schiebeTaste = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)
   if (e.pointerType === 'mouse' && e.button !== 0 && !schiebeTaste) return
 
-  if (!geste && !schiebeTaste && werkzeug.value === 'auswahl' && aufgabe.value &&
-      (e.target as Element).closest('.tafelkarte')) {
+  if (!geste && !schiebeTaste && werkzeug.value === 'auswahl' && aufgabe.value && trifftKarte(e)) {
     e.preventDefault()
     fangen(e)
     geo.zuruecksetzen()
@@ -1030,14 +1057,15 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
               </text>
             </g>
           </g>
+        </svg>
 
-          <foreignObject v-if="karte" :x="karte.x" :y="karte.y" :width="karte.breite" :height="karte.breite * 3"
-            style="pointer-events: none">
-            <div class="tafelkarte" :style="{ pointerEvents: werkzeug === 'auswahl' ? 'auto' : 'none' }">
-              <TafelKarte :inhalt="karte" />
-            </div>
-          </foreignObject>
+        <!-- Die Aufgabe liegt als gewöhnliche Seite zwischen Papier und Tinte. In einem «foreignObject» verschiebt Safari ihre Teile. -->
+        <div v-if="karte" ref="kartenFeld" class="tafelkarte" :style="kartenStil">
+          <HubEchteAufgabe v-if="karte.echt" :key="karte.id" :aufgabe="karte.echt" karte />
+          <TafelKarte v-else :inhalt="karte" />
+        </div>
 
+        <svg class="flaeche" :viewBox="viewBox" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <!-- Textmarker liegen unter der Tinte -->
           <HubTafelTinte class="marker" :teile="marker" />
           <HubTafelFiguren :figuren="geo.figuren" :entwurf="geo.entwurf" :auswahl="geo.auswahl" :sicht="sicht" />
@@ -1112,7 +1140,7 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
   flex: 1;
 }
 
-.tafelkarte { cursor: move; user-select: none; }
+.tafelkarte { position: absolute; top: 0; left: 0; transform-origin: 0 0; cursor: move; user-select: none; }
 .tafelkopf { position: relative; flex-wrap: wrap; }
 .tafelkopf, .beamerklasse {
   display: flex;

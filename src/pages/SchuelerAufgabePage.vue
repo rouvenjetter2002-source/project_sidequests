@@ -446,7 +446,7 @@ const hinweisWarnung = ref(false)
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
 const vorschau = computed(() => route.meta.vorschau === true || !!props.quiz)
 interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
-const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
+const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.stand ? q.stand : q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -2781,7 +2781,9 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); }
 
 /* Färbe-Aufgabe */
-.eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+/* Kein Flex: Sonst wird das Feld zu niedrig und die Hölzchen ragen hinaus */
+.eingabe--legen { display: block; margin-top: 4px; }
+.eingabe--legen > * + * { margin-top: 14px; }
 .wahl-folge { margin: 16px auto 14px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: transparent; border: 2px dashed var(--aufg-gold-rand); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }

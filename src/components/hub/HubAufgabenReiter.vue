@@ -1,15 +1,16 @@
 <script setup lang="ts">
-/* Ganze Klasse: welche Aufgaben viele nicht lösen konnten. Gleiche falsche Antworten sind zusammengefasst. */
+/* Ganze Klasse: welche Aufgaben viele nicht lösen konnten. Links die Liste, daneben die echte Aufgabe wie bei den Schülern. */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuffrischen } from '../../composables/auffrischen'
-import AppModal from '../ui/AppModal.vue'
+import { useHandy } from '../../composables/handy'
 import AppLeer from '../ui/AppLeer.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import HubAufgabeAnsehen from './HubAufgabeAnsehen.vue'
-import { anzeigename, hubHinweisGesehen, hubSchuelerLaden, lernzielTitel, nachVorlagen, protokollLaden, type HubKlasse, type ProtokollEintrag } from '../../api'
+import HubFehlerAufgabe from './HubFehlerAufgabe.vue'
+import { anzeigename, hubHinweisGesehen, hubSchuelerLaden, lernzielTitel, nachVorlagen, protokollLaden, type HubKlasse, type ProtokollEintrag, type VorlagenFehler } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
+const emit = defineEmits<{ whiteboard: [blattId: string] }>()
 const route = useRoute()
 
 const eintraege = ref<ProtokollEintrag[]>([])
@@ -24,6 +25,7 @@ watch(
     laedt.value = true
     fehler.value = ''
     offeneVorlage.value = ''
+    let gezielt = false
     try {
       const kinder = await hubSchuelerLaden(id)
       const liste = await protokollLaden(kinder.map((k) => k.id), 2000)
@@ -32,14 +34,16 @@ watch(
       eintraege.value = liste
       void hubHinweisGesehen(id, 'fehler')
       /* Der Hinweis auf der Klassenkarte öffnet gleich die richtige Aufgabe */
-      if (typeof route.query.vorlage === 'string') offeneVorlage.value = route.query.vorlage
+      const wunsch = vorlagen.value.find((v) => v.vorlage === route.query.vorlage)
+      offeneVorlage.value = (wunsch ?? vorlagen.value[0])?.vorlage ?? ''
+      gezielt = !!wunsch
       einzelneOffen.value = einzelne.value.some((v) => v.vorlage === offeneVorlage.value)
     } catch (e) {
       fehler.value = e instanceof Error ? e.message : 'Die Aufgaben konnten nicht geladen werden.'
     } finally {
       laedt.value = false
     }
-    if (offeneVorlage.value) {
+    if (gezielt) {
       await nextTick()
       document.querySelector('.reiter-aufgaben .kopf[aria-expanded="true"]')?.scrollIntoView({ block: 'center' })
     }
@@ -68,14 +72,22 @@ const gruppen = computed(() => [
   { id: 'einzelne', liste: einzelneOffen.value || !mehrere.value.length ? einzelne.value : [] },
 ])
 const einzelneOffen = ref(false)
-/** Pro Fehler steht jedes Kind einmal da, mit seiner letzten Aufgabe */
-const proKind = (liste: ProtokollEintrag[]) => [...new Map(liste.map((e) => [e.schuelerId, e])).values()]
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
 const name = (id: string) => namen.value.get(id) ?? 'Schüler'
+const titel = (v: VorlagenFehler) => lernzielTitel(v.eintraege[0]) ?? klartext(v.eintraege[0]?.aufgabe.frage ?? 'Weitere Aufgaben')
 const kinderText = (n: number) => (`${n} Schüler`)
 
-const offen = ref<ProtokollEintrag | null>(null)
-const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { if (!v) offen.value = null } })
+const handy = useHandy()
+const gewaehlt = computed(() => vorlagen.value.find((v) => v.vorlage === offeneVorlage.value))
+/** Am Computer ist immer eine Aufgabe offen, auf dem Handy klappt ein zweiter Klick sie zu */
+async function waehlen(vorlage: string, e: Event) {
+  const zeile = e.currentTarget as HTMLElement
+  offeneVorlage.value = handy.value && offeneVorlage.value === vorlage ? '' : vorlage
+  /* Handy: Klappt darüber etwas zu, bleibt die angetippte Zeile trotzdem sichtbar */
+  if (!handy.value) return
+  await nextTick()
+  if (zeile.getBoundingClientRect().top < 0) zeile.scrollIntoView({ block: 'center' })
+}
 </script>
 
 <template>
@@ -83,7 +95,8 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
     <p v-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <AppLeer v-else-if="!vorlagen.length" icon="haken" titel="Noch keine Aufgaben" text="Hier erscheinen Aufgaben, die Schüler nicht auf Anhieb lösen konnten. Gespeichert wird seit dem Einbau dieser Funktion." />
-    <template v-else>
+    <div v-else class="aufteilung">
+      <div class="auswahl">
       <template v-for="g in gruppen" :key="g.id">
         <h2 v-if="g.id === 'mehrere' && g.liste.length">Das konnten mehrere nicht lösen</h2>
         <button v-else-if="g.id === 'einzelne' && mehrere.length && einzelne.length" type="button" class="mehr" :aria-expanded="einzelneOffen" @click="einzelneOffen = !einzelneOffen">
@@ -93,27 +106,17 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
         <h2 v-else-if="g.liste.length">Das konnten einzelne nicht lösen</h2>
         <div v-if="g.liste.length" class="liste">
           <section v-for="v in g.liste" :key="v.vorlage" class="eintrag">
-            <button type="button" class="kopf" :aria-expanded="offeneVorlage === v.vorlage" @click="offeneVorlage = offeneVorlage === v.vorlage ? '' : v.vorlage">
-              <span class="titel">{{ lernzielTitel(v.eintraege[0]) ?? klartext(v.eintraege[0]?.aufgabe.frage ?? 'Weitere Aufgaben') }}</span>
+            <button type="button" class="kopf" :class="{ 'kopf--aktiv': offeneVorlage === v.vorlage }" :aria-expanded="offeneVorlage === v.vorlage" @click="waehlen(v.vorlage, $event)">
+              <span class="titel">{{ titel(v) }}</span>
               <span class="anzahl">{{ v.kinder.length === 1 ? name(v.kinder[0]!) : kinderText(v.kinder.length) }}</span>
-              <AppIcon name="winkel-rechts" :size="18" class="pfeil" :class="{ 'pfeil--offen': offeneVorlage === v.vorlage }" />
             </button>
-            <ul v-if="offeneVorlage === v.vorlage" class="arten">
-              <li v-for="(a, i) in v.arten" :key="i" class="art">
-                <span class="antwort"><b>{{ a.antwort || 'Keine Eingabe' }}</b><span v-if="a.richtig" class="leise">Richtig: {{ a.richtig }}</span></span>
-                <span class="namen">
-                  <button v-for="e in proKind(a.eintraege)" :key="e.id" type="button" class="kind" :title="`Aufgabe von ${name(e.schuelerId)} ansehen`" @click="offen = e">{{ name(e.schuelerId) }}</button>
-                </span>
-              </li>
-            </ul>
+            <HubFehlerAufgabe v-if="handy && offeneVorlage === v.vorlage" :key="v.vorlage" class="innen" :klasse-id="klasse.id" :fehler="v" :titel="titel(v)" :namen="namen" schmal @whiteboard="emit('whiteboard', $event)" />
           </section>
         </div>
       </template>
-    </template>
-
-    <AppModal v-model:offen="fensterOffen" :titel="offen ? `So hat es ${name(offen.schuelerId)} gesehen` : ''" breite="breit">
-      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :eintrag="offen" />
-    </AppModal>
+      </div>
+      <HubFehlerAufgabe v-if="!handy && gewaehlt" :key="gewaehlt.vorlage" class="feld" :klasse-id="klasse.id" :fehler="gewaehlt" :titel="titel(gewaehlt)" :namen="namen" @whiteboard="emit('whiteboard', $event)" />
+    </div>
   </div>
 </template>
 
@@ -132,6 +135,35 @@ ul {
 
 h2 {
   font-size: var(--text-normal);
+}
+
+.aufteilung {
+  display: grid;
+  grid-template-columns: var(--aufgabenliste-breite) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--abstand-5);
+}
+
+.auswahl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  min-width: 0;
+}
+
+.kopf--aktiv {
+  background: var(--farbe-zeile-hover);
+  box-shadow: inset var(--abstand-1) 0 0 var(--farbe-akzent);
+}
+
+/* Bei langen Listen bleibt die Aufgabe neben der Zeile sichtbar */
+.feld {
+  position: sticky;
+  top: calc(var(--hoehe-kopf, 4rem) + var(--abstand-3));
+}
+
+.innen {
+  padding: var(--abstand-3);
 }
 
 .liste {
@@ -177,8 +209,7 @@ h2 {
 }
 
 .kopf:focus-visible,
-.mehr:focus-visible,
-.kind:focus-visible {
+.mehr:focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: calc(var(--fokus-abstand) * -1);
 }
@@ -205,59 +236,17 @@ h2 {
   transform: rotate(90deg);
 }
 
-.arten {
-  padding: 0 var(--abstand-4) var(--abstand-3);
-  list-style: none;
-}
-
-.art {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--abstand-2) var(--abstand-4);
-  padding: var(--abstand-2) 0;
-  border-top: var(--linie-duenn) solid var(--farbe-rand-sanft);
-}
-
-.antwort {
-  display: flex;
-  flex: 1 1 16rem;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.antwort b {
-  font-weight: var(--gewicht-normal);
-  color: var(--farbe-fehler);
-}
-
-.namen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--abstand-2);
-}
-
-.kind {
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-3);
-  border: 0;
-  border-radius: var(--hub-knopf-radius);
-  background: var(--hub-knopf-ruhig);
-  box-shadow: var(--hub-knopf-ruhig-schatten);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
-  cursor: pointer;
-}
-
 .leise {
   color: var(--farbe-text-leise);
 }
 
 .schlecht {
   color: var(--farbe-fehler);
+}
+
+@media (max-width: 760px) {
+  .aufteilung {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
