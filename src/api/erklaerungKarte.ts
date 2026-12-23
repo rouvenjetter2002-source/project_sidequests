@@ -12,6 +12,7 @@ import type { BruchBild, BruchFeld } from './erklaerungBruch1'
 import type { UmformBild } from './erklaerungUmform'
 import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
+import type { FBild } from './flaechenBau'
 import type { HoelzchenForm } from './hoelzchen'
 import type { SpracheSpiel } from './spracheSpiel'
 
@@ -47,6 +48,8 @@ export type ErkBild =
   | { art: 'recht'; r: RechteckBild }
   /** Brüche ab Level 2 und Terme: ein Bild und Rechenzeilen, die mitwachsen */
   | { art: 'heft'; h: HeftBild }
+  /** Flächen und Umfang: Figuren aus Kästchen, die sich nach der Antwort bewegen */
+  | { art: 'flaechen'; f: FBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
