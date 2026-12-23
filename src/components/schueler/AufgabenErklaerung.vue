@@ -374,12 +374,12 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__wahl--kurz .ae__antwort { width: auto; }
 .ae__knopf--weg { visibility: hidden; }
 /* Gleicher Knopf wie bei den Aufgaben: ganz farbig */
-.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); color: var(--aufg-frage-text); background: linear-gradient(180deg, var(--a1), var(--a2)); border: 0; box-shadow: 0 4px 0 var(--kante); }
+.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); color: var(--aufg-frage-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); border: 0; box-shadow: 0 4px 0 var(--kante); text-shadow: var(--stein-text-schatten); }
 /* Gleiche Farben wie die Antworten A bis F der Aufgabe, nur ohne Buchstabe */
 .ae__antwort:nth-child(2) { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .ae__antwort:nth-child(3) { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .ae__antwort:nth-child(4) { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
-.ae__antwort:nth-child(5) { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); color: var(--aufg-knopf-text); }
+.ae__antwort:nth-child(5) { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); color: var(--aufg-knopf-text); text-shadow: none; }
 .ae__antwort:nth-child(6) { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); }
 .ae__antwort:not(:disabled):hover { filter: brightness(1.08); }
 .ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
