@@ -11,7 +11,7 @@ import type { Roh } from './wortarten'
 export const spielKarte = (titel: string, auftrag: string, spiel: SpracheSpiel, lob: string, tipp = '', bild: ErkBild | null = null): ErkKarte => ({ titel, auftrag, bild, label: '', art: 'spiel', spiel, richtig: spielTextS(spiel, spielLoesungS(spiel)), tipp, loesung: lob, lob })
 
 /* Grundform, zweite und höchste Stufe */
-const STUFEN = new Map(`klein:kleiner:kleinsten, neu:neuer:neusten, jung:jünger:jüngsten, stark:stärker:stärksten, geduldig:geduldiger:geduldigsten, müde:müder:müdesten, krank:kränker:kränksten, gross:grösser:grössten, schnell:schneller:schnellsten,
+export const STUFEN = new Map(`klein:kleiner:kleinsten, neu:neuer:neusten, jung:jünger:jüngsten, stark:stärker:stärksten, geduldig:geduldiger:geduldigsten, müde:müder:müdesten, krank:kränker:kränksten, gross:grösser:grössten, schnell:schneller:schnellsten,
 alt:älter:ältesten, süss:süsser:süssesten, heiss:heisser:heissesten, nett:netter:nettesten, bunt:bunter:buntesten, hoch:höher:höchsten, mutig:mutiger:mutigsten, warm:wärmer:wärmsten, schlau:schlauer:schlausten, fleissig:fleissiger:fleissigsten, tief:tiefer:tiefsten,
 lustig:lustiger:lustigsten, schön:schöner:schönsten, frech:frecher:frechsten, frisch:frischer:frischsten, scharf:schärfer:schärfsten, schwierig:schwieriger:schwierigsten, faul:fauler:faulsten, lang:länger:längsten, dick:dicker:dicksten, dunkel:dunkler:dunkelsten,
 schwer:schwerer:schwersten, schmutzig:schmutziger:schmutzigsten, hell:heller:hellsten, gefährlich:gefährlicher:gefährlichsten, billig:billiger:billigsten, leicht:leichter:leichtesten, fröhlich:fröhlicher:fröhlichsten, nass:nässer:nässesten, hungrig:hungriger:hungrigsten,

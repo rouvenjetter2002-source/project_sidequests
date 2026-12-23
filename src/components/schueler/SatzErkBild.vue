@@ -4,14 +4,16 @@
 import { computed } from 'vue'
 import type { SpielMarke } from '../../api'
 import type { ErkBild } from '../../api/erklaerungKarte'
+import Bauplan from './Bauplan.vue'
 import SpracheSpiel from './SpracheSpiel.vue'
 
-const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' }>; fertig: boolean }>()
+const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' | 'bauplan' }>; fertig: boolean }>()
 const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art === 'satz' && props.fertig ? b.nachher.map((x, i) => (x !== b.vorher[i] ? 'richtig' : '')) : [] })
 </script>
 
 <template>
   <SpracheSpiel v-if="bild.art === 'satz'" :spiel="bild.spiel" :ein="fertig ? bild.nachher : bild.vorher" :marken="marken" gesperrt bild />
+  <Bauplan v-else-if="bild.art === 'bauplan'" :plan="bild.plan" />
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
     <span v-if="bild.satz?.[0]">{{ bild.satz[0] }}</span>
     <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>

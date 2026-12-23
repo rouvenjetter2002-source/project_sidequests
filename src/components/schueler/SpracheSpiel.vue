@@ -3,6 +3,7 @@
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in spracheSpiel.ts). */
 import { computed, ref } from 'vue'
 import { WORTFARBEN, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
+import Bauplan from './Bauplan.vue'
 import { useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: SpracheSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Nur ansehen (Bild in der Erklärung): ohne Farbwahl */ bild?: boolean }>()
@@ -10,13 +11,17 @@ const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `sp-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => { if (!props.gesperrt) emit('aendern', props.ein.map((x, k) => (k === i ? wert : x))) }
-const karten = computed(() => (s.value.art === 'sKoerbe' ? s.value.karten : []))
+const karten = computed(() => (s.value.art === 'sKoerbe' || s.value.art === 'sPlan' ? s.value.karten : []))
 
 /* ---------- Karten: ziehen oder antippen ---------- */
 const gewaehlt = ref<number | null>(null)
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => !props.gesperrt, fallen: (k, ziel) => (ziel === null ? weg(k) : lege(k, ziel)) })
-const liegt = (k: number) => s.value.art === 'sKoerbe' && props.ein[k] !== ''
-function lege(k: number, ziel: string) { gewaehlt.value = null; setze(k, ziel) }
+const liegt = (k: number) => props.ein[k] !== ''
+function lege(k: number, ziel: string) {
+  gewaehlt.value = null
+  /* Bauplan: Auf jedem Feld liegt nur eine Karte. Die alte kommt auf das frühere Feld der neuen oder zurück */
+  if (s.value.art === 'sPlan') { if (!props.gesperrt) emit('aendern', props.ein.map((x, i) => (i === k ? ziel : x === ziel ? props.ein[k] : x))) } else setze(k, ziel)
+}
 function weg(k: number) { gewaehlt.value = null; if (liegt(k)) setze(k, '') }
 function tippKarte(k: number) {
   if (props.gesperrt) return
@@ -26,6 +31,9 @@ function tippKarte(k: number) {
   else gewaehlt.value = gewaehlt.value === k ? null : k
 }
 function tippKorb(j: number) { if (!props.gesperrt && gewaehlt.value !== null) lege(gewaehlt.value, String(j)) }
+/** Bauplan: die Karte auf diesem Feld. Das erste Wort im Satz ist gross */
+const planKarte = (f: number) => props.ein.indexOf(String(f))
+const gross = (t: string, f: number) => (f ? t : `${t[0].toUpperCase()}${t.slice(1)}`)
 const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : '')
 
 /* ---------- Eintippen ---------- */
@@ -42,8 +50,9 @@ const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
 const satz = computed(() => (s.value.art === 'sSatz' ? s.value : null))
-const farbe1 = ref(0)
-const pinsel = computed(() => String(satz.value?.farben.length === 1 ? satz.value.farben[0] : farbe1.value))
+const gewaehlteFarbe = ref(0)
+const farbe1 = computed(() => (satz.value?.farben.includes(gewaehlteFarbe.value) ? gewaehlteFarbe.value : satz.value?.farben[0] ?? 0))
+const pinsel = computed(() => String(farbe1.value))
 /** Darf man dieses Wort anmalen? Bei Mia nur die angemalten, schon fertige Wörter nie */
 const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && (!satz.value.mia || satz.value.mia[i] !== '')
 const wortFarbe = (i: number) => { const x = satz.value!; return x.einzeln ? (props.gesperrt && props.ein[i] && props.marken[i] ? x.richtig[i] : x.mia![i]) : props.ein[i] }
@@ -91,11 +100,25 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </div>
     </template>
 
-    <div v-else-if="satz" class="sp-satzfeld" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
-      <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt }" role="group" aria-label="Farbe wählen">
-        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="farbe1 = f">{{ WORTFARBEN[f] }}</button>
+    <template v-else-if="s.art === 'sPlan'">
+      <p v-if="!gesperrt" class="sp-klein">Ziehe die Karten auf die Felder. Oder tippe zuerst die Karte an und dann das Feld.</p>
+      <div class="sp-karten sp-karten--plan">
+        <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
-      <p v-if="!gesperrt" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
+      <div class="sp-plan" :class="`sp-plan--${s.plan.length}`">
+        <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" @click="tippKorb(f)">
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small>{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
+          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ gross(karten[planKarte(f)], f) }}</button>
+        </div>
+      </div>
+    </template>
+
+    <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
+      <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
+        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f">{{ WORTFARBEN[f] }}</button>
+      </div>
+      <Bauplan v-if="satz.plan" :plan="satz.plan" />
+      <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
       <div class="sp-satz" :class="{ 'sp-satz--klammer': satz.klammer }">
         <button
           v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
@@ -142,6 +165,14 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-korbname:disabled { opacity: 1; cursor: default; }
 .sp-karte--drin { width: 100%; min-height: 44px; font-size: clamp(11px, 3vw, 16px); border-color: var(--farbe-art, var(--aufg-gold-rand)); }
 .sp-koerbe--2 .sp-karte--drin, .sp-koerbe--4 .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
+.sp-plan { display: flex; justify-content: center; gap: var(--abstand-2); width: 100%; }
+.sp-planfeld { flex: 0 1 140px; min-height: 104px; border-width: 3px; }
+.sp-planfeld .sp-korbname { font-size: clamp(13px, 3.6vw, 17px); }
+.sp .sp-planfeld .sp-karte--drin { font-size: clamp(13px, 3.7vw, 17px); }
+@media (max-width: 700px) { .sp-plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sp-satzfeld--saetze .sp-satz { flex-direction: column; align-items: stretch; width: var(--spiel-text); gap: var(--abstand-2); }
+.sp-satzfeld--saetze .sp-wort { min-height: 52px; font-size: clamp(15px, 4.1vw, 20px); }
+.sp-satzfeld--saetze .sp-wort small { display: none; }
 .sp-art--0 { --farbe-art: var(--wort-nomen); }
 .sp-art--1 { --farbe-art: var(--wort-verb); }
 .sp-art--2 { --farbe-art: var(--wort-adjektiv); }
@@ -170,6 +201,9 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 /* Satz auf Wortkarten. Der Buchstabe der Wortart hat unten immer Platz, damit beim Anmalen nichts springt */
 .sp-satzfeld { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; }
 .sp-farben { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--abstand-3); width: var(--spiel-flaeche); }
+/* Vier oder fünf Farben: am Handy in zwei Reihen */
+.sp-farben--viele { width: 100%; }
+@media (max-width: 700px) { .sp-farben--viele { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--abstand-2); } .sp-farben--viele .sp-farbe { grid-column: span 2; min-height: 44px; } .sp-farben--viele .sp-farbe:nth-child(n + 4) { grid-column: span 3; } }
 .sp-farben--zu { visibility: hidden; }
 .sp-farbe { min-height: 48px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 20px); font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--farbe-art) 85%, var(--aufg-frage-text)) 0 57%, var(--farbe-art) 57.2%); border: 0; border-radius: var(--radius-klein); box-shadow: 0 4px 0 color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }
 .sp-farbe--an { outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }

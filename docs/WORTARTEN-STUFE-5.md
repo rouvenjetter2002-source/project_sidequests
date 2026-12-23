@@ -1,4 +1,4 @@
-# Wortarten, Level 5: Alle fünf Wortarten (Entwurf, wartet auf das OK)
+# Wortarten, Level 5: Alle fünf Wortarten (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
 Kein Lösungssatz kommt zweimal vor, auch nicht in zwei Aufgabentypen und nicht in Level 2 bis 4.

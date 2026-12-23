@@ -22,6 +22,7 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
     case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
     case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
+    case 'sPlan': return `${k}${zahlen(s.karten)}`
     case 'sForm': return `${k}${s.reihe.join()}`
     case 'sSatz': return `${a.vorlage}|${s.woerter.join(' ')}`
     default: return JSON.stringify(a, (n, w) => (OHNE.has(n) ? undefined : w))
@@ -38,7 +39,7 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'wDrehen') return `${a.vorlage}|${s.ziel}`
   if (a.vorlage === 'winkel1-teile' || a.vorlage === 'winkel6-reihenfolge') return `${a.vorlage}|${ohneNamen(a.frage)}`
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
-  if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sSatz') return genauGleich(a)
+  if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sSatz' || s?.art === 'sPlan') return genauGleich(a)
   if (s?.art === 'wSortieren' || s?.art === 'wOrdnen' || s?.art.startsWith('w')) return genauGleich(a)
   return `${a.vorlage ?? a.themaId}|${a.frage}|${zahlen(a.antworten.map((x) => x.text || (x.svg ?? '')))}|${a.antworten[a.richtig]?.text ?? ''}`
 })

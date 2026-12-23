@@ -282,7 +282,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundErkBild7 v-else-if="bild.art === 'grund7'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <BruchErkBild v-else-if="bild.art === 'bruch'" :bild="bild.b" :fertig="fertigeKarte" :getippt="jetzt.getippt" :gewaehlt="jetzt.eingabe" @tippen="(i) => bruchSetzen(i, !jetzt.getippt.includes(i))" @setzen="bruchSetzen" @platz="(wo) => { jetzt.eingabe = wo }" />
         <WortprobeBild v-else-if="bild.art === 'wortprobe'" :bild="bild" :fertig="fertigeKarte" />
-        <SatzErkBild v-else-if="bild.art === 'satz' || bild.art === 'verbteilen' || bild.art === 'umdrehen' || bild.art === 'bruecke'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
+        <SatzErkBild v-else-if="bild.art === 'satz' || bild.art === 'verbteilen' || bild.art === 'umdrehen' || bild.art === 'bruecke' || bild.art === 'bauplan'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <KopfErkBild v-else-if="bild.art === 'kopf'" :bild="bild.k" :fertig="fertigeKarte" />
         <HeftErkBild v-else-if="bild.art === 'heft'" :bild="bild.h" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
