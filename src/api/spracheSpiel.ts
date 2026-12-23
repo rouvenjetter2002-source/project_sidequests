@@ -4,8 +4,8 @@
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
-/** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe), 5 Partikel, ab 6 die Fälle */
-export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'] as const
+/** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe), 5 Partikel, ab 6 die Fälle, ab 10 die Formen des Verbs */
+export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv', 'Personalform', 'Infinitiv'] as const
 /** Die vier Fälle und ihre Fragen, in der Reihenfolge des Unterrichts */
 export const FALLNAMEN = ['Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'] as const
 export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as const
@@ -31,7 +31,7 @@ export type SpracheSpiel =
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
   | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[];
-      /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean }
+      /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[] }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FallSpiel = Extract<SpracheSpiel, { art: 'sFall' }>
@@ -128,6 +128,7 @@ function vorgabeTipp(eigen: string, vorgabe: string, e: string, soll: string[]):
   return eigen.replace(`«${vorgabe}»`, `«${e}»`)
 }
 function formTipp(s: FallSpiel, i: number, ein: string): string {
+  if (s.verb) return wortSchluessel(ein) === wortSchluessel(s.richtig[i]) ? '' : s.verb[i][wortSchluessel(ein)] ?? s.eigen![i]
   const e = ein.trim().replace(/\s+/g, ' '), teile = e.split(' '), auch = s.auch?.[i], ziel = auch && wortSchluessel(auch.split(' ').at(-1)!) === wortSchluessel(teile.at(-1)!) ? auch : s.richtig[i], soll = ziel.split(' '), nomen = soll.at(-1)!, grund = s.grund[i]
   if (s.endung) return endungTipp(s, i, e)
   const stimmt = wortSchluessel(e) === wortSchluessel(ziel), grundNomen = wortSchluessel(grund.split(' ').at(-1)!)
@@ -230,6 +231,11 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
     if (i < 0) return nein(`${fehlt === 1 ? was[0] : `${fehlt} ${was[1]}`} noch ${s.worte ? 'leer' : 'nicht angemalt'}.`)
     const w = nurWort(s.woerter[i]), doppelt = s.nur.filter((k) => nurWort(s.woerter[k]) === w).length > 1
     return nein(s.fragen?.[i] || `Prüfe «${w}»${doppelt ? ` an der ${s.nur.indexOf(i) ? 'zweiten' : 'ersten'} Stelle` : ''}: ${dort(ein[i], doppelt ? 'dort' : 'hier')}`)
+  }
+  if (s.farben[0] > 9) {
+    /* Formen des Verbs, das Kind sucht die Verben selbst */
+    const i = falsch.indexOf(true)
+    return nein(i >= 0 ? s.fallen![i] : 'Ein Verb fehlt noch. Lies den Satz bis zum Schluss.')
   }
   if (s.farben[0] > 5) {
     /* Satzteile in den Farben der Fälle */
