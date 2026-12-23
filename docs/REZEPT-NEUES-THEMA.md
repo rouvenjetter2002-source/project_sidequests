@@ -15,6 +15,10 @@ So wurde «Brüche» gebaut. So bauen wir jedes weitere Thema. Die Lehrperson pr
 6. **Prüfen.** Ich: `npx vue-tsc -b`, `npx vitest run`, Build `VITE_SUPABASE_URL=http://localhost:9999 VITE_SUPABASE_ANON_KEY=testkey npm run build`, Browser (Handy 390 px und Computer): Erklärung ganz durchklicken, nichts läuft über den Rand. Lehrperson als Test-Kind: absichtlich falsch antworten, «Erklärung ansehen», jede Karte erst falsch, dann richtig, am Handy mit dem Finger, wenn möglich mit ein bis zwei echten Kindern.
 7. **Texte lesen.** Eine Liste pro Aufgabentyp (Frage, Antworten mit Rückmeldung, Hinweise, Erklärung). Die Lehrperson markiert, was ein Kind nicht verstehen würde. Es zählt Verständlichkeit, nicht Kürze.
 
+## Live-Quiz: jedes Thema ist dabei
+
+Jedes Thema mit Aufgaben muss auch im Live-Quiz stehen, auf jedem Level. Das Quiz braucht vier Antworten zum Auswählen. Haben die Aufgaben keine (eintippen, ziehen, anmalen), entstehen die Quizfragen in `src/api/quizWandler.ts` (Vorbild: Kopfrechnen). Die falschen Antworten sind typische Fehler. `src/api/quizWandler.test.ts` wird rot, wenn ein Thema oder Level fehlt.
+
 ## Stolpersteine aus «Brüche»
 - **Ziehen mit dem Finger:** Die gezogene Karte als schwebendes Element in `<Teleport to="body">` zeigen (sonst verschiebt ein Fenster mit Transformation die Position), die Karte mit Pointer Capture fassen und ein verpasstes Loslassen auffangen (Maustaste bereits oben, Fenster verlassen, Rechtsklick). Immer am Handy testen.
 - **Schwierigkeit steuert, was kommt:** Schwere Aufgaben erscheinen nur bei guten Kindern. Zum Prüfen deren Schwierigkeit kurz herunterstellen und danach zurücksetzen, nicht committen.

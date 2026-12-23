@@ -5,6 +5,7 @@
 */
 import { aufgabenPool } from './dummyAufgaben'
 import { grundAuswahl } from './grundSpiel'
+import { quizWandeln } from './quizWandler'
 import { api } from './index'
 import type { Aufgabe, Erklaerung, Id } from './types'
 import { mischen } from './arten'
@@ -32,9 +33,13 @@ export function fuersQuizGeeignet(a: Aufgabe): boolean {
   return new Set(a.antworten.map((x) => x.text.trim().toLocaleLowerCase('de-CH'))).size === a.antworten.length
 }
 
+let gewandelt: Aufgabe[] | null = null
+/** Eingabe-Aufgaben als Auswahlfragen. Einmal berechnet und dann behalten. */
+const ausEingaben = () => (gewandelt ??= quizWandeln(aufgabenPool))
+
 /** Geeignete Aufgaben eines Themas, optional nur einer Stufe */
 export function quizAufgabenVon(themaId: Id, stufe: number | null = null): Aufgabe[] {
-  return [...grundAuswahl(), ...aufgabenPool].filter((a) => a.themaId === themaId && (stufe === null || a.stufe === stufe) && fuersQuizGeeignet(a))
+  return [...grundAuswahl(), ...ausEingaben(), ...aufgabenPool].filter((a) => a.themaId === themaId && (stufe === null || a.stufe === stufe) && fuersQuizGeeignet(a))
 }
 
 /** Wählt zufällig «anzahl» verschiedene Fragen. Aufgaben mit gleicher Frage und gleicher richtiger Antwort kommen nur einmal vor. */
