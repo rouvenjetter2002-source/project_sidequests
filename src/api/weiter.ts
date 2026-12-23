@@ -1,5 +1,6 @@
 /* Wo geht es weiter? Ordnet die Themen eines Fachs und sucht das Thema, das zuoberst gross steht. */
 import { sterneMax } from './bonus'
+import { KOPF_THEMA } from './kopfrechnen'
 import { RAENGE, type ThemaStand, type ZuletztEintrag } from './types'
 
 /** Aus dem Eintrag «ueben:fach:thema» werden Fach und Thema. Duelle und Lektionen geben null. */
@@ -35,8 +36,14 @@ export function themenGruppen(themen: ThemaStand[], fachId: string, zuletzt: Pic
   }
 }
 
+/** Die Themen, die für den Rang zählen. Kopfrechnen kam später dazu und zählt nicht, damit kein Kind seinen Rang verliert. */
+export function rangThemen<T extends { themaId: string }>(themen: T[]): T[] {
+  const ohne = themen.filter((t) => t.themaId !== KOPF_THEMA)
+  return ohne.length ? ohne : themen
+}
+
 /** So viele Themen fehlen noch bis zum nächsten Rang (in jedem Thema braucht es «proThema» Sterne) */
-export const themenBisRang = (themen: ThemaStand[], proThema: number): number => themen.filter((t) => t.sterne < proThema).length
+export const themenBisRang = (themen: ThemaStand[], proThema: number): number => rangThemen(themen).filter((t) => t.sterne < proThema).length
 
 /** Der höchste Rang, den man in diesem Fach erreichen kann: so viele Sterne, wie es im Thema mit den wenigsten gibt */
-export const hoechsterRang = (themen: ThemaStand[]): number => Math.min(RAENGE.length, ...themen.map(sterneMax))
+export const hoechsterRang = (themen: ThemaStand[]): number => Math.min(RAENGE.length, ...rangThemen(themen).map(sterneMax))

@@ -71,7 +71,7 @@ export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
 export { istLernen, mitFachfarbe } from './zuletzt'
 export { bonusTage, bonusText, sterneMax } from './bonus'
-export { hoechsterRang, themenBisRang, themenGruppen, uebungAus } from './weiter'
+export { hoechsterRang, rangThemen, themenBisRang, themenGruppen, uebungAus } from './weiter'
 export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
 export {
