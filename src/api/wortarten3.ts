@@ -176,25 +176,25 @@ const ROLLEN: Record<2 | 3, string> = {
   2: `b^Dieses Velo gehört Lea, s^jenes gehört Tim.
 b^Mein Hund ist alt, s^deiner ist jung.
 b^Unsere Klasse singt, s^sie übt ein Lied.
-Gib s^mir bitte b^deine Hand.
+s^Wir warten auf s^euch.
 b^Der Koch ist müde. Heute kocht s^er nicht.
 b^Das Buch ist neu, ich habe s^es gekauft.
-s^Ich vergesse oft b^meinen Schlüssel.
+b^Meine Tante füttert b^die Enten.
 b^Deine Schuhe sind nass, s^meine sind trocken.
 Wo ist b^die Zange? Papa braucht s^sie.
-s^Wir besuchen b^unsere Tante in Bern.
+b^Der Pilot begrüsst b^seine Passagiere.
 b^Euer Garten ist gross, s^unserer ist klein.
 b^Diese Äpfel sind sauer, s^jene schmecken süss.
-Oma ruft s^uns, b^das Essen ist fertig.
+Hat s^jemand s^ihn gefunden?
 b^Ein Vogel singt. Hörst du s^ihn?
-Nina hilft s^ihm bei b^den Aufgaben.
+Morgen hilft s^er s^mir.
 b^Die Kinder lachen, denn s^sie haben gewonnen.
-s^Er putzt am Samstag b^seine Schuhe.
+b^Diese Brücke führt über b^den Rhein.
 b^Dein Zimmer ist ordentlich, s^meines nicht.
 b^Jener Zug fährt nach Chur, s^dieser nach Basel.
-Luca erzählt s^ihr b^eine Geschichte.
+s^Ich habe s^dich gestern gesehen.
 b^Ihre Mütze ist rot, s^seine ist blau.
-s^Du hast b^mein Heft vergessen.
+b^Ein Gewitter zerstörte b^unser Zelt.
 b^Das Auto, s^das dort steht, ist kaputt.
 b^Der Mann, s^der dort wartet, ist mein Onkel.`,
   3: `b^Diese Schuhe gefallen s^mir, s^jene passen besser zu b^meinem Mantel.
@@ -253,7 +253,7 @@ export function begleiter(s: Schwierigkeit): Roh[] {
     const ist = rolle === 'b', n = woerter.findIndex((x) => nurWort(x) === a), t = (r: boolean, nomen: string) => (r ? `Begleiter von «${nomen}»` : `Stellvertreter für «${nomen}»`)
     const falschesNomen = ist ? `«${b}» gehört nicht zu «${w}». Schau, welches Nomen gleich danach kommt.` : `Setze «${b}» anstelle von «${w}» ein. Stimmt der Satz dann noch?`
     return {
-      art: `r1${rolle}`, frage: `«${satz.replace('^', '')}» Was ist «${w}» in diesem Satz?`, weg: ist ? `«${w}» steht vor «${a}» und gehört dazu.` : `«${w}» steht allein und ersetzt «${a}».`,
+      art: `r1${rolle}`, frage: `«${satz.replace('^', '')}» Was ist «${w}» hier?`, weg: ist ? `«${w}» steht vor «${a}» und gehört dazu.` : `«${w}» steht allein und ersetzt «${a}».`,
       wahl: [{ text: t(ist, a), feedback: '' }, { text: t(!ist, a), feedback: ist ? `Schau, ob «${w}» allein steht oder ob ein Nomen dazugehört.` : `Schau, ob nach «${w}» ein Nomen kommt, das dazugehört.` }, { text: t(ist, b), feedback: falschesNomen }, { text: t(!ist, b), feedback: ist ? 'Schau, welches Wort gleich danach kommt. Gehört es dazu?' : `Schau, ob nach «${w}» ein Nomen kommt, das dazugehört.` }],
       hinweise: H_ROLLE,
       schritte: () => {
@@ -265,12 +265,13 @@ export function begleiter(s: Schwierigkeit): Roh[] {
   })
   return zeilen(ROLLEN[s]).map((zeile): Roh => {
     const w = pronomenLesen(zeile), woerter = w.map((x) => x.t), { satz, karten } = satzKarten(w), pr = w.filter((x) => x.z)
-    const teil = (z: string) => karten.filter((_, i) => pr[i].z === z).join(', ')
+    const teil = (z: string) => karten.filter((_, i) => pr[i].z === z).join(', ') || 'keiner'
     return {
       art: `r${s}`, frage: 'Begleiter oder Stellvertreter? Lege die orangen Wörter in den richtigen Korb.', weg: `Begleiter: ${teil('b')}. Stellvertreter: ${teil('s')}.`,
       spiel: { art: 'sKoerbe', koerbe: ['Begleiter', 'Stellvertreter'], karten, richtig: pr.map((x) => (x.z === 'b' ? 0 : 1)), satz, fragen: FRAGE_ROLLE, tipp: '' },
       hinweise: H_ROLLE,
-      schritte: () => { const b = w.findIndex((x) => x.z === 'b'), st = w.findIndex((x) => x.z === 's'); return [zumNomen(woerter, b, w[b].nomen), stehtAllein(woerter, st)] },
+      schritte: () => { const orte = (z: string) => w.flatMap((x, i) => (x.z === z ? [i] : [])), b = orte('b'), st = orte('s')
+        return [...b.slice(0, st.length ? 1 : 2).map((i) => zumNomen(woerter, i, w[i].nomen)), ...st.slice(0, b.length ? 1 : 2).map((i) => stehtAllein(woerter, i))] },
     }
   })
 }
@@ -374,7 +375,7 @@ const SORTE: Record<Sorte, { name: string; hilfe: string; sagt: string; frage: s
   O: { name: 'Possessivpronomen', hilfe: 'Wem gehört es?', sagt: 'zeigt, wem etwas gehört', frage: 'Zeigt das Wort, wem etwas gehört?' },
   D: { name: 'Demonstrativpronomen', hilfe: 'zeigt auf etwas', sagt: 'zeigt genau auf etwas', frage: 'Zeigt das Wort genau auf etwas?' },
   R: { name: 'Relativpronomen', hilfe: 'leitet einen Nebensatz ein', sagt: 'leitet nach dem Komma einen Nebensatz ein', frage: 'Leitet das Wort nach dem Komma einen Nebensatz ein?' },
-  I: { name: 'Indefinitpronomen', hilfe: 'unklar, wer oder wie viele', sagt: 'lässt offen, wer oder was es genau ist', frage: 'Bleibt offen, wer oder was es genau ist?' },
+  I: { name: 'Indefinitpronomen', hilfe: 'bleibt allgemein', sagt: 'bleibt allgemein und nennt niemanden und nichts genau', frage: 'Bleibt das Wort allgemein, ohne jemanden oder etwas genau zu nennen?' },
 }
 /* Einzelne Wörter: Zweideutige (das, sie, ihr, sein) kommen nur im Satz vor */
 const EINZELN: Partial<Record<Sorte, string[]>> = {
@@ -414,7 +415,7 @@ export function pronomenSortieren(s: Schwierigkeit): Roh[] {
     return {
       art: 't3', frage: 'Welchen Namen haben die orangen Wörter? Lege sie in den richtigen Korb.', weg: pr.map((x) => `«${nurWort(x.t)}» ${SORTE[x.z as Sorte].sagt}: ${SORTE[x.z as Sorte].name}.`).join(' '),
       spiel: { art: 'sKoerbe', ...korb(sorten), karten, richtig: pr.map((x) => sorten.indexOf(x.z as Sorte)), satz, tipp: '' },
-      hinweise: ['Beginne mit dem Wort, das für eine bestimmte Person steht oder zeigt, wem etwas gehört.', 'Lies bei jedem Korb die kurze Hilfe und frage damit bei jedem Wort.', 'Prüfe zuerst: Welches Wort steht direkt nach einem Komma und leitet einen Nebensatz ein? Gibt es keines, bleibt dieser Korb leer.'],
+      hinweise: ['Beginne mit dem Wort, das für eine bestimmte Person steht oder zeigt, wem etwas gehört.', 'Lies bei jedem Korb die kurze Hilfe und frage damit bei jedem Wort.', 'Prüfe zuerst: Welches Wort leitet nach einem Komma einen Nebensatz ein? Gibt es keines, bleibt dieser Korb leer.'],
       schritte: () => pr.map((x) => {
         const so = SORTE[x.z as Sorte], fest = marken(w, (y) => y === x), lob = `«${nurWort(x.t)}» ${so.sagt}. Es ist ein ${so.name}.`
         return { titel: `«${nurWort(x.t)}» prüfen`, auftrag: `Was stimmt für «${nurWort(x.t)}»?`, bild: { art: 'satz', spiel: satzSpiel(w.map((y) => y.t), fest, 3), vorher: fest, nachher: fest }, label: '', art: 'wahl', wahl: sorten.map((y) => SORTE[y].sagt), richtig: so.sagt, tipp: 'Lies den ganzen Satz. Was sagt das Wort aus?', loesung: lob, lob } satisfies ErkKarte

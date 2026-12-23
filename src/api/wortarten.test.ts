@@ -140,4 +140,8 @@ describe('Wortarten', () => {
     expect(pruefeSpielS(spiel('wortarten3-antippen-1-0'), ['3', '', '', '']).rueck).toContain('Ein Pronomen fehlt noch')
     expect(pruefeSpielS(spiel('wortarten3-begleiter-2-0'), ['1', '1']).rueck).toBe('Eine Karte liegt noch falsch. Frage bei «Dieses»: Steht das Wort wirklich allein, ohne Nomen danach?')
   })
+  it('Level 3: Bei zwei Karten liegt nicht immer genau eine in jedem Korb (sonst hilft Tauschen statt Denken)', () => {
+    const l = alle.filter((a) => a.id.startsWith('wortarten3-begleiter-2-')).map((a) => (a.spiel as Extract<SpracheSpiel, { art: 'sKoerbe' }>).richtig.join(''))
+    for (const x of ['00', '11', '01']) expect(l.filter((y) => [...y].sort().join('') === x).length, x).toBeGreaterThanOrEqual(4)
+  })
 })
