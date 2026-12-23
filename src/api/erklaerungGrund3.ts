@@ -7,7 +7,7 @@ import { besteLegungen, etappenWeg, feldStuecke, GRUND3_VORLAGEN, tafelLoesungen
 import { tausender as t } from './zahlAnzeige'
 
 /** Ein Text im Bild: vorher und nach der richtigen Antwort. «an»: Darum geht es gerade */
-export interface Wechsel { t: string; d?: string; an?: boolean }
+export interface Wechsel { t: string; d?: string; an?: boolean; /** Das Stück im Feld rutscht nach der Antwort weg */ weg?: boolean }
 export type GrundBild3 =
   /** Rechteck mit einer oder zwei Zeilen und zwei Spalten. spalt: Abstand zwischen den Stücken vorher und nachher */
   | { art: 'feld'; anteil: [number, number]; oben: Wechsel[]; links: Wechsel[]; stuecke: Wechsel[]; spalt: [boolean, boolean]; zeile?: Wechsel }

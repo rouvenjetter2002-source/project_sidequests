@@ -127,7 +127,7 @@ const beide = computed(() => (props.bild.art === 'beide' ? props.bild : null))
   <div class="g3" :class="{ 'g3--da': da }">
     <svg v-if="feld" class="g3-svg" viewBox="0 0 360 210" role="img" aria-label="Ein Feld, in Stücke geschnitten">
       <rect v-if="feld.ganz" class="g3-f-still" :x="feld.ganz.x" :y="feld.ganz.y" :width="feld.ganz.b" :height="feld.ganz.h" />
-      <g v-for="s in feld.ganz ? [] : feld.stuecke" :key="s.i" class="g3-weg" :style="{ transform: `translate(${s.dx}px, ${s.dy}px)` }">
+      <g v-for="s in feld.ganz ? [] : feld.stuecke" :key="s.i" class="g3-weg" :class="{ 'g3-weg--raus': fertig && s.w.weg }" :style="{ transform: `translate(${s.dx}px, ${s.dy}px)` }">
         <rect class="g3-stueck" :class="[s.w.an ? `g3-f-${FARBEN[s.i]}` : s.voll ? 'g3-f-still' : 'g3-f-leer']" :x="s.x" :y="s.y" :width="s.b" :height="s.h" :rx="feld.auf ? 8 : 0" />
         <text :key="txt(s.w)" class="g3-auf" :class="{ 'g3-dunkel': s.w.an }" :x="s.x + s.b / 2" :y="s.y + s.h / 2">{{ txt(s.w) }}</text>
       </g>
@@ -252,4 +252,7 @@ const beide = computed(() => (props.bild.art === 'beide' ? props.bild : null))
 @keyframes g3-huepf { 50% { transform: translateY(-26px); } }
 @keyframes g3-schnitt { 0% { stroke-dashoffset: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .g3 * { animation: none !important; transition: none !important; } .g3-schnitt { display: none; } }
+.g3-weg--raus { animation: g3-raus 0.9s ease-in both; }
+@keyframes g3-raus { 60% { opacity: 1; } to { opacity: 0; transform: translateX(50px); } }
+@media (prefers-reduced-motion: reduce) { .g3-weg--raus { animation-duration: 0.01s; } }
 </style>
