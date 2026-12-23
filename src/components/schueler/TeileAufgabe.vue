@@ -16,11 +16,11 @@ import StationFortschritt from './StationFortschritt.vue'
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[], antworten: { frage: string; gegeben: string; richtig: string; ok: boolean }[]]
   stand: [stand: TeileStand] }>()
-const hinweiseGesamt = ref(0)
-const zweiterVersuch = ref(false)
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
 const gueltigerStart = props.start && props.start.ausgang.length === props.teile.teile.length ? props.start : undefined
+const hinweiseGesamt = ref(gueltigerStart?.hinweise ?? 0)
+const zweiterVersuch = ref(gueltigerStart?.zweiter ?? false)
 const nr = ref(gueltigerStart?.nr ?? 0)
 const ausgang = ref<Ausgang[]>(gueltigerStart ? [...gueltigerStart.ausgang] : props.teile.teile.map(() => 'offen'))
 const gegeben = ref<string[]>(gueltigerStart ? [...gueltigerStart.gegeben] : props.teile.teile.map(() => ''))
@@ -28,7 +28,7 @@ const gegeben = ref<string[]>(gueltigerStart ? [...gueltigerStart.gegeben] : pro
 const wartetAufWeiter = ref(false)
 const eingabe = ref('')
 const wahl = ref(-1)
-const fehler = ref(0)
+const fehler = ref(gueltigerStart?.fehler ?? 0)
 const tipp = ref('')
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
@@ -36,7 +36,7 @@ const feldWahl = ref<string[]>([])
 /** Antwort der neuen Bausteine (Lücken, Regler, Antippen, Karten) als Text */
 const antwort = ref('')
 const baustein = ref(false)
-const hinweisNr = ref(0)
+const hinweisNr = ref(gueltigerStart?.hinweisNr ?? 0)
 /* Wiederkommen mitten in der Kontrolle: Ein schon beantworteter Teil geht dort weiter, wo er aufgehört hat */
 if (gueltigerStart && props.kontrolle && nr.value < props.teile.teile.length) {
   if (ausgang.value[nr.value] === 'loesung') wartetAufWeiter.value = nr.value < props.teile.teile.length - 1
@@ -75,7 +75,7 @@ watch(() => props.teile, () => {
 }, { deep: false })
 
 function hinweis() {
-  if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1 }
+  if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1; if (!props.kontrolle) meldeStand() }
 }
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 function erlaubteRechnungen(t: AufgabeTeil): string[] {
@@ -125,6 +125,8 @@ function fehlerText(): string {
   const f = t.fehler?.find((x) => (t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
+/** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
+const meldeStand = () => emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value], hinweise: hinweiseGesamt.value, zweiter: zweiterVersuch.value, hinweisNr: hinweisNr.value, fehler: fehler.value })
 function weiterZumNaechsten() {
   wartetAufWeiter.value = false
   nr.value += 1
@@ -135,11 +137,9 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
+  meldeStand()
   if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: beispiel(t) && ausgang.value[i] === 'richtig' ? gegeben.value[i] : `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
-  else {
-    emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
-    nextTick(() => feld.value?.focus())
-  }
+  else nextTick(() => feld.value?.focus())
 }
 /** Stimmt, aber noch nicht so geschrieben wie verlangt: Das ist kein Fehler, das Kind darf nochmals schreiben */
 function nochNicht(): string {
@@ -178,6 +178,7 @@ function pruefen() {
     return
   }
   tipp.value = fehlerText()
+  meldeStand()
 }
 function eintippen(e: Event) {
   const el = e.target as HTMLInputElement
