@@ -15,9 +15,9 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
   <SpracheSpiel v-if="bild.art === 'satz'" :spiel="bild.spiel" :ein="fertig ? bild.nachher : bild.vorher" :marken="marken" gesperrt bild />
   <Bauplan v-else-if="bild.art === 'bauplan'" :plan="bild.plan" />
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
-    <span v-if="bild.satz?.[0]">{{ bild.satz[0] }}</span>
+    <span v-for="(w, i) in (bild.satz?.[0] ?? '').split(' ').filter(Boolean)" :key="`v${i}`">{{ w }}</span>
     <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined, [`ud__karte--von${bild.vonArt}`]: bild.vonArt !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
-    <span v-if="bild.satz?.[1]">{{ bild.satz[1] }}</span>
+    <span v-for="(w, i) in (bild.satz?.[1] ?? '').split(' ').filter(Boolean)" :key="`n${i}`">{{ w }}</span>
   </p>
   <p v-else-if="bild.art === 'bruecke'" class="br" :class="{ 'br--fertig': fertig, 'br--falsch': bild.falsch && fertig, 'br--satz': bild.links && bild.rechts }">
     <span v-if="bild.links" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'links' }">{{ bild.links }}</span>
@@ -50,6 +50,9 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
 .ud .ud__karte--art0 b { background: var(--wort-nomen); }
 .ud .ud__karte--art1 b { background: var(--wort-verb); }
 .ud .ud__karte--art2 b { background: var(--wort-adjektiv); }
+.ud .ud__karte--art3 b { background: var(--wort-pronomen); }
+.ud .ud__karte--art5 b { background: var(--wort-partikel); }
+.ud .ud__karte--von4 .ud__vorn { box-sizing: border-box; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }
 .ud .ud__karte--von1 .ud__vorn { background: var(--wort-verb); }
 .ud .ud__karte--von2 .ud__vorn { background: var(--wort-adjektiv); }

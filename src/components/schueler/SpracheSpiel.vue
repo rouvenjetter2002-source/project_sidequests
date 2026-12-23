@@ -56,7 +56,7 @@ const gewaehlteFarbe = ref(0)
 const farbe1 = computed(() => (satz.value?.farben.includes(gewaehlteFarbe.value) ? gewaehlteFarbe.value : satz.value?.farben[0] ?? 0))
 const pinsel = computed(() => String(farbe1.value))
 /** Darf man dieses Wort anmalen? Bei Mia nur die angemalten, schon fertige Wörter nie */
-const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && !(satz.value.gross && i === 0) && (!satz.value.mia || satz.value.mia[i] !== '')
+const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && !(satz.value.gross && i === 0) && (!satz.value.nur || satz.value.nur.includes(i)) && (!satz.value.mia || satz.value.mia[i] !== '')
 const wortFarbe = (i: number) => { const x = satz.value!; return x.einzeln ? (props.gesperrt && props.ein[i] && props.marken[i] ? x.richtig[i] : x.mia![i]) : props.ein[i] }
 const ersterTeil = computed(() => satz.value?.bogen?.[0] ?? satz.value?.richtig.indexOf('1') ?? -1), letzterTeil = computed(() => satz.value?.bogen?.[1] ?? satz.value?.richtig.lastIndexOf('1') ?? -1)
 const mitKlammer = computed(() => !!satz.value && !!(satz.value.klammer || satz.value.bogen))
@@ -129,10 +129,10 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
       <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
-        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f">{{ WORTFARBEN[f] }}</button>
+        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ WORTFARBEN[f] }}</template></button>
       </div>
       <Bauplan v-if="satz.plan" :plan="satz.plan" />
-      <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
+      <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.worte ? 'Wähle ein Wort. Tippe dann die Lücken an oder wische darüber.' : satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
       <div v-if="satz.saetze" class="sp-zeilen">
         <p v-for="(z, i) in satz.saetze" :key="i" class="sp-zeile">
           <span v-if="z[0]">{{ z[0] }}</span>
@@ -141,9 +141,23 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
             <small aria-hidden="true">{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small>
             <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] }}</span>
           </button>
-          <span v-if="z[1]" :class="{ 'sp-nah': /^[.?!]/.test(z[1]) }">{{ z[1] }}</span>
+          <span v-if="z[1]" :class="{ 'sp-nah': /^[.,?!]/.test(z[1]) }">{{ z[1] }}</span>
         </p>
       </div>
+      <p v-else-if="satz.nur" class="sp-zeile sp-zeile--nur">
+        <template v-for="(w, i) in satz.woerter" :key="i">
+          <i v-if="satz.umbruch?.includes(i)" class="sp-umbruch" aria-hidden="true" />
+          <span v-if="satz.nur.includes(i)" class="sp-stueck">
+            <button type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''" :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--luecke': satz.worte }]" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)">
+              <span v-if="satz.worte">{{ ein[i] ? satz.worte[Number(ein[i])] : '' }}</span>
+              <span v-else>{{ w.replace(/[.,?!]+$/, '') }}</span>
+              <span v-if="satz.worte && !ein[i]" class="sp-lesen">Lücke</span>
+              <template v-if="!satz.worte"><small aria-hidden="true">{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small><span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] }}</span></template>
+            </button>{{ /[.,?!]*$/.exec(w)![0] }}
+          </span>
+          <span v-else>{{ w }}</span>
+        </template>
+      </p>
       <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross }">
         <button
           v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
@@ -210,6 +224,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-1) var(--abstand-2); font-size: clamp(17px, 4.6vw, 24px); }
 .sp-zeile .sp-wort { min-height: 58px; }
 .sp-zeile .sp-nah { margin-left: calc(-1 * var(--abstand-1)); }
+.sp-stueck { display: inline-flex; align-items: center; gap: 2px; }
+.sp-umbruch { flex-basis: 100%; height: var(--abstand-2); }
+.sp-zeile--nur { width: var(--spiel-text-breit); }
+.sp-zeile .sp-wort--luecke { width: 78px; min-height: 46px; }
+.sp-farbname { display: block; font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 .sp-satzfeld--saetze .sp-satz { flex-direction: column; align-items: stretch; width: var(--spiel-text); gap: var(--abstand-2); }
 .sp-satzfeld--saetze .sp-wort { min-height: 52px; font-size: clamp(15px, 4.1vw, 20px); }
 .sp-satzfeld--saetze .sp-wort small { display: none; }

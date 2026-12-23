@@ -17,7 +17,7 @@ const spiel = (id: string) => alle.find((a) => a.id === id)!.spiel as SpracheSpi
 
 describe('Wortarten', () => {
   it('pro Level 4 Aufgabentypen und 2 Lernziele, je 24 wirklich verschiedene Aufgaben', () => {
-    for (const n of ['wortarten1', 'wortarten2', 'wortarten3', 'wortarten4', 'wortarten5', 'wortarten6']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
+    for (const n of ['wortarten1', 'wortarten2', 'wortarten3', 'wortarten4', 'wortarten5', 'wortarten6', 'wortarten7']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
     for (const v of WORTARTEN_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.vorlage === v && a.schwierigkeit === s).map(genauGleich)).size, `${v} ${s}`).toBe(24)
   })
   it('jede Lösung stimmt, der Start nie', () => {
@@ -149,7 +149,7 @@ describe('Wortarten', () => {
   })
   it('Level 4: Kein Satz kommt zweimal vor, auch nicht in Level 2 und 3', () => {
     const satz = (a: Aufgabe) => { const s = a.spiel as SpracheSpiel | undefined; return !s ? /«(.*)»/.exec(a.frage)![1].replace('___', a.antworten[0].text) : s.art === 'sSatz' ? s.woerter.join(' ') : s.art === 'sForm' ? s.reihe.at(-1)!.replace('□', s.richtig[0]) : s.art === 'sKoerbe' && s.satz ? s.satz.map((x) => x.t).join(' ') : '' }
-    const l = alle.filter((a) => a.stufe > 1 && a.stufe < 5 && a.vorlage !== 'wortarten4-gleich' && a.vorlage !== 'wortarten2-grundform').map(satz).filter(Boolean).map((x) => x.replace(/[.,?]/g, '').toLowerCase())
+    const l = alle.filter((a) => a.stufe > 1 && a.stufe < 5 && a.vorlage !== 'wortarten4-gleich' && a.vorlage !== 'wortarten2-grundform').map(satz).filter(Boolean).map((x) => x.replace(/[.,?!]/g, '').toLowerCase())
     expect(l.filter((x, i) => l.indexOf(x) !== i)).toEqual([])
   })
   it('Level 4: Anzahl Partikeln, keine vergessen, keine steigerbaren und keine verschmolzenen Wörter', () => {
@@ -171,14 +171,15 @@ describe('Wortarten', () => {
     expect(pruefeSpielS(spiel('wortarten4-antippen-1-0'), ['', '', '', '', '5', '']).rueck).toBe('«dem» ist ein Pronomen. Es begleitet ein Nomen oder steht für eines.')
     expect(pruefeSpielS(spiel('wortarten4-antippen-2-0'), ['5', '', '', '', '', '']).rueck).toBe('Ein Wort fehlt noch. Welche Wörter kannst du nicht verändern?')
   })
-  it('Level 5 und 6: Kein Satz kommt zweimal vor, auch nicht in Level 2 bis 4', () => {
+  it('Level 5 bis 7: Kein Satz kommt zweimal vor, auch nicht in Level 2 bis 4', () => {
     const text = (a: Aufgabe): string[] => { const s = a.spiel as SpracheSpiel | undefined
-      if (!s) return a.stufe === 5 ? [a.antworten[0].text] : a.stufe > 1 && /«(.*)»/.test(a.frage) ? [/«(.*)»/.exec(a.frage)![1].replace('___', a.antworten[0].text)] : []
+      if (!s) return a.stufe === 7 ? [a.frage] : a.stufe === 5 ? [a.antworten[0].text] : a.stufe > 1 && /«(.*)»/.test(a.frage) ? [/«(.*)»/.exec(a.frage)![1].replace('___', a.antworten[0].text)] : []
       if (s.art === 'sPlan') return [spielText(s, spielLoesung(s))]
-      if (s.art === 'sSatz' && s.saetze) return s.saetze.map((x, i) => `${x[0]} ${s.woerter[i]} ${x[1]}`.trim().replace(/ (?=[.?])/, ''))
+      if (s.art === 'sSatz' && s.saetze) return s.saetze.map((x, i) => `${x[0]} ${s.woerter[i]} ${x[1]}`.trim().replace(/ (?=[.,?!])/, ''))
+      if (s.art === 'sSatz' && s.worte) return a.antworten[0].feedback.split(/(?<=[.?!]) /)
       if (s.art === 'sSatz') return s.plan ? s.woerter.filter((_, i) => s.richtig[i]) : a.vorlage === 'wortarten4-gleich' ? [] : [s.woerter.join(' ')]
       return s.art === 'sKoerbe' && s.satz ? [s.satz.map((x) => x.t).join(' ')] : [] }
-    const l = alle.filter((a) => a.stufe > 1).sort((a, b) => a.stufe! - b.stufe!).flatMap(text).map((x) => x.replace(/[.,?]/g, '').toLowerCase())
+    const l = alle.filter((a) => a.stufe > 1).sort((a, b) => a.stufe! - b.stufe!).flatMap(text).map((x) => x.replace(/[.,?!]/g, '').toLowerCase())
     expect(l.filter((x, i) => l.indexOf(x) !== i)).toEqual([])
   })
   it('Level 5: Jedes Wort ist bestimmt und hat überall dieselbe Wortart, Wortzahl und Mias Fehler wie abgemacht', () => {
@@ -247,5 +248,37 @@ describe('Wortarten', () => {
       expect(s.woerter).toHaveLength(a.schwierigkeit === 3 ? 3 : 2)
       if (a.schwierigkeit! > 1) expect(s.woerter[0] + s.saetze!.flat().join('')).toBe((s.woerter[0] + s.saetze!.flat().join('')).toUpperCase())
     }
+  })
+  it('Level 7: Doppelgänger haben je nur eine Schreibweise und mindestens zwei Wortarten, die Tipps verraten nichts', () => {
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten7-doppel')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>, l = s.woerter.flatMap((w, i) => (s.richtig[i] ? [w.replace(/[.,?!]/g, '')] : []))
+      expect(new Set(l).size, a.id).toBe(1); expect(l).toHaveLength(a.schwierigkeit === 2 ? 3 : 2)
+      expect(new Set(s.richtig.filter(Boolean)).size, a.id).toBeGreaterThan(1)
+      if (a.schwierigkeit! < 3) expect(s.richtig, a.id).toContain('5')
+    }
+    const laut = spiel('wortarten7-doppel-3-0')
+    expect(pruefeSpielS(laut, ['5', '', '', '', '', '', '0']).rueck).toBe('Prüfe «LAUT» an der zweiten Stelle: Benennt es dort etwas?')
+  })
+  it('Level 7: das oder dass hat 2, 3 oder 3 bis 4 Lücken, kein «das» im Satz bleibt ohne Lücke', () => {
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten7-dass')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>, n = s.nur!.length
+      expect([[2, 2], [3, 4], [3, 4]][a.schwierigkeit! - 1], `${a.id} ${n}`).toSatisfy(([von, bis]: number[]) => n >= von && n <= bis)
+      expect(s.woerter.join(' '), a.id).not.toMatch(/\bdass?\b/)
+      expect(spielText(s, spielLoesung(s)), a.id).toBe(a.antworten[0].feedback)
+    }
+    expect(pruefeSpielS(spiel('wortarten7-dass-1-0'), ['', '', '3', '', '', '', '', '3', '']).rueck).toBe('Prüfe die erste Lücke: Passt dort «dieses» oder «welches»?')
+  })
+  it('Level 7: Unsinnssätze haben 2, 3 und 4 erfundene Wörter, jedes nur einmal im Satz', () => {
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten7-unsinn')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>, l = s.nur!.map((i) => s.woerter[i])
+      expect(a.schwierigkeit === 3 ? [4, 5] : [a.schwierigkeit! + 1], `${a.id} ${l.length}`).toContain(l.length)
+      expect(new Set(l).size, a.id).toBe(l.length)
+      if (a.schwierigkeit! < 3) l.forEach((w, k) => expect(/^[A-ZÄÖÜ]/.test(w), `${a.id} ${w}`).toBe(s.richtig[s.nur![k]] === '0'))
+    }
+  })
+  it('Level 7: Rätsel nehmen die Lösung und die Nebenform an, Verwechslungen bekommen einen Tipp', () => {
+    expect(pruefeSpielS(spiel('wortarten7-raetsel-3-0'), ['Arm']).richtig).toBe(true)
+    expect(pruefeSpielS(spiel('wortarten7-raetsel-3-17'), ['Tor']).rueck).toContain('andersherum')
+    expect(pruefeSpielS(spiel('wortarten7-raetsel-2-0'), ['4', '', '', '', '', '', '']).rueck).toBe('Auf «Heute» passt der erste Teil des Rätsels. Aber verbindet es zwei Sätze?')
   })
 })

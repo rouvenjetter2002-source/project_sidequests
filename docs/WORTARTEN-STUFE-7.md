@@ -1,4 +1,4 @@
-# Wortarten, Level 7: Knifflige Fälle (Entwurf, wartet auf das OK)
+# Wortarten, Level 7: Knifflige Fälle (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
 Kein Satz kommt zweimal vor. Sätze aus Level 2 bis 6 werden nicht wiederholt.

@@ -162,6 +162,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa5-bauplan', stufe: 5, name: 'Sätze nach Bauplan bauen', vorlagen: ['wortarten5-bauen', 'wortarten5-bauplan'] },
   { id: 'wa6-nomen', stufe: 6, name: 'Erkennen, wenn Verben und Adjektive zu Nomen werden', vorlagen: ['wortarten6-gross', 'wortarten6-gleich'] },
   { id: 'wa6-verwandeln', stufe: 6, name: 'Wörter in eine andere Wortart verwandeln', vorlagen: ['wortarten6-verwandeln', 'wortarten6-familie'] },
+  { id: 'wa7-doppel', stufe: 7, name: 'Gleich klingende Wörter unterscheiden', vorlagen: ['wortarten7-doppel', 'wortarten7-dass'] },
+  { id: 'wa7-begruenden', stufe: 7, name: 'Wortarten begründen', vorlagen: ['wortarten7-unsinn', 'wortarten7-raetsel'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
