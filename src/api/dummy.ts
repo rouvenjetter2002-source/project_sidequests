@@ -1013,6 +1013,8 @@ const zuletztStand = ladeJson<Record<string, ZuletztEintrag[]>>(ZULETZT_SCHLUESS
 export const dummyApi: Api = {
   /* Ohne Einträge zu Themen, die für das Kind inzwischen ausgeschaltet sind */
   getZuletzt: (schuelerId) => kopie((zuletztStand[schuelerId] ?? []).filter((z) => {
+    /* Leere Einträge, die früher nach einem Live-Quiz entstanden sind: führen nirgends hin */
+    if (!z.titel || z.id.includes('undefined')) return false
     const [art, fachOderLektion = '', ...rest] = z.id.split(':')
     return art === 'lektion' ? !fuerKindAusgeblendet(schuelerId, LEKTIONEN.find((l) => l.id === fachOderLektion)?.themaId ?? '', undefined, 'lernen') : !fuerKindAusgeblendet(schuelerId, rest.join(':'))
   })),
