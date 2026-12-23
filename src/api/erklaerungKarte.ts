@@ -54,6 +54,8 @@ export type ErkBild =
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
+  /** Pronomen: Die Karte mit dem Nomen dreht sich nach der Antwort um und zeigt das Pronomen (zurNomen: umgekehrt) */
+  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }

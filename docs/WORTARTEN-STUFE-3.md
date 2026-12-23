@@ -1,4 +1,4 @@
-# Wortarten, Level 3: Pronomen (Entwurf, wartet auf das OK)
+# Wortarten, Level 3: Pronomen (gebaut)
 
 Umfang: 4 Aufgabentypen, je leicht, mittel und schwer, je 24 verschiedene Aufgaben (zusammen 288).
 In einer Serie kommt kein Satz zweimal vor, auch nicht in zwei verschiedenen Aufgabentypen.

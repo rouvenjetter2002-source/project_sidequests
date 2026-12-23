@@ -4,11 +4,14 @@
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
+/** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe) */
+export const WORTFARBEN = [...WORTARTEN, 'Pronomen', ''] as const
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
-  | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; tipp: string }
+  | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; tipp: string;
+      /** Satz über den Körben, die gefragten Wörter sind markiert. hilfe: kurze Erklärung pro Korb. fragen: Tipp, wenn eine Karte falsch in diesem Korb liegt */ satz?: { t: string; an?: boolean; nr?: number }[]; hilfe?: string[]; fragen?: string[] }
   /** reihe: Zeilen mit Formen, «□» ist die Lücke */
-  | { art: 'sForm'; reihe: string[]; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string }
+  | { art: 'sForm'; reihe: string[]; /** Dieses Wort ist unterstrichen */ unter?: string; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string }
   /** Ein Satz auf Wortkarten. richtig: pro Wort '0' Nomen, '1' Verb, '2' Adjektiv oder '' (bleibt weiss). farben: Damit darf man malen (nur eine: ohne Farbwahl).
       mia: So hat Mia gemalt, Fehler richtig umfärben. einzeln: Mias Fehler nur antippen. fest: Diese Wörter sind schon angemalt.
       belege: die Probe pro Wort. fallen: Tipp, wenn ein Wort fälschlich zum Verb gezählt wird. vor: Artikel, der nach der Lösung vor das Wort gleitet. klammer: verbindet die Verbteile */
@@ -43,7 +46,7 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'sKoerbe') {
     const weg = s.richtig.map((r, i) => ein[i] !== String(r))
     const n = weg.filter(Boolean).length
-    return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
+    return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
   const e = wortSchluessel(ein[0])
@@ -68,6 +71,12 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   if (s.farben.length === 1 && s.farben[0] === 1) {
     if (n) { const i = falsch.indexOf(true), w = nurWort(s.woerter[i]); return nein(s.fallen?.[i] || `«${w}» gehört nicht zum Verb. Was geschieht in diesem Satz?`) }
     return nein(`Das Verb hat noch einen Teil. Lies den Satz ${ein[loesung.findIndex(Boolean)] ? 'bis zum Schluss' : 'von Anfang an'}.`)
+  }
+  if (s.farben.length === 1 && s.farben[0] > 2) {
+    const i = falsch.indexOf(true)
+    if (i >= 0) return nein(s.fallen?.[i] || (i && /^[A-ZÄÖÜ]/.test(s.woerter[i]) ? `«${nurWort(s.woerter[i])}» ist selbst ein Nomen. Gesucht sind Wörter, die ein Nomen begleiten oder ersetzen.` : '') || `«${nurWort(s.woerter[i])}» ist kein Pronomen. Es begleitet kein Nomen und steht nicht für eines.`)
+    if (s.farben[0] === 4) return nein('Ein Wort fehlt noch.')
+    return nein(`${fehlt === 1 ? 'Ein Pronomen fehlt' : `${fehlt} Pronomen fehlen`} noch. Prüfe auch die kleinen Wörter.`)
   }
   if (n) return nein(n === 1 ? 'Ein Wort stimmt noch nicht. Mache die Probe.' : `${n} Wörter stimmen noch nicht. Mache bei jedem die Probe.`)
   return nein(fehlt === 1 ? 'Ein Wort fehlt noch.' : `${fehlt} Wörter fehlen noch.`)

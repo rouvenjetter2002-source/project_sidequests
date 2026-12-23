@@ -7,13 +7,14 @@ import { lernzielVon } from './lernziele'
 import { pruefeSpielS, wortSchluessel, type SpracheSpiel } from './spracheSpiel'
 import { WORTARTEN_VORLAGEN } from './wortarten'
 import { satzLesen, verbSatz } from './wortarten2'
+import { pronomenLesen } from './wortarten3'
 
 const alle = aufgabenPool.filter((a) => a.themaId === 'd1')
 const spiel = (id: string) => alle.find((a) => a.id === id)!.spiel as SpracheSpiel
 
 describe('Wortarten', () => {
   it('pro Level 4 Aufgabentypen und 2 Lernziele, je 24 wirklich verschiedene Aufgaben', () => {
-    for (const n of ['wortarten1', 'wortarten2']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
+    for (const n of ['wortarten1', 'wortarten2', 'wortarten3']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
     for (const v of WORTARTEN_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.vorlage === v && a.schwierigkeit === s).map(genauGleich)).size, `${v} ${s}`).toBe(24)
   })
   it('jede Lösung stimmt, der Start nie', () => {
@@ -28,7 +29,7 @@ describe('Wortarten', () => {
   })
   it('ein Wort hat überall dieselbe Wortart und steht in einer Aufgabe nur einmal', () => {
     const art = new Map<string, number>()
-    for (const a of alle) {
+    for (const a of alle.filter((x) => x.stufe === 1)) {
       const s = a.spiel as SpracheSpiel | undefined
       if (s?.art !== 'sKoerbe') continue
       expect(new Set(s.karten).size, a.id).toBe(s.karten.length)
@@ -107,5 +108,36 @@ describe('Wortarten', () => {
     expect(verbSatz('Lea *steht auf>auf_dem_Balkon dem Balkon.|stehen')).toMatchObject({ muss: 'Lea muss auf dem Balkon □', getrennt: false })
     expect(verbSatz('Wir *haben lange *gewartet.|warten').muss).toBe('Wir müssen lange □')
     expect(satzLesen('Den Kindern~die_Kinder hilft=half!0.', false).map((x) => [x.t, x.art, x.mia])).toEqual([['Den', '', ''], ['Kindern', '0', '0'], ['hilft.', '1', '0']])
+  })
+  it('Level 3: Kein Satz kommt zweimal vor, auch nicht in zwei Aufgabentypen', () => {
+    const l = alle.filter((a) => a.stufe === 3).flatMap((a) => { const s = a.spiel as SpracheSpiel | undefined; return !s ? [/^«(.*)» Was ist/.exec(a.frage)![1]] : s.art === 'sSatz' ? [s.woerter.join(' ')] : s.art === 'sForm' ? [s.reihe.join(' ')] : s.satz ? [s.satz.map((x) => x.t).join(' ')] : [] }).map((x) => x.replace(/\.$/, '').toLowerCase())
+    expect(l).toHaveLength(240)
+    expect(l.filter((x, i) => l.indexOf(x) !== i)).toEqual([])
+  })
+  it('Level 3: Antippen hat 2, 3 und 4 bis 5 Pronomen, kein Pronomen ist vergessen, jeder Begleiter hat ein Nomen', () => {
+    const klar = /^(ich|du|er|es|wir|mich|dich|mir|dir|ihn|ihm|ihnen|uns|euch|der|die|das|den|dem|eine?[nmrs]?|mein.*|dein.*|seine?[nmrs]?|unser.*|eu(er|re).*|diese.*|jene.*|jemand.*|niemand.*|keine?[nmrs]?|jede.*|alle|etwas|sie|ihre?[nmrs]?)$/
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten3-antippen')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>, n = s.richtig.filter(Boolean).length, [von, bis] = [[2, 2], [3, 3], [4, 5]][a.schwierigkeit! - 1]
+      expect(n >= von && n <= bis, `${a.id} ${n}`).toBe(true)
+      s.woerter.forEach((w, i) => { if (klar.test(w.replace(/[.,?]/g, '').toLowerCase())) expect(s.richtig[i], `${a.id} ${w}`).toBe('3') })
+    }
+    expect(pronomenLesen('b^Der alte Mann hilft s^mir.').map((x) => [x.t, x.z, x.nomen])).toEqual([['Der', 'b', 2], ['alte', '', -1], ['Mann', '', -1], ['hilft', '', -1], ['mir.', 's', -1]])
+  })
+  it('Level 3: Körbe haben gleich viele Hilfen, jede Karte steht im Satz markiert, Rückmeldungen passen zur Eingabe', () => {
+    for (const a of alle.filter((x) => x.stufe === 3)) {
+      const s = a.spiel as SpracheSpiel | undefined
+      if (s?.art !== 'sKoerbe') continue
+      expect(new Set(s.karten.map((x) => x.toLowerCase())).size, a.id).toBe(s.karten.length)
+      if (s.hilfe) expect(s.hilfe).toHaveLength(s.koerbe.length)
+      if (s.satz) expect(s.satz.filter((x) => x.an).map((x) => `${x.nr ? `${x.nr}. ` : ''}${x.t.replace(/[.,?]/g, '')}`), a.id).toEqual(s.karten)
+    }
+    const r = spiel('wortarten3-gemeint-2-0')
+    expect(pruefeSpielS(r, ['er']).rueck).toBe('Lies laut: «Ich sehe er nicht». Klingt das richtig?')
+    expect(pruefeSpielS(r, ['sie']).rueck).toBe('«Rucksack» ist männlich. Dein Pronomen passt nicht dazu.')
+    expect(pruefeSpielS(r, ['Ihn']).richtig).toBe(true)
+    const w = spiel('wortarten3-gemeint-3-0')
+    expect(pruefeSpielS(w, spielLoesung(w).map((x, i) => (i === 3 ? '' : x))).rueck).toBe('Ein Wort fehlt noch.')
+    expect(pruefeSpielS(spiel('wortarten3-antippen-1-0'), ['3', '', '', '']).rueck).toContain('Ein Pronomen fehlt noch')
+    expect(pruefeSpielS(spiel('wortarten3-begleiter-2-0'), ['1', '1']).rueck).toBe('Eine Karte liegt noch falsch. Frage bei «Dieses»: Steht das Wort wirklich allein, ohne Nomen danach?')
   })
 })
