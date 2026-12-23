@@ -79,6 +79,22 @@ const INHALT: Record<string, Inhalt> = {
       { nein: 'Von Figur 1 bis Figur 4 die Figuren zählen: 4.', ja: 'Zähle die Sprünge dazwischen. Es sind 3.' },
     ],
   },
+  'tv-3-1': {
+    titel: 'Weit entfernte Figuren',
+    satz: 'Zähle die Sprünge, nicht die Figuren. Rechne alle Sprünge auf einmal.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Berechne den Zuwachs aus zwei Figuren nebeneinander.', rechnung: '7 − 4 = 3' },
+      { text: 'Zähle die Sprünge von Figur 1 bis Figur 16.', rechnung: '16 − 1 = 15' },
+      { text: 'Rechne Figur 1 + Anzahl Sprünge ⋅ Zuwachs.', rechnung: '4 + 15 ⋅ 3 = 49' },
+      { text: 'Du kannst bei jeder bekannten Figur starten, hier bei Figur 4.', rechnung: '13 + 12 ⋅ 3 = 49' },
+    ],
+    fehler: [
+      { nein: '4 + 16 ⋅ 3 rechnen.', ja: 'Das ist ein Sprung zu viel. Figur 1 ist schon da, es sind nur 15 Sprünge.' },
+      { nein: 'Nur 15 ⋅ 3 rechnen.', ja: 'Die 4 Hölzchen von Figur 1 gehören auch dazu.' },
+    ],
+  },
   'tv-3-2': {
     titel: 'Die Regel als Term',
     satz: 'Der Term gilt für jede Figur: Zuwachs mal Figurnummer, plus das, was immer gleich bleibt.',
@@ -562,7 +578,7 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__umform { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; --aufg-chip-rand: #176f60; --aufg-richtig-2: #176f60; --aufg-gold-hinter: #fff; --aufg-gold-rand: #c99a2e; --aufg-gold-1: #c99a2e; }
 .lp--druck .lp__umform :deep(.ue-brett), .lp--druck .lp__umform :deep(.ue-teil), .lp--druck .lp__umform :deep(.ue-stab), .lp--druck .lp__umform :deep(.ue-seite i) { border: 1.5px solid #111; }
 .lp--druck .lp__umform :deep(.ue-brett--weg) { border-style: dashed; }
-.lp--druck .lp__theorie { --farbe-kopf: #111; --farbe-text: #fff; --aufg-frage-text: #111; --aufg-text-leise: #444; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; }
+.lp--druck .lp__theorie { --aufg-antwort-a-1: #176f60; --farbe-kopf: #111; --farbe-text: #fff; --aufg-frage-text: #111; --aufg-text-leise: #444; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; }
 .lp--druck .lp__theorie :deep(.st-brett), .lp--druck .lp__theorie :deep(.ue-teil) { border: 1.5px solid #111; }
 .lp--druck .lp__theorie :deep(.ab-wert), .lp--druck .lp__theorie :deep(.ab-zettel) { border: 1.5px solid #176f60; }
 .lp--druck .lp__theorie :deep(.ab-wert small), .lp--druck .lp__theorie :deep(.ab-pfeil) { color: #333; }

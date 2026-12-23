@@ -4,6 +4,7 @@
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
 import type { Beweis } from './lernenL5Beweis'
 import type { Tabelle } from './lernenSek2L1'
+import type { Springen } from './lernenSek2L1Sprung'
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
 import type { Beet, Garten, Legen, RandFlaeche, Trick, TrickBau, Verbinden, Zerlegen } from './lernenL5'
 import type { Aufgabe, AufgabeTeil } from './types'
@@ -68,6 +69,8 @@ export interface Station {
   mauer?: Mauer
   /** 2. Sek, «Folgen darstellen»: alles mit der Tabelle */
   tabelle?: Tabelle
+  /** 2. Sek, «Folgen darstellen»: Sprünge zu weit entfernten Figuren */
+  sprung?: Springen
   auspacken?: Auspacken
   packen?: Packen
   stimmt?: Stimmt
