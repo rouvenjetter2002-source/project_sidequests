@@ -36,3 +36,12 @@ export interface StrahlBild {
   punkt?: number
   hell?: number[]
 }
+
+/** Der Weg von der Figurnummer zur Anzahl Plättchen und zurück. Drei Felder: Figur, dazwischen, Plättchen. hin und rueck: Rechenschritte von links nach rechts, undefined = noch leer */
+export interface WegBild { art: 'weg'; term: string; werte: [number | '?' | undefined, number | '?' | undefined, number | '?' | undefined]; hin?: [string | undefined, string | undefined]; rueck?: [string | undefined, string | undefined] }
+/** Ein Vorrat aus Plättchen im Punktefeld. figur: Diese Figur ist daraus gelegt */
+export interface VorratBild { art: 'vorrat'; vorrat: number; reihe: TabReihe; figur?: number }
+/** Zwei Reihen im Wettrennen. max: so viele Plättchen haben auf der Bahn Platz. ohne «figur» stehen nur die Terme da */
+export interface RennBild { art: 'rennen'; a: TabReihe; b: TabReihe; max: number; figur?: number }
+export type WegBilder = WegBild | VorratBild | RennBild
+export const termVon = (r: TabReihe) => `${r.k}n+${r.s}`
