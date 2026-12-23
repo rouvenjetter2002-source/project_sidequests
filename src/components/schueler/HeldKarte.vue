@@ -6,14 +6,14 @@ import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
-import RangSchild from './RangSchild.vue'
+import RangSchild, { type RangZiel } from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
 import { flammenStufe } from '../../api'
 import FlammenBild from './FlammenBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
-const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean }>()
+const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean; rangZiel?: RangZiel | null }>()
 const emit = defineEmits<{ wechseln: []; rang: [] }>()
 
 /* Neigung zur Maus: höchstens 7 Grad, nur mit echter Maus */
@@ -128,10 +128,11 @@ const fensterPos = computed(() => ({
     <div class="links" :class="{ 'links--neuling': neuling }">
       <RangSchild
         :rang="start.rang"
+        :ziel="rangZiel"
         :class="{ 'schild--klick': rangWaehlbar }"
         :role="rangWaehlbar ? 'button' : undefined"
         :tabindex="rangWaehlbar ? 0 : undefined"
-        :aria-label="rangWaehlbar ? 'Meine Ränge ansehen und wählen' : undefined"
+        :aria-label="rangWaehlbar ? start.rang ? 'Meine Ränge ansehen und wählen' : 'Ansehen, was bis zum ersten Rang fehlt' : undefined"
         @click.stop="rangWaehlbar && emit('rang')"
         @keydown.enter.stop.prevent="rangWaehlbar && emit('rang')"
         @keydown.space.stop.prevent="rangWaehlbar && emit('rang')"
@@ -341,9 +342,10 @@ const fensterPos = computed(() => ({
 .held--handy .links { display: contents; }
 /* Ohne eigene Ebene lägen Zahlen und Rang hinter dem Hintergrundbild */
 .held--handy .links :deep(.schild),
+.held--handy .links :deep(.ziel),
 .held--handy .name,
 .held--handy .zahlen { position: relative; z-index: 1; }
-.held--handy .links :deep(.schild) { grid-area: rang; justify-self: start; margin: 0; }
+.held--handy .links :deep(:is(.schild, .ziel)) { grid-area: rang; justify-self: start; margin: 0; }
 .held--handy .name { grid-area: name; align-self: end; font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
 .held--handy .name--lang { font-size: 30px; }
 .held--handy .name--neuling { font-size: 44px; }

@@ -517,7 +517,7 @@ function erzeugeFach(s: Schueler, fachId: string, bereich: ThemaBereich = 'sideq
     istEigenerKurs: fach.istEigenerKurs,
     farbe: fach.farbe,
     rang: rangAusThemen(liste),
-    sterne: liste.reduce((a, x) => a + x.sterne, 0),
+    sterne: rangThemen(liste).reduce((a, x) => a + x.sterne, 0),
     sterneMax: rangThemen(liste).reduce((a, x) => a + sterneMax(x), 0),
     bonus: liste.reduce((a, x) => a + (x.bonus ?? 0), 0),
     bonusBereit: liste.filter((x) => bonusTage(x) === 0).length,

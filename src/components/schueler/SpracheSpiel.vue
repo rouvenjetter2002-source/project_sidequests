@@ -50,6 +50,12 @@ const tippe = (t: string) => setze(0, t.trim() ? anfang.value + t : '')
 const lueckeNr = (i: number) => (s.value.art === 'sFamilie' ? s.value.felder.slice(0, i).filter((f) => f.richtig).length : 0)
 /** Fälle: der alte Satz mit dem unterstrichenen Satzteil */
 const alterSatz = computed(() => { const x = s.value; if (x.art !== 'sFall' || !x.oben || !x.unter) return null; const i = x.oben.indexOf(x.unter); return [x.oben.slice(0, i), x.unter, x.oben.slice(i + x.unter.length)] })
+/** Endungen: der Satz in Wörtern, «ein□» bekommt ein kleines Feld direkt am Wort. nr: die wievielte Lücke, sonst -1 */
+const endungWorte = computed(() => {
+  if (s.value.art !== 'sFall' || !s.value.endung) return []
+  let n = 0
+  return s.value.satz.split(' ').map((w) => { const [vor, nach] = w.split('□'); return { vor, nach: nach ?? '', nr: nach === undefined ? -1 : n++ } })
+})
 const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.value.unter ? 12 : 18)
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
@@ -206,9 +212,13 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </label>
     </div>
 
+    <div v-else-if="s.art === 'sFall' && s.endung" class="sp-reihe">
+      <p class="sp-form sp-form--lang sp-form--endung"><template v-for="(w, i) in endungWorte" :key="i"><span v-if="w.nr < 0">{{ w.vor }}</span><span v-else class="sp-endwort">{{ w.vor }}<input class="sp-feld sp-feld--endung" :class="marke(w.nr)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" :aria-label="`Endung von «${w.vor}»`" :value="ein[w.nr]" :disabled="gesperrt" @input="setze(w.nr, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ w.nach }}</span></template></p>
+    </div>
+
     <div v-else-if="s.art === 'sFall'" class="sp-reihe">
       <p v-if="alterSatz" class="sp-form sp-form--ganz sp-form--lang"><span>{{ alterSatz[0] }}<u class="sp-ersetzt">{{ alterSatz[1] }}</u>{{ alterSatz[2] }}</span></p>
-      <p v-else class="sp-grund"><b v-for="g in new Set(s.grund)" :key="g">{{ g }}</b></p>
+      <p v-else-if="!s.ohneGrund" class="sp-grund"><b v-for="g in new Set(s.grund)" :key="g">{{ g }}</b></p>
       <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="marke(i - 1)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span>{{ i ? t.replace(/^[.,?!]+/, '') : t }}</span></template></p>
       <div v-if="s.fall !== undefined" class="sp-faelle wahlgruppe" role="group" aria-label="Fall wählen">
         <button v-for="(f, i) in FALLNAMEN" :key="f" type="button" class="wahlknopf" :class="[`wahlknopf--${'abcd'[i]}`, ein[s.richtig.length] === String(i) ? ['wahlknopf--an', marke(s.richtig.length)] : '']" :aria-pressed="ein[s.richtig.length] === String(i)" :disabled="gesperrt" @click="setze(s.richtig.length, String(i))">{{ f }}</button>
@@ -326,6 +336,10 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-feldrahmen { position: relative; display: inline-flex; vertical-align: middle; }
 /* Der erste Buchstabe steht im Feld, das Getippte schliesst direkt an */
 .sp-anfang { position: absolute; z-index: 1; left: var(--abstand-2); top: 0; bottom: 0; display: grid; align-items: center; justify-items: end; width: 1.4em; font-weight: var(--gewicht-halbfett); pointer-events: none; color: var(--aufg-gold-text); }
+/* Endungen: kleines Feld direkt am Wort */
+.sp-form--endung > span { display: inline-block; margin: 0 0.14em; }
+.sp-form--endung .sp-endwort { white-space: nowrap; }
+.sp-form .sp-feld--endung { margin: 0 2px; padding: 0 var(--abstand-1); width: 2.9em; height: 46px; font-size: inherit; }
 .sp-anfang + .sp-feld { text-align: left; }
 .sp-form .sp-feldrahmen { margin: 0 var(--abstand-1); }
 .sp-form .sp-feldrahmen .sp-feld { margin: 0; padding-left: calc(var(--abstand-2) + 1.4em); }

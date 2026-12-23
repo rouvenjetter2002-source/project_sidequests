@@ -24,7 +24,7 @@ small { font-size: 16px; font-weight: 600; }
 .stein__name { font-size: 34px; }
 .sterne { --stern-hoehe: 34px; --stern-abstand: 4px; }
 .stein-knopf { min-height: 56px; padding: 0 28px; font-size: 23px; }
-@media (max-width: 760px) {
+@container (max-width: 800px) {
   .streifen { flex-wrap: wrap; gap: 10px; padding: 13px 14px 14px; }
   .text { flex: 1 1 100%; }
   small { font-size: 15px; }

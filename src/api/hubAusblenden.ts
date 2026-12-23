@@ -13,7 +13,7 @@ export interface Ausgeblendet {
 }
 
 /** Für ein Kind kommt noch dazu, wie viele Sterne es pro Thema gibt (objekt «*» = alle Themen) */
-export type KindZeile = Ausgeblendet | { art: 'thema'; objekt: string } | { art: 'sterne'; objekt: string; zahl: number } | { art: 'aus'; objekt: 'rangliste' | 'duelle' }
+export type KindZeile = Ausgeblendet | { art: 'thema'; objekt: string } | { art: 'sterne'; objekt: string; zahl: number } | { art: 'aus'; objekt: 'rangliste' | 'duelle' | 'lernen' }
 
 export interface Mengen { lernen: Set<string>; sidequests: Set<string>; aufgaben: Set<string>; gegenstaende: Set<string>; sterne: Map<string, number> }
 
