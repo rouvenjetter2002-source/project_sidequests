@@ -394,10 +394,9 @@ export * from './tafelLive'
 export * from './tafelAufgaben'
 
 import { aufgabenPool as tafelPool } from './dummyAufgaben'
-import { grundAuswahl } from './grundSpiel'
-import { fuerTafel } from './tafelAufgaben'
+/** Aufgaben für das Whiteboard: genau die, welche die Schüler lösen */
 export function tafelAuswahl() {
-  return [...grundAuswahl(), ...tafelPool].filter(fuerTafel)
+  return tafelPool.filter(a => a.frage.trim())
 }
 export * from './hubAusnahmen'
 export * from './hubPassend'

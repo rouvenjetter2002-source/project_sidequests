@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import { api, tafelAuswahl, tafelFrage, type AufgabenTyp, type TafelFrage } from '../../api'
+import { api, fuerTafel, tafelAuswahl, tafelFrage, tafelFrageGesehen, type AufgabenTyp, type TafelFrage } from '../../api'
 import AppButton from '../ui/AppButton.vue'
+import HubEchteAufgabe from './HubEchteAufgabe.vue'
 import TafelKarte from './TafelKarte.vue'
 
 defineProps<{ hatAufgabe: boolean; voll: boolean }>()
@@ -28,7 +29,7 @@ const liste = computed(() => auswahl.value.filter(a => (!vorlage.value || (a.vor
   a.frage.toLowerCase().includes(suche.value.trim().toLowerCase())))
 const frage = computed(() => {
   const a = liste.value[index.value]
-  return a ? tafelFrage(a) : null
+  return a ? (fuerTafel(a) ? tafelFrage(a) : tafelFrageGesehen(a)) : null
 })
 watch(thema, () => { level.value = stufen.value[0] ?? 1; suche.value = ''; schwere.value = 0 })
 watch([thema, level], () => { vorlage.value = '' })
@@ -66,10 +67,13 @@ function waehlen(f: TafelFrage | null) {
         <label>Level<select v-model="level"><option v-for="n in stufen" :key="n" :value="n">Level {{ n }}</option></select></label>
         <label>Schwierigkeit<select v-model="schwere"><option v-for="(name,i) in ['Alle','Leicht','Mittel','Schwer']" :key="i" :value="i">{{ name }}</option></select></label>
         <label>Aufgabentyp<select v-model="vorlage"><option value="">Alle</option><option v-for="t in arten" :key="t.vorlage" :value="t.vorlage">{{ t.name }}</option></select></label>
-        <label>Frage suchen<input v-model="suche" type="search" placeholder="Wort oder Zahl" /></label>
+        <label>Suchen<input v-model="suche" type="search" placeholder="Wort oder Zahl" /></label>
       </div>
       <section>
-        <TafelKarte v-if="frage" :inhalt="frage" />
+        <div v-if="frage" class="bild">
+        <HubEchteAufgabe v-if="frage?.echt" :key="liste[index]?.id" :aufgabe="frage.echt" />
+        <TafelKarte v-else :inhalt="frage" class="karte" />
+        </div>
         <p v-else>Keine passende Aufgabe. Ändere die Filter oder die Suche.</p>
         <nav v-if="frage">
           <AppButton text="Vorherige Aufgabe" icon="winkel-links" nur-icon groesse="klein" variante="sekundaer" :gesperrt="!index" @click="index--" />
@@ -91,13 +95,18 @@ dialog { background: var(--farbe-flaeche); color: var(--farbe-text); margin: aut
 dialog::backdrop { background: var(--farbe-abdunkeln); }
 header, footer, nav { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-2); flex-wrap: wrap; }
 header { font-size: var(--text-gross); }
-.raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--abstand-4); margin-block: var(--abstand-4); }
+/* Filter in einer Zeile, darunter gross die Aufgabe. Der Platz bleibt gleich hoch, damit beim Blättern nichts springt. */
+.raster { display: grid; gap: var(--abstand-4); margin-block: var(--abstand-4); }
+.filter { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+section { display: flex; flex-direction: column; min-width: 0; }
+.bild { display: grid; align-content: center; height: var(--tafel-vorschau-hoehe); overflow: auto; }
+.bild > .karte { justify-self: center; width: min(100%, var(--tafel-vorschau-karte)); }
 .filter, label { min-width: 0; display: grid; align-content: start; gap: var(--abstand-2); font-size: var(--text-klein); }
-select, input { width: 100%; min-width: 0; font: inherit; padding: var(--abstand-2); border-radius: var(--radius-klein); background: var(--farbe-flaeche); color: var(--farbe-text); border: var(--linie-duenn) solid var(--farbe-rand-sanft); }
+select, input { width: 100%; height: var(--hoehe-bedienelement); min-width: 0; font: inherit; padding: var(--abstand-2); border-radius: var(--radius-klein); background: var(--farbe-flaeche); color: var(--farbe-text); border: var(--linie-duenn) solid var(--farbe-rand-sanft); }
 nav { margin-top: var(--abstand-2); justify-content: center; }
 footer { justify-content: flex-end; }
 @media(max-width: 660px) {
-  .raster { grid-template-columns: minmax(0,1fr); }
+  .bild { height: auto; min-height: var(--tafel-vorschau-karte-handy); }
   .filter { grid-template-columns: repeat(2,minmax(0,1fr)); }
   label:last-child { grid-column: 1/-1; }
 }
