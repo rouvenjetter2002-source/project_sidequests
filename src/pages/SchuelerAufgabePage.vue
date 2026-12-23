@@ -1482,7 +1482,7 @@ async function abschliessen() {
   } else {
     ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
-    void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
+    if (!ergebnis.value.nichtGespeichert) void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   if (!vertiefen.value && !uebung.value && !vorschau.value) {
     await questsPruefen()

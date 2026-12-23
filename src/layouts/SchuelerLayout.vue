@@ -3,6 +3,7 @@ import {chatOffen,chatGesperrt} from '../composables/chat'
 import ChatPost from "../components/ChatPost.vue"
 import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import NochNichtGespeichert from '../components/schueler/NochNichtGespeichert.vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
@@ -382,6 +383,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </header>
 
     <main class="inhalt" :class="`richtung--${richtung}`">
+      <NochNichtGespeichert />
       <RouterView v-if="start" v-slot="{ Component, route: seite }">
         <Transition name="seitenwechsel" mode="out-in" @after-leave="nachOben">
           <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
