@@ -6,19 +6,25 @@ import type { ErkBild } from '../../api/erklaerungKarte'
 
 const props = defineProps<{ bild: Extract<ErkBild, { art: 'wortprobe' }>; fertig: boolean }>()
 const passt = computed(() => props.bild.wortart !== null)
+/** Nur das Bild der Aufgabe, ohne Satz */
+const nurBild = computed(() => !props.bild.form && !props.bild.satz.join(''))
+const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.bild.svg)}` : ''))
 </script>
 
 <template>
-  <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still }">
+  <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still, 'wp--nur-bild': nurBild }">
+    <img v-if="svg" class="wp-bild" :src="svg" :alt="bild.alt ?? ''" />
     <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.raten ? '?' : bild.wort }}</p>
-    <p class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
+    <p v-if="!nurBild" class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
     <p v-if="!bild.still" class="wp-schild" :class="passt ? `wp-art--${bild.wortart}` : 'wp-nein'">{{ passt ? `✓ ${bild.schild ?? WORTARTEN[bild.wortart!]}` : '✗ passt nicht' }}</p>
   </div>
 </template>
 
 <style scoped>
 .wp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--abstand-3); width: 100%; min-height: 190px; color: var(--aufg-frage-text); }
+.wp--nur-bild { min-height: 0; }
 .wp p { margin: 0; }
+.wp-bild { width: min(100%, var(--breite-ort-bild)); height: var(--hoehe-ort-bild); object-fit: contain; }
 .wp-karte { padding: var(--abstand-2) var(--abstand-4); font-size: var(--spiel-geschichte); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); transition: transform 0.6s ease-in-out, opacity 0.25s ease-in 0.45s; }
 .wp--fertig .wp-karte { transform: translateY(62px); opacity: 0; }
 .wp-satz { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); font-size: var(--spiel-geschichte); text-align: center; }
