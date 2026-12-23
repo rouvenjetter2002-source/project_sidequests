@@ -1,5 +1,5 @@
 /*
-  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md).
+  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts.
   Jedes Wort ist von Hand bestimmt. Wörter, die zwei Wortarten sein können (ESSEN, LAUT, MACHT, SUCHT, REISE), kommen nicht vor.
 */
 import { mische, zufallVon } from './grundStufe1'
@@ -7,6 +7,7 @@ import type { ErkKarte } from './erklaerungKarte'
 import type { SpracheSpiel } from './spracheSpiel'
 import { spielLoesungS, spielTextS, WORTARTEN } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
+import { fehlerjagd, grundform, satzAnmalen, spielKarte, verbteile } from './wortarten2'
 
 type Zufall = ReturnType<typeof zufallVon>
 /** art: 0 Nomen, 1 Verb, 2 Adjektiv. f: die Formen für die Probe */
@@ -50,8 +51,8 @@ const FELDER: Wort[][][] = [
 ].map(([n, v, a]) => [nomen(n), verben(v), adjektive(a)])
 
 /** Auswahl: genau die gleiche Aufgabenart wie bei Mathe (Antworten A bis D), nie ein eigener Nachbau */
-type Wahl = { text: string; feedback: string }[]
-interface Roh { spiel?: SpracheSpiel; /** Die erste Antwort ist richtig */ wahl?: Wahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
+export type Wahl = { text: string; feedback: string }[]
+export interface Roh { spiel?: SpracheSpiel; /** Die erste Antwort ist richtig */ wahl?: Wahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[]; art: string }
 
 /* ---------- Karten der Erklärung ---------- */
 type Probe = { satz: [string, string]; passt: boolean }
@@ -60,7 +61,6 @@ function jaNein(titel: string, w: Wort, p: Probe, wort: string, grund: string): 
   const satz = `«${p.satz[0]}${wort}${p.satz[1]}»`.replace('.»', '»')
   return { titel, auftrag: `Lies laut: ${satz}. Klingt das richtig?`, bild: { art: 'wortprobe', wort: w.w, satz: p.satz, form: wort, wortart: p.passt ? w.art : null }, label: '', art: 'wahl', wahl: ['Ja', 'Nein'], richtig: p.passt ? 'Ja' : 'Nein', tipp: 'Sprich es wie im Alltag. Würdest du das so sagen?', loesung: grund, lob: grund }
 }
-const spielKarte = (titel: string, auftrag: string, spiel: SpracheSpiel, lob: string, tipp = ''): ErkKarte => ({ titel, auftrag, bild: null, label: '', art: 'spiel', spiel, richtig: spielTextS(spiel, spielLoesungS(spiel)), tipp, loesung: lob, lob })
 /** Die Probe zu Ende führen: Artikel, Vergangenheit oder höchste Stufe eintippen */
 function formKarte(w: Wort): ErkKarte {
   const { art, f } = w
@@ -282,9 +282,9 @@ function formen(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortarten1-sortieren': sortieren, 'wortarten1-kuckuck': kuckuck, 'wortarten1-probe': proben, 'wortarten1-form': formen }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortarten1-sortieren': sortieren, 'wortarten1-kuckuck': kuckuck, 'wortarten1-probe': proben, 'wortarten1-form': formen, 'wortarten2-anmalen': satzAnmalen, 'wortarten2-fehler': fehlerjagd, 'wortarten2-verbteile': verbteile, 'wortarten2-grundform': grundform }
 export const WORTARTEN_VORLAGEN = Object.keys(ERZEUGER)
-export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren': 'Wörter sortieren', 'wortarten1-kuckuck': 'Das Kuckucksei', 'wortarten1-probe': 'Die Probe machen', 'wortarten1-form': 'Form eintippen' }
+export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren': 'Wörter sortieren', 'wortarten1-kuckuck': 'Das Kuckucksei', 'wortarten1-probe': 'Die Probe machen', 'wortarten1-form': 'Form eintippen', 'wortarten2-anmalen': 'Satz anmalen', 'wortarten2-fehler': 'Fehlerjagd im Satz', 'wortarten2-verbteile': 'Alle Verbteile antippen', 'wortarten2-grundform': 'Grundform eintippen' }
 
 const rohe = new Map<string, Roh>()
 const fertig = new Map<string, Aufgabe[]>()
@@ -297,7 +297,7 @@ export function wortartenAufgaben(vorlage: string): Aufgabe[] {
     let k: ErkKarte[] | null = null
     rohe.set(id, { ...r, schritte: () => (k ??= r.schritte()) })
     return {
-      id, vorlage, themaId: 'd1', stufe: 1, schwierigkeit, frage: r.frage, bild: null, richtig: 0, hinweise: [...r.hinweise],
+      id, vorlage, themaId: 'd1', stufe: Number(vorlage[9]) as Aufgabe['stufe'], schwierigkeit, frage: r.frage, bild: null, richtig: 0, hinweise: [...r.hinweise],
       ...(r.wahl ? { mischen: true, antworten: r.wahl.map((x, k) => (k ? x : { ...x, feedback: r.weg })) } : { mischen: false, spiel: r.spiel, antworten: [{ text: spielTextS(r.spiel!, spielLoesungS(r.spiel!)), feedback: r.weg }] }),
       erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg },
     }

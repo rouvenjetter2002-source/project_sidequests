@@ -1,16 +1,16 @@
 <script setup lang="ts">
-/* Spiel-Aufgaben der Sprachfächer: Karten in Körbe legen, eine Form eintippen.
+/* Spiel-Aufgaben der Sprachfächer: Karten in Körbe legen, eine Form eintippen, Wörter im Satz anmalen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in spracheSpiel.ts). */
 import { computed, ref } from 'vue'
-import type { SpielMarke, SpracheSpiel } from '../../api'
+import { WORTARTEN, type SpielMarke, type SpracheSpiel } from '../../api'
 import { useZiehen } from './ziehen'
 
-const props = defineProps<{ spiel: SpracheSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
+const props = defineProps<{ spiel: SpracheSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Nur ansehen (Bild in der Erklärung): ohne Farbwahl */ bild?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `sp-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => { if (!props.gesperrt) emit('aendern', props.ein.map((x, k) => (k === i ? wert : x))) }
-const karten = computed(() => (s.value.art === 'sForm' ? [] : s.value.karten))
+const karten = computed(() => (s.value.art === 'sKoerbe' ? s.value.karten : []))
 
 /* ---------- Karten: ziehen oder antippen ---------- */
 const gewaehlt = ref<number | null>(null)
@@ -28,10 +28,43 @@ const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-
 
 /* ---------- Eintippen ---------- */
 const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) => t.split('□')) : []))
+const lang = (z: string[]) => z.join('').length > 18
+
+/* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
+const satz = computed(() => (s.value.art === 'sSatz' ? s.value : null))
+const farbe1 = ref(0)
+const pinsel = computed(() => String(satz.value?.farben.length === 1 ? satz.value.farben[0] : farbe1.value))
+/** Darf man dieses Wort anmalen? Bei Mia nur die angemalten, schon fertige Wörter nie */
+const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && (!satz.value.mia || satz.value.mia[i] !== '')
+const wortFarbe = (i: number) => { const x = satz.value!; return x.einzeln ? (props.gesperrt && props.ein[i] && props.marken[i] ? x.richtig[i] : x.mia![i]) : props.ein[i] }
+const ersterTeil = computed(() => satz.value?.richtig.indexOf('1') ?? -1), letzterTeil = computed(() => satz.value?.richtig.lastIndexOf('1') ?? -1)
+/* Beim Wischen gilt für alle Wörter, was beim ersten geschah: anmalen oder wegnehmen */
+let strich: { zeiger: number; wert: string; schon: Set<number> } | null = null
+function neuerWert(i: number) { const x = satz.value!; return x.einzeln ? (props.ein[i] ? '' : x.richtig[i]) : !x.mia && props.ein[i] === pinsel.value ? '' : pinsel.value }
+function male(i: number, wert: string) {
+  if (!malbar(i) || props.ein[i] === wert) return
+  /* Mias Fehler: Es ist immer nur ein Wort gewählt */
+  if (satz.value!.einzeln) emit('aendern', props.ein.map((_, k) => (k === i ? wert : '')))
+  else setze(i, wert)
+}
+function strichAn(e: PointerEvent, i: number) {
+  if (strich || !malbar(i) || (e.pointerType === 'mouse' && e.button !== 0)) return
+  strich = { zeiger: e.pointerId, wert: neuerWert(i), schon: new Set([i]) }
+  male(i, strich.wert)
+}
+function strichWeiter(e: PointerEvent) {
+  if (!strich || e.pointerId !== strich.zeiger || satz.value?.einzeln) return
+  const t = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-wort]')?.dataset.wort, i = Number(t)
+  if (t === undefined || strich.schon.has(i)) return
+  strich.schon.add(i); male(i, strich.wert)
+}
+function strichEnde(e: PointerEvent) { if (strich?.zeiger === e.pointerId) strich = null }
+/** Tastatur: Ein Klick ohne Maus oder Finger hat detail 0 */
+function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) male(i, neuerWert(i)) }
 </script>
 
 <template>
-  <div class="sp" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
+  <div class="sp" :class="{ 'sp--bild': bild }" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <template v-if="s.art === 'sKoerbe'">
       <p v-if="!gesperrt" class="sp-klein">Ziehe jede Karte in einen Korb. Oder tippe zuerst die Karte an und dann den Korb.</p>
       <div class="sp-karten">
@@ -47,8 +80,26 @@ const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) =
       </div>
     </template>
 
+    <div v-else-if="satz" class="sp-satzfeld" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
+      <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt }" role="group" aria-label="Farbe wählen">
+        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="farbe1 = f">{{ WORTARTEN[f] }}</button>
+      </div>
+      <p v-if="!gesperrt" class="sp-klein">{{ satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
+      <div class="sp-satz" :class="{ 'sp-satz--klammer': satz.klammer }">
+        <button
+          v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
+          :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': satz.klammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': satz.klammer && gesperrt }]"
+          :style="{ '--nr': i - ersterTeil }" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)"
+        >
+          <span>{{ w }}</span>
+          <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? WORTARTEN[Number(wortFarbe(i))][0] : '' }}</small>
+          <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTARTEN[Number(wortFarbe(i))] }}</span>
+        </button>
+      </div>
+    </div>
+
     <div v-else class="sp-reihe">
-      <p v-for="(z, i) in zeilen" :key="i" class="sp-form">
+      <p v-for="(z, i) in zeilen" :key="i" class="sp-form" :class="{ 'sp-form--lang': lang(z) }">
         <span>{{ z[0] }}</span>
         <template v-if="z.length > 1"><input class="sp-feld" :class="marke(0)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" aria-label="Die fehlende Form" :value="ein[0]" :disabled="gesperrt" @input="setze(0, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" /><span>{{ z[1] }}</span></template>
       </p>
@@ -61,6 +112,7 @@ const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) =
 <style scoped>
 .sp { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; color: var(--aufg-frage-text); font-size: var(--spiel-geschichte); }
 .sp p { margin: 0; }
+.sp--bild { margin: auto 0; }
 .sp-klein { font-size: var(--text-normal); text-align: center; }
 .sp-karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); width: var(--spiel-tafel); }
 .sp-karte { box-sizing: border-box; min-width: 0; min-height: 48px; padding: var(--abstand-2) var(--abstand-1); font: inherit; font-size: clamp(13px, 3.7vw, 20px); font-weight: var(--gewicht-fett); line-height: 1.3; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -81,6 +133,33 @@ const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) =
 .sp-reihe { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: center; }
 .sp-form { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 48px; font-size: var(--spiel-schrift); }
 .sp-form > span:empty { display: none; }
+.sp-form--lang { display: block; line-height: 2.6; text-align: center; font-size: clamp(19px, 4.8vw, 26px); }
+.sp-form--lang .sp-feld { margin: 0 var(--abstand-2); }
+/* Satz auf Wortkarten. Der Buchstabe der Wortart hat unten immer Platz, damit beim Anmalen nichts springt */
+.sp-satzfeld { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; }
+.sp-farben { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-flaeche); }
+.sp-farben--zu { visibility: hidden; }
+.sp-farbe { min-height: 48px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 20px); font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--farbe-art) 85%, var(--aufg-frage-text)) 0 57%, var(--farbe-art) 57.2%); border: 0; border-radius: var(--radius-klein); box-shadow: 0 4px 0 color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }
+.sp-farbe--an { outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }
+.sp-satz { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-2); width: 100%; }
+.sp-satz--klammer { row-gap: var(--abstand-5); padding-bottom: var(--abstand-3); }
+.sp-wort { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 62px; min-height: 68px; padding: var(--abstand-1) var(--abstand-3); font: inherit; font-size: clamp(17px, 4.7vw, 24px); font-weight: var(--gewicht-fett); line-height: 1.25; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; transition: background 0.35s ease, color 0.35s ease; }
+.sp-wort:disabled { opacity: 1; }
+.sp-wort small { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.3; white-space: nowrap; }
+.sp .sp-wort--an { color: var(--aufg-knopf-text); background: var(--farbe-art); border-color: color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }
+.sp .sp-wort--gewaehlt, .sp .sp-wort.sp-richtig, .sp .sp-wort.sp-fast, .sp .sp-wort.sp-loesung { outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }
+.sp .sp-wort.sp-richtig, .sp .sp-wort.sp-loesung { outline-color: var(--aufg-richtig-ring); }
+.sp .sp-wort.sp-loesung { outline-style: dashed; }
+.sp .sp-wort.sp-fast { background: var(--farbe-art, var(--aufg-zweit-flaeche)); outline-color: var(--aufg-fast-ring); }
+.sp-vor { display: inline-block; font-style: normal; max-width: 0; overflow: hidden; vertical-align: bottom; opacity: 0; transform: translateX(-24px); }
+.sp-vor--da { max-width: 4em; margin-right: 0.5em; opacity: 1; transform: none; transition: transform 0.5s ease-out 0.1s, opacity 0.3s ease 0.1s; }
+.sp-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Die Klammer wächst vom ersten zum letzten Verbteil */
+.sp-wort--innen::after { content: ''; position: absolute; z-index: 1; left: calc(-1 * var(--abstand-2)); right: 0; bottom: -14px; height: 8px; border-bottom: 4px solid var(--wort-verb); transform: scaleX(0); transform-origin: left; }
+.sp-wort--erst::after { left: 50%; border-left: 4px solid var(--wort-verb); }
+.sp-wort--letzt::after { right: 50%; border-right: 4px solid var(--wort-verb); }
+.sp-wort--zu::after { transform: none; transition: transform 0.18s linear calc(var(--nr) * 0.18s + 0.2s); }
+@media (prefers-reduced-motion: reduce) { .sp-wort, .sp-wort::after, .sp-vor { transition: none !important; } }
 .sp-feld { box-sizing: border-box; width: clamp(150px, 46vw, 230px); height: 54px; padding: 0 var(--abstand-2); font: inherit; font-weight: var(--gewicht-halbfett); text-align: center; color: var(--aufg-frage-text); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .sp-feld:focus { outline: var(--linie-mittel) solid var(--aufg-gold-1); }
 .sp-feld:disabled { opacity: 1; }

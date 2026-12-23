@@ -12,6 +12,7 @@ import type { BruchBild, BruchFeld } from './erklaerungBruch1'
 import type { UmformBild } from './erklaerungUmform'
 import type { HeftBild } from './erklaerungHeft'
 import type { HoelzchenForm } from './hoelzchen'
+import type { SpracheSpiel } from './spracheSpiel'
 
 export type ErkBild =
   | { art: 'figuren'; form: HoelzchenForm; figuren: number[]; neu?: number }
@@ -47,6 +48,10 @@ export type ErkBild =
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
   | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean }
+  /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
+  | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
+  /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
+  | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
