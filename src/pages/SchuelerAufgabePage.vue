@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chatAktiv, fragen } from "../composables/chat"
+import { chatAktiv, chatOffen, fragen } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -618,6 +618,20 @@ function antwortText(): string {
   if (a.freieZahl) return eingabeFrei.value
   const gewaehlteAntwort = gewaehlt.value === null ? undefined : a.antworten[gewaehlt.value]
   return gewaehlteAntwort ? klartext(gewaehlteAntwort.text || gewaehlteAntwort.alt || '') : ''
+}
+
+/** Frage an die Lehrperson: Aufgabe und alles, was das Kind gerade sieht, kommen mit */
+function lehrpersonFragen() {
+  const a = aufgabe.value
+  const r = runde.value
+  if (!a || !r) return
+  const art = versuche[versuche.length - 1]?.stand?.art
+  fragen(a.frage, '.aufgabe .karte', {
+    aufgabe: a,
+    stand: { ...kopie(eingaben), ...kopie(marken), ...(art ? { art } : {}), gewaehlt: gewaehlt.value, rueck: versuchRueck.value, offen: phase.value === 'frage' },
+    hinweise: hinweiseDa.value, fach: r.fachName, thema: r.themaName, farbe: r.farbe, level: a.stufe,
+    breite: window.innerWidth, hoehe: window.innerHeight,
+  })
 }
 
 /** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
@@ -1693,7 +1707,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
   </div>
 
-  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="[farbKlasse(runde.farbe), { 'aufgabe--plakat': plakatZiel && plakatOffen }]" :style="farbStil(runde.farbe)">
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="[farbKlasse(runde.farbe), { 'aufgabe--plakat': plakatZiel && plakatOffen, 'aufgabe--chat': chatOffen }]" :style="farbStil(runde.farbe)">
     <div class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template><template v-else-if="runde.istBonus"> · Bonusrunde</template></div>
@@ -1931,7 +1945,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
-          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="fragen(aufgabe.frage,'.aufgabe .karte')">Lehrperson fragen</button>
+          <button v-if="chatAktiv" type="button" class="hinweis-knopf fragen-knopf" @click="lehrpersonFragen"><span class="hinweis-knopf__text"><b>Lehrperson fragen</b></span></button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -1961,6 +1975,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span v-if="richtigGewaehlt && serie >= 3 && !vertiefen" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
             <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<BoosterBild v-if="mal === 2 || mal === 3" :faktor="mal" :size="30" schild /><small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <button v-if="chatAktiv && !duell && !richtigGewaehlt" type="button" class="knopf fragen-kurz" title="Lehrperson fragen" aria-label="Lehrperson fragen" @click="lehrpersonFragen">Fragen</button>
             <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -2520,6 +2535,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 800; color: var(--aufg-falsch-kante); }
 .hinweis-knopf--warnung .hinweis-knopf__symbol { background: var(--aufg-falsch-kante); color: var(--aufg-frage-text); }
+.fragen-kurz { width: auto; min-width: 0; padding: 0 var(--abstand-5); color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf { color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf:not(:disabled):active { box-shadow: none; }
 .hinweis-knopf--sicher { outline: 2px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .hinweis-knopf--leer {
   background: var(--aufg-zweit-flaeche);
@@ -2736,6 +2754,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 
 /* Langes Feedback: Titel und Knöpfe oben, der Text bekommt darunter die ganze Breite */
+/* Chat offen: neben ihm ist weniger Platz, die Rückmeldung bekommt eine eigene Zeile */
+@media (min-width: 1050px) {
+  .aufgabe--chat .leiste--falsch, .aufgabe--chat .leiste--richtig { flex-wrap: wrap; row-gap: 6px; padding: 12px 14px 14px 20px; min-height: 0; }
+  .aufgabe--chat .leiste--falsch .leiste__trenner, .aufgabe--chat .leiste--richtig .leiste__trenner { display: none; }
+  .aufgabe--chat .leiste--falsch .leiste__titel, .aufgabe--chat .leiste--richtig .leiste__titel { flex: 1; font-size: 32px; }
+  .aufgabe--chat .leiste--falsch .leiste__text, .aufgabe--chat .leiste--richtig .leiste__text { order: 5; flex: 1 1 100%; font-size: 24px; line-height: 1.2; }
+}
 @media (min-width: 761px) {
   .leiste--lang { flex-wrap: wrap; row-gap: 6px; padding: 12px 14px 14px 20px; min-height: 0; }
   .leiste--lang .leiste__trenner { display: none; }
