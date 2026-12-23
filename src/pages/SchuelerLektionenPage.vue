@@ -27,7 +27,7 @@ watch(
   async ([f, t, kind]) => {
     geladen.value = false
     fach.value = await api.getSchuelerFach(kind, f)
-    lektionen.value = (await api.getLektionen(f, t)).filter((l) => !l.inArbeit || lehrpersonModus.value)
+    lektionen.value = (await api.getLektionen(f, t)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))
     laeufe.value = await api.getLektionLaeufe(kind)
     /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
     materialien.value = (await lernMaterialienLaden().catch(() => [])).filter((m) => m.fachId === f && m.themaId === t)
