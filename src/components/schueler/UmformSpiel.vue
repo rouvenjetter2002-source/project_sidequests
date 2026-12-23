@@ -224,7 +224,7 @@ const luecke = (zeile: number, stelle: number) => (s.value.art === 'uBauen' ? ba
       <label class="um-ganz" :class="{ 'um-aus': !ein[0] }">Richtig: <input :class="marke(1)" class="um-lang" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :value="ein[1]" :disabled="gesperrt || !ein[0]" aria-label="Die Zeile richtig geschrieben" @input="tippe($event, 1, 'term', 18)" @keydown.enter.prevent="enter" /></label>
     </template>
 
-    <Teleport to="body"><span v-if="zug?.aktiv" class="um-hand" :style="{ minWidth: `${Math.min(zug.breite, 150)}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}<template v-if="s.art === 'uDomino'"><i />{{ s.steine[zug.teil].unten }}</template></span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="um-hand" :style="{ minWidth: `${Math.min(zug.breite, 150)}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}<template v-if="s.art === 'uDomino'"><i />{{ s.steine[zug.teil].unten }}</template></span></Teleport>
   </div>
 </template>
 
@@ -258,7 +258,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .um-platz--voll { border-style: solid; background: var(--aufg-gold-hinter); }
 .um-platz--an { border-color: var(--aufg-gold-1); }
 .um-platz--ueber { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
-.um-hand { position: fixed; left: 0; top: 0; z-index: 60; box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); pointer-events: none; text-align: center; background: var(--aufg-karte); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); box-shadow: var(--knopf-kopf-schatten); font-size: var(--text-gross); font-weight: var(--gewicht-fett); }
+.um-hand { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); pointer-events: none; text-align: center; background: var(--aufg-karte); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); box-shadow: var(--knopf-kopf-schatten); font-size: var(--text-gross); font-weight: var(--gewicht-fett); }
 .um-hand i { display: block; margin: var(--abstand-1) 0; border-top: var(--linie-mittel) solid var(--aufg-gold-rand); }
 
 /* Lücke füllen */

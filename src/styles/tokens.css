@@ -202,6 +202,8 @@
   --aktivitaet-marke: 1.5rem;
   --seitenfenster-breite: 34rem;
   --ebene-seitenfenster: 90;
+  /* Karte an der Hand beim Ziehen: über dem Fenster der Erklärung (1000) */
+  --ebene-hand: 1100;
   --aktivitaet-zahl-breite: 8.5rem;
   --aktivitaet-name-breite: 13rem;
   --aktivitaet-wert-breite: 6.5rem;
