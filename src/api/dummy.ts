@@ -1364,7 +1364,7 @@ export const dummyApi: Api = {
     s.coins -= preis
     return Promise.resolve(s.coins)
   },
-  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) => {
+  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, _fehler, testStufe) => {
     const s = schueler.find((x) => x.id === schuelerId)!
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
     const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
@@ -1376,6 +1376,15 @@ export const dummyApi: Api = {
     }
     const thema = themenStand(s, fachId).find((t) => t.themaId === themaId)
     if (!thema) return fertig()
+    /* «Als Kind lösen» mit einem anderen Level als dem des Kindes: Das nächste Level zählt ab dem gespielten, der Stand bleibt */
+    if (testStufe && testStufe !== thema.stufe) {
+      ergebnis.nurTest = true
+      if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI) {
+        ergebnis.stern = true
+        ergebnis.neueStufe = Math.min(MAX_STERNE, testStufe + 1) as Stufe
+      }
+      return fertig()
+    }
     const rangVorher = rangAusThemen(themenStand(s, fachId))
     /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
     if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && thema.sterne < sterneMax(thema)) {

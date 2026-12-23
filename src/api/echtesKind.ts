@@ -434,9 +434,9 @@ export function mitEchtemKind(basis: Api): Api {
       }
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins, ausruestung: k.ausruestung ?? {}, stand: k.stand ?? [] }))
     },
-    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
-      const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
-      if (verbundenMit && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0) {
+    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe) {
+      const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe)
+      if (!ergebnis.nurTest && verbundenMit && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0) {
         const { data, error } = await supabase().rpc('hub_runde_speichern', {
           p_fach: fachId,
           p_thema: themaId,

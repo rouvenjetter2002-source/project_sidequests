@@ -1386,6 +1386,13 @@ function weiter() {
   }
 }
 
+/** Nach der Runde: weiter im nächsten Level. Beim Ausprobieren («Als Kind lösen») steht das Level in der Adresse, darum dort weiterzählen */
+function naechsteRunde() {
+  const neu = aufstieg.value ? ergebnis.value?.neueStufe : null
+  if (neu && (nurStufe.value || nurVorlage.value) && neu !== nurStufe.value) void router.replace({ query: { stufe: neu } })
+  else void laden()
+}
+
 /** Aufgaben, bei denen schon der erste Versuch falsch war (für die Auswertung der Lehrperson) */
 function fehlerDerRunde(r: { aufgaben: { id: string; vorlage?: string; frage: string }[] }) {
   return r.aufgaben
@@ -1393,7 +1400,18 @@ function fehlerDerRunde(r: { aufgaben: { id: string; vorlage?: string; frage: st
     .map((a) => ({ id: a.id, vorlage: a.vorlage, frage: klartext(a.frage).slice(0, 200) }))
 }
 
+/* Das Speichern dauert einen Moment: Ein zweiter Klick auf «Weiter» darf die Runde nicht nochmals zählen */
+let schliesstAb = false
 async function abschliessen() {
+  if (schliesstAb) return
+  schliesstAb = true
+  try {
+    await rundeAbschliessen()
+  } finally {
+    schliesstAb = false
+  }
+}
+async function rundeAbschliessen() {
   const r = runde.value
   if (!r) return
   /* Vorschau: nach der Aufgabe beginnt sie von vorne */
@@ -1411,8 +1429,8 @@ async function abschliessen() {
     const gesamt = r.aufgaben.length
     ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
   } else {
-    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
-    if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
+    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r), nurStufe.value || nurVorlage.value ? r.stufe : undefined)
+    if (start?.value && ergebnis.value.stern && !ergebnis.value.nurTest) start.value.schueler.sterne += 1
     void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   if (!vertiefen.value && !uebung.value && !vorschau.value) {
@@ -2069,7 +2087,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
-        <button type="button" class="knopf knopf--gross" @click="laden">
+        <button type="button" class="knopf knopf--gross" @click="naechsteRunde">
           {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : runde.istBonus && !bonusGeholt && !uebung ? 'Nochmals versuchen' : 'Noch eine Runde' }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>

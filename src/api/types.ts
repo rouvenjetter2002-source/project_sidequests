@@ -1452,6 +1452,8 @@ export interface RundenErgebnis {
   stern: boolean
   /** Der Stern war ein Bonusstern */
   bonus?: boolean
+  /** Ein anderes Level als das des Kindes wurde ausprobiert: Stern und Level werden nur gezeigt, nicht gespeichert */
+  nurTest?: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null
   /** Neuer Rang im Fach, wenn er sich geändert hat */

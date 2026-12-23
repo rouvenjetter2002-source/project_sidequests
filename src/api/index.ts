@@ -313,7 +313,7 @@ export interface Api {
   /** Gegenstand im Shop kaufen. null, wenn es ihn nicht gibt, er schon gekauft ist oder die Coins nicht reichen. «gratis»: ohne Coins (Ansicht Lehrperson) */
   kaufeGegenstand(schuelerId: Id, gegenstandId: string, gratis?: boolean): Promise<{ coins: number; besitz: string[] } | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
-  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id, richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number, fehler?: RundenFehler[]): Promise<RundenErgebnis>
+  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id, richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number, fehler?: RundenFehler[], testStufe?: Stufe): Promise<RundenErgebnis>
 }
 
 /** Beispieldaten; Runden eines echt angemeldeten Kindes werden zusätzlich in der Datenbank gespeichert */
