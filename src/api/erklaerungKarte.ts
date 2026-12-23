@@ -12,6 +12,7 @@ import type { BruchBild, BruchFeld } from './erklaerungBruch1'
 import type { UmformBild } from './erklaerungUmform'
 import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
+import type { FBild } from './flaechenBau'
 import type { HoelzchenForm } from './hoelzchen'
 import type { SpracheSpiel } from './spracheSpiel'
 
@@ -47,6 +48,8 @@ export type ErkBild =
   | { art: 'recht'; r: RechteckBild }
   /** Brüche ab Level 2 und Terme: ein Bild und Rechenzeilen, die mitwachsen */
   | { art: 'heft'; h: HeftBild }
+  /** Flächen und Umfang: Figuren aus Kästchen, die sich nach der Antwort bewegen */
+  | { art: 'flaechen'; f: FBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
@@ -55,7 +58,9 @@ export type ErkBild =
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
   /** Pronomen: Die Karte mit dem Nomen dreht sich nach der Antwort um und zeigt das Pronomen (zurNomen: umgekehrt) */
-  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean }
+  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2 }
+  /** Partikeln: Das Wort liegt als Brücke zwischen zwei Teilen. gleitet: Dieser Teil kommt erst nach der Antwort. falsch: Das Wort passt nicht */
+  | { art: 'bruecke'; links: string; wort: string; rechts: string; gleitet: 'wort' | 'links' | 'rechts' | 'keins'; falsch?: boolean }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }

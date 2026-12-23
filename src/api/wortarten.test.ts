@@ -5,16 +5,18 @@ import { genauGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
 import { lernzielVon } from './lernziele'
 import { pruefeSpielS, wortSchluessel, type SpracheSpiel } from './spracheSpiel'
+import type { Aufgabe } from './types'
 import { WORTARTEN_VORLAGEN } from './wortarten'
 import { satzLesen, verbSatz } from './wortarten2'
 import { pronomenLesen } from './wortarten3'
+import { partikelnLesen } from './wortarten4'
 
 const alle = aufgabenPool.filter((a) => a.themaId === 'd1')
 const spiel = (id: string) => alle.find((a) => a.id === id)!.spiel as SpracheSpiel
 
 describe('Wortarten', () => {
   it('pro Level 4 Aufgabentypen und 2 Lernziele, je 24 wirklich verschiedene Aufgaben', () => {
-    for (const n of ['wortarten1', 'wortarten2', 'wortarten3']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
+    for (const n of ['wortarten1', 'wortarten2', 'wortarten3', 'wortarten4']) { const l = WORTARTEN_VORLAGEN.filter((v) => v.startsWith(n)); expect(l).toHaveLength(4); expect(new Set(l.map((v) => lernzielVon(v)?.id)).size).toBe(2) }
     for (const v of WORTARTEN_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.vorlage === v && a.schwierigkeit === s).map(genauGleich)).size, `${v} ${s}`).toBe(24)
   })
   it('jede Lösung stimmt, der Start nie', () => {
@@ -143,5 +145,29 @@ describe('Wortarten', () => {
   it('Level 3: Bei zwei Karten liegt nicht immer genau eine in jedem Korb (sonst hilft Tauschen statt Denken)', () => {
     const l = alle.filter((a) => a.id.startsWith('wortarten3-begleiter-2-')).map((a) => (a.spiel as Extract<SpracheSpiel, { art: 'sKoerbe' }>).richtig.join(''))
     for (const x of ['00', '11', '01']) expect(l.filter((y) => [...y].sort().join('') === x).length, x).toBeGreaterThanOrEqual(4)
+  })
+  it('Level 4: Kein Satz kommt zweimal vor, auch nicht in Level 2 und 3', () => {
+    const satz = (a: Aufgabe) => { const s = a.spiel as SpracheSpiel | undefined; return !s ? /«(.*)»/.exec(a.frage)![1].replace('___', a.antworten[0].text) : s.art === 'sSatz' ? s.woerter.join(' ') : s.art === 'sForm' ? s.reihe.at(-1)!.replace('□', s.richtig[0]) : s.satz ? s.satz.map((x) => x.t).join(' ') : '' }
+    const l = alle.filter((a) => a.stufe > 1 && a.vorlage !== 'wortarten4-gleich' && a.vorlage !== 'wortarten2-grundform').map(satz).filter(Boolean).map((x) => x.replace(/[.,?]/g, '').toLowerCase())
+    expect(l.filter((x, i) => l.indexOf(x) !== i)).toEqual([])
+  })
+  it('Level 4: Anzahl Partikeln, keine vergessen, keine steigerbaren und keine verschmolzenen Wörter', () => {
+    const klar = /^(und|oder|aber|weil|obwohl|wenn|dass|ob|falls|mit|ohne|auf|unter|über|neben|hinter|vor|für|gegen|durch|aus|bei|nach|zu|von|nie|immer|heute|gestern|hier|dort|sehr|nicht|nur|auch|noch|schon|wieder|leider|sofort|fast|dann|bis|seit|als)$/
+    for (const a of alle.filter((x) => x.vorlage === 'wortarten4-antippen')) {
+      const s = a.spiel as Extract<SpracheSpiel, { art: 'sSatz' }>, n = s.richtig.filter(Boolean).length, [von, bis] = [[1, 1], [2, 3], [3, 5]][a.schwierigkeit! - 1]
+      expect(n >= von && n <= bis, `${a.id} ${n}`).toBe(true)
+      s.woerter.forEach((w, i) => { const k = w.replace(/[.,?]/g, '').toLowerCase(); if (klar.test(k)) expect(s.richtig[i], `${a.id} ${w}`).toBe('5'); expect(k).not.toMatch(/^(oft|gern|bald|im|am|zur|zum|vom|ins|beim|wie)$/); if (!s.richtig[i]) expect(s.fallen![i], a.id).not.toBe('') })
+    }
+    expect(partikelnLesen('Der alte Hund bellt p^nie.').map((x) => x.art).join('')).toBe('oanvp')
+  })
+  it('Level 4: Körbe gehen nicht immer gleichmässig auf, Rückmeldungen passen, der erste Buchstabe darf doppelt sein', () => {
+    for (const s of [1, 2, 3]) expect(new Set(alle.filter((a) => a.id.startsWith(`wortarten4-sortieren-${s}-`)).map((a) => [0, 1, 2].map((k) => (a.spiel as Extract<SpracheSpiel, { art: 'sKoerbe' }>).richtig.filter((x) => x === k).length).join())).size).toBeGreaterThan(3)
+    const o = spiel('wortarten4-verbinden-2-1')
+    for (const w of ['obwohl', 'oobwohl', 'Obschon']) expect(pruefeSpielS(o, [w]).richtig, w).toBe(true)
+    expect(pruefeSpielS(o, ['oder']).rueck).toBe('«oder» lässt eine Wahl. Passt das hier?')
+    const d = spiel('wortarten4-verbinden-3-2')
+    for (const w of ['deshalb', 'darum', 'ddeswegen']) expect(pruefeSpielS(d, [w]).richtig, w).toBe(true)
+    expect(pruefeSpielS(spiel('wortarten4-antippen-1-0'), ['', '', '', '', '5', '']).rueck).toBe('«dem» ist ein Pronomen. Es begleitet ein Nomen oder steht für eines.')
+    expect(pruefeSpielS(spiel('wortarten4-antippen-2-0'), ['5', '', '', '', '', '']).rueck).toBe('Ein Wort fehlt noch. Welche Wörter kannst du nicht verändern?')
   })
 })

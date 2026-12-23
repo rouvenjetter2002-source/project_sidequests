@@ -1,5 +1,5 @@
 /*
-  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts.
+  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts, Level 4 in wortarten4.ts.
   Jedes Wort ist von Hand bestimmt. Wörter, die zwei Wortarten sein können (ESSEN, LAUT, MACHT, SUCHT, REISE), kommen nicht vor.
 */
 import { mische, zufallVon } from './grundStufe1'
@@ -8,6 +8,7 @@ import type { SpracheSpiel } from './spracheSpiel'
 import { spielLoesungS, spielTextS, WORTARTEN } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
 import { begleiter, gemeint, pronomenAntippen, pronomenSortieren } from './wortarten3'
+import { bleibtGleich, partikelnAntippen, partikelnSortieren, saetzeVerbinden } from './wortarten4'
 import { fehlerjagd, grundform, satzAnmalen, spielKarte, verbteile } from './wortarten2'
 
 type Zufall = ReturnType<typeof zufallVon>
@@ -284,10 +285,12 @@ function formen(s: Schwierigkeit): Roh[] {
 }
 
 const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortarten1-sortieren': sortieren, 'wortarten1-kuckuck': kuckuck, 'wortarten1-probe': proben, 'wortarten1-form': formen, 'wortarten2-anmalen': satzAnmalen, 'wortarten2-fehler': fehlerjagd, 'wortarten2-verbteile': verbteile, 'wortarten2-grundform': grundform,
-  'wortarten3-gemeint': gemeint, 'wortarten3-begleiter': begleiter, 'wortarten3-antippen': pronomenAntippen, 'wortarten3-sortieren': pronomenSortieren }
+  'wortarten3-gemeint': gemeint, 'wortarten3-begleiter': begleiter, 'wortarten3-antippen': pronomenAntippen, 'wortarten3-sortieren': pronomenSortieren,
+  'wortarten4-gleich': bleibtGleich, 'wortarten4-antippen': partikelnAntippen, 'wortarten4-verbinden': saetzeVerbinden, 'wortarten4-sortieren': partikelnSortieren }
 export const WORTARTEN_VORLAGEN = Object.keys(ERZEUGER)
 export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren': 'Wörter sortieren', 'wortarten1-kuckuck': 'Das Kuckucksei', 'wortarten1-probe': 'Die Probe machen', 'wortarten1-form': 'Form eintippen', 'wortarten2-anmalen': 'Satz anmalen', 'wortarten2-fehler': 'Fehlerjagd im Satz', 'wortarten2-verbteile': 'Alle Verbteile antippen', 'wortarten2-grundform': 'Grundform eintippen',
-  'wortarten3-gemeint': 'Wer ist gemeint?', 'wortarten3-begleiter': 'Begleiter oder Stellvertreter?', 'wortarten3-antippen': 'Alle Pronomen antippen', 'wortarten3-sortieren': 'Pronomen sortieren' }
+  'wortarten3-gemeint': 'Wer ist gemeint?', 'wortarten3-begleiter': 'Begleiter oder Stellvertreter?', 'wortarten3-antippen': 'Alle Pronomen antippen', 'wortarten3-sortieren': 'Pronomen sortieren',
+  'wortarten4-gleich': 'Bleibt es immer gleich?', 'wortarten4-antippen': 'Alle Partikeln antippen', 'wortarten4-verbinden': 'Sätze verbinden', 'wortarten4-sortieren': 'Partikeln sortieren' }
 
 const rohe = new Map<string, Roh>()
 const fertig = new Map<string, Aufgabe[]>()

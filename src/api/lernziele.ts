@@ -138,6 +138,12 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w7-kreise', stufe: 7, name: 'Mit Umkreis, Inkreis und Thaleskreis arbeiten', vorlagen: ['winkel7-kreismitte', 'winkel7-thales', /* früher */ 'umkreis-inkreis', 'thaleskreis'] },
 ]
 
+/* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */
+export const LERNZIELE_FLAECHEN: Lernziel[] = [
+  { id: 'fl1-umfang', stufe: 1, name: 'Den Umfang als Weg rund um eine Figur bestimmen', vorlagen: ['flaechen1-rand', 'flaechen1-gehege'] },
+  { id: 'fl1-flaeche', stufe: 1, name: 'Flächen mit Einheitsquadraten auszählen und vergleichen', vorlagen: ['flaechen1-boden', 'flaechen1-gleich'] },
+]
+
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */
 export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa1-erkennen', stufe: 1, name: 'Nomen, Verben und Adjektive unterscheiden', vorlagen: ['wortarten1-sortieren', 'wortarten1-kuckuck'] },
@@ -146,6 +152,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa2-verb', stufe: 2, name: 'Das ganze Verb im Satz finden', vorlagen: ['wortarten2-verbteile', 'wortarten2-grundform'] },
   { id: 'wa3-rolle', stufe: 3, name: 'Pronomen als Begleiter und Stellvertreter unterscheiden', vorlagen: ['wortarten3-gemeint', 'wortarten3-begleiter'] },
   { id: 'wa3-finden', stufe: 3, name: 'Pronomen finden und benennen', vorlagen: ['wortarten3-antippen', 'wortarten3-sortieren'] },
+  { id: 'wa4-erkennen', stufe: 4, name: 'Partikeln erkennen', vorlagen: ['wortarten4-gleich', 'wortarten4-antippen'] },
+  { id: 'wa4-leisten', stufe: 4, name: 'Verstehen, was Partikeln leisten', vorlagen: ['wortarten4-verbinden', 'wortarten4-sortieren'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
@@ -180,7 +188,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
