@@ -5,6 +5,7 @@ import type { ErkBild } from './erklaerungKarte'
 import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
+import { fibo, type TurmBild } from './lernenSek2L2'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
@@ -32,6 +33,8 @@ export type TheorieBild =
   | WegBild
   /** Graph aus Punkten */
   | GraphBild
+  /** Türme aus Kästchen: Folgen, bei denen nicht immer gleich viel dazukommt */
+  | TurmBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -913,6 +916,40 @@ function graphLesen(s: number, k: number, niveau: string): Theorie {
   }
 }
 
+function fibonacci(a: number, b: number, niveau: string): Theorie {
+  const F = [1, 1, 2, 3, 5, 8], G = fibo(a, b, 4), max = Math.max(8, G[3])
+  const T = (hoehen: number[], stapel?: number): TurmBild => ({ art: 'tuerme', hoehen, platz: 6, max, stapel })
+  const t1 = '2 + 3 = 5', t2 = '3 + 5 = 8', t3 = `${a} + ${b} = ${G[2]}`, t4 = `${b} + ${G[2]} = ${G[3]}`
+  return {
+    bildText: 'Türme aus Kästchen, darunter steht ihre Höhe',
+    schritte: [
+      { text: 'Das sind vier Türme. Sie sind 1, 1, 2 und 3 Kästchen hoch.', bild: T(F.slice(0, 4)) },
+      { text: 'Der nächste Turm entsteht aus den letzten zwei Türmen. Sie werden aufeinandergestellt.', bild: T(F.slice(0, 5), 4), tafel: [t1] },
+      { text: 'Jetzt kommt der sechste Turm. Auch er entsteht aus den zwei Türmen davor.', bild: T(F.slice(0, 5)), tafel: [t1],
+        frage: zahl('Er ist ', 8, ' Kästchen hoch.', 'Welche zwei Türme stehen direkt davor? Zähle ihre Höhen zusammen.', 'Ja, er besteht aus 3 und 5 Kästchen.'), geloest: { bild: T(F, 5), tafel: [t1, t2] } },
+      { text: 'Diese Folge heisst Fibonacci-Folge. Sie ist nach einem Mathematiker benannt, der vor etwa 800 Jahren gelebt hat.', bild: T(F), tafel: [t1, t2] },
+      { text: `Eine Folge darf auch anders beginnen, zum Beispiel mit ${a} und ${b}. Die Regel bleibt gleich.`, bild: T([a, b]), tafel: [t1, t2],
+        frage: zahl('Der dritte Turm ist ', G[2], ' Kästchen hoch.', 'Stelle dir die zwei Türme aufeinander vor.', 'Genau, das ist die Summe der zwei Zahlen davor.'), geloest: { bild: T(G.slice(0, 3), 2), tafel: [t1, t2, t3] } },
+      { text: 'Und wie geht es weiter? Schau nur auf die zwei Türme direkt davor.', bild: T(G.slice(0, 3)), tafel: [t1, t2, t3],
+        frage: zahl('Der vierte Turm ist ', G[3], ' Kästchen hoch.', 'Der erste Turm zählt nicht mehr mit. Nimm den zweiten und den dritten.', 'Richtig, der erste Turm spielt keine Rolle mehr.'), geloest: { bild: T(G, 3), tafel: [t1, t2, t3, t4] } },
+    ],
+    merke: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
+    plakat: {
+      bilder: [{ bild: T(F, 5) }],
+      schritte: [
+        { text: 'Nimm die zwei Zahlen direkt davor.', rechnung: '3 und 5' },
+        { text: 'Zähle sie zusammen. Das ist die nächste Zahl.', rechnung: t2 },
+        { text: `Der Anfang darf anders sein, zum Beispiel ${a} und ${b}. Die Regel bleibt gleich.`, rechnung: t3 },
+      ],
+      spaeter: niveau === 'leicht' ? undefined : [{ text: 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.', rechnung: '8 − 5 = 3' }],
+      fehler: [
+        { nein: 'Nach 3 und 5 noch einmal 2 dazuzählen: 5 + 2 = 7.', ja: 'Der Abstand wird immer grösser. Zähle die zwei Zahlen davor zusammen: 3 + 5 = 8.' },
+        { nein: 'Die letzte Zahl verdoppeln: 5 + 5 = 10.', ja: 'Nimm die letzten zwei Zahlen: 3 + 5 = 8.' },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -946,6 +983,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
     'schritt-3': { titel: 'Wie funktioniert ein Zahlentrick?', erarbeiten: 2, bauen: (s) => { const x = s.trick!.schritte[0]; return zahlentrick(x.art === 'plus' ? x.z : 3) } },
     'schritt-4': { titel: 'Wie beweist man etwas?', erarbeiten: 2, bauen: (s) => immerWahr(s.beweis!.start ?? 4) },
+  },
+  'm6-8-besondere-folgen': {
+    'schritt-1': { titel: 'Wie entsteht die nächste Zahl?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'tuerme') throw new Error('Türme fehlen'); return fibonacci(b.hoehen[0], b.hoehen[1], n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

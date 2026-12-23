@@ -8,6 +8,8 @@ import QuadratReihe from './QuadratReihe.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
+import FolgeBild from './FolgeBild.vue'
+import type { TurmBild } from '../../api/lernenSek2L2'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
@@ -22,7 +24,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie'; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'tuerme'; tuerme?: TurmBild; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -109,6 +111,22 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '52 zuerst durch 3 teilen.', ja: 'Das Startstück 1 ist noch dabei. Nimm es zuerst weg.' },
       { nein: 'Rückwärts + 1 rechnen.', ja: 'Rückwärts wird aus + ein −, und aus ⋅ wird ÷.' },
+    ],
+  },
+  'tv-6-5-fibonacci': {
+    titel: 'Fibonacci-Folge',
+    satz: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
+    chips: [],
+    bild: 'tuerme',
+    tuerme: { art: 'tuerme', hoehen: [1, 1, 2, 3, 5, 8], platz: 6, max: 8, stapel: 5 },
+    schritte: [
+      { text: 'Nimm die zwei Zahlen direkt davor und zähle sie zusammen.', rechnung: '3 + 5 = 8' },
+      { text: 'Der Anfang darf anders sein. Die Regel bleibt gleich.', rechnung: '2 + 5 = 7' },
+      { text: 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.', rechnung: '8 − 5 = 3' },
+    ],
+    fehler: [
+      { nein: 'Nach 3 und 5 noch einmal 2 dazuzählen: 7.', ja: 'Der Abstand wird immer grösser. Rechne 3 + 5 = 8.' },
+      { nein: 'Die letzte Zahl verdoppeln: 5 + 5 = 10.', ja: 'Nimm die letzten zwei Zahlen: 3 + 5 = 8.' },
     ],
   },
   'tv-3-4': {
@@ -476,6 +494,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.bild === 'recht'" class="lp__alltag lp__recht" :class="{ 'lp__umform--zwei': inhalt.recht?.length === 2 }">
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
+        <div v-else-if="inhalt.tuerme" class="lp__theorie" role="group" aria-label="Türme aus Kästchen"><FolgeBild :bild="inhalt.tuerme" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
             <p class="lp__kname">{{ k.name }}</p>

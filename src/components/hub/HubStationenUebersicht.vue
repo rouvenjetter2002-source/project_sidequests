@@ -17,6 +17,7 @@ const LEKTIONEN = [
   { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
   { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
   { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
+  { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen (2. Sek)' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
 const NIVEAUS = [{ id: 'leicht', name: 'Leicht' }, { id: 'mittel', name: 'Mittel' }, { id: 'schwer', name: 'Schwer' }] as const

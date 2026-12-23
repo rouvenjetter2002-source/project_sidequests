@@ -4,7 +4,7 @@ import {chatKontrolle,chatOffen} from '../composables/chat'
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
+import { api, zielHatVorlagen, zielName, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { klassenKind, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lektionKontrolle, lektionSchritte, lektionSeedsFuerPlatz } from '../api/lektionSchritte'
@@ -36,6 +36,7 @@ import SaegeStation from '../components/schueler/SaegeStation.vue'
 import RechenwegStation from '../components/schueler/RechenwegStation.vue'
 import MauerStation from '../components/schueler/MauerStation.vue'
 import TabelleStation from '../components/schueler/TabelleStation.vue'
+import FolgeStation from '../components/schueler/FolgeStation.vue'
 import SprungStation from '../components/schueler/SprungStation.vue'
 import PaketStation from '../components/schueler/PaketStation.vue'
 import PackenStation from '../components/schueler/PackenStation.vue'
@@ -91,7 +92,7 @@ const niveau = computed<Niveau | null>(() => {
   return NIVEAUS.some((x) => x.id === n) ? (n as Niveau) : null
 })
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
-const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
+const lernzielName = (id: string) => zielName(id) ?? id
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/lernen'))
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
@@ -405,7 +406,7 @@ const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmge
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 /** Alle verschiedenen Lernziele dieser Lektion (für «Alle gemischt») */
 /** Zu manchen Lernzielen gibt es noch keine Übungsaufgaben: Sie fehlen bei Vertiefen */
-const hatAufgaben = (lz: string) => (LERNZIELE.find((z) => z.id === lz)?.vorlagen.length ?? 0) > 0
+const hatAufgaben = (lz: string) => zielHatVorlagen(lz)
 const vertiefenSchritte = computed(() => zielSchritte.value.filter((s) => hatAufgaben(s.lernziel)))
 const alleZiele = computed(() => vertiefenSchritte.value.map((s) => s.lernziel))
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
@@ -502,7 +503,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
         <TheorieStation v-else-if="station.theorie" :key="`t${station.id}${key}`" ref="aufgabeRef" :daten="station.theorie" :start="lauf.stationStand?.[station.id]?.zustand" @stand="standMerken" @fertig="erklaerungFertig" />
-        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" :key="`t${key}`" class="lek__aufgabe">
+        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -540,6 +541,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           <SaegeStation v-else-if="station.saege" ref="aufgabeRef" :daten="station.saege" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <RechenwegStation v-else-if="station.rechenweg" ref="aufgabeRef" :daten="station.rechenweg" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TabelleStation v-else-if="station.tabelle" ref="aufgabeRef" :daten="station.tabelle" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <FolgeStation v-else-if="station.folge" ref="aufgabeRef" :daten="station.folge" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <SprungStation v-else-if="station.sprung" ref="aufgabeRef" :daten="station.sprung" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <MauerStation v-else-if="station.mauer" ref="aufgabeRef" :daten="station.mauer" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <PaketStation v-else-if="station.auspacken" ref="aufgabeRef" :daten="station.auspacken" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -562,12 +564,12 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?' }}</span>
             </div>
             <div class="lek__rueck-knoepfe">
-              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat)">
+              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat)">
                 <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Ja, üben</button>
                 <button type="button" class="lek__zweit" @click="naechste">Nein, weiter</button>
               </template>
               <template v-else>
-                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
                 <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
               </template>
             </div>
