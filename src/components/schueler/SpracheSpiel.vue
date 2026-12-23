@@ -2,7 +2,7 @@
 /* Spiel-Aufgaben der Sprachfächer: Karten in Körbe legen, eine Form eintippen, Wörter im Satz anmalen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in spracheSpiel.ts). */
 import { computed, ref } from 'vue'
-import { WORTFARBEN, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
+import { FALLNAMEN, WORTFARBEN, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
 import Bauplan from './Bauplan.vue'
 import { useZiehen } from './ziehen'
 
@@ -48,6 +48,8 @@ const anfang = computed(() => (sFormAnfang(s.value)))
 const tippe = (t: string) => setze(0, t.trim() ? anfang.value + t : '')
 /** Wortfamilie: die wievielte Lücke ist dieses Feld? */
 const lueckeNr = (i: number) => (s.value.art === 'sFamilie' ? s.value.felder.slice(0, i).filter((f) => f.richtig).length : 0)
+/** Fälle: der alte Satz mit dem unterstrichenen Satzteil */
+const alterSatz = computed(() => { const x = s.value; if (x.art !== 'sFall' || !x.oben || !x.unter) return null; const i = x.oben.indexOf(x.unter); return [x.oben.slice(0, i), x.unter, x.oben.slice(i + x.unter.length)] })
 const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.value.unter ? 12 : 18)
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
@@ -179,6 +181,15 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </label>
     </div>
 
+    <div v-else-if="s.art === 'sFall'" class="sp-reihe">
+      <p v-if="alterSatz" class="sp-form sp-form--ganz sp-form--lang"><span>{{ alterSatz[0] }}<u class="sp-ersetzt">{{ alterSatz[1] }}</u>{{ alterSatz[2] }}</span></p>
+      <p v-else class="sp-grund"><b v-for="g in s.grund" :key="g">{{ g }}</b></p>
+      <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="marke(i - 1)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span>{{ i ? t.replace(/^[.,?!]+/, '') : t }}</span></template></p>
+      <div v-if="s.fall !== undefined" class="sp-faelle wahlgruppe" role="group" aria-label="Fall wählen">
+        <button v-for="(f, i) in FALLNAMEN" :key="f" type="button" class="wahlknopf" :class="[`wahlknopf--${'abcd'[i]}`, ein[s.richtig.length] === String(i) ? ['wahlknopf--an', marke(s.richtig.length)] : '']" :aria-pressed="ein[s.richtig.length] === String(i)" :disabled="gesperrt" @click="setze(s.richtig.length, String(i))">{{ f }}</button>
+      </div>
+    </div>
+
     <div v-else class="sp-reihe">
       <p v-for="(z, i) in zeilen" :key="i" class="sp-form" :class="{ 'sp-form--lang': lang(z), 'sp-form--ganz': z.length === 1 }">
         <span><template v-for="(t, k) in unterteilt(z[0], i)" :key="k"><u v-if="k === 1">{{ t }}</u><template v-else>{{ t }}</template></template></span>
@@ -251,6 +262,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--2 { --farbe-art: var(--wort-adjektiv); }
 .sp-art--3 { --farbe-art: var(--wort-pronomen); }
 .sp-art--5 { --farbe-art: var(--wort-partikel); }
+.sp-art--6 { --farbe-art: var(--fall-nominativ); }
+.sp-art--7 { --farbe-art: var(--fall-akkusativ); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
@@ -258,6 +271,14 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-markiert sup { margin-right: 3px; font-size: 0.65em; line-height: 1; }
 .sp-form u { text-decoration: underline; text-decoration-color: var(--wort-pronomen); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .sp-korbname small { display: block; margin-top: 2px; font-size: var(--text-klein); font-weight: var(--gewicht-normal); line-height: 1.3; color: var(--aufg-frage-text); }
+.sp-form .sp-ersetzt { text-decoration-color: var(--aufg-gold-1); }
+.sp-grund { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); }
+.sp-grund b { padding: var(--abstand-2) var(--abstand-3); font-size: clamp(17px, 4.6vw, 22px); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.sp-luecketeil { display: inline-block; max-width: 100%; margin: 3px 0; line-height: 1.5; white-space: nowrap; }
+.sp-form .sp-feld--form { margin-right: 2px; width: min(calc(100% - 24px), 250px); font-size: clamp(17px, 4.6vw, 24px); }
+.sp-faelle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-text-breit); }
+.sp-faelle button { min-height: 52px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 19px); }
+@media (max-width: 700px) { .sp-faelle { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }
 .sp-reihe { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: center; }
 .sp-form { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 48px; font-size: var(--spiel-schrift); }
 .sp-form > span:empty { display: none; }

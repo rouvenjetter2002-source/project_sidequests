@@ -24,7 +24,7 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
     <b class="br__wort" :class="{ 'br__offen': bild.gleitet === 'wort' && !bild.falsch, 'br__wort--frage': bild.wort === '?' }">{{ bild.wort }}<i v-if="bild.falsch" aria-hidden="true">✗</i></b>
     <span v-if="bild.rechts" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'rechts' }">{{ bild.rechts }}</span>
   </p>
-  <p v-else-if="bild.art === 'zusammen'" class="zu" :class="{ 'zu--fertig': fertig }"><span>{{ bild.teile[0] }}</span><span :aria-hidden="!fertig">{{ bild.teile[1] }}</span></p>
+  <p v-else-if="bild.art === 'zusammen'" class="zu" :class="{ 'zu--fertig': fertig, 'zu--lang': bild.teile.join('').length > 16 }"><span>{{ bild.teile[0] }}</span><span :aria-hidden="!fertig">{{ bild.teile[1] }}</span></p>
   <p v-else class="vt" :class="{ 'vt--trennt': bild.teile }"><template v-if="bild.teile"><span>{{ bild.teile[0] }}</span><span>{{ bild.teile[1] }}</span></template><span v-else>{{ bild.ganz }}</span></p>
 </template>
 
@@ -34,6 +34,8 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
 .zu span { padding: var(--abstand-2) var(--abstand-3); color: var(--aufg-knopf-text); background: var(--wort-adjektiv); border-radius: var(--radius-klein); }
 .zu span:first-child { padding-right: 0; border-radius: var(--radius-klein) 0 0 var(--radius-klein); }
 .zu span:last-child { margin-left: -0.5px; padding-left: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; opacity: 0; transform: translateX(70px); }
+/* Eine ganze Frage bleibt auch am Handy auf einer Zeile */
+.zu--lang { font-size: clamp(14px, 4.1vw, 24px); white-space: nowrap; }
 .zu--fertig span:last-child { opacity: 1; transform: none; transition: transform 0.6s ease-out, opacity 0.3s ease; }
 .vt { display: flex; align-items: center; justify-content: center; min-height: 72px; margin: auto 0; font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
 .vt span { padding: var(--abstand-2) var(--abstand-3); color: var(--aufg-knopf-text); background: var(--wort-verb); border-radius: var(--radius-klein); }
