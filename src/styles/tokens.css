@@ -232,8 +232,9 @@
   --aktivitaet-zeit-breite: 2.75rem;
   --aktivitaet-wert-min: 3rem;
   --aktivitaet-online-ring: rgba(63, 191, 127, 0.25);
-  --raster-solo-schleier-breite: 64px;
-  --raster-thema-abstand: 32px;
+  --raster-kopf-breite: 8rem;
+  --aufgabenliste-breite: 19rem;
+  --raster-leer: rgba(148, 178, 220, 0.06);
   --raster-scroll-breite: 10px;
   --raster-scroll-daumen: rgba(148, 178, 220, 0.28);
   --raster-scroll-daumen-hover: rgba(148, 178, 220, 0.45);
@@ -247,7 +248,6 @@
   --raster-hilfe-text: #ffffff;
   --raster-neutral-rand: #3a4d6b;
   --raster-neutral-text: #dfe8f3;
-  --raster-stern: #fff3b0;
   --raster-kopf-flaeche: #1a2740;
   --raster-tipp-breite: 17rem;
   --raster-text-klein: 11px;

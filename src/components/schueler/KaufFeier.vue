@@ -17,7 +17,9 @@ const emit = defineEmits<{ zu: []; weiter: [] }>()
 const FARBEN = ['var(--feier-1)', 'var(--feier-2)', 'var(--feier-weiss)', 'var(--aufg-richtig-2)', 'var(--seltenheit-legendaer)', 'var(--seltenheit-selten)']
 const ANZAHL = { gewoehnlich: 42, selten: 58, episch: 78, legendaer: 112 }
 /* Zufallswerte einmal beim Öffnen */
-const konfetti = Array.from({ length: ANZAHL[props.seltenheit] }, (_, i) => ({
+/* Auf dem Handy weniger und nur einmal: Sonst ruckelt es, und das Konfetti liegt über dem Text */
+const handy = window.matchMedia('(max-width: 760px)').matches
+const konfetti = Array.from({ length: handy ? 26 : ANZAHL[props.seltenheit] }, (_, i) => ({
   links: Math.random() * 100,
   dauer: 3.2 + Math.random() * 3.4,
   verzoegerung: 0.5 + Math.random() * 4,
@@ -27,7 +29,7 @@ const konfetti = Array.from({ length: ANZAHL[props.seltenheit] }, (_, i) => ({
   farbe: FARBEN[i % FARBEN.length],
   schwung: (Math.random() - 0.5) * 140,
 }))
-const funken = Array.from({ length: 16 }, () => ({ x: 6 + Math.random() * 88, y: 8 + Math.random() * 84, groesse: 8 + Math.random() * 16, verzoegerung: 0.8 + Math.random() * 3, dauer: 1.6 + Math.random() * 1.8 }))
+const funken = Array.from({ length: handy ? 0 : 16 }, () => ({ x: 6 + Math.random() * 88, y: 8 + Math.random() * 84, groesse: 8 + Math.random() * 16, verzoegerung: 0.8 + Math.random() * 3, dauer: 1.6 + Math.random() * 1.8 }))
 
 const taste = (e: KeyboardEvent) => e.key === 'Escape' && emit('zu')
 onMounted(() => window.addEventListener('keydown', taste))
@@ -154,7 +156,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 @keyframes kf-name { from { opacity: 0; transform: translateY(24px) scale(0.8); letter-spacing: 0.3em; filter: blur(10px); } to { opacity: 1; transform: none; letter-spacing: 0; filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--feier-1) 60%, transparent)); } }
 @keyframes kf-hoch { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 
-@media (max-height: 640px) {
+/* Handy: ruhig und schnell. Ein Lichtkranz statt grosser Flächen, die Karte wächst nur, nichts wird unscharf gerechnet. */
+@media (max-width: 760px) {
+  .kf { align-items: stretch; background: radial-gradient(120% 60% at 50% 38%, color-mix(in srgb, var(--feier-2) 55%, var(--feier-dunkel)) 0%, var(--feier-dunkel) 75%); }
+  .kf__blitz, .kf__ringe, .kf__funken, .kf__strahlen--zwei, .kf__glanz { display: none; }
+  .kf__strahlen { top: 38%; width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; animation: kf-ein 500ms ease-out both; }
+  .kf__glut { top: 38%; animation: none; }
+  .kf__konfetti span { animation-iteration-count: 1; animation-fill-mode: both; }
+  .kf__zu { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+  .kf__buehne { box-sizing: border-box; width: 100%; justify-content: center; gap: 12px; padding: calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+  .kf__pille { padding: 4px 16px; font-size: 14px; letter-spacing: 0.12em; box-shadow: none; animation: kf-ein 300ms 200ms ease-out both; }
+  .kf__karte { flex: 0 1 auto; min-height: 0; border-radius: 18px; box-shadow: 0 0 32px color-mix(in srgb, var(--feier-1) 45%, transparent), 0 18px 36px rgba(0, 0, 0, 0.45); animation: kf-auf 450ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+  .kf__karte--hoch, .kf__karte--rahmen { height: min(42dvh, 380px); }
+  .kf__karte--rahmen { margin-block: 14px; }
+  .kf__karte--rahmen .kf__bild :deep(.minikarte) { --rs: 1.2; }
+  .kf__karte--breit { width: 100%; }
+  .kf__karte--quadrat { width: min(64vw, 34dvh); }
+  .kf__name { margin: 0; font-size: 34px; background: none; color: var(--feier-weiss); filter: none; overflow-wrap: anywhere; animation: kf-ein 300ms 250ms ease-out both; }
+  .kf__text { font-size: 17px; text-wrap: balance; animation: kf-ein 300ms 300ms ease-out both; }
+  .kf__knopf { flex: none; width: 100%; min-width: 0; min-height: 56px; margin-top: 12px; font-size: 20px; animation: kf-ein 300ms 350ms ease-out both; }
+}
+@keyframes kf-ein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kf-auf { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+
+@media (max-height: 640px) and (min-width: 761px) {
   .kf__karte--hoch, .kf__karte--rahmen { height: 40vh; }
   .kf__name { font-size: 40px; }
 }

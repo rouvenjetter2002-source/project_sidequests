@@ -45,6 +45,8 @@ export type RasterSpalte =
   | { art: 'grundlage'; lektion: Lektion; lernziel: string; name: string; nr: number }
   | { art: 'kontrolle'; lektion: Lektion }
   | { art: 'solo'; thema: Thema }
+  /** Eine ganze Lektion in einem Kästchen (zugeklappt) */
+  | { art: 'lektion'; lektion: Lektion }
 
 export interface RasterLektion {
   lektion: Lektion
@@ -98,10 +100,8 @@ export interface Zelle {
   art: ZellArt
   /** Grosser Text in der Mitte («6/8», «✓», «M») */
   haupt: string
-  /** Kleiner Text darüber («Schritt», «Stufe 3») */
+  /** Kleiner Text darüber («Schritt») */
   oben?: string
-  /** Nur Solo nach einem Aufstieg: so viele Sterne zeigen */
-  sterne?: number
   /** Ganzer Satz für die Info beim Darüberfahren und für Vorleseprogramme */
   satz: string
 }
@@ -128,21 +128,25 @@ export function zelleVon(spalte: RasterSpalte, kindId: string, name: string, d: 
     const ort = `Üben «${spalte.thema.name}»`
     if (!s) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht gespielt.` }
     const stufe = Math.min(7, s.sterne + 1)
-    if (s.stern) {
-      const text = s.sterne >= 7 ? `${ort}: alle 7 Sterne geholt` : `${ort}: gerade aufgestiegen auf Level ${stufe} (${s.sterne} ${s.sterne === 1 ? 'Stern' : 'Sterne'})`
-      return { art: 'gut', haupt: '', oben: `Level ${stufe}`, sterne: s.sterne, satz: `${name}: ${text}${wann(s.zuletzt)}.` }
-    }
-    return {
-      art: bewertet(s.richtig, s.gesamt),
-      haupt: `${s.richtig}/${s.gesamt}`,
-      oben: `Level ${stufe}`,
-      satz: `${name}: ${ort}, Level ${stufe}. Letzte Runde ${s.richtig} von ${s.gesamt} richtig${wann(s.zuletzt)}.`,
-    }
+    const sterne = `${s.sterne} ${s.sterne === 1 ? 'Stern' : 'Sterne'}`
+    const satz = s.sterne >= 7
+      ? `${name}: ${ort}: alle 7 Sterne geholt`
+      : s.stern
+        ? `${name}: ${ort}: gerade aufgestiegen auf Level ${stufe} (${sterne})`
+        : `${name}: ${ort}, Level ${stufe} (${sterne}). Letzte Runde ${s.richtig} von ${s.gesamt} richtig`
+    return { art: s.stern ? 'gut' : bewertet(s.richtig, s.gesamt), haupt: `★ ${s.sterne}`, satz: `${satz}${wann(s.zuletzt)}.` }
   }
 
   const l = spalte.lektion
   const z = neuesteZeile(d.lernen, kindId, l.id)
   const ort = `Lektion «${l.name}»`
+  if (spalte.art === 'lektion') {
+    /* Ist die Lernkontrolle gemacht, zählt ihr Ergebnis, sonst wie weit das Kind ist */
+    if (!z) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht begonnen.` }
+    const kontrolle = zelleVon({ art: 'kontrolle', lektion: l }, kindId, name, d)
+    if (kontrolle.art !== 'leer') return { ...kontrolle, oben: undefined }
+    return { art: 'neutral', haupt: `${z.prozent}%`, satz: `${name}: ${ort}, Niveau ${niveauName(z.niveau)}, ${z.prozent} Prozent gemacht${wann(z.aktualisiert)}.` }
+  }
   if (spalte.art === 'niveau') {
     if (!z) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht begonnen.` }
     return { art: 'neutral', haupt: NIVEAU_KURZ[z.niveau], satz: `${name} arbeitet in der ${ort} auf dem Niveau ${niveauName(z.niveau)}${wann(z.aktualisiert)}.` }

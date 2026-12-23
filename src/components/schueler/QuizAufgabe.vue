@@ -17,7 +17,7 @@ const aussen = ref<HTMLElement | null>(null)
 const innen = ref<HTMLElement | null>(null)
 const platz = ref({ breite: BREITE, hoehe: 500 })
 const inhalt = ref(400)
-const mass = computed(() => Math.max(0.5, Math.min(platz.value.breite / BREITE, platz.value.hoehe / Math.max(1, inhalt.value), 1.9)))
+const mass = computed(() => Math.max(0.3, Math.min(platz.value.breite / BREITE, platz.value.hoehe / Math.max(1, inhalt.value), 1.9)))
 let beobachter: ResizeObserver | null = null
 /** Was neben der Aufgabe noch auf der Tafel steht (Zeit, Namen, Knöpfe), zählt ab. Mindestens 45% der Höhe bleiben der Aufgabe. */
 const messen = () => {
