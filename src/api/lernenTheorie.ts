@@ -610,7 +610,8 @@ function klammer(k: number, c: number, niveau: string): Theorie {
 
 /* ---------- Lektion 5 ---------- */
 function flaecheAlsTerm(k: number, c: number): Theorie {
-  const L = k === 5 ? 6 : 5, n = [4, 6, 7, 8].find((x) => x !== k && x !== c && x !== L)!
+  /* n+c ist nie L: Sonst stünde die Antwort der letzten Frage schon an der Tafel */
+  const L = k === 5 ? 6 : 5, n = [4, 6, 7, 8, 9].find((x) => x !== k && x !== c && x !== L && x + c !== L)!
   const b = (lang: number, kurz: number, hell?: 'feld' | 'reihe' | 'plus'): TheorieBild => ({ art: 'beet', beet: { breit: k, lang, kurz }, platz: Math.max(L, 3.6 + c), hell })
   const T = `${k}(n+${c})`, t1 = `Fläche: ${k} ⋅ ${L} = ${k * L}`, t2 = `Mit n: ${k}n`, t3 = `Länger: ${T}`
   return {

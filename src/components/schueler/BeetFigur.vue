@@ -159,6 +159,8 @@ function taste(e: KeyboardEvent) {
 .bf__masse path { fill: none; stroke: var(--aufg-text-leise); stroke-width: 2; stroke-linecap: round; }
 .bf__zahl { font-size: 27px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-frage-text); }
 .bf__zahl--n { fill: var(--st-jedes); }
+/* Beamer auf hellem Grund: dunkles Türkis, damit man das n auch hinten im Zimmer liest */
+:global([data-beamer='hell'] .bf__zahl--n) { fill: var(--aufg-chip-akzent); }
 .bf__tipp { fill: transparent; stroke: transparent; cursor: pointer; }
 .bf__tipp--rand { fill: none; stroke-width: 30; pointer-events: stroke; }
 .bf__tipp:hover:not(.bf__tipp--rand) { fill: var(--aufg-faerbe-hover); }

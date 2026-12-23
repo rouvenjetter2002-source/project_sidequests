@@ -48,12 +48,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: [strecken, 'tv-4-1', summen, klammern],
     schwer: [strecken, 'tv-4-1', summen, klammern],
   }),
-  /* Lektion 5 entsteht Schritt für Schritt. Bis sie fertig ist, sieht sie nur die Lehrperson; danach ersetzt sie «Rechtecke und Beweise». */
-  { ...lektion('m6-6-rechtecke-zahlentricks', 'Rechtecke und Zahlentricks', 'Du schreibst Flächen als Term und erklärst mit Termen, warum Zahlentricks funktionieren.', {
+  lektion('m6-6-rechtecke-zahlentricks', 'Rechtecke und Zahlentricks', 'Du schreibst Flächen als Term und erklärst mit Termen, warum Zahlentricks funktionieren.', {
     leicht: ['tv-5-6', 'tv-5-2', 'tv-7-7'],
     mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
     schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
-  }), inArbeit: true },
+  }),
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],

@@ -11,7 +11,7 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
 const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
 /** Abgenommen, aber noch nicht freigeschaltet: Die Lehrperson entscheidet, wann die Kinder sie sehen */
-const WARTET = ['m6-6-rechtecke-zahlentricks']
+const WARTET: string[] = []
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks', 'rTerm', 'rTabelle', 'rFinden', 'rKette', 'rLesen', 'rGegen', 'rBeweis']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
