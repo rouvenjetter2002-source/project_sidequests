@@ -1,3 +1,4 @@
+import { flaeche, formSchluessel } from './flaechenFigur'
 import type { Aufgabe } from './types'
 
 /* In einer Runde darf nie zweimal die gleiche Aufgabe kommen. Die Kennung genügt dafür nicht:
@@ -21,6 +22,10 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'wZahlen': return `${k}${zahlen(s.felder.map((f) => f.wert))}|${zahlen((s.figur.boegen ?? []).map((b) => b.t ?? ''))}|${zahlen((s.figur.linien ?? []).map((l) => l.t ?? ''))}`
     case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
     case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
+    case 'fZahl': return `${k}${s.teppich ? s.wert : formSchluessel(s.figur)}`
+    case 'fBauen': return k
+    case 'fOrdnen': return `${k}${zahlen(s.karten.map(formSchluessel))}`
+    case 'fErgaenzen': return `${k}${formSchluessel(s.a)}|${formSchluessel(s.zu)}`
     case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
     case 'sPlan': return `${k}${zahlen(s.karten)}`
     case 'sForm': return `${k}${s.reihe.join()}`
@@ -39,6 +44,10 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'wDrehen') return `${a.vorlage}|${s.ziel}`
   if (a.vorlage === 'winkel1-teile' || a.vorlage === 'winkel6-reihenfolge') return `${a.vorlage}|${ohneNamen(a.frage)}`
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
+  /* Gleiche Figur oder gleiche Zahlen: für ein Kind dieselbe Aufgabe */
+  if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`
+  if (s?.art === 'fOrdnen') return `${a.vorlage}|${zahlen(s.karten.map(flaeche))}|${zahlen(s.karten.map(formSchluessel))}`
+  if (s?.art === 'fBauen' || s?.art === 'fErgaenzen') return genauGleich(a)
   if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sSatz' || s?.art === 'sPlan') return genauGleich(a)
   if (s?.art === 'wSortieren' || s?.art === 'wOrdnen' || s?.art.startsWith('w')) return genauGleich(a)
   return `${a.vorlage ?? a.themaId}|${a.frage}|${zahlen(a.antworten.map((x) => x.text || (x.svg ?? '')))}|${a.antworten[a.richtig]?.text ?? ''}`
