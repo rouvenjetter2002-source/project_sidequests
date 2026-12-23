@@ -17,11 +17,6 @@ import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binom
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben, quadratVergleichAufgaben, quadratZusatzAufgaben } from './vorlagenQuadrat6'
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
-import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
-import { grundMalZerlegen, grundTeilenZerlegen } from './grundZerlegung'
-import { grundUmformen } from './grundUmformen'
-import { grundRueckwaerts } from './grundRueckwaerts'
-import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { grundStufe1, GRUND1_VORLAGEN } from './grundStufe1'
 import { grundStufe7, GRUND7_VORLAGEN } from './grundStufe7'
 import { grundStufe6, GRUND6_VORLAGEN } from './grundStufe6'
@@ -51,19 +46,6 @@ const pools: [string, Aufgabe[]][] = [
   ...GRUND3_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe3(v)]),
   ...GRUND2_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe2(v)]),
   ...GRUND1_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe1(v)]),
-  ...grundStrategieVorlagen.map((v): [string, Aufgabe[]] => [v, grundStrategien(v)]),
-  ['grund-maschine-rueckwaerts', grundRueckwaerts('grund-maschine-rueckwaerts')],
-  ['grund-mittlere-luecke', grundRueckwaerts('grund-mittlere-luecke')],
-  ['grund-rueckweg-fehler', grundRueckwaerts('grund-rueckweg-fehler')],
-  ['grund-mehrere-wege', grundRueckwaerts('grund-mehrere-wege')],
-  ['grund-passendes-produkt', grundUmformen('grund-passendes-produkt')],
-  ['grund-fehlender-faktor', grundUmformen('grund-fehlender-faktor')],
-  ['grund-fasse-zusammen', grundUmformen('grund-fasse-zusammen')],
-  ['grund-umformfehler', grundUmformen('grund-umformfehler')],
-  ['grund-mal-zerlegen', grundMalZerlegen()],
-  ['grund-teilen-zerlegen', grundTeilenZerlegen()],
-  ['grund-hilfsrechnung', grundHilfsrechnung()],
-  ['grund-denkfehler', grundDenkfehler()],
   ['schachtel', schachtelAufgaben('m6', 2)],
   ['term-lesen', termLesenAufgaben('m6', 2)],
   ['satz-term', satzTermAufgaben('m6', 2)],
