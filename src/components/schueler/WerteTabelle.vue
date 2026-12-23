@@ -44,7 +44,7 @@ defineProps<{
 .wt__bogen i { position: absolute; left: 3px; right: 3px; bottom: 0; height: 20px; box-sizing: border-box; border: 3px solid var(--aufg-gold-rand); border-bottom: 0; border-radius: 40px 40px 0 0; opacity: 0; transition: opacity 0.4s, border-color 0.2s; }
 .wt__bogen b { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 19px; opacity: 0; transition: opacity 0.4s; }
 .wt__bogen--da i, .wt__bogen--da b { opacity: 1; }
-.wt__bogen--da i { border-color: var(--aufg-gold-1); }
+.wt__bogen--da i { border-color: var(--aufg-gold-text); }
 @keyframes wt-rein { from { opacity: 0; transform: translateY(-14px); } }
 @media (max-width: 760px) {
   .wt { gap: 4px; }
