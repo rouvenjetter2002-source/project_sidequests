@@ -122,32 +122,45 @@ function erzeugeFortschritt(s: Schueler, t: Thema): Fortschritt {
 
 const MAX_STERNE = 7
 
-/** Rang im Fach = kleinste Zahl Sterne über alle Themen (0 Sterne = noch kein Rang). */
+/** Rang im Fach = kleinste Zahl Sterne über alle Themen mit Aufgaben (0 Sterne = noch kein Rang). */
 function rangAusThemen(liste: ThemaStand[]): Rang | null {
-  if (liste.length === 0) return null
-  const kleinste = Math.min(...rangThemen(liste).map((x) => x.sterne))
+  const zaehlen = rangThemen(liste)
+  if (zaehlen.length === 0) return null
+  const kleinste = Math.min(...zaehlen.map((x) => x.sterne))
   return kleinste < 1 ? null : RAENGE[Math.min(kleinste, MAX_STERNE) - 1]
+}
+
+const hatRang = (rang: Rang | null, nummer: number): boolean => rang !== null && RAENGE.indexOf(rang) + 1 >= nummer
+
+/** Themen, in denen es Aufgaben gibt. Mit «kindId» ohne die Aufgaben, die für dieses Kind ausgeblendet sind. */
+function themenMitAufgaben(kindId?: string, bereich: ThemaBereich = 'sidequests'): Set<string> {
+  const ids = new Set<string>()
+  for (const a of aufgabenPool) if (!a.ohneLevel && !ids.has(a.themaId) && (!kindId || !fuerKindAusgeblendet(kindId, a.themaId, a.id, bereich))) ids.add(a.themaId)
+  return ids
 }
 
 /** Rang-Schild eines Kindes für die Rangliste: das gewählte aus der Sammlung, sonst der höchste Rang in Mathematik */
 export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { thema: string; sterne: number }[]): { fachName: string; rang: Rang } | null {
   const w = ausruestung.rang ? rangAusId(ausruestung.rang) : null
   const gewaehlt = w ? faecher.find((f) => f.id === w.fachId) : undefined
-  if (w && gewaehlt) return { fachName: gewaehlt.name === 'Mathe' ? 'Mathematik' : gewaehlt.name, rang: RAENGE[w.nummer - 1] }
   const nachThema = new Map(stand.map((x) => [x.thema, x.sterne]))
-  const mathe = themen.filter((t) => t.fachId === 'mathe').map((t) => ({ themaId: t.id, sterne: nachThema.get(t.id) ?? 0 }))
-  const rang = rangAusThemen(mathe as ThemaStand[])
+  const mitAufgaben = themenMitAufgaben()
+  const rangIn = (fachId: string) => rangAusThemen(themen.filter((t) => t.fachId === fachId && mitAufgaben.has(t.id)).map((t) => ({ themaId: t.id, sterne: nachThema.get(t.id) ?? 0 })) as ThemaStand[])
+  /* Ein gewähltes Schild gilt nur, solange das Kind den Rang noch hat (ohne Stand lässt es sich nicht prüfen) */
+  if (w && gewaehlt && (stand.length === 0 || hatRang(rangIn(gewaehlt.id), w.nummer))) return { fachName: gewaehlt.name === 'Mathe' ? 'Mathematik' : gewaehlt.name, rang: RAENGE[w.nummer - 1] }
+  const rang = rangIn('mathe')
   return rang ? { fachName: 'Mathematik', rang } : null
 }
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string, bereich: ThemaBereich = 'sidequests'): ThemaStand[] {
+  const mitAufgaben = themenMitAufgaben(s.id, bereich)
   return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId, undefined, bereich)).map((t) => {
     const stand = ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t
     /* Weniger Sterne für diese Klasse. Schon geholte Sterne bleiben immer, darum mindestens so viele, wie das Kind hat. */
     const grenze = s.id === ECHTES_KIND_ID ? (sterneProThema.get(t.themaId) ?? sterneProThema.get('*') ?? MAX_STERNE) : MAX_STERNE
     const max = Math.max(grenze, stand.sterne)
-    return { ...stand, max, stufe: Math.min(max, stand.sterne + 1) as Stufe }
+    return { ...stand, max, stufe: Math.min(max, stand.sterne + 1) as Stufe, ...(mitAufgaben.has(t.themaId) ? {} : { leer: true }) }
   })
 }
 
@@ -497,7 +510,7 @@ function erzeugeFach(s: Schueler, fachId: string, bereich: ThemaBereich = 'sideq
     farbe: fach.farbe,
     rang: rangAusThemen(liste),
     sterne: liste.reduce((a, x) => a + x.sterne, 0),
-    sterneMax: liste.reduce((a, x) => a + sterneMax(x), 0),
+    sterneMax: rangThemen(liste).reduce((a, x) => a + sterneMax(x), 0),
     bonus: liste.reduce((a, x) => a + (x.bonus ?? 0), 0),
     bonusBereit: liste.filter((x) => bonusTage(x) === 0).length,
     themen: liste,
@@ -574,11 +587,11 @@ function erzeugeKurse(s: Schueler): KursUebersicht[] {
   })
 }
 
-/** Das Rang-Schild, das das Kind in der Sammlung für die Karte gewählt hat (null = automatisch der höchste Rang) */
+/** Das Rang-Schild, das das Kind in der Sammlung für die Karte gewählt hat, solange es den Rang noch hat (null = automatisch der höchste Rang) */
 function gewaehlterRang(s: Schueler): { fachName: string; rang: Rang } | null {
   const w = rangAusId(ausruestungVon(s.id).rang)
   const fach = w ? faecherFuer(s).find((f) => f.id === w.fachId) : undefined
-  if (!w || !fach) return null
+  if (!w || !fach || !hatRang(rangAusThemen(themenStand(s, fach.id)), w.nummer)) return null
   return { fachName: fach.name === 'Mathe' ? 'Mathematik' : fach.name, rang: RAENGE[w.nummer - 1] }
 }
 

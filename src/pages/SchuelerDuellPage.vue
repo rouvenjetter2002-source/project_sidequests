@@ -36,7 +36,7 @@ watch(
     const start = await api.getSchuelerStart(kind)
     meineCoins.value = start?.schueler.coins ?? 0
     gewaehlt.value = null
-    if (fach.value) {
+    if (fach.value && !thema.value?.leer) {
       void api.merkeZuletzt(kind, {
         id: `duell:${f}:${themaId.value}`,
         titel: fach.value.themen.find((t) => t.themaId === themaId.value)?.name ?? 'Duell',
@@ -103,7 +103,7 @@ async function herausfordern() {
 </script>
 
 <template>
-  <div v-if="fach && thema" class="seite" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
+  <div v-if="fach && thema && !thema.leer" class="seite" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }, { name: 'Duell' }]" />
     <header class="titel">
       <h1>Duell</h1>
@@ -151,7 +151,7 @@ async function herausfordern() {
     </section>
   </div>
   <div v-else-if="geladen" class="leer-seite">
-    <h1>Thema nicht gefunden</h1>
+    <h1>{{ thema ? 'Hier gibt es noch keine Aufgaben' : 'Thema nicht gefunden' }}</h1>
     <button type="button" class="zurueck" @click="router.push('/schueler/kurse')">Alle Kurse</button>
   </div>
 </template>

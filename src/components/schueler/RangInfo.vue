@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Zeigt, wie viele Sterne bis zum nächsten Rang fehlen. Der Rang im Fach gilt, wenn in ALLEN Themen mindestens so viele Sterne da sind. */
+/* Zeigt, wie viele Sterne bis zum nächsten Rang fehlen. Der Rang im Fach gilt, wenn in ALLEN Themen mit Aufgaben mindestens so viele Sterne da sind. */
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { hoechsterRang, RAENGE, rangThemen, type SchuelerFach } from '../../api'
 import { rangBilder, symbolBilder } from '../../assets/design'
@@ -56,7 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
             </span>
           </div>
           <h2 id="ri-titel" class="ri__titel">Noch {{ summe }} {{ summe === 1 ? 'Stern' : 'Sterne' }} bis {{ ziel }}</h2>
-          <p class="ri__text">Für {{ ziel }} braucht jedes Thema in {{ fachName }} mindestens {{ proThema }} {{ proThema === 1 ? 'Stern' : 'Sterne' }}.<template v-if="rangThemen(fach.themen).length < fach.themen.length"> Kopfrechnen zählt nicht dazu.</template></p>
+          <p class="ri__text">Für {{ ziel }} braucht jedes Thema in {{ fachName }} mindestens {{ proThema }} {{ proThema === 1 ? 'Stern' : 'Sterne' }}.</p>
         </div>
 
         <ul class="ri__liste">

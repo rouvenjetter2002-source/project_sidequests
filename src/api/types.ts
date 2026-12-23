@@ -167,6 +167,8 @@ export interface ThemaStand {
   bonus?: number
   /** Ab diesem Tag («2026-12-29») gibt es den nächsten Bonusstern. Leer = noch nicht alle 7 Sterne */
   bonusAb?: string | null
+  /** Hier gibt es noch keine Aufgaben: Das Thema steht grau unter «Kommt bald» und zählt weder für den Rang noch für die Sterne */
+  leer?: boolean
 }
 
 /** Ein Kurs auf der Seite «Alle Kurse» */
@@ -1452,6 +1454,8 @@ export interface RundenErgebnis {
   stern: boolean
   /** Der Stern war ein Bonusstern */
   bonus?: boolean
+  /** Kein Internet: Die Runde wartet im Browser und wird später gespeichert */
+  nichtGespeichert?: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null
   /** Neuer Rang im Fach, wenn er sich geändert hat */

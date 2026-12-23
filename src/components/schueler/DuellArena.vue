@@ -2,10 +2,10 @@
 import { tausender } from '../../api/zahlAnzeige'
 /* Das Duell als Bild: links in Blau das Kind selbst, rechts in Rot der Gegner, dazwischen «VS».
    Auf der Duell-Seite, in der Einladung und am Ende (dort mit Punkten). */
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { api, duellFigur } from '../../api'
 import { figurKarten } from '../../assets/design'
-import { testSchuelerId } from '../../composables/testSchueler'
+import { startKey, testSchuelerId } from '../../composables/testSchueler'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 const props = defineProps<{
@@ -20,10 +20,13 @@ const props = defineProps<{
   klein?: boolean
 }>()
 
-const ich = ref<{ name: string; figur: string | null }>({ name: 'Du', figur: null })
+/* Der eigene Name kommt aus dem Rahmen der Seite: Nur dort steht bei einem echten Kind sein Vorname */
+const startdaten = inject(startKey, null)
+const meinName = computed(() => startdaten?.value?.schueler.spielername ?? 'Du')
+const meineFigur = ref<string | null>(null)
 watch(testSchuelerId, async (kind) => {
   const start = await api.getSchuelerStart(kind)
-  if (start && kind === testSchuelerId.value) ich.value = { name: start.schueler.spielername, figur: start.schueler.figur }
+  if (start && kind === testSchuelerId.value) meineFigur.value = start.schueler.figur
 }, { immediate: true })
 const bild = (figur: string | null) => (figur ? figurKarten[figur] : undefined)
 const gegnerBild = computed(() => bild(duellFigur(props.gegnerAusruestung)))
@@ -32,8 +35,8 @@ const gegnerBild = computed(() => bild(duellFigur(props.gegnerAusruestung)))
 <template>
   <div class="arena" :class="{ 'arena--klein': klein, 'arena--ende': !!punkte }">
     <div class="kind" :class="{ 'kind--sieg': sieger === 'ich', 'kind--verloren': sieger === 'gegner' }">
-      <span class="bild bild--ich"><img v-if="bild(ich.figur)" :src="bild(ich.figur)" alt="" /><FigurPlatzhalter v-else /></span>
-      <b class="name">{{ ich.name }}</b>
+      <span class="bild bild--ich"><img v-if="bild(meineFigur)" :src="bild(meineFigur)" alt="" /><FigurPlatzhalter v-else /></span>
+      <b class="name">{{ meinName }}</b>
       <span v-if="punkte" class="punkte">{{ tausender(punkte.ich) }} <small>{{ punkte.ich === 1 ? 'Punkt' : 'Punkte' }}</small></span>
       <span v-else-if="unterIch" class="unter">{{ unterIch }}</span>
     </div>
