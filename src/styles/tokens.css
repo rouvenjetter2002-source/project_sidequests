@@ -44,7 +44,6 @@
   --schatten-karte: 0 8px 24px rgba(0, 0, 0, 0.22);
   --schatten-leiste: 0 16px 40px rgba(0, 0, 0, 0.5);
   --punkt-groesse: 8px;
-  --coins-feld-breite: 6.5rem;
   --farbe-fehler: #ff6b78;
   /* Lernen-Übersicht: wie gut ein Lernziel sitzt */
   --ampel-gut: #4ccf74;
@@ -151,7 +150,6 @@
   --ebene-kopf: 30;
   --dauer-mittel: 180ms;
   --anheben: -2px;
-  --balken-breite: 8rem;
   /* Eingabefelder im Hub: etwas dunkler als die Karte, auf der sie liegen */
   --farbe-feld: rgba(5, 11, 22, 0.45);
   --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
@@ -199,14 +197,8 @@
   --tafel-dicke-3: 14px;
   --tafel-schatten: 0 18px 50px rgba(0, 0, 0, 0.35);
   /* Aktivität */
-  --aktivitaet-marke: 1.5rem;
   --seitenfenster-breite: 34rem;
   --ebene-seitenfenster: 90;
-  --aktivitaet-zahl-breite: 8.5rem;
-  --aktivitaet-name-breite: 13rem;
-  --aktivitaet-wert-breite: 6.5rem;
-  --aktivitaet-wann-breite: 7rem;
-  --aktivitaet-symbol: 28px;
   --aktivitaet-zeit-breite: 2.75rem;
   --aktivitaet-wert-min: 3rem;
   --aktivitaet-online-ring: rgba(63, 191, 127, 0.25);
@@ -340,7 +332,6 @@
   --farbe-seite: #000000;
   --seite-verlauf: linear-gradient(180deg, #08080a 0%, #000000 100%);
   --farbe-kopf: #000000;
-  --kopf-flaeche: linear-gradient(180deg, #0b0b0d, #000000);
   --farbe-flaeche: #16223a;
   --farbe-flaeche-hover: #1c2b48;
   --farbe-text: #f5f5f4;
@@ -391,7 +382,6 @@
     inset 0 -14px 24px rgba(0, 0, 0, 0.18);
   --held-abdunkeln: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0) 62%);
   --held-abdunkeln-wald: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 60%);
-  --rahmen-leuchten: drop-shadow(0 0 2px rgba(200, 220, 255, 0.7)) drop-shadow(0 0 9px rgba(120, 160, 255, 0.45));
   /* Farben für «Rahmen passend zum Bild» (Rand, Mitte, Schein), je Figur */
   --bf0: #ffe3b0; --bf1: #ffb066; --bf2: #c79bff;
   --bildfarbe-platzhalter-0: #cfe0ff; --bildfarbe-platzhalter-1: #8fb0f0; --bildfarbe-platzhalter-2: #6f8bd0;
@@ -408,9 +398,6 @@
   --karte-ohne-schatten-hover: drop-shadow(0 30px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 9px 8px rgba(0, 0, 0, 0.4));
   --karte-ohne-kante: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -5px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 0 22px rgba(0, 0, 0, 0.25);
   --karte-hover-zeit: 280ms;
-  --held-karte-schatten: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.16)) drop-shadow(0 28px 22px rgba(0, 0, 0, 0.5)) drop-shadow(0 8px 7px rgba(0, 0, 0, 0.45));
-  --rahmen-metall: linear-gradient(145deg, #f4f4f5 0%, #c3c5ca 8%, #8d9097 24%, #5a5d64 48%, #3f4248 70%, #7b7e85 90%, #cfd0d4 100%);
-  --held-karte-halo: radial-gradient(closest-side, rgba(255, 238, 210, 0.3), rgba(255, 238, 210, 0.12) 55%, rgba(255, 238, 210, 0));
   --stat-schatten: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
 
   /* Namen (Stile) */
@@ -510,30 +497,13 @@
   --stein-ruhig-text: #d2dcea;
 
   /* Kurs-Kacheln: pro Fach drei Farben (oben, Mitte, unten) und Leuchten */
-  --kachel-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);
-  --kachel-schatten-aussen: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 24px rgba(255, 255, 255, 0.06),
-    0 22px 30px -14px rgba(0, 0, 0, 0.8), 0 4px 0 rgba(0, 0, 0, 0.22);
-  --kachel-schatten-innen: inset 0 2px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 -10px 16px rgba(0, 0, 0, 0.26);
   --kachel-text-schatten: 0 2px 6px rgba(0, 0, 0, 0.25);
-  --balken-leer: rgba(6, 12, 30, 0.38);
-  --balken-leer-schatten: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.22);
-  --balken-voll: #f2fffb;
-  --balken-voll-schatten: inset 0 -1px 0 rgba(0, 120, 100, 0.25);
 
   /* «Zuletzt» und «Abzeichen»: Karten */
   --karte-flaeche: #1c2946;
   --karte-rand: #2b3a5c;
   --karte-schatten: 0 6px 0 #0b1322;
   --karte-text-leise: #bccad8;
-  --karte-mathe: #6ed44a;
-  --karte-deutsch: #4aa8f5;
-  --karte-englisch: #b98cec;
-  --karte-franzoesisch: #ff9a2e;
-  --karte-eigen: #f0b72f;
-  --karte-tuerkis: #5ee0d0;
-  --karte-rosa: #ff8fc3;
-  --karte-gold: #f0b72f;
   --abzeichen-name: #e8eef5;
   --abzeichen-schatten: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.4));
   --stern-aus-deckkraft: 0.28;
@@ -543,8 +513,6 @@
   /* Seite «Alle Kurse» */
   --kurse-balken-leer: #0e1a2c;
   --kurse-balken-leer-schatten: inset 0 2px 4px rgba(0, 0, 0, 0.55);
-  --kurse-balken-voll: linear-gradient(180deg, #ffd35a, #f0a017);
-  --kurse-von-flaeche: rgba(0, 0, 0, 0.28);
 
   /* Fach-Seite */
   --fach-kopf-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);
@@ -572,11 +540,8 @@
   --text-rang-champion: 19px;
   --text-abschnitt: 24px;
   --text-alle-kurse: 17px;
-  --text-kachel-fach: 42px;
-  --text-kachel-prozent: 18px;
   --text-zuletzt-titel: 19px;
   --text-zuletzt-fach: 14px;
-  --text-zuletzt-prozent: 24px;
   --text-abzeichen: 15px;
   --text-leer: 16px;
   --text-logo: 25px;
@@ -594,7 +559,6 @@
   --sammlung-karte: var(--karte-flaeche);
   --sammlung-rand: var(--karte-rand);
   --sammlung-aktiv: var(--aufg-richtig-2);
-  --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
   /* Feier beim Kaufen: je Seltenheit Hauptfarbe, Gegenfarbe und dunkler Grund */
   --feier-gewoehnlich-1: #6fe7c0; --feier-gewoehnlich-2: #1f8f73; --feier-gewoehnlich-dunkel: #06231d;
@@ -670,7 +634,6 @@
   --rl-ich-hell: #31507a;
   --rl-ich-grund: #29456b;
   --rl-ich-rand: #66e0c4;
-  --rl-ich-glow: rgba(102, 224, 196, 0.38);
   --rl-ich-tint: rgba(40, 170, 140, 0.55);
   --rl-ich-marke: #5fe0c0;
   --rl-ich-marke-text: #06231c;
@@ -682,9 +645,7 @@
   --rl-bronze-1: #f0b27a;
   --rl-bronze-2: #b06a2c;
   --rl-platz-text: #2a1d02;
-  --rl-name-orange: #ffa77e;
   --rl-karte-flaeche: #1d2a44;
-  --rl-schatten: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
   --sammlung-knopf-kante: var(--aufg-knopf-kante);
   --seltenheit-gewoehnlich: #9aa7b8;
   --seltenheit-selten: #4aa8ff;
@@ -692,9 +653,6 @@
   --seltenheit-legendaer: #ffc857;
 
   /* Platzhalter-Bild (graue Figur, wie bei einem neuen Konto) */
-  --rahmen-schlicht-breite: 3px;
-  --rahmen-schlicht-farbe: #3c4c66;
-  --rahmen-schlicht-radius: 8px;
   --platzhalter-flaeche: #26344a;
   /* Effekte beim Stern */
   --effekt-nacht: rgba(3, 6, 18, 0.62);
@@ -736,8 +694,6 @@
   --hoelzchen-hell-2: #7cc4ff;
   --hoelzchen-hell-rand: #2f7fd6;
   --hoelzchen-leuchten: rgba(80, 170, 255, 0.9);
-  --aufg-beenden-rand: rgba(255, 255, 255, 0.14);
-  --aufg-beenden-flaeche: rgba(255, 255, 255, 0.05);
   --aufg-beenden-text: #d3deea;
   --aufg-weg-rand: #2d3b52;
   --aufg-weg-flaeche: #3d4f6c;
@@ -748,7 +704,6 @@
   --aufg-weg-grau-hell: #e2e8f0;
   --aufg-knoten-leer: #17243a;
   --aufg-knoten-leer-rand: rgba(255, 255, 255, 0.3);
-  --aufg-knoten-leer-text: #9fb0c3;
   --aufg-knoten-richtig-1: #86f0a4;
   --aufg-knoten-richtig-2: #27b04f;
   --aufg-spaeter: #f5a524;
@@ -872,7 +827,6 @@
   --aufg-balken-hinter: #0e1a2c;
   --aufg-balken-schatten: inset 0 2px 5px rgba(0, 0, 0, 0.55);
   --aufg-stufe-gold: linear-gradient(180deg, #fff7d0 8%, #ffc83a 60%, #ff9a2a 100%);
-  --aufg-aufstieg-linie: rgba(255, 210, 122, 0.45);
   --aufg-aufstieg-rand: rgba(255, 210, 122, 0.55);
   --aufg-aufstieg-text: #ffd27a;
   --aufg-aufstieg-zahl: #5a3600;
@@ -930,7 +884,6 @@
   --breite-menuepunkt: 62px;
   --hoehe-held: 380px;
   --hoehe-held-min: 336px;
-  --hoehe-kachel: 132px;
   --hoehe-karte: 126px;
   --radius-held: 11px;
   --radius-kachel: 10px;

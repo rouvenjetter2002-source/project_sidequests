@@ -23,8 +23,6 @@ export const idZahlen = (a: Aufgabe) => (a.id.match(/\d+/g) ?? []).map(Number)
 export const teileDerId = (a: Aufgabe) => a.id.slice((a.vorlage ?? '').length + 1).split('-')
 export const und = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`)
 export const person = (a: Aufgabe) => /(Lena|Ben|Mia|Noah|Tim|Sara)/.exec(a.frage)?.[1] ?? 'der Person'
-/** Der Name im Genitiv: «Mias Ergebnis» */
-export const personS = (a: Aufgabe) => { const p = person(a); return `${p}s` }
 
 /* ---------- Kleine Rechnungen ---------- */
 export function rechenTipp(op: string, a: number, b: number): string {
@@ -118,7 +116,6 @@ export function zusammenKarten(term: string): ErkKarte[] {
   return gruppen(term).length > 1 && g.length < 3 ? [welcheKarte(term), ...g] : g
 }
 export const istFertig = (term: string) => bausteine(term).every((b, i, l) => !b.v.includes('(') && l.findIndex((c) => c.v === b.v) === i)
-export const zusammenWegText = (term: string) => `${term} = ${fasseZusammen(term)}`
 /** Einen Term auf einmal zusammenfassen (Auswahl) */
 export function fasseKarte(term: string, titel: string): ErkKarte {
   const g = gruppen(term), k = (v: string) => g.find((x) => x.v === v)?.k ?? 0

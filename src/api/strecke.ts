@@ -15,7 +15,6 @@ export const SZ = (k: number): Stueck => ({ l: false, k })
 export function streckeAB(st: Stueck[]): { a: number; b: number } {
   return { a: st.filter((s) => s.l).length, b: st.filter((s) => !s.l).reduce((x, s) => x + s.k, 0) }
 }
-export const streckeTerm = (st: Stueck[], L: string) => { const { a, b } = streckeAB(st); return linL(a, b, L) }
 /** Die Stücke als Aufzählung für den Alternativtext: «a, 3, a» */
 export const stueckeText = (st: Stueck[], L: string) => st.map((s) => (s.l ? L : String(s.k))).join(', ')
 /** Liest den Alternativtext zurück (für die Tests): «Strecke aus den Stücken a, 3, a» */

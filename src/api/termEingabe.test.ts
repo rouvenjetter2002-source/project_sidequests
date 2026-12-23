@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { termStimmt, normiereTerm, bereinigeTermFeld } from './termEingabe'
+import { termStimmt, normiereTerm, bereinigeTermFeld, rechnungStimmt } from './termEingabe'
 
 describe('Term eintippen', () => {
   it('Leerzeichen, grosses N und der Strich zählen als richtig', () => {
@@ -102,4 +102,14 @@ describe('Term eintippen als Produkt mit Klammer', () => {
     expect(termStimmt('12n+8', '12n+8')).toBe(true)
     expect(termStimmt('8+12n', '12n+8')).toBe(true)
   })
+})
+
+it('akzeptiert Tastaturzeichen und Tauschaufgaben nur bei Plus und Mal', () => {
+  for (const s of ['6*8', '8 x 6', '6 × 8', '6⋅8']) expect(rechnungStimmt(s, '6 · 8')).toBe(true)
+  for (const s of ['68', '48', '6+8', '6 8', '6*8*1']) expect(rechnungStimmt(s, '6 · 8')).toBe(false)
+  expect(rechnungStimmt('9+12', '12 + 9')).toBe(true)
+  expect(rechnungStimmt('21-9', '21 − 9')).toBe(true)
+  expect(rechnungStimmt('9-21', '21 − 9')).toBe(false)
+  expect(rechnungStimmt('48/6', '48 : 6')).toBe(true)
+  expect(rechnungStimmt('6÷48', '48 : 6')).toBe(false)
 })
