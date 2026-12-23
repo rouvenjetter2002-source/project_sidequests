@@ -180,6 +180,8 @@ export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa5-verben', stufe: 5, name: 'Wissen, welchen Fall ein Verb verlangt', vorlagen: ['faelle5-verben', 'faelle5-bauen'] },
   { id: 'fa6-praep', stufe: 6, name: 'Den Fall nach Präpositionen kennen', vorlagen: ['faelle6-sortieren', 'faelle6-form'] },
   { id: 'fa6-wo', stufe: 6, name: '«Wo?» und «Wohin?» unterscheiden', vorlagen: ['faelle6-wo', 'faelle6-bild'] },
+  { id: 'fa7-form', stufe: 7, name: 'Gleiche Formen und ungewohnte Sätze durchschauen', vorlagen: ['faelle7-gleich', 'faelle7-wer'] },
+  { id: 'fa7-endung', stufe: 7, name: 'Endungen sicher setzen und Fehler verbessern', vorlagen: ['faelle7-endungen', 'faelle7-fehler'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */

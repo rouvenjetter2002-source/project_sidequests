@@ -158,7 +158,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'wortprobe', 'wortteile', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= 10))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'wortprobe', 'wortteile', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'tausch', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -286,7 +286,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <BruchErkBild v-else-if="bild.art === 'bruch'" :bild="bild.b" :fertig="fertigeKarte" :getippt="jetzt.getippt" :gewaehlt="jetzt.eingabe" @tippen="(i) => bruchSetzen(i, !jetzt.getippt.includes(i))" @setzen="bruchSetzen" @platz="(wo) => { jetzt.eingabe = wo }" />
         <WortprobeBild v-else-if="bild.art === 'wortprobe'" :bild="bild" :fertig="fertigeKarte" />
         <WortteileBild v-else-if="bild.art === 'wortteile'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
-        <SatzErkBild v-else-if="bild.art === 'satz' || bild.art === 'verbteilen' || bild.art === 'umdrehen' || bild.art === 'bruecke' || bild.art === 'bauplan' || bild.art === 'zusammen'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
+        <SatzErkBild v-else-if="bild.art === 'satz' || bild.art === 'verbteilen' || bild.art === 'umdrehen' || bild.art === 'tausch' || bild.art === 'bruecke' || bild.art === 'bauplan' || bild.art === 'zusammen'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <KopfErkBild v-else-if="bild.art === 'kopf'" :bild="bild.k" :fertig="fertigeKarte" />
         <FlaechenBild v-else-if="bild.art === 'flaechen'" :key="nr" :bild="bild.f" :fertig="fertigeKarte" />
         <HeftErkBild v-else-if="bild.art === 'heft'" :bild="bild.h" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />

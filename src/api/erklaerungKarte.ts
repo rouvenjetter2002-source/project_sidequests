@@ -67,6 +67,8 @@ export type ErkBild =
   | { art: 'bauplan'; plan: number[] }
   /** Zwei Wortteile gleiten nach der Antwort zusammen, der zweite ist vorher unsichtbar */
   | { art: 'zusammen'; teile: [string, string] }
+  /** Fälle: Nach der Antwort tauschen der erste und der letzte Satzteil die Plätze */
+  | { art: 'tausch'; erst: string; mitte: string; zweit: string }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
