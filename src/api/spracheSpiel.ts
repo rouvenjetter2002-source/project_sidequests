@@ -24,11 +24,11 @@ export type SpracheSpiel =
       /** Der Satz ist kleingeschrieben: Beim Antippen wird der erste Buchstabe gross */ gross?: boolean; /** Bogen vom ersten zum zweiten Wort, wächst nach der Lösung */ bogen?: [number, number]; /** Mehrere Sätze mit je einem Wort zum Anmalen: der Text davor und danach */ saetze?: [string, string][];
       /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[] }
   /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
-  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[] }
+  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[] }
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
-  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number }
+  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number] }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FallSpiel = Extract<SpracheSpiel, { art: 'sFall' }>
@@ -76,6 +76,7 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sFamilie') return luecken(s).map((f, i) => `${WORTFARBEN[f.art]}: ${ein[i]}`).join(' | ')
   if (s.art === 'sPlan' && s.da) return aufFeld(s, ein).map((k, f) => `${WORTFARBEN[s.plan[f]]}: ${s.karten[k] ?? '–'}`).join(' | ')
+  if (s.art === 'sPlan' && s.satz) return fuelle(s.satz, aufFeld(s, ein).map((k, f) => (f || !s.satz!.startsWith('□') ? s.karten[k] ?? '' : mitGross(s.karten[k] ?? '–'))))
   if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(' '); return `${t[0].toUpperCase()}${t.slice(1)}` }
   if (s.art === 'sSatz') {
     if (s.plan) return s.woerter.filter((_, i) => ein[i]).join(' | ')
@@ -112,9 +113,11 @@ function formTipp(s: FallSpiel, i: number, ein: string): string {
   if (wortSchluessel(teile.at(-1)!) === wortSchluessel(nomen) && !istGross(teile.at(-1)!)) return stimmt ? 'Die Form stimmt. Schreibt man Nomen gross oder klein?' : 'Schreibt man Nomen gross oder klein? Prüfe auch das Begleitwort.'
   if (stimmt) return ''
   if (teile.length < soll.length) return `Da fehlt noch ein Wort. Schreibe alle Wörter von «${grund}» in der richtigen Form.`
+  /* Mehrzahl: Im Dativ fehlt das -n am Nomen */
+  if (nomen !== grund.split(' ').at(-1) && wortSchluessel(teile.at(-1)!) === wortSchluessel(grund.split(' ').at(-1)!)) return wortSchluessel(teile.slice(0, -1).join(' ')) === wortSchluessel(soll.slice(0, -1).join(' ')) ? 'Das Begleitwort stimmt. Prüfe die Endung des Nomens.' : 'Prüfe das Begleitwort und die Endung des Nomens.'
   if (teile.length > soll.length || wortSchluessel(teile.at(-1)!) !== wortSchluessel(nomen)) return `Schreibe nur eine Form von «${grund}» in die Lücke.`
   if (begleiter(teile[0]) !== begleiter(grund.split(' ')[0])) return `Nimm eine Form von «${grund.split(' ')[0]}».`
-  if (s.richtig.length > 1) return `Prüfe «${e}»: Fragst du dort «Wer oder was?» oder «Wen oder was?»?`
+  if (s.richtig.length > 1) return `Prüfe «${e}»: Fragst du dort ${(s.fragen ?? [0, 1]).map((f) => `«${FALLFRAGE[f]}?»`).join(' oder ')}?`
   return `Lies laut: «${fuelle(s.satz, [s.satz.startsWith('□') ? mitGross(e) : e])}» Klingt das richtig?`
 }
 
