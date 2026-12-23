@@ -199,6 +199,8 @@
   /* Aktivität */
   --seitenfenster-breite: 34rem;
   --ebene-seitenfenster: 90;
+  /* Karte an der Hand beim Ziehen: über dem Fenster der Erklärung (1000) */
+  --ebene-hand: 1100;
   --aktivitaet-zeit-breite: 2.75rem;
   --aktivitaet-wert-min: 3rem;
   --aktivitaet-online-ring: rgba(63, 191, 127, 0.25);

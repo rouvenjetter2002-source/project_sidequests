@@ -30,10 +30,12 @@ import { TERM5_WEGE } from './erklaerungTerm5'
 import { gleicherTerm } from './termRechner'
 import { ALLTAG_ERKLAERT, alltagWeg } from './erklaerungAlltag'
 import { UMFORM_ERKLAERT, umformBauart, umformFrageBild, umformWeg } from './erklaerungUmform'
+import { RECHTECK_ERKLAERT, rechteckBauart, rechteckWeg } from './erklaerungRechteck'
+import { spielLoesungR, spielTextR } from './rechteckSpiel'
 import { spielLoesungU, spielTextU } from './umformSpiel'
 import { istKurzerTerm, termGleich } from './termPruefen'
 import { spielLoesungA, spielTextA } from './alltagSpiel'
-import type { AlltagSpiel, UmformSpiel } from './types'
+import type { AlltagSpiel, RechteckSpiel, UmformSpiel } from './types'
 import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
@@ -54,7 +56,7 @@ const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGr
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
   const v = a.vorlage ?? ''
-  return hatWortartenErklaerung(a) || hatWinkelErklaerung(a) || hatGrundErklaerung(a) || hatBruch1(a) || hatHeft(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
+  return hatWortartenErklaerung(a) || hatWinkelErklaerung(a) || hatGrundErklaerung(a) || hatBruch1(a) || hatHeft(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || RECHTECK_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
@@ -78,6 +80,7 @@ export function aufgabenBild(a: Aufgabe): ErkBild | null {
 /** Die richtige Antwort der Aufgabe, so wie eine Karte sie braucht */
 export function antwortDer(a: Aufgabe): { art: ErkKarte['art']; richtig: string } {
   if (a.spiel && UMFORM_ERKLAERT.includes(a.vorlage ?? '')) return { art: 'spiel', richtig: spielTextU(a.spiel as UmformSpiel, spielLoesungU(a.spiel as UmformSpiel)) }
+  if (a.spiel && RECHTECK_ERKLAERT.includes(a.vorlage ?? '')) return { art: 'spiel', richtig: spielTextR(a.spiel as RechteckSpiel, spielLoesungR(a.spiel as RechteckSpiel)) }
   if (a.spiel) return { art: 'spiel', richtig: spielTextA(a.spiel as AlltagSpiel, spielLoesungA(a.spiel as AlltagSpiel)) }
   if (a.legen) return { art: 'zahl', richtig: String(H(a.legen.form, a.legen.n)) }
   if (a.zahl?.term) return { art: 'term', richtig: a.zahl.term.richtig }
@@ -109,7 +112,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
 /* Kopfrechnen: gleiche Form der Rechnung, zum Beispiel «7 ⋅ ? = 56» */
 const heftArt = (a: Aufgabe) => (a.vorlage ?? '') in KOPF_WEGE ? `${a.vorlage}|${kopfArt(a)}` : `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
-const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
+const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : RECHTECK_ERKLAERT.includes(a.vorlage ?? '') ? rechteckBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 let heftNach: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
@@ -273,6 +276,7 @@ function weg(a: Aufgabe): ErkKarte[] {
   if (QUADRAT_VORLAGEN.includes(v)) return quadratWeg(a)
   if (ALLTAG_ERKLAERT.includes(v)) return alltagWeg(a)
   if (UMFORM_ERKLAERT.includes(v)) return umformWeg(a)
+  if (RECHTECK_ERKLAERT.includes(v)) return rechteckWeg(a)
   if (v === 'term-entwickeln') return termWeg(a)
   if (v === 'einsetzen') return einsetzenWeg(a)
   return hoelzchenWeg(a)
