@@ -111,6 +111,6 @@ details button { margin-top: var(--abstand-4); }
 span { display: grid; gap: var(--abstand-1); overflow-wrap: anywhere; }
 small { color: var(--farbe-text-leise); }
 .titel { flex: 1; min-width: 0; }
-dialog { width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; margin: auto; padding: var(--abstand-3); }
+dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; margin: auto; padding: var(--abstand-3); }
 dialog[open] { display: flex; }
 </style>

@@ -31,6 +31,7 @@ import {
   ZOOM_MIN,
   zoomKlemmen,
   ausschnitt,
+  kameraFuerAlles,
   aufLinealFlaeche,
   aufLinealKante,
   kameraMitAnker,
@@ -117,6 +118,7 @@ function werkzeugWaehlen(w: TafelWerkzeug) {
 const blatt = ref<HTMLElement | null>(null)
 const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE })
 const kamera = ref<Kamera>({ ...(props.lesemodus ?? startKamera()) })
+let zuletztGestellt = { ...kamera.value }
 const sicht = computed(() => {
   const { w, h } = groesse.value
   const a = props.folgen
@@ -150,7 +152,11 @@ onMounted(() => {
   beobachter = new ResizeObserver(() => {
     const b = blatt.value?.getBoundingClientRect()
     if (!b || b.width <= 0) return
+    /* Beim Nachlesen alles ins Bild holen, solange das Kind die Ansicht nicht selbst verschoben hat */
+    const k = kamera.value
+    const unberuehrt = props.lesemodus && k.x === zuletztGestellt.x && k.y === zuletztGestellt.y && k.zoom === zuletztGestellt.zoom
     groesse.value = { w: b.width, h: b.height }
+    if (unberuehrt) zurMitte()
     if (lineal.value) linealInSicht()
   })
   if (blatt.value) beobachter.observe(blatt.value)
@@ -177,7 +183,14 @@ function zoomen(schritt: number) {
 }
 
 function zurMitte() {
-  kamera.value = { ...(props.lesemodus ?? startKamera()) }
+  kamera.value = startAnsicht()
+  zuletztGestellt = { ...kamera.value }
+}
+/** Womit das Whiteboard aufgeht: Beim Nachlesen sieht das Kind alles, was die Lehrperson gezeigt hat */
+function startAnsicht(): Kamera {
+  if (!props.lesemodus) return startKamera()
+  const hoehe = blatt.value?.querySelector<HTMLElement>('.tafelkarte')?.offsetHeight
+  return kameraFuerAlles(props.lesemodus, teile.value, groesse.value.w, groesse.value.h, hoehe)
 }
 
 /* ---------- Ändern mit Rückgängig ---------- */
