@@ -78,11 +78,11 @@ const lege = (x: string) => { if (kann(x)) emit('aendern', [...props.ein, x]) }
     </template>
 
     <template v-else-if="spiel.art === 'fehler'">
-      <div class="gs-heft gs-heft--liste" role="group" aria-label="Rechnung im Heft">
+      <div class="gs-heft gs-heft--liste wahlgruppe" role="group" aria-label="Rechnung im Heft">
         <div class="gs-zeile"><small>1</small><span class="gs-gleich" />{{ spiel.zeilen[0] }}</div>
-        <button v-for="(z, i) in spiel.zeilen.slice(1)" :key="i" type="button" class="gs-zeile gs-wahl" :class="ein[0] === String(i + 1) ? ['gs-wahl--an', marke(0)] : ''" :aria-pressed="ein[0] === String(i + 1)" :disabled="gesperrt" @click="waehleZeile(String(i + 1))"><small>{{ i + 2 }}</small><span class="gs-gleich">=</span>{{ z }}</button>
+        <button v-for="(z, i) in spiel.zeilen.slice(1)" :key="i" type="button" class="gs-zeile wahlknopf wahlknopf--feld" :class="[`wahlknopf--${'abcdef'[i % 6]}`, ein[0] === String(i + 1) ? ['wahlknopf--an', marke(0)] : '']" :aria-pressed="ein[0] === String(i + 1)" :disabled="gesperrt" @click="waehleZeile(String(i + 1))"><small class="wahlknopf__nr">{{ i + 2 }}</small><span class="gs-gleich">=</span>{{ z }}</button>
+        <button type="button" class="gs-zeile gs-zeile--mitte wahlknopf wahlknopf--f" :class="ein[0] === '0' ? ['wahlknopf--an', marke(0)] : ''" :aria-pressed="ein[0] === '0'" :disabled="gesperrt" @click="waehleZeile('0')">Alles stimmt</button>
       </div>
-      <button type="button" class="gs-knopf" :class="ein[0] === '0' ? ['gs-wahl--an', marke(0)] : ''" :aria-pressed="ein[0] === '0'" :disabled="gesperrt" @click="waehleZeile('0')">Alles stimmt</button>
       <label class="gs-ganz" :class="{ 'gs-aus': ein[0] === '0' }">Richtiges Ergebnis:
         <input :class="marke(1)" type="text" inputmode="numeric" autocomplete="off" maxlength="3" :value="ein[1]" :disabled="gesperrt || ein[0] === '0'" @input="richtigesErgebnis" @keydown.enter.prevent="emit('pruefen')" />
       </label>
@@ -143,12 +143,10 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-op:disabled { opacity: 1; }
 .gs-op--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
 
-.gs-heft--liste { display: grid; gap: var(--abstand-2); width: var(--spiel-kartenliste); }
+.gs-heft--liste { display: grid; gap: var(--abstand-3); width: var(--spiel-kartenliste); }
 .gs-heft--liste .gs-zeile { width: 100%; padding: 0 var(--abstand-3); }
 .gs-heft--liste small { width: 1.6em; font-size: var(--text-normal); font-weight: normal; text-align: left; color: var(--aufg-text-klein); }
-.gs-wahl { background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 .gs-knopf { padding: var(--abstand-2) var(--abstand-4); font-size: var(--text-normal); font-weight: normal; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
-.gs-wahl--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 
 .gs-zahl { min-width: 1.6em; height: calc(var(--spiel-zeile) - var(--abstand-1)); padding: 0 0.15em; background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .gs-zahl--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }

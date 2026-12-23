@@ -217,9 +217,9 @@ const luecke = (zeile: number, stelle: number) => (s.value.art === 'uBauen' ? ba
 
     <!-- Heft korrigieren -->
     <template v-else>
-      <div class="um-heft" role="group" :aria-label="`Heft von ${s.wer}`">
+      <div class="um-heft wahlgruppe" role="group" :aria-label="`Heft von ${s.wer}`">
         <p class="um-zeile"><small>Aufgabe</small><b>{{ s.zeilen[0] }}</b></p>
-        <button v-for="(t, i) in s.zeilen.slice(1)" :key="i" type="button" class="um-zeile um-zeile--tipp" :class="ein[0] === String(i + 1) ? ['um-zeile--an', marke(0)] : ''" :aria-pressed="ein[0] === String(i + 1)" :disabled="gesperrt" @click="ein[0] !== String(i + 1) && emit('aendern', [String(i + 1), ''])"><small>Zeile {{ i + 1 }}</small><b>= {{ t }}</b></button>
+        <button v-for="(t, i) in s.zeilen.slice(1)" :key="i" type="button" class="um-zeile wahlknopf" :class="[`wahlknopf--${'abcdef'[i % 6]}`, ein[0] === String(i + 1) ? ['wahlknopf--an', marke(0)] : '']" :aria-pressed="ein[0] === String(i + 1)" :disabled="gesperrt" @click="ein[0] !== String(i + 1) && emit('aendern', [String(i + 1), ''])"><small class="wahlknopf__nr">Zeile {{ i + 1 }}</small><b>= {{ t }}</b></button>
       </div>
       <label class="um-ganz" :class="{ 'um-aus': !ein[0] }">Richtig: <input :class="marke(1)" class="um-lang" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :value="ein[1]" :disabled="gesperrt || !ein[0]" aria-label="Die Zeile richtig geschrieben" @input="tippe($event, 1, 'term', 18)" @keydown.enter.prevent="enter" /></label>
     </template>
@@ -338,10 +338,9 @@ input.um-qfeld { place-items: normal; background: var(--aufg-karte); }
 .um-klecks { width: 2.5em; margin: 0 var(--linie-mittel); background: var(--aufg-antwort-c-kante); border-color: var(--aufg-antwort-c-kante); color: var(--farbe-text); border-radius: 46% 54% 50% 50% / 55% 45% 58% 42%; }
 
 /* Heft */
-.um-heft { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--abstand-1); width: var(--spiel-kartenliste); padding: var(--abstand-3); background: var(--aufg-zweit-flaeche); border: var(--linie-duenn) solid var(--aufg-chip-rand); border-radius: var(--radius); }
+.um-heft { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--abstand-3); width: var(--spiel-kartenliste); padding: var(--abstand-3); background: var(--aufg-zweit-flaeche); border: var(--linie-duenn) solid var(--aufg-chip-rand); border-radius: var(--radius); }
 .um-zeile { box-sizing: border-box; display: grid; grid-template-columns: 5em 1fr; align-items: center; width: 100%; min-height: var(--spiel-zeile); padding: 0 var(--abstand-2); text-align: left; white-space: nowrap; border-bottom: var(--linie-mittel) solid var(--aufg-chip-rand); }
-.um-zeile--tipp { background: none; border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); }
-.um-zeile--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+.um-zeile .wahlknopf__nr { justify-self: start; }
 
 .um .um-richtig { border-color: var(--aufg-richtig-2); outline-color: var(--aufg-richtig-2); }
 .um .um-fast { border-color: var(--aufg-antwort-b-2); outline-color: var(--aufg-antwort-b-2); }

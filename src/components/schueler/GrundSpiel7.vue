@@ -35,8 +35,8 @@ const paare = computed(() => {
   <div class="gs" @keydown="taste">
     <template v-if="spiel.art === 'wenn'">
       <div class="gs-rechnungen"><b>{{ spiel.a }} {{ spiel.op }} {{ spiel.b }}</b><i class="gs-pfeil" role="img" aria-label="wird zu" /><b>{{ spiel.a + spiel.da }} {{ spiel.op }} {{ spiel.b + spiel.db }}</b></div>
-      <div class="gs-wahl" role="group" aria-label="Das Ergebnis wird">
-        <button v-for="r in RICHTUNGEN" :key="r" type="button" :class="ein[0] === r && ['gs-gewaehlt', marke(0)]" :aria-pressed="ein[0] === r" :disabled="gesperrt" @click="waehleRichtung(r)">{{ r }}</button>
+      <div class="gs-wahl wahlgruppe" role="group" aria-label="Das Ergebnis wird">
+        <button v-for="(r, i) in RICHTUNGEN" :key="r" type="button" class="wahlknopf" :class="[`wahlknopf--${'abc'[i]}`, ein[0] === r && ['wahlknopf--an', marke(0)]]" :aria-pressed="ein[0] === r" :disabled="gesperrt" @click="waehleRichtung(r)">{{ r }}</button>
       </div>
       <label class="gs-antwort" :class="{ 'gs-aus': ein[0] === 'gleich' }">um <input v-bind="feld(1)" :disabled="gesperrt || ein[0] === 'gleich'" @input="zahl($event, 1)" /></label>
     </template>
@@ -72,8 +72,8 @@ const paare = computed(() => {
 
     <template v-else-if="spiel.art === 'immer'">
       <p class="gs-satz">«{{ immerText(spiel) }}»</p>
-      <div class="gs-wahl" role="group" aria-label="Die Behauptung stimmt">
-        <button v-for="u in URTEILE" :key="u" type="button" :class="ein[0] === u && ['gs-gewaehlt', marke(0)]" :aria-pressed="ein[0] === u" :disabled="gesperrt" @click="waehleUrteil(u)">{{ u }}</button>
+      <div class="gs-wahl wahlgruppe" role="group" aria-label="Die Behauptung stimmt">
+        <button v-for="(u, i) in URTEILE" :key="u" type="button" class="wahlknopf" :class="[`wahlknopf--${'abc'[i]}`, ein[0] === u && ['wahlknopf--an', marke(0)]]" :aria-pressed="ein[0] === u" :disabled="gesperrt" @click="waehleUrteil(u)">{{ u }}</button>
       </div>
       <template v-if="ein[0] === 'manchmal'">
         <p class="gs-klein">{{ spiel.k ? 'Gib immer die erste der Zahlen ein.' : 'Gib zu beidem ein Beispiel.' }}</p>
@@ -82,9 +82,9 @@ const paare = computed(() => {
           <span>Es stimmt nicht mit</span><input v-bind="feld(2)" aria-label="Es stimmt nicht mit" @input="zahl($event, 2)" />
         </div>
       </template>
-      <div v-else-if="ein[0]" class="gs-gruende" role="group" aria-label="Begründung">
+      <div v-else-if="ein[0]" class="gs-gruende wahlgruppe" role="group" aria-label="Begründung">
         <p class="gs-klein">Warum? Wähle die richtige Begründung.</p>
-        <button v-for="(g, i) in spiel.gruende" :key="i" type="button" :class="ein[1] === String(i) && ['gs-gewaehlt', marke(1)]" :aria-pressed="ein[1] === String(i)" :disabled="gesperrt" @click="setze(1, String(i))">{{ g }}</button>
+        <button v-for="(g, i) in spiel.gruende" :key="i" type="button" class="wahlknopf wahlknopf--feld" :class="[`wahlknopf--${'abcdef'[i % 6]}`, ein[1] === String(i) && ['wahlknopf--an', marke(1)]]" :aria-pressed="ein[1] === String(i)" :disabled="gesperrt" @click="setze(1, String(i))"><span class="wahlknopf__nr wahlknopf__nr--ab" aria-hidden="true">{{ 'ABCDEF'[i] }}</span><span>{{ g }}</span></button>
       </div>
     </template>
 
@@ -121,14 +121,13 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 
 .gs-rechnungen { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--abstand-2) var(--abstand-4); font-size: 1.3em; white-space: nowrap; }
 .gs-pfeil { width: 0; height: 0; border: 0.4em solid transparent; border-left-color: var(--aufg-gold-rand); border-right-width: 0; }
-.gs-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--abstand-2); width: var(--spiel-kartenliste); }
+.gs-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--abstand-3); width: var(--spiel-kartenliste); }
 .gs-wahl button, .gs-gruende button {
-  min-height: var(--spiel-zeile); padding: var(--abstand-2); background: var(--aufg-faerbe-leer); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius);
+  min-height: var(--spiel-zeile); padding: var(--abstand-2);
 }
 .gs-wahl button { font-weight: var(--gewicht-fett); }
-.gs-gruende { display: grid; gap: var(--abstand-2); width: var(--spiel-tafel); }
+.gs-gruende { display: grid; gap: var(--abstand-3); width: var(--spiel-tafel); }
 .gs-gruende button { padding: var(--abstand-2) var(--abstand-3); text-align: left; font-size: var(--text-normal); }
-.gs-wahl .gs-gewaehlt, .gs-gruende .gs-gewaehlt { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 
 .gs-gleich { display: grid; grid-template-columns: repeat(3, auto); align-items: center; justify-items: center; gap: var(--abstand-2) var(--abstand-3); font-size: 1.2em; }
 .gs-beispiele { grid-template-columns: repeat(2, auto); justify-items: start; font-size: 1em; }

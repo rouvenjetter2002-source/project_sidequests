@@ -80,8 +80,8 @@ const werte = computed(() => (props.spiel.art === 'kasse' ? kassenWerte(props.sp
         <b v-if="'frage' in spiel" class="gs-frage">{{ spiel.frage }}</b>
       </p>
 
-      <div v-if="spiel.art === 'luecke'" class="gs-karten" role="group" aria-label="Fragen">
-        <button v-for="(f, i) in spiel.fragen" :key="i" type="button" class="gs-karte" :class="ein[0] === String(i) ? ['gs-karte--an', marke(0)] : ''" :aria-pressed="ein[0] === String(i)" :disabled="gesperrt" @click="setze(0, String(i))">{{ f.frage }}</button>
+      <div v-if="spiel.art === 'luecke'" class="gs-karten wahlgruppe" role="group" aria-label="Fragen">
+        <button v-for="(f, i) in spiel.fragen" :key="i" type="button" class="gs-karte wahlknopf wahlknopf--feld" :class="[`wahlknopf--${'abcdef'[i % 6]}`, ein[0] === String(i) ? ['wahlknopf--an', marke(0)] : '']" :aria-pressed="ein[0] === String(i)" :disabled="gesperrt" @click="setze(0, String(i))"><span class="wahlknopf__nr wahlknopf__nr--ab" aria-hidden="true">{{ 'ABCDEF'[i] }}</span><span>{{ f.frage }}</span></button>
         <p class="gs-info" aria-live="polite">{{ ein[0] ? spiel.fragen[+ein[0]].angabe : 'Tippe auf eine Frage. Dann siehst du die Antwort.' }}</p>
       </div>
 
@@ -98,8 +98,8 @@ const werte = computed(() => (props.spiel.art === 'kasse' ? kassenWerte(props.sp
 
       <template v-else-if="spiel.art === 'ausflug'">
         <label class="gs-antwort">{{ spiel.genau ? 'Betrag:' : 'Kosten:' }} <input :class="marke(0)" type="text" inputmode="numeric" autocomplete="off" maxlength="4" :value="ein[0]" :disabled="gesperrt" @input="zahl($event, 0)" @keydown.enter.prevent="emit('pruefen')" /> Fr.</label>
-        <div class="gs-paar" role="group" aria-label="Auswahl">
-          <button v-for="(w, i) in spiel.wahl" :key="w" type="button" class="gs-karte" :class="ein[1] === String(i) ? ['gs-karte--an', marke(1)] : ''" :aria-pressed="ein[1] === String(i)" :disabled="gesperrt" @click="setze(1, String(i))">{{ w }}</button>
+        <div class="gs-paar wahlgruppe" role="group" aria-label="Auswahl">
+          <button v-for="(w, i) in spiel.wahl" :key="w" type="button" class="gs-karte wahlknopf wahlknopf--feld" :class="[`wahlknopf--${'abcdef'[i % 6]}`, ein[1] === String(i) ? ['wahlknopf--an', marke(1)] : '']" :aria-pressed="ein[1] === String(i)" :disabled="gesperrt" @click="setze(1, String(i))"><span class="wahlknopf__nr wahlknopf__nr--ab" aria-hidden="true">{{ 'ABCDEF'[i] }}</span><span>{{ w }}</span></button>
         </div>
       </template>
 
