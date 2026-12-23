@@ -7,7 +7,7 @@ import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from '.
 import { lernzielVon } from './lernziele'
 import { pruefeSpielS, type SpracheSpiel } from './spracheSpiel'
 
-const alle = aufgabenPool.filter((a) => a.themaId === 'd6')
+const alle = aufgabenPool.filter((a) => a.themaId === 'd6'), L1 = FAELLE_VORLAGEN.filter((v) => v[6] === '1')
 type Art<T extends SpracheSpiel['art']> = Extract<SpracheSpiel, { art: T }>
 const von = <T extends SpracheSpiel['art']>(vorlage: string, s?: number) => alle.filter((a) => a.vorlage === vorlage && (!s || a.schwierigkeit === s)).map((a) => ({ a, s: a.spiel as Art<T> }))
 
@@ -18,15 +18,17 @@ const ARTIKEL: Record<string, RegExp> = {
 }
 const artikel = (w: string) => Object.entries(ARTIKEL).filter(([, r]) => r.test(w)).map(([a]) => a).join('+') || 'der'
 
-describe('Nomen und die 4 Fälle, Level 1', () => {
+describe('Nomen und die 4 Fälle', () => {
   it('4 Aufgabentypen, 2 Lernziele, je 24 verschiedene Aufgaben', () => {
-    expect(FAELLE_VORLAGEN).toHaveLength(4)
-    expect(new Set(FAELLE_VORLAGEN.map((v) => lernzielVon(v)?.id)).size).toBe(2)
+    expect(FAELLE_VORLAGEN).toHaveLength(8)
+    for (const n of ['1', '2']) expect(new Set(FAELLE_VORLAGEN.filter((v) => v[6] === n).map((v) => lernzielVon(v)?.id)).size).toBe(2)
+    expect(L1).toHaveLength(4)
     for (const v of FAELLE_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(von(v, s).map((x) => genauGleich(x.a))).size, `${v} ${s}`).toBe(24)
   })
   it('jede Lösung stimmt, der Start nie', () => {
     for (const a of alle) {
-      const s = a.spiel!, l = spielLoesung(s)
+      if (!a.spiel) { expect(a.antworten).toHaveLength(4); continue }
+      const s = a.spiel, l = spielLoesung(s)
       expect(spielBereit(s, l) && pruefeSpiel(s, l).richtig, a.id).toBe(true)
       expect(spielBereit(s, spielStart(s)), a.id).toBe(false)
       expect(spielText(s, l) + a.antworten[0].feedback + a.hinweise.join(), a.id).not.toMatch(/undefined|NaN/)
@@ -86,7 +88,7 @@ describe('Nomen und die 4 Fälle, Level 1', () => {
       expect(k.length, a.id).toBeGreaterThanOrEqual(4)
       expect(k.at(-1)!.neu, a.id).toBe(true)
       expect(k.at(-2)!.spiel, a.id).toBe(a.spiel)
-      expect(JSON.stringify(k.at(-1)!.spiel)).not.toBe(JSON.stringify(a.spiel))
+      expect(JSON.stringify(k.at(-1))).not.toBe(JSON.stringify(k.at(-2)))
       for (const x of k) {
         if (x.spiel) expect(pruefeSpiel(x.spiel, spielLoesung(x.spiel)).richtig, a.id).toBe(true)
         else { expect(eingabeStimmt(x, x.richtig), a.id).toBe(true); expect(x.wahl, a.id).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl!.length) }

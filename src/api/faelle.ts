@@ -1,9 +1,10 @@
 /*
-  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md).
+  Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md). Level 1: Artikel, Einzahl und Mehrzahl (docs/FAELLE-STUFE-1.md). Level 2 steht in faelle2.ts.
   Jedes Wort ist von Hand bestimmt. Nomen mit zwei Artikeln (Joghurt, Radio, Foto, See, Leiter, Tor) kommen nicht vor,
   ebenso keine Formen, die ein anderer Fall sein könnten (BÄREN, KINDERN).
 */
 import type { ErkKarte } from './erklaerungKarte'
+import { antippen, ersatzprobe, formTippen, frageWaehlen, wahlKarte } from './faelle2'
 import { mische, zufallVon } from './grundStufe1'
 import type { SpracheSpiel } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
@@ -18,7 +19,6 @@ const gross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
 const klein = (t: string) => t.toLowerCase()
 /** Zieht reihum aus einer gemischten Liste: Alle Wörter kommen etwa gleich oft vor, in einer Aufgabe keines zweimal */
 function stapel<T>(z: Zufall, l: T[]) { let s: T[] = []; return (n: number): T[] => { const r: T[] = [], zurueck: T[] = []; while (r.length < n) { if (!s.length) s = mische(z, l); const x = s.pop()!; (r.includes(x) ? zurueck : r).push(x) } s.push(...zurueck); return r } }
-const wahlKarte = (titel: string, auftrag: string, bild: ErkKarte['bild'], wahl: string[], richtig: string, tipp: string, lob: string): ErkKarte => ({ titel, auftrag, bild, label: '', art: 'wahl', wahl, richtig, tipp, loesung: lob, lob })
 
 /* ---------- 1. Nach Artikel sortieren ---------- */
 interface Nomen { w: string; art: 0 | 1 | 2; /** Endung, die den Artikel verrät */ endung?: string }
@@ -271,8 +271,10 @@ function anzahl(s: Schwierigkeit): Roh[] {
 }
 const EINE = new Set(worte('Blume, Stadt, Lampe, Katze, Feder, Gabel, Insel, Mauer, Nudel, Schwester, Regel, Nummer, Tochter'))
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'faelle1-artikel': sortieren, 'faelle1-zusammen': zusammen, 'faelle1-mehrzahl': mehrzahl, 'faelle1-anzahl': anzahl }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'faelle1-artikel': sortieren, 'faelle1-zusammen': zusammen, 'faelle1-mehrzahl': mehrzahl, 'faelle1-anzahl': anzahl,
+  'faelle2-antippen': antippen, 'faelle2-frage': frageWaehlen, 'faelle2-ersatz': ersatzprobe, 'faelle2-form': formTippen }
 export const FAELLE_VORLAGEN = Object.keys(ERZEUGER)
-export const FAELLE_NAMEN: Record<string, string> = { 'faelle1-artikel': 'Nach Artikel sortieren', 'faelle1-zusammen': 'Zusammengesetzte Nomen', 'faelle1-mehrzahl': 'Mehrzahl eintippen', 'faelle1-anzahl': 'Einzahl, Mehrzahl oder beides?' }
+export const FAELLE_NAMEN: Record<string, string> = { 'faelle1-artikel': 'Nach Artikel sortieren', 'faelle1-zusammen': 'Zusammengesetzte Nomen', 'faelle1-mehrzahl': 'Mehrzahl eintippen', 'faelle1-anzahl': 'Einzahl, Mehrzahl oder beides?',
+  'faelle2-antippen': 'Satzteil antippen', 'faelle2-frage': 'Welche Frage passt?', 'faelle2-ersatz': 'Ersatzprobe machen', 'faelle2-form': 'Form eintippen' }
 /** Alle Aufgaben einer Vorlage */
 export const faelleAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd6', Number(vorlage[6]) as Aufgabe['stufe'], ERZEUGER[vorlage])

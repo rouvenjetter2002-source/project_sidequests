@@ -170,6 +170,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
 export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa1-artikel', stufe: 1, name: 'Den richtigen Artikel kennen', vorlagen: ['faelle1-artikel', 'faelle1-zusammen'] },
   { id: 'fa1-anzahl', stufe: 1, name: 'Einzahl und Mehrzahl bilden', vorlagen: ['faelle1-mehrzahl', 'faelle1-anzahl'] },
+  { id: 'fa2-fragen', stufe: 2, name: 'Nominativ und Akkusativ mit Fragen finden', vorlagen: ['faelle2-antippen', 'faelle2-frage'] },
+  { id: 'fa2-ersatz', stufe: 2, name: 'Mit der Ersatzprobe prüfen und bilden', vorlagen: ['faelle2-ersatz', 'faelle2-form'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
