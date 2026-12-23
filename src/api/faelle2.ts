@@ -16,20 +16,20 @@ export const zeilen = (t: string) => t.trim().split('\n')
 /** Mitten im Satz ist nur das Begleitwort klein, Namen und Nomen bleiben gross */
 export const mitte = (t: string) => (/^(der|die|das|den|dem|des|(ein|mein|dein|sein|ihr|unser|dies)(e|er|en|em|es)?) |^(ich|du|er|sie|wir)$/i.test(t) ? `${t[0].toLowerCase()}${t.slice(1)}` : t)
 
-/* ---------- Bestimmte Sätze: <Nominativ>, {Akkusativ}, [Dativ], *Verb* ---------- */
-/** 0 Nominativ, 1 Akkusativ, 2 Dativ */
-export type Fall = 0 | 1 | 2
-export interface Satz { text: string; woerter: string[]; /** Farbe pro Wort: 6 Nominativ, 7 Akkusativ, 8 Dativ, 1 Verb */ rolle: string[]; /** Pro Fall der Satzteil, leer, wenn er fehlt */ teil: string[]; verb: string[]; gesucht: Fall }
+/* ---------- Bestimmte Sätze: <Nominativ>, {Akkusativ}, [Dativ], (Genitiv), *Verb* ---------- */
+/** 0 Nominativ, 1 Akkusativ, 2 Dativ, 3 Genitiv */
+export type Fall = 0 | 1 | 2 | 3
+export interface Satz { text: string; woerter: string[]; /** Farbe pro Wort: 6 Nominativ, 7 Akkusativ, 8 Dativ, 9 Genitiv, 1 Verb */ rolle: string[]; /** Pro Fall der Satzteil, leer, wenn er fehlt */ teil: string[]; verb: string[]; gesucht: Fall }
 export function lies(t: string, gesucht: Fall): Satz {
   const woerter: string[] = [], rolle: string[] = []
   let r = ''
   for (const w of t.split(' ')) {
-    if (w[0] === '<') r = '6'; else if (w[0] === '{') r = '7'; else if (w[0] === '[') r = '8'; else if (w[0] === '*') r = '1'
-    woerter.push(w.replace(/[<>{}[\]*]/g, '')); rolle.push(r)
-    if (/[>}\]]|.\*/.test(w)) r = ''
+    if (w[0] === '<') r = '6'; else if (w[0] === '{') r = '7'; else if (w[0] === '[') r = '8'; else if (w[0] === '(') r = '9'; else if (w[0] === '*') r = '1'
+    woerter.push(w.replace(/[<>{}[\]()*]/g, '')); rolle.push(r)
+    if (/[>}\])]|.\*/.test(w)) r = ''
   }
   const mit = (f: string) => woerter.filter((_, i) => rolle[i] === f).map(nurWort)
-  return { text: woerter.join(' '), woerter, rolle, teil: ['6', '7', '8'].map((f) => mitte(mit(f).join(' '))), verb: mit('1'), gesucht }
+  return { text: woerter.join(' '), woerter, rolle, teil: ['6', '7', '8', '9'].map((f) => mitte(mit(f).join(' '))), verb: mit('1'), gesucht }
 }
 /** Die erste Hälfte fragt nach dem Nominativ, die zweite nach dem Akkusativ */
 const saetze = (t: string) => zeilen(t).map((x, i) => lies(x, i < 12 ? 0 : 1))

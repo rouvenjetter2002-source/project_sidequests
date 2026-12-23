@@ -274,16 +274,16 @@ export function akkOderDativ(s: Schwierigkeit): Roh[] {
 }
 
 /* ---------- Formen bilden. «+» nach der Grundform: Mehrzahl ---------- */
-const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen)$/
-type Genus = 'm' | 'f' | 'n' | 'p'
-function genus(g: string): Genus {
+const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen|Baby|Schwein)$/
+export type Genus = 'm' | 'f' | 'n' | 'p'
+export function genus(g: string): Genus {
   if (g.endsWith('+')) return 'p'
   const w = g.split(' ')
   if (/^(die|.*e)$/.test(w[0])) return 'f'
   if (/^(das|dieses)$/.test(w[0])) return 'n'
   return /^(ein|mein|dein)$/.test(w[0]) && w.length === 2 && NEUTRUM.test(w[1]) ? 'n' : 'm'
 }
-const ohnePlus = (g: string) => g.replace('+', '')
+export const ohnePlus = (g: string) => g.replace('+', '')
 /** der, das → dem; die → der; Mehrzahl: den und meist -n am Nomen */
 export function dativ(roh: string): string {
   const art = genus(roh), w = ohnePlus(roh).split(' '), e = art === 'f' ? 'er' : art === 'p' ? 'en' : 'em'
@@ -293,7 +293,7 @@ export function dativ(roh: string): string {
     return art === 'p' && !/[ns]$/.test(x) ? `${x}n` : x
   }).join(' ')
 }
-const forme = (roh: string, f: Fall) => (f === 2 ? dativ(roh) : genus(roh) === 'm' ? akkusativ(roh) : ohnePlus(roh))
+export const forme = (roh: string, f: Fall) => (f === 2 ? dativ(roh) : genus(roh) === 'm' ? akkusativ(roh) : ohnePlus(roh))
 
 const FORMEN = [`
 der Lehrer|Ich danke □.
