@@ -11,6 +11,7 @@ import BeetFigur from './BeetFigur.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
+import SprungStrahl from './SprungStrahl.vue'
 import WerteTabelle from './WerteTabelle.vue'
 
 const props = defineProps<{ bild: TheorieBild; vorher?: TheorieBild | null; /** Plakat: ohne Bewegung, nichts hervorgehoben */ still?: boolean }>()
@@ -93,6 +94,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
     </div></div>
     <WerteTabelle :spalten="b.spalten" :zahlen="tabZahlen" :hell="b.hell" mit-boegen :boegen="tabBoegen" :bogen-text="b.bogenText" />
   </div>
+
+  <SprungStrahl v-else-if="b.art === 'strahl'" :bild="b" :still="still" />
 
   <TrickFigur v-else-if="b.art === 'trick'" :schritte="b.schritte" :werte="b.werte" :bilder="b.bilder" :terme="b.terme" :hell="b.hell" mit-bild />
 
