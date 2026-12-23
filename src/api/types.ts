@@ -1272,6 +1272,8 @@ export interface AufgabeTeil {
   beet?: { breit: number; lang: number; kurz: number }
   /** Bild: die ersten Quadrate aus Plättchen (Figur n hat n Reihen mit je n Plättchen), auf Wunsch mit farbigen Zusatzreihen darunter */
   quadrate?: { bis: number; zusatz?: number }
+  /** Bild: ein Graph aus Punkten */
+  graph?: import('./lernenSek2Basis').GraphBild
   /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */
   text?: string
   /** Lückentext: pro Lücke Zahl-Eingabe oder Auswahl; Karten: eine Lücke pro Eintrag (ohne Antworten) */

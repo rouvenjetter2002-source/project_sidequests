@@ -9,9 +9,9 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen']
 /** Abgenommen, aber noch nicht freigeschaltet: Die Lehrperson entscheidet, wann die Kinder sie sehen */
-const WARTET: string[] = []
+const WARTET: string[] = ['m6-7-folgen-darstellen']
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks', 'rTerm', 'rTabelle', 'rFinden', 'rKette', 'rLesen', 'rGegen', 'rBeweis']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -33,7 +33,7 @@ for (const id of FERTIG) {
           const aufgaben = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === z)
           expect(aufgaben.length, `${z}: Übungsaufgaben`).toBeGreaterThan(0)
           for (const s of [1, 2, 3]) expect(aufgaben.filter((a) => a.schwierigkeit === s).length, `${z}: Schwierigkeit ${s}`).toBeGreaterThanOrEqual(12)
-          expect(aufgaben.some((a) => a.zahl || EINTIPPEN.includes(a.spiel?.art ?? '')), `${z}: Eingabe-Aufgaben`).toBe(true)
+          expect(aufgaben.some((a) => a.zahl || a.tabelle || EINTIPPEN.includes(a.spiel?.art ?? '')), `${z}: Eingabe-Aufgaben`).toBe(true)
           expect(PLAKAT_ZIELE, `${z}: Plakat`).toContain(z)
           expect(ICH_KANN[z], `${z}: Ich kann`).toBeTruthy()
           expect(kontrolle.has(z), `${z}: Lernkontrolle`).toBe(true)
@@ -58,7 +58,11 @@ for (const id of FERTIG) {
         for (const z of ziele) for (const a of aufgabenPool.filter((x) => lernzielVon(x.vorlage)?.id === z)) {
           const e = erklaerungFuer(a)
           expect(e, `${a.id}: Erklärung fehlt`).not.toBeNull()
-          expect(e!.karten[e!.karten.length - 2].richtig, a.id).toBe(antwortDer(a).richtig)
+          /* Tabelle ausfüllen: Der Weg endet bei einem der leeren Felder */
+          if (a.tabelle) expect(a.tabelle.werte.filter((_, i) => !a.tabelle!.gegeben[i]).map(String), a.id).toContain(e!.karten[e!.karten.length - 2].richtig)
+          /* Fehler in der Tabelle: Der Weg endet bei der richtigen Zahl für die falsche Spalte */
+          else if (a.tabelleFehler) expect(e!.karten[e!.karten.length - 2].richtig, a.id).toBe(String(a.tabelleFehler.werte[a.tabelleFehler.fehler]))
+          else expect(e!.karten[e!.karten.length - 2].richtig, a.id).toBe(a.antworten[a.richtig]?.svg ? `Bild ${'ABCD'[a.richtig]}` : antwortDer(a).richtig)
         }
       })
       it(`${niveau}: Wer von Figuren einer Folge liest, sieht sie oder alle ihre Zahlen`, () => {
