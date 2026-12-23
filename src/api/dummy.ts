@@ -11,6 +11,8 @@ import { neueQuests, questAntwort, questRunde, questsAbrechnen, questsAusDb, que
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { ohneGleiche } from './gleicheAufgabe'
+import { KOPF_THEMA } from './kopfrechnen'
+import { rangThemen } from './weiter'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe'
 import { shopPreiseLaden } from './shopPreise'
@@ -49,6 +51,7 @@ const faecher: Fach[] = [
 /** Standard-Themen für die Sek (nach Lehrplan 21). Pro Klasse einstellbar im Lehrer-Hub (später). */
 const themen: Thema[] = [
   { id: 'm1', fachId: 'mathe', name: 'Grundoperationen' },
+  { id: 'm21', fachId: 'mathe', name: 'Kopfrechnen' },
   { id: 'm13', fachId: 'mathe', name: 'Negative Zahlen' },
   { id: 'm14', fachId: 'mathe', name: 'Teilbarkeit und Primzahlen' },
   { id: 'm2', fachId: 'mathe', name: 'Brüche' },
@@ -125,7 +128,7 @@ const MAX_STERNE = 7
 /** Rang im Fach = kleinste Zahl Sterne über alle Themen (0 Sterne = noch kein Rang). */
 function rangAusThemen(liste: ThemaStand[]): Rang | null {
   if (liste.length === 0) return null
-  const kleinste = Math.min(...liste.map((x) => x.sterne))
+  const kleinste = Math.min(...rangThemen(liste).map((x) => x.sterne))
   return kleinste < 1 ? null : RAENGE[Math.min(kleinste, MAX_STERNE) - 1]
 }
 
@@ -135,7 +138,7 @@ export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { 
   const gewaehlt = w ? faecher.find((f) => f.id === w.fachId) : undefined
   if (w && gewaehlt) return { fachName: gewaehlt.name === 'Mathe' ? 'Mathematik' : gewaehlt.name, rang: RAENGE[w.nummer - 1] }
   const nachThema = new Map(stand.map((x) => [x.thema, x.sterne]))
-  const mathe = themen.filter((t) => t.fachId === 'mathe').map((t) => ({ sterne: nachThema.get(t.id) ?? 0 }))
+  const mathe = themen.filter((t) => t.fachId === 'mathe').map((t) => ({ themaId: t.id, sterne: nachThema.get(t.id) ?? 0 }))
   const rang = rangAusThemen(mathe as ThemaStand[])
   return rang ? { fachName: 'Mathematik', rang } : null
 }
@@ -1108,11 +1111,13 @@ export const dummyApi: Api = {
     const vorlagenStufe = nurVorlage && pool.every(a => a.stufe === pool[0]?.stufe) ? pool[0]?.stufe : undefined
     const stufe = nurStufe ?? vorlagenStufe ?? gewaehlt.stufe
     const grundRunde = themaId === 'm1' && !nurBisStufe && !nurLernziele?.length
-    const stufenPool = grundRunde ? pool.filter(a => a.stufe === stufe) : pool
+    /* Beim Kopfrechnen kommen dieselben Rechnungen mit der Zeit wieder, das gehört zum Üben */
+    const nurDiesesLevel = grundRunde || (themaId === KOPF_THEMA && !nurBisStufe && !nurLernziele?.length)
+    const stufenPool = nurDiesesLevel ? pool.filter(a => a.stufe === stufe) : pool
     const frisch = stufenPool.filter(a => !gesehen.has(a.id))
     // Wenn eine Schwierigkeit fast ausgeschöpft ist, bleiben Aufgaben dieses Levels im Spiel.
     const kandidaten = [...frisch]
-    if (grundRunde) {
+    if (nurDiesesLevel) {
       for (const grad of [1, 2, 3]) {
         if (frisch.filter(a => (a.schwierigkeit ?? 2) === grad).length < RUNDENLAENGE) {
           kandidaten.push(...stufenPool.filter(a => (a.schwierigkeit ?? 2) === grad && gesehen.has(a.id)))

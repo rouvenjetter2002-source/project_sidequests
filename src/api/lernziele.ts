@@ -2,6 +2,7 @@
   Lernziele: Jeder Aufgabentyp gehört zu einem Lernziel.
   Eine Runde prüft jedes Lernziel der Stufe mindestens einmal. Wer alles richtig hat, hat alle Lernziele gezeigt.
 */
+import { KOPF_THEMA, KOPF_TYPEN } from './kopfrechnen'
 import type { Stufe } from './types'
 
 export interface Lernziel {
@@ -134,7 +135,7 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w7-kreise', stufe: 7, name: 'Mit Umkreis, Inkreis und Thaleskreis arbeiten', vorlagen: ['winkel7-kreismitte', 'winkel7-thales', /* früher */ 'umkreis-inkreis', 'thaleskreis'] },
 ]
 
-/** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
+/** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel) */
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
@@ -164,6 +165,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund7-begruenden', themaId: 'm1', stufe: 7, name: 'Behauptungen prüfen und Muster nutzen', vorlagen: ['grund7-widerlege', 'grund7-summen'] },
   { id: 'grund-l7-vereinfachen', themaId: 'm1', stufe: 7, name: 'Zahlen geschickt umformen und Produkte vergleichen', vorlagen: ['grund-vereinfachen', 'grund-produktvergleich'] },
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
+  /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
+  ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
   ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

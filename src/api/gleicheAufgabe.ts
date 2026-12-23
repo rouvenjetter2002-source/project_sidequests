@@ -28,6 +28,9 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
 /** Für ein Kind sieht es gleich aus: gleiche Frage mit gleicher Antwort, auch wenn das Bild etwas anders ist */
 export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (!a.frage) return a.id
+  /* Kopfrechnen: 4 ⋅ 9, 9 ⋅ 4 und 4 ⋅ ? = 36 sind in einer Runde dieselbe Rechnung */
+  const kopf = /^kopf\d-[a-z]+-([^_]+)_/.exec(a.id)
+  if (kopf) return `kopf|${kopf[1]}`
   const s = a.spiel
   if (s?.art === 'wDrehen') return `${a.vorlage}|${s.ziel}`
   if (a.vorlage === 'winkel1-teile' || a.vorlage === 'winkel6-reihenfolge') return `${a.vorlage}|${ohneNamen(a.frage)}`
