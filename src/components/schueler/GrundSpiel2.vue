@@ -125,9 +125,9 @@ function nummer(i: number) {
     <template v-else>
       <ul class="gs-liste">
         <li v-for="(k, i) in karten" :key="i">
-          <div v-if="spiel.art === 'verteilen'" class="gs-reihe" :class="marke(i)" role="group" :aria-label="kartenText(k)">
+          <div v-if="spiel.art === 'verteilen'" class="gs-reihe wahlgruppe" :class="marke(i)" role="group" :aria-label="kartenText(k)">
             <b>{{ kartenText(k) }}</b>
-            <button v-for="w in ['k', 'g']" :key="w" type="button" class="gs-seite" :class="{ 'gs-seite--an': ein[i] === w }" :aria-pressed="ein[i] === w" :disabled="gesperrt" @click="setze(i, w)">{{ w === 'k' ? 'kleiner' : 'grösser' }}</button>
+            <button v-for="w in ['k', 'g']" :key="w" type="button" class="gs-seite wahlknopf" :class="{ 'wahlknopf--b': w === 'g', 'wahlknopf--an': ein[i] === w }" :aria-pressed="ein[i] === w" :disabled="gesperrt" @click="setze(i, w)">{{ w === 'k' ? 'kleiner' : 'grösser' }}</button>
           </div>
           <button v-else type="button" class="gs-reihe" :class="[marke(i), { 'gs-reihe--an': ein[i] }]" :aria-pressed="!!ein[i]" :disabled="gesperrt" @click="spiel.art === 'ordnen' ? nummer(i) : setze(i, ein[i] ? '' : '1')">
             <b>{{ kartenText(k) }}<template v-if="k.ergebnis !== undefined"> = {{ tausender(k.ergebnis) }}</template></b>
@@ -182,7 +182,6 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-reihe b { flex: 1; white-space: nowrap; }
 .gs-reihe--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 .gs-seite { padding: var(--abstand-2); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
-.gs-seite--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
 .gs-zusatz { color: var(--aufg-gold-text); font-weight: var(--gewicht-fett); white-space: nowrap; }
 .gs-nummer { display: grid; place-items: center; width: 1.9em; height: 1.9em; border: var(--linie-mittel) dashed var(--aufg-trenner); border-radius: 50%; font-weight: var(--gewicht-fett); }
 .gs-nummer--an { border-style: solid; border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }

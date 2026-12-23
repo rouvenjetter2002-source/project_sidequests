@@ -118,9 +118,9 @@ const FARBNAME = (f: string) => (s.value.art !== 'aStrahl' ? '' : f === 'A' ? `$
 
     <!-- Zettel-Detektiv -->
     <template v-else-if="s.art === 'aDetektiv'">
-      <div class="al-zettel al-zettel--liste" role="group" aria-label="Zettel">
-        <component :is="s.termWaehlbar ? 'button' : 'div'" :type="s.termWaehlbar ? 'button' : undefined" class="al-zeile al-zeile--kopf" :class="[s.termWaehlbar ? 'al-tippbar' : '', ein[0] === 't' ? ['al-an', marke(0)] : '']" :disabled="s.termWaehlbar ? gesperrt : undefined" @click="s.termWaehlbar && verdaechtig('t')"><span>n {{ s.viele }}</span><b>{{ alltagTerm(s.gezeigt) }} Fr.</b></component>
-        <button v-for="(z, i) in s.zeilen" :key="i" type="button" class="al-zeile al-tippbar" :class="ein[0] === String(i) ? ['al-an', marke(0)] : ''" :aria-pressed="ein[0] === String(i)" :disabled="gesperrt" @click="verdaechtig(String(i))"><span>{{ z.n }} {{ s.viele }}</span><b>{{ z.betrag }} Fr.</b></button>
+      <div class="al-zettel al-zettel--liste al-zettel--wahl wahlgruppe" role="group" aria-label="Zettel">
+        <component :is="s.termWaehlbar ? 'button' : 'div'" :type="s.termWaehlbar ? 'button' : undefined" class="al-zeile al-zeile--kopf" :class="[s.termWaehlbar ? 'wahlknopf wahlknopf--f' : '', ein[0] === 't' ? ['wahlknopf--an', marke(0)] : '']" :disabled="s.termWaehlbar ? gesperrt : undefined" @click="s.termWaehlbar && verdaechtig('t')"><span>n {{ s.viele }}</span><b>{{ alltagTerm(s.gezeigt) }} Fr.</b></component>
+        <button v-for="(z, i) in s.zeilen" :key="i" type="button" class="al-zeile wahlknopf" :class="[`wahlknopf--${'abcde'[i % 5]}`, ein[0] === String(i) ? ['wahlknopf--an', marke(0)] : '']" :aria-pressed="ein[0] === String(i)" :disabled="gesperrt" @click="verdaechtig(String(i))"><span>{{ z.n }} {{ s.viele }}</span><b>{{ z.betrag }} Fr.</b></button>
       </div>
       <label class="al-ganz" :class="{ 'al-aus': !ein[0] }">{{ ein[0] === 't' ? 'Richtiger Term:' : 'Richtiger Preis:' }}
         <input :class="marke(1)" class="al-term" type="text" :inputmode="ein[0] === 't' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" spellcheck="false" :value="ein[1]" :disabled="gesperrt || !ein[0]" @input="tippe($event, 1, ein[0] === 't' ? 'term' : 'zahl')" @keydown.enter.prevent="enter" />
@@ -264,9 +264,8 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .al-zeile b { white-space: nowrap; }
 .al-zeile--kopf { border: 0; border-bottom: var(--linie-mittel) solid var(--aufg-chip-rand); background: none; }
 .al-zeile--summe { border-top: var(--linie-mittel) solid var(--aufg-chip-rand); }
-.al-tippbar { background: none; border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); }
-.al-tippbar.al-zeile--kopf { border-bottom-color: var(--aufg-chip-rand); }
-.al-tippbar.al-an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+.al-zettel--wahl { gap: var(--abstand-3); }
+.al-zettel--wahl .wahlknopf { padding: 0 var(--abstand-3); }
 .al-klecks { display: inline-flex; align-items: center; gap: var(--abstand-2); }
 .al-klecks input { background: var(--aufg-antwort-c-kante); border-color: var(--aufg-antwort-c-kante); color: var(--farbe-text); border-radius: 46% 54% 50% 50% / 55% 45% 58% 42%; }
 
@@ -326,10 +325,10 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .al-fB { background: var(--aufg-antwort-b-1); color: var(--farbe-kopf); }
 .al-fG { background: var(--aufg-antwort-c-1); color: var(--farbe-kopf); }
 
-.al-richtig, .al-zettel input.al-richtig, .al-tippbar.al-an.al-richtig { border-color: var(--aufg-richtig-2); }
-.al-fast, .al-zettel input.al-fast, .al-tippbar.al-an.al-fast { border-color: var(--aufg-antwort-b-2); }
+.al-richtig, .al-zettel input.al-richtig { border-color: var(--aufg-richtig-2); }
+.al-fast, .al-zettel input.al-fast { border-color: var(--aufg-antwort-b-2); }
 .al-zahl.al-fast { box-shadow: 0 0 0 var(--linie-mittel) var(--aufg-antwort-b-2); }
-.al-loesung, .al-zettel input.al-loesung, .al-tippbar.al-an.al-loesung { border-color: var(--aufg-richtig-2); border-style: dashed; }
+.al-loesung, .al-zettel input.al-loesung { border-color: var(--aufg-richtig-2); border-style: dashed; }
 
 @keyframes al-rein { from { transform: translateY(-14px); opacity: 0; } }
 .al-fall-enter-active { transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.6, 1), opacity 0.2s; }

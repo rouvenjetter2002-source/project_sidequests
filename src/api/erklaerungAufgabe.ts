@@ -24,7 +24,7 @@ import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './er
 import { heftJetztDu } from './erklaerungHeft'
 import { BRUCH2_WEGE } from './erklaerungBruch2'
 import { BRUCH5_WEGE } from './erklaerungBruch5'
-import { KOPF_WEGE } from './erklaerungKopf'
+import { KOPF_WEGE, kopfArt } from './erklaerungKopf'
 import { TERM_WEGE } from './erklaerungTerm'
 import { TERM5_WEGE } from './erklaerungTerm5'
 import { gleicherTerm } from './termRechner'
@@ -111,7 +111,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
 /* Kopfrechnen: gleiche Form der Rechnung, zum Beispiel «7 ⋅ ? = 56» */
-const heftArt = (a: Aufgabe) => (a.vorlage ?? '') in KOPF_WEGE ? `${a.vorlage}|${a.frage.replace(/\d+/g, '')}` : `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
+const heftArt = (a: Aufgabe) => (a.vorlage ?? '') in KOPF_WEGE ? `${a.vorlage}|${kopfArt(a)}` : `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
 const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : RECHTECK_ERKLAERT.includes(a.vorlage ?? '') ? rechteckBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 let heftNach: Map<string, Aufgabe[]> | null = null

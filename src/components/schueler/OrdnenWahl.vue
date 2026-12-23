@@ -228,7 +228,7 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
   box-sizing: border-box;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%);
+  background: linear-gradient(180deg, var(--a1), var(--a2));
   box-shadow: 0 5px 0 var(--kante);
   color: var(--aufg-frage-text);
   font: inherit;

@@ -28,7 +28,7 @@ const feld = computed(() => {
       stil: { '--dy': `${(letzte < 0 ? -ABSTAND : ort(letzte) - ort(y))}px`, animationDelay: weg ? '0s' : props.fertig ? verzug(neu ? y - letzte - 1 : y, b.platz) : `${y * 0.05}s` },
     }
   })
-  return { b: ort(b.spalten - 1) + 10, h: ort(b.platz - 1) + 10, spalten: Array.from({ length: b.spalten }, (_, x) => ort(x)), plaetze, reihen }
+  return { b: ort(b.spalten - 1) + 10, h: ort(b.platz - 1) + 10, spalten: Array.from({ length: b.spalten }, (_, x) => ort(x)), plaetze, reihen, wert: b.wert?.[props.fertig ? 1 : 0] ?? '' }
 })
 
 const BREIT = 68, HOCH = 42
@@ -63,12 +63,12 @@ const schachteln = computed(() => {
   <div class="ke">
     <svg v-if="feld" class="ke-svg" :viewBox="`0 0 ${feld.b} ${feld.h}`" :style="{ maxWidth: `${feld.b * 1.1}px` }" role="img" :aria-label="`Punktefeld, in jeder Reihe ${bild.art === 'feld' ? bild.spalten : 0} Punkte`">
       <g v-for="p in feld.plaetze" :key="p.y"><circle v-for="x in feld.spalten" :key="x" :cx="x" :cy="p.y" r="7.5" :class="`ke-${p.art}`" /></g>
-      <g v-for="r in feld.reihen" :key="`${bild.zeile.t}${r.nr}`" :class="r.bewegung && `ke-reihe--${r.bewegung}`" :style="r.stil"><circle v-for="x in feld.spalten" :key="x" :cx="x" :cy="r.y" r="7.5" :class="`ke-${r.farbe}`" /></g>
+      <g v-for="r in feld.reihen" :key="`${bild.zeile.t}${r.nr}`" :class="r.bewegung && `ke-reihe--${r.bewegung}`" :style="r.stil"><circle v-for="x in feld.spalten" :key="x" :cx="x" :cy="r.y" r="7.5" :class="`ke-${r.farbe}`" /><template v-if="feld.wert"><text v-for="x in feld.spalten" :key="`t${x}`" class="ke-wert" :class="{ 'ke-wert--klein': feld.wert.length > 2 }" :x="x" :y="r.y">{{ feld.wert }}</text></template></g>
     </svg>
     <svg v-else-if="schachteln" class="ke-svg" :viewBox="`0 0 ${schachteln.b} ${schachteln.h}`" :style="{ maxWidth: `${schachteln.b * 1.15}px` }" role="img" aria-label="Schachteln mit Stiften">
       <g v-for="(k, i) in schachteln.kisten" :key="i" :transform="`translate(${k.x} ${k.y})`">
         <g :class="{ 'ke-reihe--huepft': k.huepft }" :style="{ animationDelay: k.verzug }">
-          <rect class="ke-kiste" :width="BREIT - 4" :height="HOCH - 2" rx="7" />
+          <rect class="ke-kiste" :class="{ 'ke-kiste--leer': k.voll }" :width="BREIT - 4" :height="HOCH - 2" rx="7" />
           <rect class="ke-kiste ke-kiste--voll" :class="{ 'ke-kiste--leer': !k.voll }" :width="BREIT - 4" :height="HOCH - 2" rx="7" :style="{ transitionDelay: k.rand }" />
           <circle v-for="(s, j) in k.stifte" :key="j" :cx="s.x" :cy="s.y" r="4.6" :class="[`ke-${s.farbe}`, { 'ke-stift--neu': s.neu }]" :style="{ animationDelay: s.verzug }" />
         </g>
@@ -88,6 +88,8 @@ const schachteln = computed(() => {
 .ke-kiste { fill: none; stroke: var(--aufg-knoten-leer-rand); stroke-width: 2; stroke-dasharray: 5 5; }
 .ke-kiste--voll { stroke: var(--aufg-gold-rand); stroke-dasharray: none; transition: opacity 0.3s; }
 .ke-kiste--leer { opacity: 0; }
+.ke-wert { font-size: 9px; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-knopf-text); }
+.ke-wert--klein { font-size: 7px; }
 .ke-zeile { margin: 0; min-height: 1.4em; font-size: var(--spiel-schrift); text-align: center; }
 
 .ke-reihe--auf { animation: ke-auf 0.3s ease-out both; }

@@ -1,0 +1,30 @@
+/* Auswahl in den Spiel-Aufgaben: gleicher Knopf wie bei allen Auswahl-Fragen (ganz farbig, Feld weiss).
+   Nur für «eine Antwort aus mehreren». Karten zum Ziehen, Legen oder Sortieren bleiben dunkel.
+   «:not(#x)» sorgt dafür, dass diese Regeln vor den Regeln der einzelnen Spiele gelten. */
+.wahlknopf:not(#x) {
+  --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
+  border: 0; border-radius: var(--radius); background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 4px 0 var(--kante);
+  color: var(--aufg-frage-text); font-weight: var(--gewicht-fett); cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+}
+.wahlknopf--b:not(#x) { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.wahlknopf--c:not(#x) { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.wahlknopf--d:not(#x) { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.wahlknopf--e:not(#x) { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
+.wahlknopf--f:not(#x) { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
+.wahlknopf:not(#x):not(:disabled):hover { filter: brightness(1.08); }
+.wahlknopf:not(#x):not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.wahlknopf:not(#x):disabled { cursor: default; }
+.wahlknopf:not(#x):disabled:not(.wahlknopf--an) { opacity: 0.35; }
+.wahlknopf:not(#x) small.wahlknopf__nr, .wahlknopf__nr:not(#x) {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 2em; width: auto; height: 2em; padding: 0 0.4em;
+  font-size: var(--text-normal); font-weight: var(--gewicht-fett); white-space: nowrap; color: var(--bu); background: var(--aufg-buchstabe-flaeche); border-radius: var(--radius-klein);
+}
+/* Knopf mit Buchstabe oder Nummer links */
+.wahlknopf--feld:not(#x) { display: flex; align-items: center; gap: var(--abstand-3); text-align: left; }
+/* Gewählt: heller Ring, die anderen treten zurück. Nach «Prüfen»: grün richtig, orange noch nicht */
+.wahlgruppe:has(.wahlknopf--an) .wahlknopf:not(#x):not(.wahlknopf--an):not(:disabled) { opacity: 0.6; }
+.wahlknopf--an:not(#x) { opacity: 1; outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }
+.wahlknopf--an:not(#x)[class*='-richtig'], .wahlknopf--an:not(#x)[class*='-loesung'] { outline-color: var(--aufg-richtig-ring); }
+.wahlknopf--an:not(#x)[class*='-fast'] { outline-color: var(--aufg-fast-ring); }
+/* In den Erklärungen stehen die Antworten ohne Buchstabe */
+.ae .wahlknopf__nr--ab:not(#x) { display: none; }
