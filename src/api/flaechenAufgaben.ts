@@ -17,6 +17,8 @@ export const FLAECHEN_NAMEN: Record<string, string> = {
   'flaechen1-rand': 'Ameise am Rand', 'flaechen1-gehege': 'Gehege bauen', 'flaechen1-boden': 'Unter dem Teppich', 'flaechen1-gleich': 'Gleich viel Platz',
   'flaechen2-sortieren': 'Rand oder innen?', 'flaechen2-wunsch': 'Rechteck nach Wunsch', 'flaechen2-zimmer': 'Zimmer ausmessen', 'flaechen2-plan': 'Der Plan ist zerrissen',
 }
+/** Zahl und Einheit bleiben auf der gleichen Zeile */
+const zusammen = (t: string) => t.replace(/(\d) (?=c?m²?(\W|$))/g, '$1\u00a0')
 const rohe = new Map<string, FRoh>()
 /** Alle Aufgaben einer Vorlage */
 export function flaechenAufgaben(vorlage: string, themaId = 'm7'): Aufgabe[] {
@@ -24,7 +26,7 @@ export function flaechenAufgaben(vorlage: string, themaId = 'm7'): Aufgabe[] {
   return ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((r, i): Aufgabe => {
     const id = `${vorlage}-${schwierigkeit}-${i}`, w = r.wahl
     rohe.set(id, r)
-    const gemeinsam = { id, vorlage, themaId, stufe, schwierigkeit, frage: r.frage, hinweise: [...r.hinweise], erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg } }
+    const gemeinsam = { id, vorlage, themaId, stufe, schwierigkeit, frage: zusammen(r.frage), hinweise: [...r.hinweise], erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg } }
     if (w) {
       /* Alle Bilder im gleichen Massstab */
       const m = [w.muster, ...w.figuren.map((x) => x.f)].map(masse), gross = { b: Math.max(...m.map((x) => x.b)), h: Math.max(...m.map((x) => x.h)) }

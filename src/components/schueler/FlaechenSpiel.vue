@@ -176,7 +176,7 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
         <path :d="plan.flaeche" class="fs-planinnen" /><path v-if="plan.netz" :d="plan.netz" class="fs-plannetz" /><path :d="plan.umriss" class="fs-planrand" />
         <text v-if="plan.tb" :x="plan.bb / 2" y="-14">{{ plan.tb }}</text><text v-if="plan.th" x="-34" :y="plan.hh / 2 + 7">{{ plan.th }}</text><text v-if="plan.innen" :x="plan.bb / 2" :y="plan.hh / 2 + 8">{{ plan.innen }}</text>
       </svg>
-      <div class="fs-zahlen">
+      <div class="fs-zahlen" :class="{ 'fs-zahlen--zwei': s.felder.length > 1 }">
         <label v-for="(f, i) in s.felder" :key="i" class="fs-antwort"><span>{{ f.name }}:</span><input type="text" :inputmode="Number.isInteger(f.wert) ? 'numeric' : 'decimal'" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span class="fs-einheit">{{ f.einheit }}</span></label>
       </div>
     </template>
@@ -230,6 +230,7 @@ input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offs
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 
 .fs-zahlen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-5); }
+.fs-zahlen--zwei .fs-antwort > span:first-child { min-width: 4.4em; text-align: right; }
 .fs-einheit { min-width: 1.6em; }
 .fs .fs-seiten { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); }
 .fs-plan { display: block; width: min(100%, calc(var(--b) * 1px)); }

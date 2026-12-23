@@ -105,8 +105,8 @@ const paare = computed(() => {
     const ende = (s.lang ? b / 2 : b + h / 2) * kk, seite = s.r ? 1 : -1
     const rx = mal(mx - halb + ende, mx + (s.r ? 0 : -2 * halb) + ende, zu), ry = mal(my + seite * 24, my, zu)
     const cx = mal(s.x, rx, auf), cy = mal(s.y, ry, auf)
-    const zeigen = x.weg ? (x.weg === 'lang') === s.lang || props.fertig : !x.ohne || props.fertig
-    return { lang: s.lang, d: `M${(-s.n * kk) / 2} 0H${(s.n * kk) / 2}`, ort: `translate(${cx} ${cy}) rotate(${mal(s.w, 0, auf)})`, tx: cx + mal(s.sx, 0, auf), ty: cy + mal(s.sy, s.r ? 28 : -14, auf), text: zeigen ? String(s.n) : '', leise: !!x.weg && props.fertig && (x.weg === 'lang') === s.lang }
+    const zeigen = x.weg ? (x.weg === 'lang') === s.lang || props.fertig : !x.ohne || (x.ohne === 'zuerst' && props.fertig)
+    return { lang: s.lang, d: `M${(-s.n * kk) / 2} 0H${(s.n * kk) / 2}`, ort: `translate(${cx} ${cy}) rotate(${mal(s.w, 0, auf)})`, tx: cx + mal(s.sx, 0, auf), ty: cy + mal(s.sy, s.r ? mal(28, -14, zu) : -14, auf), text: zeigen ? String(s.n) : '', leise: !!x.weg && props.fertig && (x.weg === 'lang') === s.lang }
   })
   return { hoch, l }
 })

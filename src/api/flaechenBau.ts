@@ -28,9 +28,9 @@ export type FBild =
       «zu»: Danach verändert sich das Rechteck. «lab»: Schrift oben und links.
       «offen»: Leere Reihen haben noch keine Linien, damit das Bild die Zahl nicht verrät */
   | { art: 'feld'; b: number; h: number; reihen?: number; bis?: number; zaun?: 'danach' | 'da'; zu?: [number, number]; lab?: [string, string]; offen?: boolean }
-  /** Danach lösen sich die vier Seiten und legen sich zu zwei gleichen Paaren. «ohne»: Zahlen erst danach.
+  /** Danach lösen sich die vier Seiten und legen sich zu zwei gleichen Paaren. «ohne»: Zahlen erst danach oder nie.
       «reihe»: Sie liegen schon als Paare und werden danach eine einzige Strecke. «weg»: Diese Seite ist bekannt und tritt danach zurück */
-  | { art: 'paare'; b: number; h: number; ohne?: boolean; reihe?: boolean; weg?: 'lang' | 'kurz' }
+  | { art: 'paare'; b: number; h: number; ohne?: 'zuerst' | 'immer'; reihe?: boolean; weg?: 'lang' | 'kurz' }
 
 /** Vier Bilder zur Auswahl (gewöhnliche Aufgabe mit Antworten) */
 export interface FWahl { muster: FFigur; figuren: { f: FFigur; text: string }[]; richtig: number; tipp: string }

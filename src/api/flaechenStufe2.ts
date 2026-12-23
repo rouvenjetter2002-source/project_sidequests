@@ -76,13 +76,12 @@ const sortieren: FErzeuger = (s) => sammle(7500 + s, (z) => {
   karten = gemischt(z, karten)
   const koerbe = ['Umfang', 'Fläche', ...(s === 3 ? ['beides'] : [])]
   const tipp = (k: number) => (s === 2 ? 'Schau auf die Einheit. Mit einem Meter misst man eine Strecke, mit einem Quadratmeter zählt man Quadrate.' : k === 2 ? 'Lies sie noch einmal genau. Werden dort zwei Dinge gemacht?' : 'Geht es dort um den Rand oder um das Innere?')
-  const an = (k: number) => karten.filter((c) => c.korb === k).map((c) => `«${c.text}»`).join(', ')
   const b = von(z, 4, 7), h = von(z, 3, b - 1)
   return {
     schluessel: karten.map((k) => k.text).sort().join('|'),
     frage: s === 2 ? 'Welche Angabe ist ein Umfang, welche ist eine Fläche? Sortiere die Karten.' : 'Was musst du wissen: den Umfang oder die Fläche? Sortiere die Karten.',
     spiel: { art: 'wSortieren', karten: karten.map((k) => ({ text: k.text })), koerbe, richtig: karten.map((k) => k.korb), tipps: karten.map((k) => tipp(k.korb)) },
-    weg: koerbe.map((k, i) => `${k === 'beides' ? 'Beides' : k}: ${an(i)}.`).join(' '),
+    weg: s === 2 ? 'Mit m und cm misst man den Umfang, mit m² und cm² die Fläche.' : `Beim Umfang geht es um den Rand, bei der Fläche um das Innere.${s === 3 ? ' Bei «beides» braucht es den Rand und das Innere.' : ''}`,
     hinweise: [s === 2 ? 'Welche Einheit steht hinter der Zahl?' : 'Stell dir vor, du machst es selbst. Wo arbeitest du?', s === 2 ? 'Der Umfang ist eine Länge. Die Fläche misst man mit Quadraten.' : 'Der Umfang ist der Weg rundherum. Die Fläche ist alles, was innen liegt.', karten[0].hilfe],
     schritte: () => [...beetSchritte(b, h), strecken(b, h)],
   }
@@ -92,7 +91,7 @@ const sortieren: FErzeuger = (s) => sammle(7500 + s, (z) => {
 const B = 10, H = 8
 const rechteckText = (b: number, h: number) => (b <= B && h <= H ? `0,0,${b},${h}` : `0,0,${h},${b}`)
 const passt = (b: number, h: number) => (b <= B && h <= H) || (h <= B && b <= H)
-const haelfte = (u: number, b: number, h: number) => zk('Der halbe Umfang', `Länge und Breite sind zusammen die Hälfte vom Umfang. Wie viel ist die Hälfte von ${u}?`, 'Hälfte:', u / 2, `Welche Zahl musst du verdoppeln, damit es ${u} gibt?`, `${u} : 2 = ${u / 2}. Länge und Breite sind zusammen ${u / 2}.`, { art: 'paare', b, h, ohne: true })
+const haelfte = (u: number, b: number, h: number) => zk('Der halbe Umfang', `Länge und Breite sind zusammen die Hälfte vom Umfang. Wie viel ist die Hälfte von ${u}?`, 'Hälfte:', u / 2, `Welche Zahl musst du verdoppeln, damit es ${u} gibt?`, `${u} : 2 = ${u / 2}. Länge und Breite sind zusammen ${u / 2}.`, { art: 'paare', b, h, ohne: 'immer' })
 const wunsch: FErzeuger = (s) => sammle(7600 + s, (z) => {
   if (s === 1) {
     const a = von(z, 2, 8), c = von(z, 2, 10), f = a * c
@@ -226,7 +225,7 @@ const plan: FErzeuger = (s) => sammle(7800 + s, (z, i) => {
       weg: `Eine Seite: ${u} : 4 = ${a}. Fläche: ${a} ⋅ ${a} = ${f}, also ${f} m².`,
       hinweise: ['Was ist gegeben, und was ist gesucht?', 'Beim Quadrat sind alle vier Seiten gleich lang.', 'Teile den Umfang durch 4.'],
       schritte: () => [
-        zk('Eine Seite', `Ein Quadrat hat vier gleich lange Seiten. Zusammen sind sie ${u} m lang. Wie lang ist eine Seite?`, 'Meter:', a, `Teile ${u} in vier gleiche Teile.`, `${u} : 4 = ${a}. Eine Seite ist ${a} m lang.`, { art: 'paare', b: a, h: a, ohne: true }),
+        zk('Eine Seite', `Ein Quadrat hat vier gleich lange Seiten. Zusammen sind sie ${u} m lang. Wie lang ist eine Seite?`, 'Meter:', a, `Teile ${u} in vier gleiche Teile.`, `${u} : 4 = ${a}. Eine Seite ist ${a} m lang.`, { art: 'paare', b: a, h: a, ohne: 'zuerst' }),
         zk('Eine Reihe', `Das Quadrat ist ${a} m lang. Wie viele Quadrate mit 1 m² liegen in einer Reihe?`, 'Quadrate:', a, 'Auf jeden Meter passt ein Quadrat.', `In einer Reihe liegen ${a} Quadrate. Es gibt auch ${a} Reihen.`, { art: 'feld', b: a, h: a, reihen: 0, bis: 1, lab: [`${a} m`, `${a} m`] }),
       ],
     }
