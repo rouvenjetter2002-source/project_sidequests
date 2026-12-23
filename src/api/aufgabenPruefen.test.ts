@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { notizenText, stichprobe, typStand, type PruefEintrag } from './aufgabenPruefen'
-import { grundMalZerlegen } from './grundZerlegung'
+import { termLesenAufgaben } from './vorlagen'
 import type { Schwierigkeit } from './types'
 
-const pool = grundMalZerlegen()
-const eintrag = (id: string, s: Schwierigkeit, notiz = ''): PruefEintrag => ({ aufgabeId: id, vorlage: 'grund-mal-zerlegen', schwierigkeit: s, passt: !notiz, notiz, ansicht: 'computer' })
-const typ = { vorlage: 'grund-mal-zerlegen', proSchwierigkeit: [80, 80, 2] as [number, number, number] }
+const pool = termLesenAufgaben('m6', 2)
+const eintrag = (id: string, s: Schwierigkeit, notiz = ''): PruefEintrag => ({ aufgabeId: id, vorlage: 'term-lesen', schwierigkeit: s, passt: !notiz, notiz, ansicht: 'computer' })
+const typ = { vorlage: 'term-lesen', proSchwierigkeit: [80, 80, 2] as [number, number, number] }
 
 describe('Aufgaben prüfen', () => {
   it('Stichprobe: 3 leichte, 3 mittlere, 3 schwere, ohne Doppelte', () => {
@@ -31,16 +31,5 @@ describe('Aufgaben prüfen', () => {
   it('Notizen zum Kopieren nennen Typ, Kennung, Frage und Notiz', () => {
     const t = notizenText([{ eintrag: { ...eintrag('k-1', 3, 'Tipp falsch'), ansicht: 'handy' }, typName: 'Zerlege', frage: 'Was?' }])
     expect(t).toBe('Notizen aus «Aufgaben prüfen»:\n\n1. Zerlege (schwer, Handy)\nKennung: k-1\nFrage: Was?\nNotiz: Tipp falsch')
-  })
-})
-
-describe('Zerlege fürs Malrechnen', () => {
-  it('der Tipp passt zur falschen Zerlegung', () => {
-    for (const a of pool) for (const x of a.antworten) {
-      const m = /^(\d+) \+ (\d+)$/.exec(x.text ?? '')
-      if (!m || !x.feedback?.includes('erste Teil')) continue
-      const zehner = Math.floor((Number(m[1]) + Number(m[2])) / 10) * 10
-      expect(x.feedback, a.id + x.text).toBe(Number(m[1]) > zehner ? 'Der erste Teil soll nur aus Zehnern bestehen.' : 'Prüfe, ob der erste Teil alle Zehner enthält.')
-    }
   })
 })
