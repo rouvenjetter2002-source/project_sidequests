@@ -34,6 +34,7 @@ const passt = computed(() => props.bild.wortart !== null)
 .wp-art--6 { --farbe-art: var(--fall-nominativ); }
 .wp-art--7 { --farbe-art: var(--fall-akkusativ); }
 .wp-art--8 { --farbe-art: var(--fall-dativ); }
+.wp-art--9 { --farbe-art: var(--fall-genitiv); }
 .wp-nein { --farbe-art: var(--aufg-falsch); }
 @media (prefers-reduced-motion: reduce) { .wp * { transition: none; } }
 </style>

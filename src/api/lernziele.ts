@@ -174,6 +174,8 @@ export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa2-ersatz', stufe: 2, name: 'Mit der Ersatzprobe prüfen und bilden', vorlagen: ['faelle2-ersatz', 'faelle2-form'] },
   { id: 'fa3-finden', stufe: 3, name: 'Den Dativ finden', vorlagen: ['faelle3-antippen', 'faelle3-fall'] },
   { id: 'fa3-bilden', stufe: 3, name: 'Den Dativ bilden', vorlagen: ['faelle3-form', 'faelle3-luecken'] },
+  { id: 'fa4-genitiv', stufe: 4, name: 'Den Genitiv erkennen und bilden', vorlagen: ['faelle4-antippen', 'faelle4-von'] },
+  { id: 'fa4-alle', stufe: 4, name: 'Alle vier Fälle unterscheiden', vorlagen: ['faelle4-tabelle', 'faelle4-fall'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
