@@ -1113,7 +1113,9 @@ export const dummyApi: Api = {
     const grundRunde = themaId === 'm1' && !nurBisStufe && !nurLernziele?.length
     /* Beim Kopfrechnen kommen dieselben Rechnungen mit der Zeit wieder, das gehört zum Üben */
     const nurDiesesLevel = grundRunde || (themaId === KOPF_THEMA && !nurBisStufe && !nurLernziele?.length)
-    const stufenPool = nurDiesesLevel ? pool.filter(a => a.stufe === stufe) : pool
+    /* Ein Thema, das noch nicht alle Level hat: Ohne eigene Aufgaben gibt es kein Level und damit keinen Stern (sonst gäbe es Stern 2 mit Aufgaben von Level 1) */
+    const kommtBald = !nurVorlage && !nurLernziele?.length && !nurBisStufe && gewaehlt.sterne < MAX_STERNE && themen.some((t) => t.id === themaId) && aufgabenPool.some((a) => a.themaId === themaId) && !aufgabenPool.some((a) => a.themaId === themaId && a.stufe >= stufe)
+    const stufenPool = kommtBald ? [] : nurDiesesLevel ? pool.filter(a => a.stufe === stufe) : pool
     const frisch = stufenPool.filter(a => !gesehen.has(a.id))
     // Wenn eine Schwierigkeit fast ausgeschöpft ist, bleiben Aufgaben dieses Levels im Spiel.
     const kandidaten = [...frisch]
@@ -1149,6 +1151,7 @@ export const dummyApi: Api = {
       erklaerungFaktor: einstellungFuer(s).erklaerungFaktor,
       erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
+      kommtBald,
       alleGeloest: !istBonus && stufenPool.length > 0 && kandidaten.length === 0,
       istMix: !!nurBisStufe,
       istBonus,
