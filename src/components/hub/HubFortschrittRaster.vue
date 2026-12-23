@@ -954,7 +954,8 @@ tbody tr:hover .name__knopf {
 .zelle__sterne {
   color: var(--raster-stern);
   font-size: var(--raster-text-klein);
-  letter-spacing: 0.04em;
+  /* Auch 7 Sterne haben im Kästchen Platz */
+  letter-spacing: -0.05em;
   white-space: nowrap;
 }
 

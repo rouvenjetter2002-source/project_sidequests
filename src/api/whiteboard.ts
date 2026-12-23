@@ -265,6 +265,48 @@ export function ausschnitt(k: Kamera, breitePx: number, hoehePx: number) {
   return { x: k.x - w / 2, y: k.y - h / 2, w, h, s }
 }
 
+/** Rechteck um alle Teile. Die Höhe der Aufgaben-Karte kennt nur die Seite; bis sie gemessen ist, gilt ein Schätzwert. */
+export function rahmenUm(teile: TafelTeil[], kartenHoehe = 0): { x: number; y: number; w: number; h: number } | null {
+  const xs: number[] = []
+  const ys: number[] = []
+  const dazu = (x: number, y: number, rand = 0) => {
+    xs.push(x - rand, x + rand)
+    ys.push(y - rand, y + rand)
+  }
+  for (const t of teile) {
+    if (t.art === 'strich') for (let i = 0; i + 1 < t.punkte.length; i += 2) dazu(t.punkte[i] ?? 0, t.punkte[i + 1] ?? 0, strichBreite(t) / 2)
+    else if (t.art === 'text') {
+      dazu(t.x, t.y - TEXT_GROESSE[t.dicke])
+      dazu(t.x + textBreite(t), t.y + TEXT_GROESSE[t.dicke] * 0.3)
+    } else if (t.art === 'aufgabe') {
+      dazu(t.x, t.y)
+      dazu(t.x + t.breite, t.y + (kartenHoehe || t.breite * 0.6))
+    } else {
+      const [a, b] = t.punkte
+      if (t.form === 'kreis' && a && b) dazu(a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y))
+      else for (const p of t.punkte) dazu(p.x, p.y)
+    }
+  }
+  if (!xs.length) return null
+  const klein = (z: number[]) => z.reduce((a, b) => Math.min(a, b))
+  const gross = (z: number[]) => z.reduce((a, b) => Math.max(a, b))
+  return { x: klein(xs), y: klein(ys), w: gross(xs) - klein(xs), h: gross(ys) - klein(ys) }
+}
+
+/** Startansicht beim Nachlesen: die Ansicht der Lehrperson. Ist dort (zum Beispiel auf dem Handy) etwas abgeschnitten, passt alles ins Bild.
+  Hat die Lehrperson etwas herangezoomt, bleibt es so. */
+export function kameraFuerAlles(k: Kamera, teile: TafelTeil[], breitePx: number, hoehePx: number, kartenHoehe = 0): Kamera {
+  const r = rahmenUm(teile, kartenHoehe)
+  if (!r || !breitePx || !hoehePx || k.zoom > 1) return { ...k }
+  const a = ausschnitt(k, breitePx, hoehePx)
+  if (r.x >= a.x && r.y >= a.y && r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h) return { ...k }
+  const RAND = 0.9
+  const eins = massstabVon({ ...k, zoom: 1 }, breitePx, hoehePx)
+  const passend = Math.min(breitePx / (r.w || 1), hoehePx / (r.h || 1)) * RAND / eins
+  /* Nie grösser als die Lehrperson es gezeigt hat */
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2, zoom: zoomKlemmen(Math.min(k.zoom, passend)) }
+}
+
 /**
   Kamera so setzen, dass der Tafel-Punkt «anker» unter dem Bildschirm-Punkt (px, py) liegt.
   Damit funktionieren Verschieben (Finger), Zoomen mit zwei Fingern und Zoomen mit dem Mausrad gleich.

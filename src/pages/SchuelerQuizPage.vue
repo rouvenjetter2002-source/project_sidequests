@@ -52,10 +52,10 @@ watch(beigetreten, () => jetzt())
 
 /* ---------- Rangliste und Podest ---------- */
 /* Die Besten mit Platz (gleiche Punkte = gleicher Platz). Ist das Kind nicht darunter, steht es extra am Ende. */
-/* Punkte und Rangliste bleiben während der Frage stehen. Sonst verraten sie nach dem Abgeben, ob die Antwort stimmt. */
+/* Punkte und Rangliste bleiben während der ganzen Frage stehen. Sonst verraten sie, ob die eigene Antwort stimmt und wer schon richtig geantwortet hat. */
 const punkteStand = ref<{ punkte: number; rang: number; beste: NonNullable<typeof stand.value>['beste'] } | null>(null)
 watch(stand, (s) => {
-  if (s && !(s.status === 'frage' && s.beantwortet && punkteStand.value)) punkteStand.value = { punkte: s.punkte, rang: s.rang, beste: s.beste }
+  if (s && !(s.status === 'frage' && punkteStand.value)) punkteStand.value = { punkte: s.punkte, rang: s.rang, beste: s.beste }
 }, { immediate: true, flush: 'sync' })
 const bestePlatz = computed(() => {
   const liste = punkteStand.value?.beste ?? []
@@ -72,7 +72,7 @@ const podest = computed(() => {
 /* Platz vor der aktuellen Frage: so sieht das Kind in der Auswertung, ob es aufgestiegen ist */
 const rangVorFrage = ref<number | null>(null)
 watch(
-  () => [stand.value?.status, stand.value?.rang] as const,
+  () => [stand.value?.status, punkteStand.value?.rang] as const,
   ([status, rang]) => {
     if (status && status !== 'auswertung' && status !== 'ende' && typeof rang === 'number') rangVorFrage.value = rang
   },
