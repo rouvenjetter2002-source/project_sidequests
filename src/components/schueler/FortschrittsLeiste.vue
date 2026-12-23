@@ -20,7 +20,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 </script>
 
 <template>
-  <div class="leiste" role="img" :aria-label="beschreibung">
+  <div class="stand" role="img" :aria-label="beschreibung">
     <span class="nummer"><template v-if="!ohneLevel"><b>Level {{ stufe }}</b><i>·</i></template>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
     <slot />
     <span class="felder">
@@ -35,14 +35,14 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 </template>
 
 <style scoped>
-.leiste { display: flex; align-items: center; gap: 16px; flex-shrink: 0; padding: 4px 2px; }
-.nummer { font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); white-space: nowrap; }
+.stand { display: flex; align-items: center; gap: 16px; flex-shrink: 0; padding: 4px 2px; }
+.nummer { font-size: 18px; font-weight: 600; color: var(--aufg-text-klein); white-space: nowrap; }
 .nummer i { font-style: normal; margin: 0 8px; opacity: 0.6; }
 .nummer b { color: var(--aufg-frage-text); font-weight: 700; }
 .felder { flex: 1; display: flex; gap: 6px; }
 .feld {
   flex: 1;
-  height: 10px;
+  height: 12px;
   border-radius: 10px;
   background: var(--kurse-balken-leer);
   box-shadow: var(--kurse-balken-leer-schatten);
@@ -52,5 +52,5 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 .feld--spaeter { background: var(--aufg-spaeter); }
 .feld--falsch { background: var(--aufg-falsch-2); }
 .feld--jetzt { background: var(--farbe-akzent); }
-@media (max-width: 760px) { .leiste { flex-wrap: wrap; gap: 10px; } .felder { flex-basis: 100%; gap: 4px; } }
+@media (max-width: 760px) { .stand { flex-wrap: wrap; gap: 10px; } .felder { flex-basis: 100%; gap: 4px; } }
 </style>

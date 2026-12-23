@@ -83,7 +83,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
 .leistenvorschau { position: absolute; inset: 0; pointer-events: none; }
 .leistenvorschau__innen { position: absolute; left: 3%; top: 50%; transform-origin: 0 0; }
-.leistenvorschau :deep(.leiste) { flex-wrap: nowrap; gap: 16px; }
+.leistenvorschau :deep(.stand) { flex-wrap: nowrap; gap: 16px; }
 .leistenvorschau :deep(.felder) { flex: 1; flex-basis: auto; gap: 6px; }
 .wegvorschau { position: absolute; inset: 0; pointer-events: none; }
 .wegvorschau :deep(.buehne) { height: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
