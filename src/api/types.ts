@@ -1,3 +1,4 @@
+import type { TrickSchritt } from './trick'
 import type { WinkelSpiel } from './winkelSpiel'
 import type { GrundStrategieSchritt } from './grundStrategien'
 import type { Rechenmaschine, Rechenwege } from './grundRueckwaerts'
@@ -1013,7 +1014,7 @@ export interface Aufgabe {
 }
 
 /** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe7.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel | UmformSpiel | WinkelSpiel
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel | UmformSpiel | RechteckSpiel | WinkelSpiel
 type AlltagWare = 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'
 interface AlltagOrt { ort: string; /** mit Artikel: «die Grundgebühr» */ einmal: string; einmalKurz: string; eins: string; viele: string; jede: string }
 /** Handlungs-Aufgaben zu «Terme im Alltag». Prüfung und Lösung stehen in alltagSpiel.ts, gezeichnet wird in AlltagSpiel.vue. */
@@ -1053,6 +1054,32 @@ export type UmformSpiel =
   | { art: 'uKleckse'; text: string; loesung: number[]; form: 'mal' | 'vorne' | 'zwei' | 'minus' | 'dazu' }
   /** zeilen[0] ist die Aufgabe. falsch: Nummer der ersten falschen Zeile */
   | { art: 'uHeft'; wer: string; zeilen: string[]; falsch: number; richtig: string; fehler: 'teil' | 'zeichen' | 'summe' }
+/** Handlungs-Aufgaben zu «Rechtecke und Zahlentricks» (Lektion 5). Prüfung und Lösung stehen in rechteckSpiel.ts, gezeichnet wird in RechteckSpiel.vue. */
+export type RechteckSpiel =
+  /** Ein Beet mit dieser Fläche abstecken. lang (Anzahl n) ist fest, Breite und Meter zieht das Kind */
+  | { art: 'rBeet'; term: string; breit: number; lang: number; kurz: number }
+  /** Terme zu Beeten legen. beet: Bild statt Text; loesung: Nummer der Karte pro Platz */
+  | { art: 'rPaare'; plaetze: { text: string; beet?: { breit: number; lang: number; kurz: number } }[]; karten: string[]; loesung: number[] }
+  /** Einen Term aufschreiben. nurFlaeche und rand: typische Fehler */
+  | { art: 'rTerm'; form: 'bild' | 'text' | 'zwei' | 'teich' | 'neben'; beet: { breit: number; lang: number; kurz: number }; extra: number[]; richtig: string }
+  /** Die Schnur zum Teilen liegt bei «stelle» Metern rechts vom n. seite: welcher Teil ist gegeben. ganz: dazu die ganze Fläche ohne Klammer */
+  | { art: 'rSchnitt'; beet: { breit: number; lang: number; kurz: number }; seite: 'links' | 'rechts'; stelle: number; ganz: boolean }
+  /** Verschiedene Rechtecke mit derselben Fläche suchen: Breite und Länge. breiten: gegeben oder null */
+  | { art: 'rFinden'; flaeche: ANB; breiten: (number | null)[]; loesung: number[] }
+  /** Ein geteiltes Rechteck als Tabelle: links die Breite, oben die Längen, darin die Flächen. weg: «b» Breite, «l0» Länge, «f0» Fläche */
+  | { art: 'rTabelle'; breit: number; laengen: ANB[]; weg: string[] }
+  /** Zu den Anweisungen fehlen Terme. weg: Nummern der leeren Zeilen */
+  | { art: 'rKette'; schritte: TrickSchritt[]; weg: number[] }
+  /** Anweisungen in die richtige Reihenfolge legen */
+  | { art: 'rTrick'; ziel: ANB; karten: TrickSchritt[]; plaetze: number; loesung: number[] }
+  /** Aus dem Ergebnis die gedachte Zahl finden */
+  | { art: 'rLesen'; schritte: TrickSchritt[]; personen: { name: string; zahl: number }[] }
+  /** g = immer gerade, u = immer ungerade, m = mal so, mal so */
+  | { art: 'rKoerbe'; terme: { t: string; korb: 'g' | 'u' | 'm' }[] }
+  /** Zu jeder Behauptung eine Zahl für n finden, bei der sie nicht stimmt */
+  | { art: 'rGegen'; saetze: { art: 'teilbar' | 'gerade' | 'ungerade' | 'groesser'; l: ANB; r: ANB; bei: number }[] }
+  /** Beweis in Zeilen: Summe, Zahl mal Klammer, Teiler. summeDa: Die erste Zeile steht schon */
+  | { art: 'rBeweis'; zahlen: ANB[]; summeDa: boolean }
 type GrundZeichen = '+' | '−' | '·' | ':'
 /** Eine Eigenschaft einer Zahl in einer Behauptung. Was sie bedeutet, steht in hatEigenschaft (grundStufe7.ts) */
 export interface Eigenschaft { art: 'teilbar' | 'endet' | 'quersumme' | 'gerade' | 'zweistellig' | 'malDreistellig' | 'plusUnter100'; n: number }

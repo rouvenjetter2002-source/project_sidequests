@@ -15,12 +15,15 @@ export interface Lernziel {
   vorlagen: string[]
 }
 
-/** Aufgabentypen von Lektion 4, die beim Üben nicht mehr vorkommen. Sie bleiben hier, weil im Verlauf der Kinder noch Antworten dazu sind */
+/** Aufgabentypen von Lektion 4 und 5, die beim Üben nicht mehr vorkommen. Sie bleiben hier, weil im Verlauf der Kinder noch Antworten dazu sind */
 const FRUEHER = {
   gleich: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung'],
   zusammen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-fehler'],
   strecke: ['strecke-fehler'],
   klammer: ['klammer-fehler'],
+  rechteck: ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler'],
+  trick: ['beweis-uebersetzen', 'beweis-ergebnis'],
+  beweis: ['beweis-pruefen'],
 }
 
 export const LERNZIELE_BRUECHE: Lernziel[] = [
@@ -92,8 +95,8 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['umform-weg', 'umform-quadrat', 'zusammen-eingabe', ...FRUEHER.zusammen] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['umform-luecke', 'umform-rechteck', 'strecke-ganze', 'strecke-fehlt', 'strecke-wert', ...FRUEHER.strecke] },
   { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['umform-bauen', 'umform-kleckse', 'umform-heft', 'klammer-mal', 'klammer-minus', 'klammer-zusammen', ...FRUEHER.klammer] },
-  { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler'] },
-  { id: 'tv-5-6', stufe: 5, name: 'Die Fläche eines Rechtecks als Term schreiben', vorlagen: [] },
+  { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: ['beet-schnitt', 'beet-tabelle', 'beet-finden', ...FRUEHER.rechteck] },
+  { id: 'tv-5-6', stufe: 5, name: 'Die Fläche eines Rechtecks als Term schreiben', vorlagen: ['beet-abstecken', 'beet-paare', 'beet-term'] },
   { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: ['reihenfolge-zuerst', 'reihenfolge-berechnen', 'reihenfolge-fehler', 'reihenfolge-vergleich'] },
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: ['figur-umfang', 'figur-flaeche', 'figur-raum', 'figur-wert'] },
   { id: 'tv-5-5', stufe: 5, name: 'Formeln lesen und Zahlen einsetzen', vorlagen: ['formel-lesen', 'formel-einsetzen', 'formel-alltag', 'formel-fehler'] },
@@ -106,8 +109,8 @@ export const LERNZIELE_TERME: Lernziel[] = [
   /* Übungsaufgaben für die Zusatzreihen kommen noch (Lektion «Quadratische Muster», Schritt 4) */
   { id: 'tv-6-7', stufe: 6, name: 'Quadrate mit Zusatzreihen mit einem Term beschreiben', vorlagen: ['quadrat-zusatz'] },
   { id: 'tv-6-8', stufe: 6, name: 'Linear und quadratisch wachsende Folgen unterscheiden', vorlagen: ['quadrat-wachstum', 'quadrat-vergleich'] },
-  { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: ['beweis-uebersetzen', 'beweis-ergebnis', 'beweis-teilbar', 'beweis-pruefen'] },
-  { id: 'tv-7-7', stufe: 7, name: 'Mit einem Term erklären, warum ein Zahlentrick klappt', vorlagen: [] },
+  { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: ['beweis-koerbe', 'beweis-gegen', 'beweis-zeilen', 'beweis-teilbar', ...FRUEHER.beweis] },
+  { id: 'tv-7-7', stufe: 7, name: 'Mit einem Term erklären, warum ein Zahlentrick klappt', vorlagen: ['trick-terme', 'trick-bauen', 'trick-lesen', ...FRUEHER.trick] },
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: ['mehr-buchstaben-zusammen', 'mehr-buchstaben-klammer', 'mehr-buchstaben-einsetzen', 'mehr-buchstaben-situation'] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag'] },

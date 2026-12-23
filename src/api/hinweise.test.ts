@@ -29,6 +29,7 @@ import { grundStufe7, GRUND7_VORLAGEN } from './grundStufe7'
 import { grundStufe6, GRUND6_VORLAGEN } from './grundStufe6'
 import { grundStufe5, GRUND5_VORLAGEN } from './grundStufe5'
 import { grundStufe4, GRUND4_VORLAGEN } from './grundStufe4'
+import { rechteckSpiele, RECHTECK_VORLAGEN } from './rechteckSpiel'
 import { umformSpiele, UMFORM_VORLAGEN } from './umformSpiel'
 import { alltagSpiele, ALLTAG_VORLAGEN } from './alltagSpiel'
 import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
@@ -82,6 +83,7 @@ const pools: [string, Aufgabe[]][] = [
   ['graph-waehlen', graphWaehlenAufgaben('m6', 3)],
   ['angabe-passt-nicht', angabePasstNichtAufgaben('m6', 3)],
   ['graph-weiter', graphWeiterAufgaben('m6', 3)],
+  ...RECHTECK_VORLAGEN.map((v): [string, Aufgabe[]] => [v, rechteckSpiele(v, 'm6', 5)]),
   ...UMFORM_VORLAGEN.map((v): [string, Aufgabe[]] => [v, umformSpiele(v, 'm6', 4)]),
   ...ALLTAG_VORLAGEN.map((v): [string, Aufgabe[]] => [v, alltagSpiele(v, 'm6', 3)]),
   ['situation-term', situationTermAufgaben('m6', 3)],
