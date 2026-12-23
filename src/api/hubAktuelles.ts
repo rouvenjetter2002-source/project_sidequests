@@ -7,7 +7,6 @@ import { GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubKurseLad
 import { hubThemenLaden } from './hubAufgaben'
 
 export const AKTUELLES_TEXT_MAX = 1000
-export const FACH_NAME_MAX = 30
 export const UMFRAGE_OPTIONEN_MAX = 5
 export const PRUEFUNG_THEMEN_MAX = 12
 

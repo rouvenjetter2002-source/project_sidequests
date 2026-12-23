@@ -4,8 +4,6 @@
   Jedes Hölzchen hat einen festen Platz. «fig» ist die kleinste Figur, zu der es gehört.
 */
 export type HoelzchenForm = 'quadrate' | 'dreiecke' | 'sechsecke' | 'treppe' | 'zickzack' | 'rechtecke' | 'winkel' | 'gitter'
-/** Formen, die immer schneller wachsen (der Zuwachs wird jedes Mal grösser) */
-export const SCHNELLE_FORMEN: HoelzchenForm[] = ['winkel', 'gitter']
 export const waechstSchneller = (form: HoelzchenForm) => form === 'winkel' || form === 'gitter'
 
 /** Die Formen für «leicht» (Zuwachs +2 oder +3). So gibt es genug verschiedene Folgen, damit keine Folge in einer Runde zweimal vorkommt. */

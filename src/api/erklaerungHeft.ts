@@ -107,7 +107,6 @@ function reihen(a: Aufgabe): string[] {
   const tausch = (i: number, j: number) => { const l = [...r]; [l[i], l[j]] = [l[j], l[i]]; return text(l) }
   return [text(r), text([...r].reverse()), tausch(0, 1), tausch(r.length - 2, r.length - 1)]
 }
-export const ordnenRichtig = (a: Aufgabe) => reihen(a)[0]
 
 /** Die Frage der Aufgabe als Karte, so wie sie auf der Aufgabenseite steht (Ende des Wegs und «Jetzt du») */
 export function frage(a: Aufgabe, tipp: string, h: HeftBild | null = aufgabenSvg(a), neu = false): ErkKarte {

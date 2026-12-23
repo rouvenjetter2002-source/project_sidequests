@@ -93,7 +93,6 @@ export {
 } from './hubKurse'
 export {
   AKTUELLES_TEXT_MAX,
-  FACH_NAME_MAX,
   aktuellesTextFehler,
   terminDatumFehler,
   hubBeitraegeLaden,
@@ -140,8 +139,8 @@ export {
 } from './hubKindSeite'
 export type { KindRundeVoll, KindZeitraum, LernzielFehler, FehlerEntwicklung, RundenGruppe } from './hubKindSeite'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe, KursFarbWert } from './hubKurse'
-export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText, zuletztText, schuelerStatus, statusGewicht, hubOhneSternLaden, type SchuelerStatus, type ThemaOhneStern } from './hubFortschritt'
-export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'
+export { hubThemenStandLaden, hilfeProKlasse, hilfeText, standVon, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText, zuletztText, schuelerStatus, statusGewicht, hubOhneSternLaden, type SchuelerStatus, type ThemaOhneStern } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand } from './hubFortschritt'
 export { hubRanglisteLaden, sterneLiveBeobachten } from './hubRangliste'
 export {
   hubThemenLaden,
@@ -200,7 +199,7 @@ export {
   hubBildHochladen,
 } from './hubBilder'
 export type { HubBild } from './hubBilder'
-export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
+export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler} from './hubAufgaben'
 export { entwurfAlsZeile } from './hubAufgaben'
 export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
@@ -347,7 +346,6 @@ export {
   umsetzen,
   hubKlassenMitKurs,
   hubAufgabenStatistikLaden,
-  hubKindRunden,
   themenAusRunden,
   haeufigeFehler,
   type PapierkorbEintrag,

@@ -22,8 +22,6 @@ export const AUFGABENARTEN = [
   { id: 'zahlenstrahl', name: 'Zahlenstrahl', text: 'Die Schüler setzen eine Zahl auf den Zahlenstrahl.', icon: 'art-zahlenstrahl', fertig: true },
 ] as const satisfies readonly { id: string; name: string; text: string; icon: IconName; fertig: boolean }[]
 
-export type AufgabenArtId = (typeof AUFGABENARTEN)[number]['id']
-
 export function artName(id: string): string {
   return AUFGABENARTEN.find((a) => a.id === id)?.name ?? id
 }
