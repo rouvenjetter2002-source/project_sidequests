@@ -18,10 +18,6 @@ import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe
 import { shopPreiseLaden } from './shopPreise'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN, istAlterStand } from './lektionen'
-import { checkInFragen } from './checkin'
-import { lernkontrolleFragen } from './lernkontrolle'
-import { uebungsFrage } from './uebung'
-import { grundlageSchritte } from './grundlagen'
 import { zuletztErgaenzen } from './zuletzt'
 import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
@@ -1160,10 +1156,6 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  getCheckIn: (lektionId, niveau, samen) => kopie(checkInFragen(lektionId, niveau, samen)),
-  getLernkontrolle: (lektionId, niveau, samen) => kopie(lernkontrolleFragen(lektionId, niveau, samen)),
-  getUebungsFrage: (lernzielId, stufe, samen, nr, letzteArt) => kopie(uebungsFrage(lernzielId, stufe, samen, nr, letzteArt)),
-  getGrundlage: (lernzielId, niveau, samen) => kopie(grundlageSchritte(lernzielId, niveau, samen)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null
