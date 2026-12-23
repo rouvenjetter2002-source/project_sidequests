@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /* Die Spiel-Aufgaben zu «Flächen und Umfang»: Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen,
-   Rechteck aufziehen, Zahlen berechnen.
+   Rechteck aufziehen, Zahlen berechnen, Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in flaechenSpiel.ts). */
 import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
-import { alsText, ausText, masse, randStuecke, rechteck, type FFigur, type Z } from '../../api/flaechenFigur'
-import { FIGUR_NAMEN, gezogen } from '../../api/flaechenSpiel'
+import { alsText, ausText, ecken, masse, randStuecke, rechteck, schnittBei, schnitte, type FFigur, type Z } from '../../api/flaechenFigur'
+import { FIGUR_NAMEN, gezogen, VERGLEICH } from '../../api/flaechenSpiel'
 import { useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
+import FlaechenSkizze from './FlaechenSkizze.vue'
 
 const props = defineProps<{ spiel: FlaechenSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -110,6 +111,59 @@ function dehne(e: KeyboardEvent, i: number) {
 const seitenText = (t: string) => { const r = gezogen(t); return r ? `Seiten: ${r.b} und ${r.h}` : 'Noch kein Rechteck' }
 
 /* ---------- Zahlen berechnen, leicht mit einem Plan ---------- */
+/* ---------- Schnitte: mit dem Finger durch die Figur ziehen, sie rasten bei den Ecken ein ---------- */
+const kontur = computed<Z[]>(() => (s.value.art === 'fSchnitt' ? ecken(s.value.figur) : []))
+const strich = ref<{ a: Z; b: Z } | null>(null)
+/** Schnitt zu einem gezogenen Strich, oder nichts */
+function rasten(a: Z, b: Z): string | null {
+  if (s.value.art !== 'fSchnitt') return null
+  const quer = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]), r = quer ? 'h' : 'v', i = quer ? 1 : 0, mitte = (a[i] + b[i]) / 2, figur = s.value.figur
+  /* Zuerst die Linien bei einer Ecke, dann die nächste ganze Linie */
+  const linien = [...new Set([...kontur.value.map((p) => p[i]).filter((p) => Math.abs(p - mitte) < 0.75).sort((p, q) => Math.abs(p - mitte) - Math.abs(q - mitte)), Math.round(mitte)])]
+  for (const p of linien) for (const t of [0.5, 0.3, 0.7, 0.1, 0.9]) { const c = schnittBei(figur, r, p, a[1 - i] + (b[1 - i] - a[1 - i]) * t); if (c) return c }
+  return null
+}
+const liste = computed(() => (props.ein[0] ?? '').split(';').filter(Boolean))
+const umschalten = (c: string) => setze(0, (liste.value.includes(c) ? liste.value.filter((x) => x !== c) : [...liste.value, c].slice(-5)).join(';'))
+const vorschau = computed(() => (strich.value && Math.hypot(strich.value.b[0] - strich.value.a[0], strich.value.b[1] - strich.value.a[1]) > 0.4 ? rasten(strich.value.a, strich.value.b) : null))
+function strichEnde() {
+  const x = strich.value, c = vorschau.value
+  strich.value = null
+  if (!x || props.gesperrt) return
+  if (c) { if (!liste.value.includes(c)) umschalten(c); return }
+  /* Nur angetippt: Ein Schnitt an dieser Stelle geht wieder weg */
+  const nah = schnitte(props.ein[0]).findIndex((q) => { const [l, m] = q.r === 'h' ? [x.a[1], x.a[0]] : [x.a[0], x.a[1]]; return Math.abs(l - q.p) < 0.5 && m >= q.von && m <= q.bis })
+  if (nah >= 0) umschalten(liste.value[nah])
+}
+const linie = (t: string, k: number) => { const [q] = schnitte(t); return q.r === 'h' ? `M${q.von * k} ${q.p * k}H${q.bis * k}` : `M${q.p * k} ${q.von * k}V${q.bis * k}` }
+/** Mit der Tastatur: Die Pfeile wählen einen Schnitt bei einer Ecke, die Leertaste setzt ihn oder nimmt ihn weg */
+const moeglich = computed(() => { const x = s.value; return x.art !== 'fSchnitt' ? [] : [...new Set(kontur.value.flatMap(([p, q]) => [schnittBei(x.figur, 'h', q, p), schnittBei(x.figur, 'h', q, p - 1), schnittBei(x.figur, 'v', p, q), schnittBei(x.figur, 'v', p, q - 1)]).filter((c) => c !== null))] })
+const gewaehlt = ref(-1)
+function schnittTaste(e: KeyboardEvent) {
+  const n = moeglich.value.length, d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+  if (props.gesperrt || !n) return
+  if (d) { e.preventDefault(); gewaehlt.value = gewaehlt.value < 0 ? 0 : (gewaehlt.value + d + n) % n }
+  else if (e.key === ' ' && gewaehlt.value >= 0) { e.preventDefault(); e.stopPropagation(); umschalten(moeglich.value[gewaehlt.value]) }
+}
+
+/* ---------- Vorher und nachher, Kästchen wegnehmen ---------- */
+const FARBE = { kleiner: '', gleich: 'wahlknopf--b', grösser: 'wahlknopf--c' }
+const beide = computed(() => (s.value.art === 'fSchere' ? masse({ ganz: [...s.value.vorher, ...s.value.nachher] }) : { b: 1, h: 1 }))
+const tippMass = computed(() => (s.value.art === 'fTippen' ? masse({ ganz: s.value.figur }) : { b: 1, h: 1 }))
+const bleibt = computed(() => (s.value.art === 'fTippen' ? s.value.figur.filter((p) => p.join() !== props.ein[0]) : []))
+const wahlZelle = computed<Z | null>(() => (props.ein[0] ? (props.ein[0].split(',').map(Number) as Z) : null))
+function nimmWeg(p: Z) {
+  const x = s.value, z = [Math.floor(p[0]), Math.floor(p[1])].join()
+  if (!props.gesperrt && x.art === 'fTippen' && z !== props.ein[0] && x.figur.some((q) => q.join() === z)) setze(0, z)
+}
+function tippPfeil(e: KeyboardEvent) {
+  const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Z>)[e.key]
+  if (!d || props.gesperrt || s.value.art !== 'fTippen') return
+  e.preventDefault()
+  const p = wahlZelle.value
+  if (p) nimmWeg([p[0] + d[0], p[1] + d[1]]); else setze(0, s.value.figur[0].join())
+}
+
 function dezimal(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^\d.,]/g, '').slice(0, 6); setze(i, el.value) }
 const plan = computed(() => {
   const p = s.value.art === 'fRechnen' ? s.value.plan : undefined
@@ -118,7 +172,8 @@ const plan = computed(() => {
   const k = Math.min(36, 300 / p.b, 190 / p.h), b = p.riss ? 250 : p.b * k, h = p.riss ? 150 : p.h * k
   const zacken = [[0, 0], [16, 21], [-6, 43], [20, 64], [2, 86], [22, 107], [-4, 129], [10, 150]]
   const umriss = p.riss ? `M${b} 0H0V${h}H${b + 10}` : `M0 0H${b}V${h}H0Z`
-  return { ...p, bb: b, hh: h, umriss, flaeche: p.riss ? `M0 0${zacken.map(([x, y]) => `L${b + x} ${y}`).join('')}L0 ${h}Z` : umriss, netz: p.riss ? '' : [...Array.from({ length: p.b - 1 }, (_, i) => `M${(i + 1) * k} 0V${h}`), ...Array.from({ length: p.h - 1 }, (_, i) => `M0 ${(i + 1) * k}H${b}`)].join('') }
+  const loch = p.loch && { x: (b - p.loch.b * k) / 2, y: (h - p.loch.h * k) / 2, b: p.loch.b * k, h: p.loch.h * k }
+  return { ...p, ort: loch, bb: b, hh: h, umriss, flaeche: p.riss ? `M0 0${zacken.map(([x, y]) => `L${b + x} ${y}`).join('')}L0 ${h}Z` : umriss, netz: p.riss || p.loch ? '' : [...Array.from({ length: p.b - 1 }, (_, i) => `M${(i + 1) * k} 0V${h}`), ...Array.from({ length: p.h - 1 }, (_, i) => `M0 ${(i + 1) * k}H${b}`)].join('') }
 })
 
 /* ---------- Figuren ordnen ---------- */
@@ -172,13 +227,46 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
     </template>
 
     <template v-else-if="s.art === 'fRechnen'">
-      <svg v-if="plan" class="fs-plan" :viewBox="`-64 -40 ${plan.bb + 128} ${plan.hh + 52}`" :style="{ '--b': plan.bb + 128 }" role="img" :aria-label="plan.riss ? 'Zerrissener Plan, rechts fehlt ein Stück' : 'Plan mit Länge und Breite'">
+      <FlaechenSkizze v-if="s.skizze" :skizze="s.skizze" />
+      <svg v-if="plan" class="fs-plan" :viewBox="`-64 -40 ${plan.bb + 128} ${plan.hh + 52}`" :style="{ '--b': plan.bb + 128 }" role="img" :aria-label="plan.riss ? 'Zerrissener Plan, rechts fehlt ein Stück' : plan.loch ? 'Rahmen mit Öffnung' : 'Plan mit Länge und Breite'">
         <path :d="plan.flaeche" class="fs-planinnen" /><path v-if="plan.netz" :d="plan.netz" class="fs-plannetz" /><path :d="plan.umriss" class="fs-planrand" />
         <text v-if="plan.tb" :x="plan.bb / 2" y="-14">{{ plan.tb }}</text><text v-if="plan.th" x="-34" :y="plan.hh / 2 + 7">{{ plan.th }}</text><text v-if="plan.innen" :x="plan.bb / 2" :y="plan.hh / 2 + 8">{{ plan.innen }}</text>
+        <template v-if="plan.ort && plan.loch"><rect :x="plan.ort.x" :y="plan.ort.y" :width="plan.ort.b" :height="plan.ort.h" class="fs-loch" /><text :x="plan.bb / 2 + 14" :y="plan.ort.y + 25" class="fs-lochtext">{{ plan.loch.tb }}</text><text :x="plan.ort.x + 28" :y="plan.hh / 2 + 18" class="fs-lochtext">{{ plan.loch.th }}</text></template>
       </svg>
       <div class="fs-zahlen" :class="{ 'fs-zahlen--zwei': s.felder.length > 1 }">
         <label v-for="(f, i) in s.felder" :key="i" class="fs-antwort"><span>{{ f.name }}:</span><input type="text" :inputmode="Number.isInteger(f.wert) ? 'numeric' : 'decimal'" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span class="fs-einheit">{{ f.einheit }}</span></label>
       </div>
+    </template>
+
+    <template v-else-if="s.art === 'fSchnitt'">
+      <div class="fs-gitter fs-schnittfeld" :class="marke(0)" role="application" :tabindex="gesperrt ? -1 : 0" aria-label="Figur zum Zerschneiden. Wähle mit den Pfeiltasten einen Schnitt und setze ihn mit der Leertaste." @keydown="schnittTaste" @blur="gewaehlt = -1">
+        <FlaechenSkizze :skizze="{ ecken: kontur, lab: s.lab }" :netz="s.netz" :schneidbar="!gesperrt" @start="(p) => (strich = { a: p, b: p })" @bewegt="(p) => { if (strich) strich = { a: strich.a, b: p } }" @ende="strichEnde">
+          <template #default="{ k }">
+            <path v-for="c in liste" :key="c" :d="linie(c, k)" class="fs-schnitt" />
+            <path v-if="vorschau" :d="linie(vorschau, k)" class="fs-schnitt fs-schnitt--vor" /><path v-if="gewaehlt >= 0" :d="linie(moeglich[gewaehlt], k)" class="fs-schnitt fs-schnitt--vor" />
+          </template>
+        </FlaechenSkizze>
+      </div>
+      <div class="fs-hilfe" :class="{ 'fs-unsichtbar': gesperrt }"><p class="fs-klein">Ziehe mit dem Finger oder der Maus einen Schnitt durch die Figur.</p><button type="button" class="fs-knopf" :disabled="!ein[0] || gesperrt" @click="setze(0, '')">Schnitte löschen</button></div>
+      <label class="fs-antwort"><span>Fläche:</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>cm²</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fSchere'">
+      <div class="fs-paar">
+        <figure class="fs-feld"><figcaption>vorher</figcaption><FlaechenFigur :figur="{ ganz: s.vorher }" :b="beide.b" :h="beide.h" zaun alt="Figur vorher" /></figure>
+        <figure class="fs-feld"><figcaption>nachher</figcaption><FlaechenFigur :figur="{ ganz: s.nachher }" :b="beide.b" :h="beide.h" zaun alt="Figur nachher" /></figure>
+      </div>
+      <div v-for="(t, i) in ['Umfang', 'Fläche']" :key="t" class="fs-zeile" role="group" :aria-label="t">
+        <b>{{ i ? 'Die Fläche' : 'Der Umfang' }}</b>
+        <div class="fs-wahl wahlgruppe"><button v-for="w in VERGLEICH" :key="w" type="button" class="wahlknopf" :class="[FARBE[w], ein[i] === w ? ['wahlknopf--an', marke(i)] : '']" :aria-pressed="ein[i] === w" :disabled="gesperrt" @click="setze(i, w)">{{ w === 'gleich' ? 'bleibt gleich' : `wird ${w}` }}</button></div>
+      </div>
+    </template>
+
+    <template v-else-if="s.art === 'fTippen'">
+      <div class="fs-gitter fs-tippfeld" :class="marke(0)" role="application" :tabindex="gesperrt ? -1 : 0" :aria-label="`Figur aus Kästchen. Wähle mit den Pfeiltasten ein Kästchen. ${wahlZelle ? `Gewählt: Reihe ${wahlZelle[1] + 1}, Spalte ${wahlZelle[0] + 1}` : ''}`" @keydown="tippPfeil">
+        <FlaechenFigur :figur="{ ganz: bleibt }" :b="tippMass.b" :h="tippMass.h" zaun :malbar="!gesperrt" @start="nimmWeg" @bewegt="nimmWeg"><rect v-if="wahlZelle" :x="wahlZelle[0] * 40 + 5" :y="wahlZelle[1] * 40 + 5" width="30" height="30" rx="3" class="fs-geistzelle" /></FlaechenFigur>
+      </div>
+      <p class="fs-klein" :class="{ 'fs-unsichtbar': gesperrt }">Tippe ein anderes Kästchen an, wenn du es dir anders überlegst.</p>
     </template>
 
     <template v-else-if="s.art === 'fErgaenzen'">
@@ -238,6 +326,20 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .fs-planinnen { fill: var(--aufg-bild-blau); opacity: 0.35; }
 .fs-plannetz { fill: none; stroke: var(--aufg-karte); stroke-width: 2; }
 .fs-planrand { fill: none; stroke: var(--aufg-bild-orange); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+
+.fs-loch { fill: var(--aufg-karte); stroke: var(--aufg-bild-orange); stroke-width: 5; stroke-linejoin: round; }
+.fs-plan .fs-lochtext { font-size: 18px; }
+
+.fs-schnittfeld { box-sizing: border-box; padding: var(--abstand-1); border: var(--linie-mittel) solid transparent; max-width: 480px; }
+.fs-schnitt { fill: none; stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
+.fs-schnitt--vor { stroke: var(--aufg-gold-1); stroke-dasharray: 9 8; }
+.fs-tippfeld { box-sizing: border-box; max-width: 360px; border: var(--linie-mittel) solid transparent; }
+.fs-geistzelle { fill: none; stroke: var(--aufg-gold-1); stroke-width: 3; stroke-dasharray: 6 5; }
+.fs-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 250px)); justify-content: center; gap: var(--abstand-4); width: 100%; }
+.fs-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2) var(--abstand-3); width: 100%; }
+.fs-zeile > b { min-width: 6em; }
+.fs-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-3); width: min(100%, 460px); }
+.fs-wahl button { min-height: 48px; padding: var(--abstand-1); font-size: var(--text-normal); }
 
 .fs-felder { display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; gap: var(--abstand-4); width: 100%; }
 .fs-felder--zwei { grid-template-columns: repeat(2, minmax(0, 300px)); }

@@ -3,7 +3,7 @@
    «fertig»: Die Karte ist gelöst. Erst dann läuft die Ameise, rollt sich der Rand ab, rücken Kästchen zusammen oder ordnen sich zu Reihen. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { FBild } from '../../api/flaechenBau'
-import { flaeche, halbEcken, innen, masse, rechteck, seiten, type FFigur, type FSeite, type Z } from '../../api/flaechenFigur'
+import { flaeche, halbEcken, innen, masse, randStuecke, rechteck, schriftOrt, seiten, type FFigur, type FSeite, type Z } from '../../api/flaechenFigur'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
 
@@ -30,19 +30,21 @@ const weich = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2)
 /* ---------- Seiten mit Ameise ---------- */
 const figurMasse = computed(() => ('figur' in props.bild ? masse(props.bild.figur) : { x: 0, y: 0, b: 1, h: 1 }))
 const alleSeiten = computed<FSeite[]>(() => (props.bild.art === 'seiten' || props.bild.art === 'faden' ? seiten(props.bild.figur.ganz) : []))
-const helle = computed(() => (props.bild.art === 'seiten' ? props.bild.hell.map((i) => alleSeiten.value[i]) : []))
+const helle = computed<FSeite[]>(() => (props.bild.art === 'umriss' ? umrissSeiten(props.bild.ecken, props.bild.hell) : props.bild.art === 'seiten' ? props.bild.hell.map((i) => alleSeiten.value[i]) : []))
+function umrissSeiten(e: Z[], hell: number[]): FSeite[] { return hell.map((i) => { const a = e[i], b = e[(i + 1) % e.length]; return { a, b, n: Math.hypot(b[0] - a[0], b[1] - a[1]) } }) }
 /** Schrift neben einer Seite: aussen, bei einer Ecke nach innen auf der Figur (sonst überdecken sich die Zahlen) */
 const innenSeiten = computed(() => new Set(innen(alleSeiten.value)))
 const neben = (s: FSeite): Z => { const weit = innenSeiten.value.has(alleSeiten.value.indexOf(s)) ? -17 : 15, l = s.n || 1, dx = (s.b[0] - s.a[0]) / l, dy = (s.b[1] - s.a[1]) / l; return [((s.a[0] + s.b[0]) / 2) * M + dy * weit, ((s.a[1] + s.b[1]) / 2) * M - dx * weit] }
-const ameise = computed(() => {
+const ameiseBei = computed(() => {
   const l = helle.value
   let weg = weich(lauf.value) * l.reduce((a, s) => a + s.n, 0)
   for (const s of l) {
-    if (weg <= s.n || s === l[l.length - 1]) { const t = Math.min(1, weg / s.n); return { x: (s.a[0] + (s.b[0] - s.a[0]) * t) * M, y: (s.a[1] + (s.b[1] - s.a[1]) * t) * M, winkel: (Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 180) / Math.PI } }
+    if (weg <= s.n || s === l[l.length - 1]) { const t = Math.min(1, weg / s.n); return { x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t, winkel: (Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 180) / Math.PI } }
     weg -= s.n
   }
   return { x: 0, y: 0, winkel: 0 }
 })
+const ameise = computed(() => ({ ...ameiseBei.value, x: ameiseBei.value.x * M, y: ameiseBei.value.y * M }))
 
 /* ---------- Der Rand als Faden: Jede Ecke geht langsam auf, bis alles gerade liegt ---------- */
 const FB = 460
@@ -109,6 +111,55 @@ const paare = computed(() => {
     return { lang: s.lang, d: `M${(-s.n * kk) / 2} 0H${(s.n * kk) / 2}`, ort: `translate(${cx} ${cy}) rotate(${mal(s.w, 0, auf)})`, tx: cx + mal(s.sx, 0, auf), ty: cy + mal(s.sy, s.r ? mal(28, -14, zu) : -14, auf), text: zeigen ? String(s.n) : '', leise: !!x.weg && props.fertig && (x.weg === 'lang') === s.lang }
   })
   return { hoch, l }
+})
+
+/* ---------- Umriss: Die Ameise läuft, oder die Stufen schieben sich auf eine Linie ---------- */
+const umriss = computed(() => {
+  const x = props.bild
+  if (x.art !== 'umriss' && x.art !== 'stufen') return null
+  const e = x.ecken, b = Math.max(...e.map((p) => p[0])), h = Math.max(...e.map((p) => p[1])), k = Math.min(38, 300 / b, 190 / h), t = weich(lauf.value)
+  const strich = (a: Z, c: Z) => `M${a[0] * k} ${a[1] * k}L${c[0] * k} ${c[1] * k}`
+  const l = e.map((a, i) => ({ a, c: e[(i + 1) % e.length] }))
+  /* Auf der Seite mit der ganzen Höhe steht die Wand, die Stufen schieben sich auf die andere */
+  const wand = l.find(({ a, c }) => a[0] === c[0] && Math.abs(a[1] - c[1]) === h)?.a[0] ?? 0, offen = wand ? 0 : b
+  const stufen = x.art !== 'stufen' ? [] : l.filter(({ a, c }) => (a[1] === c[1] ? a[1] !== h : a[0] !== wand)).map(({ a, c }) => {
+    const waag = a[1] === c[1], dran = waag === (x.hell === 'waagrecht'), v = dran ? t : waag && x.hoch ? 1 : 0, zu = (p: Z): Z => (waag ? [p[0], p[1] * (1 - v)] : [p[0] + (offen - p[0]) * v, p[1]])
+    return { d: strich(zu(a), zu(c)), dran }
+  })
+  const summe = x.art !== 'stufen' || lauf.value < 1 ? null : x.hell === 'waagrecht' ? { x: (b * k) / 2, y: -16, t: b } : { x: offen ? b * k + 26 : -26, y: (h * k) / 2 + 7, t: h }
+  return { bb: b * k, hh: h * k, punkte: e.map(([p, q]) => `${p * k},${q * k}`).join(' '), hell: helle.value.map((s) => strich(s.a, s.b)), stufen, summe, ameise: { x: ameiseBei.value.x * k, y: ameiseBei.value.y * k, winkel: ameiseBei.value.winkel }, lab: x.art === 'umriss' ? (x.lab ?? []).map(([i, text]) => ({ text, p: schriftOrt(e, i, k) })) : [] }
+})
+
+/* ---------- Eine Figur reisst in Rechtecke auf ---------- */
+const teile = computed(() => {
+  const x = props.bild
+  if (x.art !== 'stuecke') return null
+  const b = Math.max(...x.teile.map((p) => p.x + p.b)), h = Math.max(...x.teile.map((p) => p.y + p.h)), k = Math.min(34, 290 / b, 180 / h), t = weich(lauf.value), auf = x.flug ? 0 : x.auf ? 1 : t
+  return { bb: b * k + 40, hh: h * k + 24, l: x.teile.map((p, i) => {
+    const hell = i === x.hell, dx = Math.sign(Math.round((p.x + p.b / 2 - b / 2) * 10)) * 16 * auf, dy = Math.sign(Math.round((p.y + p.h / 2 - h / 2) * 10)) * 10 * auf
+    const weit = hell && x.flug ? (x.flug === 'herein' ? 1 - t : t) : 0
+    const netz = [...Array.from({ length: p.b - 1 }, (_, j) => `M${(j + 1) * k} 0V${p.h * k}`), ...Array.from({ length: p.h - 1 }, (_, j) => `M0 ${(j + 1) * k}H${p.b * k}`)].join('')
+    return { hell, flug: hell && !!x.flug, x: p.x * k + 20 + dx, y: p.y * k + 12 + dy - weit * 34, b: p.b * k, h: p.h * k, voll: p.h * k * (x.flug || !hell ? 1 : t), netz, matt: hell ? 1 - weit * 0.85 : x.flug === 'herein' ? 1 : 0.4 }
+  }) }
+})
+
+/* ---------- Rechteck mit einem Rand rundherum ---------- */
+const rahmen = computed(() => {
+  const x = props.bild
+  if (x.art !== 'rahmen') return null
+  const gb = x.b + 2 * x.w, gh = x.h + 2 * x.w, k = Math.min(34, 320 / gb, 210 / gh), w = x.w * k * (x.waechst ? weich(lauf.value) : 1)
+  return { bb: gb * k, hh: gh * k, x: x.w * k, y: x.w * k, b: x.b * k, h: x.h * k, w, lab: x.lab }
+})
+
+/* ---------- Schnipp: Das Stück fällt weg oder kommt dazu ---------- */
+const schnipp = computed(() => {
+  const x = props.bild
+  if (x.art !== 'schnipp') return null
+  const m = masse({ ganz: [...x.vorher, ...x.nachher] }), nur = (a: Z[], c: Z[]) => { const da = new Set(c.map(String)); return a.filter((p) => !da.has(String(p))) }
+  const kante = (p: [Z, Z]) => p.map(String).sort().join('|'), rand = (a: Z[], c: Z[]) => { const da = new Set(randStuecke(c).map(kante)); return randStuecke(a).filter((p) => !da.has(kante(p))) }
+  const strich = (l: [Z, Z][]) => l.map(([a, c]) => `M${a[0] * M} ${a[1] * M}L${c[0] * M} ${c[1] * M}`).join('')
+  const weg = nur(x.vorher, x.nachher), dazu = nur(x.nachher, x.vorher), t = weich(lauf.value), da = x.zeigt === 'neu' ? 1 : t
+  return { b: m.b, h: m.h, bleibt: x.vorher.filter((p) => !weg.includes(p)), stueck: weg.length ? weg : dazu, ort: weg.length ? `translate(0 ${da * 46})` : `translate(0 ${(da - 1) * 46})`, matt: weg.length ? 1 - da : 0.25 + 0.75 * da, alt: x.zeigt === 'alt' ? strich(rand(x.vorher, x.nachher)) : '', altMatt: 1 - t * 0.8, neu: x.zeigt === 'neu' ? strich(rand(x.nachher, x.vorher)) : '', neuMatt: t }
 })
 
 /* ---------- Kästchen ordnen sich zu Reihen mit 5, zwei halbe werden ein ganzes ---------- */
@@ -185,6 +236,30 @@ const gruppen = computed(() => {
       <text v-for="(p, i) in paare.l" :key="`t${i}`" :x="p.tx" :y="p.ty" class="fb-zahl fb-zahl--klein">{{ p.text }}</text>
     </svg>
 
+    <svg v-else-if="umriss" :viewBox="`-66 -36 ${umriss.bb + 132} ${umriss.hh + 72}`" class="fb-feld" :style="{ '--b': umriss.bb + 132 }" role="img" aria-label="Umriss der Figur">
+      <polygon :points="umriss.punkte" class="fb-innen" /><polygon :points="umriss.punkte" class="fb-umriss" />
+      <path v-for="(d, i) in umriss.hell" :key="i" :d="d" class="fb-rand" /><path v-for="(s, i) in umriss.stufen" :key="`s${i}`" :d="s.d" class="fb-rand" :class="{ 'fb-rand--zwei': bild.art === 'stufen' && bild.hell === 'senkrecht', 'fb-leise': !s.dran }" />
+      <text v-for="s in umriss.lab" :key="s.text + s.p" :x="s.p[0]" :y="s.p[1] + 6" class="fb-zahl fb-zahl--klein">{{ s.text }}</text>
+      <text v-if="umriss.summe" :x="umriss.summe.x" :y="umriss.summe.y" class="fb-zahl">{{ umriss.summe.t }}</text>
+      <AmeiseBild v-if="bild.art === 'umriss'" v-bind="umriss.ameise" />
+    </svg>
+
+    <svg v-else-if="teile" :viewBox="`0 -40 ${teile.bb} ${teile.hh + 40}`" class="fb-feld" :style="{ '--b': teile.bb }" role="img" aria-label="Figur aus Rechtecken">
+      <g v-for="(p, i) in teile.l" :key="i" :transform="`translate(${p.x} ${p.y})`" :opacity="p.matt"><rect :width="p.b" :height="p.voll" class="fb-voll" :class="{ 'fb-voll--stueck': p.flug }" /><path :d="p.netz" class="fb-fugen" /><rect :width="p.b" :height="p.h" class="fb-teil" :class="{ 'fb-teil--hell': p.hell }" /></g>
+    </svg>
+
+    <svg v-else-if="rahmen" :viewBox="`-60 -34 ${rahmen.bb + 120} ${rahmen.hh + 46}`" class="fb-feld" :style="{ '--b': rahmen.bb + 120 }" role="img" aria-label="Rechteck mit einem Rand rundherum">
+      <rect :x="rahmen.x - rahmen.w" :y="rahmen.y - rahmen.w" :width="rahmen.b + 2 * rahmen.w" :height="rahmen.h + 2 * rahmen.w" class="fb-weg2" />
+      <rect :x="rahmen.x" :y="rahmen.y" :width="rahmen.b" :height="rahmen.h" class="fb-voll" />
+      <rect v-if="bild.art === 'rahmen' && bild.hell === 'alles'" :width="rahmen.bb" :height="rahmen.hh" class="fb-rand" /><rect v-else :x="rahmen.x" :y="rahmen.y" :width="rahmen.b" :height="rahmen.h" class="fb-rand" />
+      <template v-if="rahmen.lab"><text :x="rahmen.bb / 2" :y="rahmen.y + 26" class="fb-zahl fb-zahl--klein">{{ rahmen.lab[0] }}</text><text :x="rahmen.x + 30" :y="rahmen.hh / 2 + 20" class="fb-zahl fb-zahl--klein">{{ rahmen.lab[1] }}</text></template>
+    </svg>
+
+    <FlaechenFigur v-else-if="schnipp" :figur="{ ganz: schnipp.bleibt }" :b="schnipp.b" :h="schnipp.h" class="fb-figur">
+      <g :transform="schnipp.ort" :opacity="schnipp.matt"><rect v-for="p in schnipp.stueck" :key="p.join()" :x="p[0] * M" :y="p[1] * M" :width="M" :height="M" class="fb-stueck" :class="{ 'fb-stueck--weg': !schnipp.neu || schnipp.ort !== 'translate(0 0)' }" /></g>
+      <path v-if="schnipp.alt" :d="schnipp.alt" class="fb-rand" :opacity="schnipp.altMatt" /><path v-if="schnipp.neu" :d="schnipp.neu" class="fb-rand fb-rand--zwei" :opacity="schnipp.neuMatt" />
+    </FlaechenFigur>
+
     <ul v-else class="fb-gruppen" :class="{ 'fb-gruppen--viele': gruppen.length > 2, 'fb-gruppen--eine': gruppen.length === 1 }">
       <li v-for="g in gruppen" :key="g.name" class="fb-gruppe" :class="{ 'fb-gruppe--muster': g.name === 'Muster' && gruppen.length > 2 }">
         <span v-if="g.name" class="fb-name">{{ g.name }}: <b>{{ g.wert }}</b></span>
@@ -204,6 +279,11 @@ const gruppen = computed(() => {
 .fb-leer { fill: none; stroke: var(--aufg-text-klein); stroke-width: 2; }
 .fb-netz { fill: none; stroke: var(--aufg-trenner); stroke-width: 1.5; }
 .fb-voll { fill: var(--aufg-bild-blau); }
+.fb-voll--stueck { fill: var(--aufg-bild-rosa); }
+.fb-weg2 { fill: var(--aufg-bild-violett); }
+.fb-teil { fill: none; stroke: var(--aufg-text-klein); stroke-width: 2; }
+.fb-teil--hell { stroke: var(--aufg-bild-orange); stroke-width: 5; stroke-linejoin: round; }
+.fb-umriss { fill: none; stroke: var(--aufg-text-klein); stroke-width: 2; }
 .fb-fugen { fill: none; stroke: var(--aufg-karte); stroke-width: 2; }
 .fb-paar { display: block; width: min(100%, 340px); }
 .fb-einzeln { display: block; width: min(100%, calc(var(--b) * 1px)); max-height: 240px; }
@@ -229,6 +309,7 @@ const gruppen = computed(() => {
 .fb-gruppe--muster svg { max-height: 120px; }
 .fb-name { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); color: var(--aufg-frage-text); }
 .fb-stueck { fill: var(--aufg-bild-blau); stroke: var(--aufg-karte); stroke-width: 2.5; stroke-linejoin: round; }
+.fb-stueck--weg { fill: var(--aufg-bild-rosa); }
 .fb-stueck--halb { fill: var(--aufg-bild-orange); }
 @media (max-width: 600px) { .fb-gruppen--viele { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fb-gruppen--viele svg { max-height: 110px; } }
 @media (prefers-reduced-motion: reduce) { .fb-links, .fb-rechts, .fb-weg { transition: none; } }

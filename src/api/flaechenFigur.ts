@@ -90,6 +90,54 @@ const ECKEN: Record<Halb['e'], Z[]> = { 0: [[0, 0], [1, 0], [0, 1]], 1: [[0, 0],
 /** Die drei Ecken eines halben Kästchens */
 export const halbEcken = (q: Halb): Z[] => ECKEN[q.e].map(([a, b]): Z => [q.x + a, q.y + b])
 
+/* ---------- Umriss mit beschrifteten Seiten ---------- */
+/** Ecken im Uhrzeigersinn. «lab»: Schrift an der Seite, die bei dieser Ecke beginnt */
+export interface FSkizze { ecken: Z[]; lab: [number, string][] }
+export const ecken = (l: Z[]): Z[] => seiten(l).map((s) => s.a)
+/** Nummer der Seite, die ganz unten, links oder rechts liegt */
+export function aussen(e: Z[], wo: 'unten' | 'links' | 'rechts'): number {
+  const a = wo === 'unten' ? 1 : 0, w = (wo === 'links' ? Math.min : Math.max)(...e.map((p) => p[a]))
+  return e.findIndex((p, i) => p[a] === w && e[(i + 1) % e.length][a] === w)
+}
+/** Mitte der Schrift neben einer Seite, immer ausserhalb der Figur. «k»: Pixel pro Einheit */
+export function schriftOrt(e: Z[], i: number, k: number): Z {
+  const a = e[i], b = e[(i + 1) % e.length], n = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / n, dy = (b[1] - a[1]) / n
+  return [((a[0] + b[0]) / 2) * k + dy * 31, ((a[1] + b[1]) / 2) * k - dx * 17]
+}
+
+/* ---------- Schnitte: «h,y,von,bis» waagrecht, «v,x,von,bis» senkrecht, immer von Rand zu Rand ---------- */
+const ausSchnitt = (t: string) => { const [r, ...z] = t.split(','); return { r: r as 'h' | 'v', p: Number(z[0]), von: Number(z[1]), bis: Number(z[2]) } }
+export const schnitte = (t: string | undefined) => (t ?? '').split(';').filter(Boolean).map(ausSchnitt)
+/** Der Schnitt auf der Linie p, der an der Stelle q durch die Figur geht */
+export function schnittBei(l: Z[], r: 'h' | 'v', p: number, q: number): string | null {
+  const da = new Set(l.map((z) => k(...z))), innen = (i: number) => (r === 'h' ? da.has(k(i, p - 1)) && da.has(k(i, p)) : da.has(k(p - 1, i)) && da.has(k(p, i)))
+  let von = Math.floor(q), bis = von + 1
+  if (!innen(von)) return null
+  while (innen(von - 1)) von--
+  while (innen(bis)) bis++
+  return [r, p, von, bis].join()
+}
+/** Die Stücke, in die die Schnitte eine Figur teilen */
+export function stuecke(l: Z[], t: string | undefined): Z[][] {
+  const s = schnitte(t), zu = (r: 'h' | 'v', p: number, q: number) => s.some((x) => x.r === r && x.p === p && x.von <= q && q < x.bis)
+  const offen = new Map(l.map((z) => [k(...z), z])), alle: Z[][] = []
+  while (offen.size) {
+    const [erster] = offen.values(), stapel = [erster], teil: Z[] = []
+    offen.delete(k(...erster))
+    while (stapel.length) {
+      const [x, y] = stapel.pop()!
+      teil.push([x, y])
+      for (const [a, b] of NEBEN) {
+        const n = offen.get(k(x + a, y + b))
+        if (n && !(a ? zu('v', Math.max(x, x + a), y) : zu('h', Math.max(y, y + b), x))) { offen.delete(k(...n)); stapel.push(n) }
+      }
+    }
+    alle.push(teil)
+  }
+  return alle
+}
+export const istRechteck = (l: Z[]) => { const m = masse({ ganz: l }); return m.b * m.h === l.length }
+
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
 export function ausText(t: string | undefined): FFigur {
@@ -107,4 +155,18 @@ export function kaestchenSvg(f: FFigur, x: { b?: number; h?: number; teppich?: F
   const d = (f.halb ?? []).map((q) => `<polygon points="${halbEcken(q).map(([p, s]) => `${o(p + dx)},${o(s + dy)}`).join(' ')}" fill="#4fb3ff" stroke="#1c2946" stroke-width="2"/>`)
   const c = x.teppich ? `<rect x="${o(x.teppich.x + dx)}" y="${o(x.teppich.y + dy)}" width="${o(x.teppich.b)}" height="${o(x.teppich.h)}" rx="4" fill="#ff7fb0" stroke="#1c2946" stroke-width="2"/>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${t}" width="${w * 2}" height="${t * 2}"><rect x="0" y="0" width="${w}" height="${t}" rx="10" fill="#1c2946"/>${r.join('')}${d.join('')}${c}</svg>`
+}
+/** Umriss mit Längen als fertiges Bild */
+export function skizzeSvg(s: FSkizze): string {
+  const xs = s.ecken.map((p) => p[0]), ys = s.ecken.map((p) => p[1]), f = Math.min(30, 300 / Math.max(...xs), 200 / Math.max(...ys)), w = Math.max(...xs) * f + 130, h = Math.max(...ys) * f + 70
+  const o = (v: number) => Math.round(v * 10) / 10
+  const text = s.lab.map(([i, t]) => { const [x, y] = schriftOrt(s.ecken, i, f); return `<text x="${o(x + 65)}" y="${o(y + 41)}" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>` }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o(w)} ${o(h)}" width="${o(w * 1.5)}" height="${o(h * 1.5)}"><rect x="0" y="0" width="${o(w)}" height="${o(h)}" rx="10" fill="#1c2946"/><polygon points="${s.ecken.map(([x, y]) => `${o(x * f + 65)},${o(y * f + 35)}`).join(' ')}" fill="#2f6f9f" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>${text}</svg>`
+}
+/** Zwei Figuren nebeneinander, links vorher und rechts nachher */
+export function vergleichSvg(a: Z[], b: Z[]): string {
+  const m = masse({ ganz: [...a, ...b] }), f = Math.min(26, 150 / m.b), w = m.b * f, h = m.h * f
+  const figur = (l: Z[], dx: number) => l.map(([x, y]) => `<rect x="${dx + (x - m.x) * f}" y="${40 + (y - m.y) * f}" width="${f}" height="${f}" fill="#4fb3ff" stroke="#1c2946" stroke-width="2"/>`).join('')
+  const name = (t: string, x: number) => `<text x="${x}" y="28" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${2 * w + 80} ${h + 60}" width="${3 * w + 120}" height="${1.5 * h + 90}"><rect x="0" y="0" width="${2 * w + 80}" height="${h + 60}" rx="10" fill="#1c2946"/>${name('vorher', 20 + w / 2)}${name('nachher', 60 + w * 1.5)}${figur(a, 20)}${figur(b, 60 + w)}</svg>`
 }
