@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Die eigenen Materialien eines Themas (für «Lernen»): Liste mit Abschnitten, verschieben, veröffentlichen, pro Klasse ausblenden */
 import { computed, ref, watch } from 'vue'
+import { useAuffrischen } from '../../composables/auffrischen'
 import HubMaterialAuftrag from './HubMaterialAuftrag.vue'
 import HubMaterialFenster from './HubMaterialFenster.vue'
 import HubSichtbarkeit from './HubSichtbarkeit.vue'
@@ -26,7 +27,7 @@ const fehler = ref('')
 const stand = ref(new Map<string, MaterialStand>())
 const schluessel = computed(() => JSON.stringify(props.ziel))
 
-async function laden() {
+async function laden(leise = false) {
   const fuer = schluessel.value
   try {
     const neu = await hubMaterialienLaden(props.ziel)
@@ -38,9 +39,11 @@ async function laden() {
     speicher.value = s
     stand.value = st
   } catch (e) {
-    fehler.value = (e as Error).message
+    if (!leise) fehler.value = (e as Error).message
   }
 }
+/* Wer das Material angesehen hat, steht von selbst da */
+useAuffrischen(() => laden(true))
 watch(schluessel, () => {
   liste.value = null
   fehler.value = ''

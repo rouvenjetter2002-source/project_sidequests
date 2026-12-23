@@ -295,7 +295,7 @@ function kopfTitel(s: RasterSpalte): string {
   if (s.art === 'checkin') return 'Check-In: wie viele Fragen richtig waren (keine Bewertung)'
   if (s.art === 'grundlage') return `Grundlage ${s.nr}: ${s.name}`
   if (s.art === 'kontrolle') return 'Lernkontrolle: wie viele Fragen richtig waren (letzter Durchgang)'
-  return 'Üben: Stufe und letzte Runde'
+  return 'Üben: Level und letzte Runde'
 }
 
 /** Ein rotes oder oranges Kästchen führt direkt zu den nicht gelösten Aufgaben, sonst zur Seite des Kindes */

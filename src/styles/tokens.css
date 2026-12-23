@@ -879,6 +879,9 @@
   --text-aufg-frage: 44px;
   --text-aufg-antwort: 28px;
   --breite-aufg-breitbild: 560px;
+  /* Bild mit Figur, Ort und Pfeil in der Erklärung («Wo?» und «Wohin?») */
+  --breite-ort-bild: 300px;
+  --hoehe-ort-bild: clamp(130px, 40vw, 180px);
   --breite-erklaerung: 760px;
   --hoehe-erklaerung-karte: clamp(200px, 43dvh, 320px);
   --groesse-erklaerung-bruchbild: clamp(136px, 37dvh, 232px);

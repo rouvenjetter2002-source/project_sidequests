@@ -30,7 +30,7 @@ export type SpracheSpiel =
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
-  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string }
+  | { art: 'sFall'; satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[] }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FallSpiel = Extract<SpracheSpiel, { art: 'sFall' }>
@@ -121,6 +121,7 @@ function formTipp(s: FallSpiel, i: number, ein: string): string {
   if (teile.length > soll.length || wortSchluessel(teile.at(-1)!) !== wortSchluessel(nomen)) return `Schreibe nur eine Form von «${grund}» in die Lücke.`
   if (begleiter(teile[0]) !== begleiter(grund.split(' ')[0])) return `Nimm eine Form von «${grund.split(' ')[0]}».`
   if (s.tabelle) return zeilenTipp(s.tabelle[i])
+  if (s.eigen) return s.eigen[i]
   if (s.richtig.length > 1) return `Prüfe «${e}»: Fragst du dort ${(s.fragen ?? [0, 1]).map((f) => `«${FALLFRAGE[f]}?»`).join(' oder ')}?`
   if (s.verbfrage) return `Frage mit dem Verb: «${FALLFRAGE[1]} ${s.verbfrage}?» oder «${FALLFRAGE[2]} ${s.verbfrage}?» Was passt?`
   return `Lies laut: «${fuelle(s.satz, [s.satz.startsWith('□') ? mitGross(e) : e])}» Klingt das richtig?`

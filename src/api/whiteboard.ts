@@ -79,9 +79,9 @@ export const neueId = () => Math.random().toString(36).slice(2, 10)
 /** So weit darf man von der Mitte weg zeichnen (in Tafel-Einheiten) */
 export const TAFEL_GRENZE = 100000
 
-/** Punkt in den erlaubten Bereich zwingen und runden */
-export function klemmen(x: number, y: number): [number, number] {
-  const k = (z: number) => Math.round(Math.min(TAFEL_GRENZE, Math.max(-TAFEL_GRENZE, z)))
+/** Punkt in den erlaubten Bereich zwingen und runden (auf ganze Zahlen, mit «teiler» 10 auf Zehntel) */
+export function klemmen(x: number, y: number, teiler = 1): [number, number] {
+  const k = (z: number) => Math.round(Math.min(TAFEL_GRENZE, Math.max(-TAFEL_GRENZE, z)) * teiler) / teiler
   return [k(x), k(y)]
 }
 
@@ -99,6 +99,38 @@ export function punktDazu(punkte: number[], x: number, y: number, mindestens = 2
   }
   punkte.push(x, y)
   return true
+}
+
+/**
+  Nimmt dem Stift das Zittern: Langsame Bewegungen werden stark geglättet, schnelle fast nicht (sonst hinkt die Linie nach).
+  «spitze» ist die echte Stelle des Stifts: Bis dorthin wird die Linie gezeigt, damit sie immer am Stift klebt.
+*/
+export interface Glaettung {
+  spitze: number[]
+  dazu(px: number, py: number, zeit: number): [number, number]
+}
+export function glaettung(startX: number, startY: number): Glaettung {
+  let [x, y] = [startX, startY]
+  let [rohX, rohY] = [startX, startY]
+  let vorher = 0
+  let tempo = 0
+  return {
+    spitze: [],
+    dazu(px, py, zeit) {
+      const ms = vorher ? Math.min(50, Math.max(1, zeit - vorher)) : 8
+      vorher = zeit
+      /* Tempo in Pixeln pro Millisekunde, selbst auch etwas beruhigt */
+      tempo += (Math.hypot(px - rohX, py - rohY) / ms - tempo) * 0.4
+      rohX = px
+      rohY = py
+      /* Gleich starke Glättung bei jeder Abtastrate (Maus 60 bis 125, Eingabestift bis 240 Punkte pro Sekunde) */
+      const traege = 22 / (1 + tempo * 5)
+      const anteil = 1 - Math.exp(-ms / traege)
+      x += (px - x) * anteil
+      y += (py - y) * anteil
+      return [x, y]
+    },
+  }
 }
 
 /** Glatter SVG-Pfad durch die Punkte (Mittelpunkte als Kurvenstützen) */
@@ -205,7 +237,7 @@ export function teileAus(roh: unknown): TafelTeil[] {
       const punkte = o.punkte
         .slice(0, PUNKTE_MAX * 2)
         .filter(istZahl)
-        .map((z) => Math.round(z))
+        .map((z) => Math.round(z * 10) / 10)
       if (punkte.length >= 2 && punkte.length % 2 === 0) {
         const strich: TafelStrich = {
           art: 'strich',

@@ -10,6 +10,8 @@ import {
   winkelEinrasten,
   winkelText,
   blattNameBereinigen,
+  glaettung,
+  klemmen,
   leererVerlauf,
   merken,
   neuerBlattName,
@@ -128,5 +130,22 @@ describe('Whiteboard', () => {
     const [x, y] = aufLinealKante(l, 'oben', 520, 245, 3)
     expect(x).toBeCloseTo(520)
     expect(y).toBeCloseTo(257)
+  })
+  it('glättet das Zittern des Stifts, ohne einer schnellen Bewegung nachzuhinken', () => {
+    /* Langsam nach rechts, mit einem Pixel Zittern nach oben und unten */
+    const langsam = glaettung(0, 0)
+    const y = Array.from({ length: 60 }, (_, i) => langsam.dazu(i * 0.5, i % 2 ? 1 : -1, 1000 + i * 8)[1])
+    expect(Math.max(...y.slice(10).map(Math.abs))).toBeLessThan(0.5)
+    /* Schnell: 5 Pixel pro Millisekunde */
+    const schnell = glaettung(0, 0)
+    let x = 0
+    for (let i = 1; i <= 30; i++) x = schnell.dazu(i * 40, 0, 1000 + i * 8)[0]
+    expect(30 * 40 - x).toBeLessThan(5)
+  })
+  it('behält herangezoomt Zehntel, sonst ganze Zahlen', () => {
+    expect(klemmen(1.26, 2.74)).toEqual([1, 3])
+    expect(klemmen(1.26, 2.74, 10)).toEqual([1.3, 2.7])
+    const [s] = teileAus([{ art: 'strich', id: 'a', farbe: 'rot', dicke: 2, punkte: [1.26, 2, 3.5, 4] }])
+    expect(s).toMatchObject({ punkte: [1.3, 2, 3.5, 4] })
   })
 })

@@ -6,6 +6,7 @@ import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGe
 import { anzahlSchritte } from '../api/lektionen'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import MaterialAnsehen from '../components/MaterialAnsehen.vue'
+import { useAuffrischen } from '../composables/auffrischen'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
@@ -43,6 +44,12 @@ watch(
   },
   { immediate: true },
 )
+/* Neues Material der Lehrperson erscheint von selbst */
+useAuffrischen(async () => {
+  const [f, t] = [fachId.value, themaId.value]
+  const neu = await lernMaterialienLaden()
+  if (geladen.value && !zeigen.value && f === fachId.value && t === themaId.value) materialien.value = neu.filter((m) => m.fachId === f && m.themaId === t)
+}, 30_000)
 const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaId.value) ?? null)
 /** Wie viel Prozent in einem Niveau schon gelöst sind (gespeicherter Stand des Kindes) */
 const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => laeufe.value.find((x) => x.lektionId === l.id && x.niveau === n)?.prozent ?? 0

@@ -2,6 +2,7 @@
 /* Ganze Klasse: welche Aufgaben viele nicht lösen konnten. Gleiche falsche Antworten sind zusammengefasst. */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuffrischen } from '../../composables/auffrischen'
 import AppModal from '../ui/AppModal.vue'
 import AppLeer from '../ui/AppLeer.vue'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -44,6 +45,18 @@ watch(
   },
   { immediate: true },
 )
+
+/* Neue Fehler der Kinder erscheinen von selbst, das Aufgeklappte bleibt offen */
+useAuffrischen(async () => {
+  const id = props.klasse.id
+  if (laedt.value) return
+  const kinder = await hubSchuelerLaden(id)
+  const liste = await protokollLaden(kinder.map((k) => k.id), 2000)
+  if (id !== props.klasse.id) return
+  namen.value = new Map(kinder.map((k) => [k.id, anzeigename(k)]))
+  eintraege.value = liste
+  fehler.value = ''
+}, 30_000)
 
 const vorlagen = computed(() => nachVorlagen(eintraege.value))
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')

@@ -274,7 +274,7 @@ export function akkOderDativ(s: Schwierigkeit): Roh[] {
 }
 
 /* ---------- Formen bilden. «+» nach der Grundform: Mehrzahl ---------- */
-const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen|Baby|Schwein)$/
+const NEUTRUM = /^(Kind|Team|Pferd|Zimmer|Brötchen|Baby|Schwein|Fenster|Kissen)$/
 export type Genus = 'm' | 'f' | 'n' | 'p'
 export function genus(g: string): Genus {
   if (g.endsWith('+')) return 'p'

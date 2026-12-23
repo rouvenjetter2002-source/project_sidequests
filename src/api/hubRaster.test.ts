@@ -53,7 +53,7 @@ describe('Fortschritt-Raster', () => {
   it('Solo: Stufe und letzte Runde, nach Aufstieg die Sterne', () => {
     const jetzt = new Date().toISOString()
     const runde = { schuelerId: 'k1', thema: thema.id, sterne: 2, richtig: 4, gesamt: 10, stern: false, zuletzt: jetzt }
-    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [runde]))).toMatchObject({ art: 'hilfe', haupt: '4/10', oben: 'Stufe 3' })
-    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [{ ...runde, sterne: 3, richtig: 10, stern: true }]))).toMatchObject({ art: 'gut', sterne: 3, oben: 'Stufe 4' })
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [runde]))).toMatchObject({ art: 'hilfe', haupt: '4/10', oben: 'Level 3' })
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [{ ...runde, sterne: 3, richtig: 10, stern: true }]))).toMatchObject({ art: 'gut', sterne: 3, oben: 'Level 4' })
   })
 })
