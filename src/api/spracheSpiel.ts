@@ -23,6 +23,7 @@ export type SpracheSpiel =
   /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
   | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[] }
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
+  | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FamilieSpiel = Extract<SpracheSpiel, { art: 'sFamilie' }>
@@ -48,11 +49,13 @@ const luecken = (s: FamilieSpiel) => s.felder.filter((f) => f.richtig)
 const mitGross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
 
 export function spielStartS(s: SpracheSpiel): string[] {
+  if (s.art === 'sLuecken') return s.zeilen.map(() => '')
   if (s.art === 'sFamilie') return luecken(s).map(() => '')
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
   return s.art === 'sKoerbe' || s.art === 'sPlan' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungS(s: SpracheSpiel): string[] {
+  if (s.art === 'sLuecken') return s.zeilen.map((z) => z.richtig[0])
   if (s.art === 'sFamilie') return luecken(s).map((f) => f.richtig![0])
   if (s.art === 'sSatz') return s.einzeln ? s.richtig.map((r, i) => (r === s.mia![i] ? '' : r)) : [...s.richtig]
   if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
@@ -61,6 +64,7 @@ export function spielLoesungS(s: SpracheSpiel): string[] {
 export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
+  if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sFamilie') return luecken(s).map((f, i) => `${WORTFARBEN[f.art]}: ${ein[i]}`).join(' | ')
   if (s.art === 'sPlan' && s.da) return aufFeld(s, ein).map((k, f) => `${WORTFARBEN[s.plan[f]]}: ${s.karten[k] ?? '–'}`).join(' | ')
   if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(' '); return `${t[0].toUpperCase()}${t.slice(1)}` }
@@ -75,6 +79,19 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   }
   return ein[0]
 }
+const ARTIKEL = ['der', 'die', 'das']
+/** Lücke für einen Artikel oder für Artikel und Nomen: leer, wenn es stimmt, sonst der Tipp */
+function lueckenTipp(z: { text: string; richtig: string[]; tipp: string }, ein: string): string {
+  const e = ein.trim().replace(/\s+/g, ' ')
+  if (!z.richtig[0].includes(' ')) return z.richtig.some((r) => wortSchluessel(r) === wortSchluessel(e)) ? '' : ARTIKEL.includes(wortSchluessel(e)) ? z.tipp : 'Schreibe in jede Lücke «der», «die» oder «das».'
+  const teile = e.split(' '), mitArtikel = ARTIKEL.includes(wortSchluessel(teile[0])), wort = teile.slice(ARTIKEL.includes(wortSchluessel(teile[0])) || /^eine?$/i.test(teile[0]) ? 1 : 0).join(' ')
+  const passt = z.richtig.find((r) => wortSchluessel(r.split(' ')[1]) === wortSchluessel(wort))
+  if (!passt) return /[\s-]/.test(wort) ? 'Schreibe das Nomen als ein einziges Wort.' : z.tipp
+  if (!istGross(wort)) return 'Das Wort stimmt. Schreibt man Nomen gross oder klein?'
+  if (!mitArtikel) return 'Das Nomen stimmt. Schreibe noch «der», «die» oder «das» davor.'
+  return wortSchluessel(passt.split(' ')[0]) === wortSchluessel(teile[0]) ? '' : 'Das Nomen stimmt. Prüfe den Artikel: Welches Wort steht hinten?'
+}
+
 export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   const nein = (rueck: string, marken: SpielMarke[]): SpielPruefung => ({ richtig: false, rueck, marken })
   const gut: SpielPruefung = { richtig: true, rueck: '', marken: ein.map((): SpielMarke => 'richtig') }
@@ -84,6 +101,10 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
+  if (s.art === 'sLuecken') {
+    const tipps = s.zeilen.map((z, i) => lueckenTipp(z, ein[i]))
+    return tipps.some(Boolean) ? nein(tipps.find(Boolean)!, tipps.map((t): SpielMarke => (t ? 'fast' : 'richtig'))) : gut
+  }
   if (s.art === 'sFamilie') {
     const felder = luecken(s), tipps = felder.map((f, i) => {
       const e = ein[i].trim(), k = wortSchluessel(e), name = WORTFARBEN[f.art], gleich = f.richtig!.filter((r) => wortSchluessel(r) === k)

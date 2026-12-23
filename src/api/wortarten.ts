@@ -304,15 +304,17 @@ export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren':
 const rohe = new Map<string, Roh>()
 const fertig = new Map<string, Aufgabe[]>()
 /** Alle Aufgaben einer Vorlage */
-export function wortartenAufgaben(vorlage: string): Aufgabe[] {
+export const wortartenAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd1', Number(vorlage[9]) as Aufgabe['stufe'], ERZEUGER[vorlage])
+/** Macht aus den rohen Aufgaben fertige, samt Mitmach-Erklärung. Auch für die anderen Deutsch-Themen */
+export function sprachAufgaben(vorlage: string, themaId: string, stufe: Aufgabe['stufe'], bau: (s: Schwierigkeit) => Roh[]): Aufgabe[] {
   const da = fertig.get(vorlage)
   if (da) return da
-  const l = ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((r, i): Aufgabe => {
+  const l = ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => bau(schwierigkeit).map((r, i): Aufgabe => {
     const id = `${vorlage}-${schwierigkeit}-${i}`
     let k: ErkKarte[] | null = null
     rohe.set(id, { ...r, schritte: () => (k ??= r.schritte()) })
     return {
-      id, vorlage, themaId: 'd1', stufe: Number(vorlage[9]) as Aufgabe['stufe'], schwierigkeit, frage: r.frage, bild: r.bild ?? null, richtig: 0, hinweise: [...r.hinweise],
+      id, vorlage, themaId, stufe, schwierigkeit, frage: r.frage, bild: r.bild ?? null, richtig: 0, hinweise: [...r.hinweise],
       ...(r.wahl ? { mischen: true, antworten: r.wahl.map((x, k) => (k ? x : { ...x, feedback: r.weg })) } : { mischen: false, spiel: r.spiel, antworten: [{ text: spielTextS(r.spiel!, spielLoesungS(r.spiel!)), feedback: r.weg }] }),
       erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg },
     }

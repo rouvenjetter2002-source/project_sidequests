@@ -10,9 +10,9 @@ const passt = computed(() => props.bild.wortart !== null)
 
 <template>
   <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still }">
-    <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.wort }}</p>
-    <p class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.form }}</span></b><span>{{ bild.satz[1] }}</span></p>
-    <p v-if="!bild.still" class="wp-schild" :class="passt ? `wp-art--${bild.wortart}` : 'wp-nein'">{{ passt ? `✓ ${WORTARTEN[bild.wortart!]}` : '✗ passt nicht' }}</p>
+    <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.raten ? '?' : bild.wort }}</p>
+    <p class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
+    <p v-if="!bild.still" class="wp-schild" :class="passt ? `wp-art--${bild.wortart}` : 'wp-nein'">{{ passt ? `✓ ${bild.schild ?? WORTARTEN[bild.wortart!]}` : '✗ passt nicht' }}</p>
   </div>
 </template>
 
@@ -22,6 +22,7 @@ const passt = computed(() => props.bild.wortart !== null)
 .wp-karte { padding: var(--abstand-2) var(--abstand-4); font-size: var(--spiel-geschichte); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); transition: transform 0.6s ease-in-out, opacity 0.25s ease-in 0.45s; }
 .wp--fertig .wp-karte { transform: translateY(62px); opacity: 0; }
 .wp-satz { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); font-size: var(--spiel-geschichte); text-align: center; }
+.wp-satz > .wp-nah { margin-left: calc(-1 * var(--abstand-1)); }
 .wp-satz > span:empty { display: none; }
 .wp-luecke { box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); min-width: 90px; border: var(--linie-mittel) dashed var(--farbe-art, var(--aufg-gold-rand)); border-radius: var(--radius-klein); transition: border-color 0.3s 0.6s, color 0.3s 0.6s; }
 .wp--fertig .wp-luecke { border-style: solid; color: var(--farbe-art, inherit); }
