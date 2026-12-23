@@ -171,6 +171,14 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </div>
     </div>
 
+    <div v-else-if="s.art === 'sLuecken'" class="sp-luecken">
+      <label v-for="(z, i) in s.zeilen" :key="i" class="sp-lueckenzeile" :class="{ 'sp-lueckenzeile--wort': z.richtig[0].includes(' ') }">
+        <span v-if="z.text.split('□')[0]">{{ z.text.split('□')[0] }}</span>
+        <input class="sp-feld" :class="marke(i)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="z.richtig[0].includes(' ') ? 'Artikel und Nomen' : `Artikel zu ${z.text.replace('□', '').trim()}`" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
+        <span v-if="z.text.split('□')[1]" class="sp-lueckenwort">{{ z.text.split('□')[1] }}</span>
+      </label>
+    </div>
+
     <div v-else class="sp-reihe">
       <p v-for="(z, i) in zeilen" :key="i" class="sp-form" :class="{ 'sp-form--lang': lang(z), 'sp-form--ganz': z.length === 1 }">
         <span><template v-for="(t, k) in unterteilt(z[0], i)" :key="k"><u v-if="k === 1">{{ t }}</u><template v-else>{{ t }}</template></template></span>
@@ -219,6 +227,12 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-familie .sp-feld { width: 100%; font-size: clamp(17px, 4.6vw, 20px); }
 .sp .sp-familie .sp-karte--drin { min-height: 54px; font-size: clamp(17px, 4.6vw, 20px); }
 @media (max-width: 700px) { .sp-familie { flex-direction: column; } .sp-familie .sp-planfeld { flex: none; display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; min-height: 0; } }
+/* Artikel eintippen: Die Felder stehen genau untereinander */
+.sp-luecken { display: flex; flex-direction: column; align-items: stretch; gap: var(--abstand-3); }
+.sp-lueckenzeile { display: grid; grid-template-columns: 96px auto; align-items: center; gap: var(--abstand-3); font-size: clamp(20px, 5.4vw, var(--spiel-schrift)); font-weight: var(--gewicht-halbfett); }
+.sp-lueckenzeile .sp-feld { width: 100%; }
+.sp-lueckenzeile--wort { display: flex; flex-direction: column; text-align: center; font-weight: var(--gewicht-normal); }
+.sp-lueckenzeile--wort .sp-feld { width: min(100%, 360px); font-size: clamp(17px, 4.6vw, 24px); }
 /* Mehrere Sätze untereinander, in jedem ist ein Wort umrandet */
 .sp-zeilen { display: flex; flex-direction: column; gap: var(--abstand-3); width: 100%; }
 .sp-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-1) var(--abstand-2); font-size: clamp(17px, 4.6vw, 24px); }
