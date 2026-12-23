@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ThemaStand } from './types'
-import { themenBisRang, themenGruppen, uebungAus } from './weiter'
+import { rangThemen, themenBisRang, themenGruppen, uebungAus } from './weiter'
 
 const t = (themaId: string, sterne: number, prozent = 0): ThemaStand => ({ themaId, name: themaId, stufe: 1, prozent, sterne })
 const ids = (l: ThemaStand[]) => l.map((x) => x.themaId)
@@ -32,5 +32,16 @@ describe('Wo geht es weiter?', () => {
   })
   it('zählt die Themen bis zum nächsten Rang', () => {
     expect(themenBisRang([t('a', 0), t('b', 1), t('c', 2)], 2)).toBe(2)
+  })
+  it('stellt Themen ohne Aufgaben unter «Kommt bald», auch wenn dort schon geübt wurde', () => {
+    const leer = { ...t('a', 0), leer: true }
+    const g = themenGruppen([leer, t('b', 0), t('c', 0)], 'mathe', [{ id: 'ueben:mathe:a' }])
+    expect([g.haupt?.themaId, ids(g.neu), ids(g.bald)]).toEqual(['b', ['c'], ['a']])
+    expect(themenGruppen([leer], 'mathe', []).haupt).toBeNull()
+  })
+  it('zählt für den Rang nur Themen mit Aufgaben', () => {
+    const themen = [{ ...t('a', 0), leer: true }, t('b', 1), t('c', 0)]
+    expect(ids(rangThemen(themen))).toEqual(['b', 'c'])
+    expect(themenBisRang(themen, 1)).toBe(1)
   })
 })

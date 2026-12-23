@@ -10,13 +10,13 @@ const sterne = (...e: [string, number][]) => ausgeblendetSetzen(new Set(), new S
 const fach = async () => (await dummyApi.getSchuelerFach(ECHTES_KIND_ID, 'mathe'))!
 afterEach(() => {
   ausgeblendetSetzen(new Set(), new Set())
-  for (const id of ['m1', 'm2', 'm3']) echtenThemaStandSetzen(id, 0, 0)
+  for (const id of ['m1', 'm2', 'm6']) echtenThemaStandSetzen(id, 0, 0)
 })
 
 describe('Weniger Sterne für eine Klasse', () => {
   it('zählt nur die sichtbaren Sterne und merkt, wann ein Thema fertig ist', async () => {
-    const voll = (await fach()).themen.length
-    sterne(['*', 2], ['m3', 4])
+    const voll = (await fach()).themen.filter((t) => !t.leer).length
+    sterne(['*', 2], ['m6', 4])
     echtenThemaStandSetzen('m2', 2, 100, 0, '2020-01-01')
     const f = await fach()
     expect(f.sterneMax).toBe((voll - 1) * 2 + 4)

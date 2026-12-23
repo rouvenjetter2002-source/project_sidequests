@@ -2,7 +2,7 @@
 import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, bonusTage, bonusText, hoechsterRang, kindFachFarbeSetzen, RAENGE, sterneMax, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
+import { api, bonusTage, bonusText, hoechsterRang, kindFachFarbeSetzen, RAENGE, rangThemen, sterneMax, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -89,7 +89,7 @@ const weitere = computed(() => gruppen.value?.angefangen.slice(NEBEN) ?? [])
 
 /* ---------- Der nächste Rang ---------- */
 const naechsterRang = computed(() => {
-  if (!fach.value) return null
+  if (!fach.value || rangThemen(fach.value.themen).length === 0) return null
   const nummer = fach.value.rang ? RAENGE.indexOf(fach.value.rang) + 1 : 0
   const ziel = RAENGE[nummer]
   if (!ziel || nummer >= hoechsterRang(fach.value.themen)) return { bild: rangBilder[RAENGE[nummer - 1]!.toLowerCase()], titel: `Du bist ${fach.value.rang}!`, text: 'Das ist der höchste Rang' }
@@ -112,11 +112,11 @@ function mathName(name: string): string {
     <header class="kopf">
       <h1>{{ fach.name }}</h1>
       <button type="button" class="farb-knopf" aria-label="Farbe dieses Fachs ändern" title="Farbe ändern" @click="farbeOeffnen"><span aria-hidden="true" /></button>
-      <button v-if="naechsterRang && fach.themen.length" type="button" class="rang-knopf" @click="rangInfo = true">
+      <button v-if="naechsterRang" type="button" class="rang-knopf" @click="rangInfo = true">
         <img :src="naechsterRang.bild" alt="" />
         <span>{{ naechsterRang.titel }}<small>{{ naechsterRang.text }}</small></span>
       </button>
-      <span class="sterne">
+      <span v-if="fach.sterneMax" class="sterne">
         <img :src="symbolBilder.stern" alt="" />
         <span>{{ tausender(fach.sterne) }} <small>von {{ tausender(fach.sterneMax) }}</small><span class="nur-vorlesen"> Sternen</span><small v-if="fach.bonus" class="plus"> + {{ tausender(fach.bonus) }} Bonus</small></span>
       </span>
@@ -174,6 +174,14 @@ function mathName(name: string): string {
           <button v-for="(t, i) in gruppen.neu" :key="t.themaId" type="button" class="stein stein--neu neu" :style="{ '--i': i + 5 }" @click="oeffne(t.themaId, $event)">{{ t.name }}</button>
         </div>
       </template>
+
+      <!-- Themen, die noch keine Aufgaben haben: grau und nicht antippbar -->
+      <template v-if="gruppen.bald.length">
+        <h2>Kommt bald</h2>
+        <div class="raster">
+          <div v-for="(t, i) in gruppen.bald" :key="t.themaId" class="stein stein--neu neu bald" :style="{ '--i': i + 6 }">{{ t.name }}</div>
+        </div>
+      </template>
     </template>
   </div>
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
@@ -228,6 +236,7 @@ h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
 .thema .stein__fuss { --stern-hoehe: 20px; --stern-abstand: 2px; }
 .thema--flach { min-height: 134px; }
 .neu { min-height: 78px; }
+.bald { filter: grayscale(1) brightness(0.72); cursor: default; }
 .sterne .plus { color: var(--aufg-gold-text); }
 .bonus { justify-content: space-between; }
 .bonus__text { display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 1.1; color: var(--aufg-gold-text); }

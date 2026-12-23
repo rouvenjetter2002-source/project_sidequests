@@ -10,14 +10,15 @@ const router = useRouter()
 </script>
 
 <template>
-  <button type="button" class="stein kachel" :class="[farbKlasse(kurs.farbe), { 'kachel--gross': gross }]" :style="farbStil(kurs.farbe)" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
+  <button type="button" class="stein kachel" :class="[farbKlasse(kurs.farbe), { 'kachel--gross': gross, 'kachel--bald': kurs.sterneMax === 0 }]" :style="farbStil(kurs.farbe)" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
     <span class="stein__feld">
       <span v-if="gross && kurs.istEigenerKurs && kurs.von" class="stein__oben">Von {{ kurs.von }}</span>
       <img v-if="gross && kurs.rang" :src="rangBilder[kurs.rang.toLowerCase()]" :alt="`Rang ${kurs.rang}`" class="rang" />
       <span class="stein__name" :class="{ lang: kurs.name.length > 14 }">{{ kurs.name }}</span>
     </span>
     <span v-if="kurs.bonusBereit" class="merk" aria-hidden="true">{{ kurs.bonusBereit }}</span>
-    <span class="stein__fuss">
+    <span v-if="kurs.sterneMax === 0" class="stein__fuss">Kommt bald</span>
+    <span v-else class="stein__fuss">
       <img :src="symbolBilder.stern" alt="" class="stern" />
       <span><b>{{ tausender(kurs.sterne) }}</b> <span class="von">von {{ tausender(kurs.sterneMax) }}</span><span class="nur-vorlesen"> Sternen</span></span>
       <span v-if="gross && kurs.bonus" class="plus">+ {{ tausender(kurs.bonus) }} Bonus</span>
@@ -28,6 +29,8 @@ const router = useRouter()
 
 <style scoped>
 .kachel { min-height: 172px; }
+/* Noch keine Aufgaben: ruhig und grau */
+.kachel--bald { filter: grayscale(1); opacity: 0.55; }
 .stein__name { font-size: 34px; }
 .stein__name.lang { font-size: 24px; }
 .stern { height: 26px; width: auto; }
