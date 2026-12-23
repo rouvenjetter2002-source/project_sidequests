@@ -1,6 +1,6 @@
 /* Gemeinsame Helfer für die Aufgaben zu «Flächen und Umfang». */
 import type { ErkKarte } from './erklaerungKarte'
-import type { FFigur, FTeppich, Z } from './flaechenFigur'
+import type { FFigur, FSkizze, FTeppich, Z } from './flaechenFigur'
 import type { FlaechenSpiel } from './flaechenSpiel'
 import { sammle as wuerfle, von } from './grundStufe1'
 import type { Schwierigkeit } from './types'
@@ -31,6 +31,17 @@ export type FBild =
   /** Danach lösen sich die vier Seiten und legen sich zu zwei gleichen Paaren. «ohne»: Zahlen erst danach oder nie.
       «reihe»: Sie liegen schon als Paare und werden danach eine einzige Strecke. «weg»: Diese Seite ist bekannt und tritt danach zurück */
   | { art: 'paare'; b: number; h: number; ohne?: 'zuerst' | 'immer'; reihe?: boolean; weg?: 'lang' | 'kurz' }
+  /** Rechtecke, aus denen eine Figur besteht. Danach reisst sie auf («auf»: sie ist schon offen), und das helle Stück füllt sich.
+      «flug»: Das helle Stück fehlt und fliegt danach herein, oder es fliegt danach weg */
+  | { art: 'stuecke'; teile: FTeppich[]; hell: number; auf?: boolean; flug?: 'herein' | 'weg' }
+  /** Ein Rechteck mit einem Rand rundherum. «waechst»: Der Rand kommt erst danach dazu. «hell»: Was gesucht ist */
+  | { art: 'rahmen'; b: number; h: number; w: number; hell: 'alles' | 'innen'; waechst?: boolean; lab?: [string, string] }
+  /** Danach schieben sich die Stufen auf eine Linie. «hoch»: Die waagrechten sind schon oben */
+  | { art: 'stufen'; ecken: Z[]; hell: 'waagrecht' | 'senkrecht'; hoch?: boolean }
+  /** Umriss, danach läuft die Ameise den hellen Seiten entlang */
+  | { art: 'umriss'; ecken: Z[]; hell: number[]; lab?: FSkizze['lab'] }
+  /** Schnipp: «alt» zeigt die Randstücke, die verschwinden, «neu» danach die neuen, «flaeche» nur das Stück */
+  | { art: 'schnipp'; vorher: Z[]; nachher: Z[]; zeigt: 'alt' | 'neu' | 'flaeche' }
 
 /** Vier Bilder zur Auswahl (gewöhnliche Aufgabe mit Antworten) */
 export interface FWahl { muster: FFigur; figuren: { f: FFigur; text: string }[]; richtig: number; tipp: string }

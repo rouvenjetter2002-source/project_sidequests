@@ -1,10 +1,10 @@
 # Stufenplan «Flächen und Umfang»
 
 7 Level mit je 2 Lernzielen und je 2 Aufgabentypen, aufgebaut wie «Winkel und Konstruktionen», orientiert am Lehrplan 21.
-Freigegeben am 23.12.2026. Gebaut sind **Level 1 und 2**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
+Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2 und 3**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
 
-Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` und `flaechenStufe2.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
-Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenBild.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung), `AmeiseBild.vue`.
+Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe3.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
+Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenBild.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`.
 Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -17,6 +17,10 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 | 2 | Rechteck nach Wunsch | Fläche und eine Seite | zwei Rechtecke mit gleichem Umfang | Umfang und Fläche |
 | 2 | Zimmer ausmessen | mit Plan | grössere Zahlen ohne Bild | eine Seite mit halbem Meter |
 | 2 | Der Plan ist zerrissen | Länge aus der Fläche | Breite aus dem Umfang | Quadrat und Rechteck, zwei Schritte |
+| 3 | Schnitt setzen | L-Figur mit Gitter | U-Figur ohne Gitter | eine Höhe zuerst ausrechnen |
+| 3 | Rahmen und Wege | Rahmen mit Bild | Weg rundherum, ohne Bild | Breite des Wegs aus seiner Fläche |
+| 3 | Treppenfigur | Treppe | Einschnitt mit Tiefe | Tiefe aus dem Umfang |
+| 3 | Schere | Ecke oder Streifen weg | Quadrat herausgeschnitten oder angeklebt | Kästchen antippen, das wegkann |
 
 ## Regeln, die der Test prüft
 - Umfang und Fläche werden aus der Figur neu gezählt, nicht vom Generator übernommen.
@@ -24,3 +28,6 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 - Beim Bauen zählt jede passende Figur, nicht nur die Musterlösung. Kästchen, die sich nur an einer Ecke berühren, gelten als getrennt. Ein Loch ist nicht erlaubt.
 - Gedrehte oder gespiegelte Figuren gelten als gleiche Aufgabe und kommen nicht zweimal in einer Runde.
 - «Rand oder innen?» benutzt das Sortieren von «Winkel» (`wSortieren`). Beim Aufziehen eines Rechtecks zählt auch das gedrehte. Dezimalzahlen gelten mit Punkt und mit Komma.
+- «Schnitt setzen»: Jeder Schnitt gilt, wenn danach nur noch Rechtecke da sind. Ein Schnitt geht immer von Rand zu Rand und rastet bei einer Ecke ein.
+- «Schere», schwer: Jedes passende Kästchen zählt. Es darf kein Loch entstehen, und die Figur darf nicht auseinanderfallen.
+- Beim gesuchten Einschnitt (Treppenfigur, schwer) ist die Tiefe immer gleich gezeichnet, damit das Bild die Antwort nicht verrät.
