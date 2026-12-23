@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { sterneMax, api, istLernen, RAENGE, rangThemen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -31,10 +31,8 @@ async function rangWaehlen(id: string) {
 }
 const router = useRouter()
 
-/** Auf der Startseite stehen höchstens vier Kurse, zuerst nur die mit Aufgaben. «Kommt bald» steht bei «Alle Kurse». */
-const kurse = computed(() => { const alle = start?.value?.kurse ?? []; const da = alle.filter((k) => k.sterneMax > 0); return (da.length ? da : alle).slice(0, 4) })
-/* Entwurf: zwei Anordnungen zum Vergleichen, bis die Lehrperson gewählt hat */
-const entwurfB = useRoute().query.entwurf === 'b'
+/** Auf der Startseite stehen vier Kurse, zuerst die mit Aufgaben, dann «Kommt bald» */
+const kurse = computed(() => [...(start?.value?.kurse ?? [])].sort((a, b) => Number(b.sterneMax > 0) - Number(a.sterneMax > 0)).slice(0, 4))
 /* Nur Sidequests (Üben, Duelle): Lektionen stehen auf der Seite «Lernen», damit man hier nicht dorthin gerät.
    Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
 const weiter = ref<{ fach: SchuelerFach; thema: ThemaStand; eintrag: ZuletztEintrag } | null>(null)
@@ -112,7 +110,7 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
     <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
 
     <!-- Oben die Spielerkarte, darunter alles für heute: weitermachen, Quests, Wochenziel -->
-    <div class="tafel" :class="{ 'tafel--b': entwurfB }">
+    <div class="tafel">
       <HeldKarte class="platz-held" :start="start" :rang-ziel="rangFach?.ziel" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangKlick" />
       <div class="platz-spielen">
         <div v-if="weiter" class="platz-weiter"><WeiterStreifen :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" /></div>
@@ -132,34 +130,20 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
         </section>
       </div>
       <div v-if="quests" class="platz-quests"><QuestListe :quests="quests" :booster="!!booster && boosterPlatz(booster)" /></div>
-      <div class="platz-flamme"><FlammenWoche :flamme="start.flamme" schmal /></div>
+      <div class="platz-flamme"><FlammenWoche :flamme="start.flamme" /></div>
     </div>
   </template>
 </template>
 
 <style scoped>
-/* A: Spielerkarte über die ganze Breite, darunter drei Spalten */
+/* Spielerkarte über die ganze Breite, darunter drei Spalten */
 .tafel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 330px; gap: 16px 24px; align-items: start; }
 .platz-held { grid-column: 1 / -1; }
 .platz-spielen { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .platz-weiter, .platz-quests, .platz-flamme { container-type: inline-size; min-width: 0; }
-/* B: Quests neben der Spielerkarte */
-.tafel--b { grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px); }
-.tafel--b .platz-held { grid-area: 1 / 1; }
-.tafel--b .platz-quests { grid-area: 1 / 2; align-self: center; }
-.tafel--b .platz-spielen { grid-area: 2 / 1; }
-.tafel--b .platz-flamme { grid-area: 2 / 2; }
 /* Die untere Reihe endet überall auf der gleichen Höhe */
 .platz-spielen, .platz-flamme, .platz-quests { align-self: stretch; }
-.tafel--b .platz-quests { align-self: center; }
 .platz-kurse, .kacheln { flex: 1; }
-.platz-flamme :deep(.woche) { height: 100%; }
-.platz-flamme :deep(.ziel) { align-content: space-evenly; }
-@media (min-width: 761px) {
-  .platz-flamme :deep(.klein__bild) { width: 76px; }
-  .platz-flamme :deep(.klein h2) { font-size: 24px; }
-  .platz-flamme :deep(.klein .ziel__stand) { font-size: 17px; }
-}
 
 .abschnitt {
   display: flex;
@@ -201,22 +185,25 @@ h2 {
 
 .kacheln {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
 }
-.kacheln :deep(.stein__name) { font-size: 28px; overflow-wrap: normal; }
-.kacheln :deep(.kachel) { min-height: 116px; }
-.tafel--b .kacheln :deep(.kachel) { min-height: 168px; }
+.kacheln :deep(.kachel) { min-height: 86px; }
+.kacheln :deep(.stein__name) { font-size: 25px; overflow-wrap: normal; }
+@media (min-width: 761px) {
+  .kacheln :deep(.stein__feld) { justify-content: center; padding: 6px 18px; }
+  .kacheln :deep(.stein__fuss) { min-height: 36px; padding: 0 18px; font-size: 17px; }
+}
 
 @media (max-width: 760px) {
-  .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kacheln { gap: 12px; }
   .kacheln :deep(.stein__name) { font-size: 23px; }
-  .kacheln :deep(.kachel), .tafel--b .kacheln :deep(.kachel) { min-height: 122px; }
+  .kacheln :deep(.kachel) { min-height: 122px; }
   /* Handy: Karte, weiterspielen, Quests, dann der Rest */
   .tafel { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
   .platz-spielen { display: contents; }
   .platz-weiter { order: 1; }
-  .platz-quests, .tafel--b .platz-quests { order: 2; align-self: stretch; }
+  .platz-quests { order: 2; }
   .platz-flamme { order: 3; }
   .platz-kurse { order: 4; }
   h2 { font-size: 22px; }

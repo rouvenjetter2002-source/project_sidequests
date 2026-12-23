@@ -61,10 +61,10 @@ h2 { grid-column: 1 / -1; margin: 0; font-size: var(--text-abschnitt); font-weig
 }
 /* Schmal (Handy oder Spalte am Computer): ein Kasten mit drei schmalen Zeilen, Geschafftes ist durchgestrichen */
 @container (max-width: 820px) {
-  .quests { gap: 8px 10px; }
+  .quests { gap: 8px 10px; height: 100%; grid-template-rows: auto 1fr; }
   h2 { font-size: 21px; white-space: nowrap; }
   .ziel__truhe { width: 64px; }
-  .liste { gap: 0; padding: 4px 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+  .liste { gap: 0; align-content: space-evenly; padding: 4px 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
   .quest, .quest--fertig { gap: 7px 12px; padding: 11px 0; border-radius: 0; background: none; box-shadow: none; }
   .quest + .quest { border-top: 1px solid var(--quest-trenner); }
   .quest__text { font-size: 16px; }

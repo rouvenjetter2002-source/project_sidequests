@@ -1,16 +1,12 @@
 <script setup lang="ts">
-/* Die Flamme mit dem Wochenziel: an 3 Tagen je 10 Aufgaben richtig lösen. */
+/* Die Flamme mit dem Wochenziel: an 3 Tagen je 10 Aufgaben richtig lösen. Aufgebaut wie die Quests: oben Titel und Truhe, darunter die Karte. */
 import { computed } from 'vue'
 import { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from '../../api'
-import { useHandy } from '../../composables/handy'
 import FlammenBild from './FlammenBild.vue'
 import TruhenBild from './TruhenBild.vue'
 
-const props = defineProps<{ flamme: FlammenStand; /** Flamme und Wochenziel in einer Karte, auch am Computer */ schmal?: boolean }>()
+const props = defineProps<{ flamme: FlammenStand }>()
 
-/* Handy: Flamme und Wochenziel stehen in einer Karte */
-const handyBreite = useHandy()
-const handy = computed(() => props.schmal || handyBreite.value)
 const stufe = computed(() => flammenStufe(props.flamme.wochen))
 const fertig = computed(() => wochenzielGeschafft(props.flamme))
 const geschafft = computed(() => Math.min(ZIEL_TAGE, geschaffteTage(props.flamme)))
@@ -35,27 +31,18 @@ const auftrag = computed(() => {
 
 <template>
   <section class="woche" :class="`woche--${stufe}`" aria-labelledby="woche-titel">
-    <div v-if="!handy" class="karte flamme">
-      <span class="flamme__bild"><FlammenBild :stufe="stufe" /></span>
-      <div class="flamme__text">
-        <h2 id="woche-titel">{{ FLAMMEN_GROESSEN[stufe]!.name }}</h2>
-        <b v-if="flamme.wochen > 0" class="flamme__zahl">{{ wochenText(flamme.wochen) }}</b>
-        <span class="leise">{{ naechste }}</span>
-      </div>
-      <TruhenBild v-if="stufe < FLAMMEN_GROESSEN.length - 1" art="gold" class="truhe" />
-    </div>
-    <div class="karte ziel">
+    <header class="kopf">
+      <h2 id="woche-titel">Wochenziel</h2>
+      <b class="stand" :class="{ 'stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</b>
       <TruhenBild art="silber" class="truhe" />
-      <div v-if="handy" class="klein">
-        <span class="klein__bild"><FlammenBild :stufe="stufe" /></span>
-        <div>
-          <h2 id="woche-titel">{{ flamme.wochen > 0 ? wochenText(flamme.wochen) : FLAMMEN_GROESSEN[stufe]!.name }}</h2>
-          <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
-        </div>
-      </div>
-      <div v-else class="ziel__kopf">
-        <span class="ziel__titel">Wochenziel</span>
-        <span class="ziel__stand" :class="{ 'ziel__stand--fertig': fertig }">{{ geschafft }} von {{ ZIEL_TAGE }} Tagen</span>
+    </header>
+    <div class="karte">
+      <div class="flamme">
+        <span class="flamme__bild"><FlammenBild :stufe="stufe" /></span>
+        <p>
+          <b>{{ flamme.wochen > 0 ? wochenText(flamme.wochen) : FLAMMEN_GROESSEN[stufe]!.name }}</b>
+          <span>{{ naechste }}</span>
+        </p>
       </div>
       <ol class="tage">
         <li v-for="t in tage" :key="t.kuerzel" class="tag" :class="{ 'tag--voll': t.voll, 'tag--heute': t.heute, 'tag--kommt': t.kommt }">
@@ -75,59 +62,30 @@ const auftrag = computed(() => {
 </template>
 
 <style scoped>
-.woche { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; --an: var(--flamme-1a); --leuchten: var(--flamme-1s); }
-.karte { padding: 18px 22px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
-.truhe { flex: none; width: 124px; margin-left: auto; }
+.woche { display: flex; flex-direction: column; gap: 8px; height: 100%; --an: var(--flamme-1a); --leuchten: var(--flamme-1s); }
 .woche--3 { --an: var(--flamme-3a); --leuchten: var(--flamme-3s); }
 .woche--4 { --an: var(--flamme-4a); --leuchten: var(--flamme-4s); }
-.flamme { display: flex; align-items: center; gap: 20px; min-width: 0; }
-.flamme__bild { flex: none; width: 104px; margin: -6px 0; }
-.flamme__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 0; }
-.flamme__zahl { font-size: 20px; color: var(--an); }
-.leise { color: var(--quest-text); font-size: var(--text-normal); }
-.ziel { display: grid; grid-template-columns: auto 124px; column-gap: 24px; row-gap: 10px; align-items: center; }
-.ziel > * { grid-column: 1; min-width: 0; }
-.ziel > .truhe { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
-.ziel__kopf { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.klein { display: flex; align-items: center; gap: 12px; }
-.klein .ziel__stand { font-size: 15px; white-space: nowrap; }
-.klein__bild { flex: none; width: 54px; margin: -6px 0; }
-.ziel__titel { font-size: var(--text-titel); font-weight: 800; }
-.ziel__stand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--farbe-text-leise); }
-.ziel__stand--fertig { color: var(--an); }
-.tage { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.tag { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.tag__kreis { display: grid; place-items: center; width: 54px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--an) var(--anteil), var(--woche-ring) 0); }
-.tag__innen { display: grid; place-items: center; width: calc(100% - 8px); aspect-ratio: 1; border-radius: 50%; background: var(--woche-aus); font-size: 18px; }
+.kopf { display: flex; align-items: center; gap: 10px; }
+h2 { flex: 1; margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+.stand { font-size: 17px; white-space: nowrap; }
+.stand--fertig { color: var(--an); }
+.truhe { flex: none; width: 64px; }
+.karte { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px; padding: 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+p { margin: 0; }
+.flamme { display: flex; align-items: center; gap: 14px; }
+.flamme__bild { flex: none; width: 78px; margin: -6px 0; }
+.flamme p { display: flex; flex-direction: column; gap: 3px; font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--quest-text); }
+.flamme b { font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--farbe-text-hell); }
+.tage { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tag { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tag__kreis { display: grid; place-items: center; width: min(44px, 100%); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--an) var(--anteil), var(--woche-ring) 0); }
+.tag__innen { display: grid; place-items: center; width: calc(100% - 6px); aspect-ratio: 1; border-radius: 50%; background: var(--woche-aus); font-size: 16px; }
 .tag--voll .tag__kreis { box-shadow: 0 0 18px var(--leuchten); }
-.tag__flamme { width: 30px; }
-.tag--kommt { opacity: 0.55; }
-.tag__name { font-size: var(--text-klein); font-weight: 700; color: var(--farbe-text-leise); }
+.tag__flamme { width: 24px; }
+.tag--kommt .tag__kreis { opacity: 0.55; }
+.tag__name { font-size: 15px; font-weight: 700; color: var(--quest-text); }
 .tag--heute .tag__name { padding: 1px 8px; margin: -1px 0; border-radius: 99px; background: var(--woche-heute); color: var(--woche-aus); }
-.auftrag { margin: 0; font-size: var(--text-normal); color: var(--quest-text); }
-.auftrag--fertig { font-weight: 700; color: var(--an); }
+.auftrag { font-size: 16px; font-weight: 700; line-height: 1.25; }
+.auftrag--fertig { color: var(--an); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@container (max-width: 1150px) and (min-width: 821px) { .woche { grid-template-columns: minmax(0, 1fr); } .ziel { grid-template-columns: minmax(0, 1fr) 124px; } }
-@container (max-width: 820px) {
-  .woche { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .karte { padding: 14px; }
-  .ziel { grid-template-columns: minmax(0, 1fr) 68px; column-gap: 12px; }
-  .ziel > .truhe { grid-row: 1; }
-  .ziel > .tage, .ziel > .auftrag { grid-column: 1 / -1; }
-  .ziel__kopf { flex-direction: column; align-items: flex-start; gap: 0; }
-  .ziel__titel { font-size: 20px; }
-  .flamme { gap: 12px; }
-  .flamme__bild { width: 76px; }
-  .truhe { width: 84px; }
-  .ziel > .truhe { width: 68px; }
-  h2 { font-size: 20px; }
-  .flamme__zahl { font-size: 17px; }
-  .leise, .auftrag { font-size: 15px; }
-  .tage { gap: 6px; }
-  .tag { flex: 1 1 0; min-width: 0; }
-  .tag__kreis { width: min(44px, 100%); }
-  .tag__innen { width: calc(100% - 6px); font-size: 15px; }
-  .tag__flamme { width: 24px; }
-}
 </style>
