@@ -209,7 +209,7 @@ const fensterTitel = computed(() => {
     case 'coins':
       return `Coins von ${name}`
     case 'viele':
-      return `Coins für ${`${empfaenger.value.length} Schüler`}`
+      return `Coins für ${anzahlViele.value} Schüler`
     case 'loeschen':
       return `${name} löschen?`
   }
@@ -482,8 +482,11 @@ async function verlaufLaden(id: string) {
 const betrag = ref('')
 const gegeben = ref<number | null>(null)
 const empfaenger = ref<string[]>([])
+/* Für den Titel: bleibt stehen, auch wenn die Liste beim Speichern leer wird */
+const anzahlViele = ref(0)
 function oeffneViele(ids: string[]) {
   empfaenger.value = [...ids]
+  anzahlViele.value = ids.length
   oeffne('viele')
 }
 function vieleSpeichern() {
