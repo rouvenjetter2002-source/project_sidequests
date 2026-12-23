@@ -13,7 +13,7 @@ import FlammenBild from './FlammenBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
-const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean }>()
+const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean; /** Niedrig, damit darunter mehr Platz bleibt */ kompakt?: boolean }>()
 const emit = defineEmits<{ wechseln: []; rang: [] }>()
 
 /* Neigung zur Maus: höchstens 7 Grad, nur mit echter Maus */
@@ -32,7 +32,7 @@ let beobachter: ResizeObserver | null = null
 onMounted(() => {
   if (!huelle.value) return
   beobachter = new ResizeObserver(() => {
-    if (huelle.value) faktor.value = Math.max(1, huelle.value.offsetHeight / 336)
+    if (huelle.value) faktor.value = Math.max(props.kompakt ? 0.5 : 1, huelle.value.offsetHeight / 336)
     void nameEinpassen()
   })
   beobachter.observe(huelle.value)
@@ -96,7 +96,7 @@ const kartePos = computed(() => ({
 }))
 /* Auf dem Handy steht die Karte rechts neben dem Namen, kleiner und ohne Verschiebung */
 const kartePosHandy = computed(() => ({
-  width: 'min(40vw, 168px)',
+  width: props.kompakt ? 'min(31vw, 128px)' : 'min(40vw, 168px)',
   aspectRatio: `${mass.value.breite} / ${mass.value.hoehe}`,
 }))
 /* Ragt die Karte über den Hintergrund hinaus, bekommt die Seite oben und unten genau so viel Platz dazu (plus 6 Pixel Abstand).
@@ -116,7 +116,7 @@ const fensterPos = computed(() => ({
 </script>
 
 <template>
-  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz, ...bildfarben }">
+  <section ref="huelle" class="held" :class="{ 'held--handy': handy, 'held--kompakt': kompakt }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz, ...bildfarben }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <template v-if="hintergrund">
       <span v-for="n in 2" :key="n" class="weich" :class="`weich--${n}`" aria-hidden="true" />
@@ -322,6 +322,9 @@ const fensterPos = computed(() => ({
   .karte--weich:hover .fenster::before { transform: translateX(120%); transition: transform 700ms ease; }
 }
 
+.held--kompakt:not(.held--handy) { flex: none; height: var(--hoehe-held-kompakt); min-height: 0; }
+.held--kompakt:not(.held--handy) .links { top: 50%; bottom: auto; gap: 14px; transform: translateY(-50%) scale(calc(1.1 * var(--faktor))); }
+
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
 .held--handy {
   flex: none;
@@ -355,6 +358,10 @@ const fensterPos = computed(() => ({
 .held--handy .zahl__text b { font-size: 24px; white-space: nowrap; }
 .held--handy .zahl__text span { font-size: 14px; }
 .held--handy .karte { grid-area: karte; position: relative; transform: none; margin-right: 2px; align-self: center; }
+.held--handy.held--kompakt { padding: 12px 14px 14px; row-gap: 8px; }
+.held--handy.held--kompakt .zahlen { flex-wrap: nowrap; gap: 10px; }
+.held--handy.held--kompakt .zahl { gap: 5px; }
+.held--handy.held--kompakt .zahl__bild { width: auto; }
 .links :deep(.schild--klick) { pointer-events: auto; cursor: pointer; transition: filter 160ms ease, transform 160ms ease; }
 .links :deep(.schild--klick:hover) { filter: brightness(1.12); transform: translateY(-2px); }
 .links :deep(.schild--klick:focus-visible) { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }

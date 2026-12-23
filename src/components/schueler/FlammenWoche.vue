@@ -6,10 +6,11 @@ import { useHandy } from '../../composables/handy'
 import FlammenBild from './FlammenBild.vue'
 import TruhenBild from './TruhenBild.vue'
 
-const props = defineProps<{ flamme: FlammenStand }>()
+const props = defineProps<{ flamme: FlammenStand; /** Flamme und Wochenziel in einer Karte, auch am Computer */ schmal?: boolean }>()
 
 /* Handy: Flamme und Wochenziel stehen in einer Karte */
-const handy = useHandy()
+const handyBreite = useHandy()
+const handy = computed(() => props.schmal || handyBreite.value)
 const stufe = computed(() => flammenStufe(props.flamme.wochen))
 const fertig = computed(() => wochenzielGeschafft(props.flamme))
 const geschafft = computed(() => Math.min(ZIEL_TAGE, geschaffteTage(props.flamme)))
@@ -107,8 +108,8 @@ h2 { margin: 0; font-size: var(--text-titel); font-weight: 800; letter-spacing: 
 .auftrag { margin: 0; font-size: var(--text-normal); color: var(--quest-text); }
 .auftrag--fertig { font-weight: 700; color: var(--an); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 1150px) and (min-width: 821px) { .woche { grid-template-columns: minmax(0, 1fr); } .ziel { grid-template-columns: minmax(0, 1fr) 124px; } }
-@media (max-width: 820px) {
+@container (max-width: 1150px) and (min-width: 821px) { .woche { grid-template-columns: minmax(0, 1fr); } .ziel { grid-template-columns: minmax(0, 1fr) 124px; } }
+@container (max-width: 820px) {
   .woche { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .karte { padding: 14px; }
   .ziel { grid-template-columns: minmax(0, 1fr) 68px; column-gap: 12px; }

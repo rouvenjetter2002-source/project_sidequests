@@ -52,15 +52,15 @@ h2 { grid-column: 1 / -1; margin: 0; font-size: var(--text-abschnitt); font-weig
 .ziel { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 20px; }
 .ziel__truhe { width: 100%; }
 .ziel--da { color: var(--muenze-text); }
-@media (max-width: 1000px) {
+@container (max-width: 1000px) {
   .quests { grid-template-columns: minmax(0, 1fr) auto; }
   h2 { grid-column: 1; }
   .liste { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .ziel { grid-row: 1; grid-column: 2; flex-direction: row; gap: 10px; font-size: 17px; white-space: nowrap; }
   .ziel__truhe { order: 2; width: 84px; }
 }
-/* Handy: ein Kasten mit drei schmalen Zeilen, Geschafftes ist durchgestrichen */
-@media (max-width: 820px) {
+/* Schmal (Handy oder Spalte am Computer): ein Kasten mit drei schmalen Zeilen, Geschafftes ist durchgestrichen */
+@container (max-width: 820px) {
   .quests { gap: 8px 10px; }
   h2 { font-size: 21px; white-space: nowrap; }
   .ziel__truhe { width: 64px; }

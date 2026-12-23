@@ -96,7 +96,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
+    <HeldKarte :start="start" kompakt wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
@@ -106,41 +106,43 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
       <span class="quiz-banner__knopf">Mitmachen</span>
     </RouterLink>
 
-    <WeiterStreifen v-if="weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
-
     <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
     <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />
 
     <BoosterLeiste v-if="booster && (booster.aktiv || booster.bereit.length > 0)" :stand="booster" :schueler-id="testSchuelerId" class="booster" @gestartet="booster = $event" />
 
-    <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
-      <div class="kopfzeile">
-        <h2 id="kurse-titel">Deine Kurse</h2>
-        <button type="button" class="alle" @click="router.push('/schueler/kurse')">
-          Alle Kurse
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
+    <!-- Links spielen, rechts sammeln: am Computer hat alles ohne Scrollen Platz -->
+    <div class="tafel">
+      <div class="spalte">
+        <WeiterStreifen v-if="weiter" class="platz-weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
+
+        <section class="abschnitt platz-kurse" aria-labelledby="kurse-titel">
+          <div class="kopfzeile">
+            <h2 id="kurse-titel">Deine Kurse</h2>
+            <button type="button" class="alle" @click="router.push('/schueler/kurse')">
+              Alle Kurse
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div class="kacheln">
+            <KursKachel v-for="(k, i) in kurse" :key="k.fachId" :kurs="k" :style="{ '--i': i }" />
+          </div>
+        </section>
+
+        <section v-if="zuletzt.length || !weiter" class="abschnitt platz-zuletzt" aria-labelledby="zuletzt-titel">
+          <h2 id="zuletzt-titel">Zuletzt</h2>
+          <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch keine Aufgaben geöffnet" />
+          <div v-else class="zuletzt">
+            <ZuletztKarte v-for="z in zuletztFarbig" :key="z.id" :eintrag="z" />
+          </div>
+        </section>
       </div>
-      <div class="kacheln">
-        <KursKachel v-for="(k, i) in kurse" :key="k.fachId" :kurs="k" :style="{ '--i': i }" />
+      <div class="spalte">
+        <div v-if="quests" class="platz-quests"><QuestListe :quests="quests" :booster="!!booster && boosterPlatz(booster)" /></div>
+        <div class="platz-flamme"><FlammenWoche :flamme="start.flamme" schmal /></div>
       </div>
-    </section>
-
-    <FlammenWoche :flamme="start.flamme" class="flammen" />
-
-    <QuestListe v-if="quests" :quests="quests" :booster="!!booster && boosterPlatz(booster)" class="quests" />
-
-    <div v-if="zuletzt.length || !weiter" class="unten">
-      <section class="abschnitt" aria-labelledby="zuletzt-titel">
-        <h2 id="zuletzt-titel">Zuletzt</h2>
-        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch keine Aufgaben geöffnet" />
-        <div v-else class="zuletzt">
-          <ZuletztKarte v-for="z in zuletztFarbig" :key="z.id" :eintrag="z" />
-        </div>
-      </section>
-
     </div>
   </template>
 </template>
@@ -169,9 +171,10 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
   color: var(--aufg-frage-text);
 }
 
-.abschnitt--kurse {
-  flex: 0 0 auto;
-}
+/* Links «Weiter», Kurse und Zuletzt, rechts Quests und Flamme */
+.tafel { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 26px; align-items: start; }
+.spalte { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.platz-quests, .platz-flamme { container-type: inline-size; }
 
 .abschnitt {
   display: flex;
@@ -216,36 +219,43 @@ h2 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
-
-.unten {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 22px;
-}
+.kacheln :deep(.stein__name) { font-size: 28px; overflow-wrap: normal; }
+.kacheln :deep(.kachel) { min-height: 146px; }
 
 .zuletzt {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  height: var(--hoehe-karte);
+  height: 112px;
 }
 
 
 @media (max-width: 760px) {
   .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .unten { grid-template-columns: 1fr; gap: 20px; }
+  .kacheln :deep(.stein__name) { font-size: 23px; }
+  .kacheln :deep(.kachel) { min-height: 122px; }
+  /* Handy: zuerst weiterspielen, dann die Quests von heute */
+  .tafel { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+  .spalte { display: contents; }
+  .tafel > * > * { min-width: 0; max-width: 100%; }
+  .platz-weiter { order: 1; }
+  .platz-quests { order: 2; }
+  .platz-zuletzt { order: 3; }
+  .platz-kurse { order: 4; }
+  .platz-flamme { order: 5; }
   h2 { font-size: 22px; }
   .alle { font-size: 17px; min-height: 44px; }
   /* Zuletzt: Karten nebeneinander, seitlich wischen */
   .zuletzt {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 168px;
+    grid-auto-columns: 190px;
     overflow-x: auto;
     height: auto;
     margin: 0 calc(-1 * var(--seitenrand-handy));
     padding: 4px var(--seitenrand-handy) 10px;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--seitenrand-handy);
     scrollbar-width: none;
   }
   .zuletzt > * { scroll-snap-align: start; min-height: var(--hoehe-karte); }
