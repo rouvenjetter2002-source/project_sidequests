@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { sterneMax, api, kindAktuelles, heuteSchweiz, type AktuellesFuerKind, istLernen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
+import { sterneMax, api, istLernen, RAENGE, rangThemen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
+import type { RangZiel } from '../components/schueler/RangSchild.vue'
+import RangInfo from '../components/schueler/RangInfo.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
 import BoosterLeiste from '../components/schueler/BoosterLeiste.vue'
@@ -14,7 +16,6 @@ import { boosterPlatz, type BoosterStand, type QuestTag, type Truhe } from '../a
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import QuizBanner from '../components/schueler/QuizBanner.vue'
-import PruefungStreifen from '../components/schueler/PruefungStreifen.vue'
 import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
 
 const start = inject(startKey)
@@ -32,13 +33,6 @@ const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse, zuerst nur die mit Aufgaben. «Kommt bald» steht bei «Alle Kurse». */
 const kurse = computed(() => { const alle = start?.value?.kurse ?? []; const da = alle.filter((k) => k.sterneMax > 0); return (da.length ? da : alle).slice(0, 4) })
-/* Die nächste Prüfung (heute oder später). Beispiel-Kinder haben keine. */
-const pruefung = ref<AktuellesFuerKind | null>(null)
-watch(testSchuelerId, () => {
-  kindAktuelles()
-    .then((l) => { pruefung.value = l.filter((e) => e.art === 'pruefung' && !!e.datum && e.datum >= heuteSchweiz()).sort((a, b) => a.datum!.localeCompare(b.datum!))[0] ?? null })
-    .catch(() => { pruefung.value = null })
-}, { immediate: true })
 /* Entwurf: zwei Anordnungen zum Vergleichen, bis die Lehrperson gewählt hat */
 const entwurfB = useRoute().query.entwurf === 'b'
 /* Nur Sidequests (Üben, Duelle): Lektionen stehen auf der Seite «Lernen», damit man hier nicht dorthin gerät.
@@ -64,6 +58,24 @@ async function weiterSuchen(id: string, liste: ZuletztEintrag[]) {
   }
   return null
 }
+/* Noch kein Rang: Das Schild zeigt das Fach, in dem Bronze am nächsten ist */
+const rangFach = ref<{ fach: SchuelerFach; ziel: RangZiel } | null>(null)
+watch(() => [testSchuelerId.value, start?.value?.rang] as const, async ([id, rang]) => {
+  rangFach.value = null
+  if (rang) return
+  const faecher = await Promise.all((start?.value?.kurse ?? []).filter((k) => k.sterneMax > 0).map((k) => api.getSchuelerFach(id, k.fachId)))
+  if (id !== testSchuelerId.value) return
+  rangFach.value = faecher
+    .flatMap((fach) => {
+      if (!fach || fach.rang) return []
+      const themen = rangThemen(fach.themen)
+      return themen.length ? [{ fach, ziel: { fachName: fach.name, rang: RAENGE[0], da: themen.filter((t) => t.sterne > 0).length, von: themen.length } }] : []
+    })
+    .sort((a, b) => a.ziel.von - a.ziel.da - (b.ziel.von - b.ziel.da) || b.ziel.da - a.ziel.da)[0] ?? null
+}, { immediate: true })
+const rangInfo = ref(false)
+/** Mit Rang: Rang für die Karte wählen. Ohne Rang: zeigen, welche Themen noch fehlen. */
+const rangKlick = () => { if (rangFach.value) rangInfo.value = true; else rangFenster.value = true }
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
 const quests = ref<QuestTag | null>(null)
 watch(testSchuelerId, async (id) => { quests.value = await api.getQuests(id) }, { immediate: true })
@@ -88,6 +100,7 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
 <template>
   <template v-if="start">
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
+    <RangInfo v-if="rangInfo && rangFach" :fach="rangFach.fach" :fach-name="rangFach.fach.name" @zu="rangInfo = false" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
@@ -100,8 +113,7 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
 
     <!-- Oben die Spielerkarte, darunter alles für heute: weitermachen, Quests, Wochenziel -->
     <div class="tafel" :class="{ 'tafel--b': entwurfB }">
-      <HeldKarte class="platz-held" :start="start" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
-      <PruefungStreifen v-if="pruefung" :pruefung="pruefung" class="platz-pruefung" />
+      <HeldKarte class="platz-held" :start="start" :rang-ziel="rangFach?.ziel" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangKlick" />
       <div class="platz-spielen">
         <div v-if="weiter" class="platz-weiter"><WeiterStreifen :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" /></div>
         <section class="abschnitt platz-kurse" aria-labelledby="kurse-titel">
@@ -128,15 +140,26 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
 <style scoped>
 /* A: Spielerkarte über die ganze Breite, darunter drei Spalten */
 .tafel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 330px; gap: 16px 24px; align-items: start; }
-.platz-held, .platz-pruefung { grid-column: 1 / -1; }
+.platz-held { grid-column: 1 / -1; }
 .platz-spielen { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .platz-weiter, .platz-quests, .platz-flamme { container-type: inline-size; min-width: 0; }
 /* B: Quests neben der Spielerkarte */
-.tafel--b { grid-template-columns: minmax(0, 1fr) 400px; }
+.tafel--b { grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px); }
 .tafel--b .platz-held { grid-area: 1 / 1; }
 .tafel--b .platz-quests { grid-area: 1 / 2; align-self: center; }
-.tafel--b .platz-spielen { grid-area: 3 / 1; }
-.tafel--b .platz-flamme { grid-area: 3 / 2; }
+.tafel--b .platz-spielen { grid-area: 2 / 1; }
+.tafel--b .platz-flamme { grid-area: 2 / 2; }
+/* Die untere Reihe endet überall auf der gleichen Höhe */
+.platz-spielen, .platz-flamme, .platz-quests { align-self: stretch; }
+.tafel--b .platz-quests { align-self: center; }
+.platz-kurse, .kacheln { flex: 1; }
+.platz-flamme :deep(.woche) { height: 100%; }
+.platz-flamme :deep(.ziel) { align-content: space-evenly; }
+@media (min-width: 761px) {
+  .platz-flamme :deep(.klein__bild) { width: 76px; }
+  .platz-flamme :deep(.klein h2) { font-size: 24px; }
+  .platz-flamme :deep(.klein .ziel__stand) { font-size: 17px; }
+}
 
 .abschnitt {
   display: flex;
@@ -183,16 +206,17 @@ h2 {
 }
 .kacheln :deep(.stein__name) { font-size: 28px; overflow-wrap: normal; }
 .kacheln :deep(.kachel) { min-height: 116px; }
+.tafel--b .kacheln :deep(.kachel) { min-height: 168px; }
 
 @media (max-width: 760px) {
   .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .kacheln :deep(.stein__name) { font-size: 23px; }
-  .kacheln :deep(.kachel) { min-height: 122px; }
-  /* Handy: Karte, Prüfung, weiterspielen, Quests, dann der Rest */
+  .kacheln :deep(.kachel), .tafel--b .kacheln :deep(.kachel) { min-height: 122px; }
+  /* Handy: Karte, weiterspielen, Quests, dann der Rest */
   .tafel { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
   .platz-spielen { display: contents; }
   .platz-weiter { order: 1; }
-  .platz-quests { order: 2; }
+  .platz-quests, .tafel--b .platz-quests { order: 2; align-self: stretch; }
   .platz-flamme { order: 3; }
   .platz-kurse { order: 4; }
   h2 { font-size: 22px; }

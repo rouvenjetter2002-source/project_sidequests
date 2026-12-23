@@ -18,6 +18,7 @@ import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import HandyHinweis from '../components/schueler/HandyHinweis.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
+import ChatKnopf from '../components/schueler/ChatKnopf.vue'
 import KontoMenue from '../components/schueler/KontoMenue.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { handyAnzeige, useHandy } from '../composables/handy'
@@ -47,7 +48,8 @@ watch(
 const gehe = (ziel: string) => router.push(ziel)
 
 const MENU: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
-  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler/sidequests' },
+  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
+  { id: 'sidequests', label: 'Sidequests', symbol: 'sidequests', to: '/schueler/sidequests' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
@@ -62,6 +64,8 @@ const fenster = ref({ b: 1440, h: HOEHE })
 const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.b>=1050?416:0))
 const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
+/** Wenig Platz in der Kopfzeile (Tablet, offener Chat): Das Menü zeigt nur die Wörter */
+const eng = computed(() => !handy.value && nutzbreite.value / massstab.value < 1400)
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
 const HANDY_OK = 'sidequests-handy-ok'
 const handyOk = ref((() => { try { return sessionStorage.getItem(HANDY_OK) === '1' } catch { return false } })())
@@ -319,6 +323,7 @@ async function abmelden() {
 }
 
 const hilfeOffen = ref(false)
+const chatTest = ref(false)
 const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
@@ -328,7 +333,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 
 <template>
   <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
-  <div class="seite" :style="buehneStil">
+  <div class="seite" :class="{ 'seite--eng': eng }" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
         <LogoMarke :size="34" />
@@ -359,12 +364,13 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
-      <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
       <div class="rechts">
         <p v-if="start && !imLernen && !schlicht" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>
+        <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
+        <ChatKnopf v-else-if="!chatGesperrt && !kind && start && !route.meta.vorschau" @click="chatTest = true" />
         <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
       </div>
     </header>
@@ -395,6 +401,12 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       <PasswortAendern v-if="kind" />
       <p v-else-if="ansichtGewuenscht">Hier ändert der Schüler sein Passwort. In deiner Ansicht geht das nicht.</p>
       <p v-else>Als Test-Kind hast du kein eigenes Passwort.</p>
+    </AppModal>
+
+    <!-- Beim Testen gibt es kein echtes Gespräch: Der Knopf erklärt nur, was ein Kind hier sieht -->
+    <AppModal v-model:offen="chatTest" titel="Chat">
+      <p>Hier schreibt das Kind seiner Lehrperson. Beim Testen gibt es keinen Chat.</p>
+      <p>Kinder sehen den Knopf nur, wenn der Chat in der Klasse eingeschaltet ist: Klasse öffnen, «Einstellungen», «Privater Chat».</p>
     </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
@@ -562,6 +574,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   background: var(--menue-strich);
   box-shadow: 0 0 14px 1px var(--menue-strich-leuchten);
 }
+
+.seite--eng .menue { gap: 0; margin-left: 28px; }
+.seite--eng .menue__punkt { padding: 0 12px; }
+.seite--eng .menue__punkt svg { display: none; }
+.seite--eng .menue__strich { left: 12px; right: 12px; }
 
 .rechts {
   margin-left: auto;
