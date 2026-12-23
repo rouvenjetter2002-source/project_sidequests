@@ -326,11 +326,13 @@ export const hatWortartenErklaerung = (a: Aufgabe) => rohe.has(a.id)
 export const wortartenBauart = (a: Aufgabe) => `${a.vorlage}|${rohe.get(a.id)!.art}`
 export function wortartenKarte(a: Aufgabe, titel: string, neu = false): ErkKarte {
   const r = a.antworten[a.richtig], x = neu ? { neu } : {}
-  if (a.spiel) return { ...spielKarte(titel, a.frage, a.spiel as SpracheSpiel, r.feedback), ...x }
+  /* Gehört ein Bild zur Aufgabe, steht es auch hier: Ohne Bild ist die Frage nicht lösbar */
+  const bild: ErkKarte['bild'] = a.bild?.svg ? { art: 'wortprobe', wort: '', satz: ['', ''], form: '', wortart: null, still: true, svg: a.bild.svg, alt: a.bild.alt } : null
+  if (a.spiel) return { ...spielKarte(titel, a.frage, a.spiel as SpracheSpiel, r.feedback), ...(bild ? { bild } : {}), ...x }
   const wahl = a.antworten.map((y) => y.text)
   /* Die Karte «Neue Aufgabe» kommt ungemischt aus dem Vorrat */
   const plan = rohe.get(a.id)?.plan
-  return { titel, auftrag: a.frage, bild: plan ? { art: 'bauplan', plan } : null, label: '', art: 'wahl', wahl: a.richtig === 0 ? [...wahl].sort((p, q) => p.split('').reverse().join('').localeCompare(q.split('').reverse().join(''))) : wahl, richtig: r.text, tipp: a.hinweise[0], tippZu: (e) => a.antworten.find((y) => y.text === e && y !== r)?.feedback ?? a.hinweise[0], loesung: r.feedback, lob: r.feedback, ...x }
+  return { titel, auftrag: a.frage, bild: plan ? { art: 'bauplan', plan } : bild, label: '', art: 'wahl', wahl: a.richtig === 0 ? [...wahl].sort((p, q) => p.split('').reverse().join('').localeCompare(q.split('').reverse().join(''))) : wahl, richtig: r.text, tipp: a.hinweise[0], tippZu: (e) => a.antworten.find((y) => y.text === e && y !== r)?.feedback ?? a.hinweise[0], loesung: r.feedback, lob: r.feedback, ...x }
 }
 /** Mitmach-Erklärung: die Schritte zu dieser Aufgabe, am Schluss die Aufgabe selbst */
 export const wortartenWeg = (a: Aufgabe): ErkKarte[] => [...rohe.get(a.id)!.schritte(), wortartenKarte(a, 'Deine Aufgabe')]
