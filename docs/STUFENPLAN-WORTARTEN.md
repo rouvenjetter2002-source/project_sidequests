@@ -1,6 +1,6 @@
 # Stufenplan «Wortarten»
 
-Stand: Level 1 und 2 sind gebaut (`docs/WORTARTEN-STUFE-1.md`, `docs/WORTARTEN-STUFE-2.md`).
+Stand: Level 1 und 2 sind gebaut (`docs/WORTARTEN-STUFE-1.md`, `docs/WORTARTEN-STUFE-2.md`), Level 3 ist ausgearbeitet (`docs/WORTARTEN-STUFE-3.md`).
 
 7 Level, vom einfachsten Einstieg (1) bis Gymi-Niveau (7). Jedes Level hat 2 Lernziele mit je 2 Aufgabentypen.
 In Klammern steht die Lösung.
