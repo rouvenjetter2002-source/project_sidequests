@@ -23,5 +23,5 @@ export function lektionSeedsFuerPlatz(lektionId: string, niveau: Niveau, klasse:
   return Object.fromEntries(Object.entries(s).map(([id, x]) => [id, s[leitStation(lektionId, id) ?? id] ?? x]))
 }
 export function lektionKontrolle(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined): KontrollAufgabe[] {
-  return istL5(lektionId) ? kontrolleL5() : istL4(lektionId) ? kontrolleL4(niveau, kind, samen, platz, klasse) : istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
+  return istL5(lektionId) ? kontrolleL5(niveau, kind, samen, platz, klasse) : istL4(lektionId) ? kontrolleL4(niveau, kind, samen, platz, klasse) : istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
 }

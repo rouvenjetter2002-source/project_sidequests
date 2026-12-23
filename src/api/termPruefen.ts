@@ -76,3 +76,9 @@ export function termGleich(eingabe: string, richtig: string): boolean {
     return a !== null && a === termWert(richtig, n)
   })
 }
+
+/** «4(n+3)» oder «(n+3)4»: die Zahl vor (oder hinter) der Klammer, sonst null */
+export function klammerFaktor(text: string): number | null {
+  const t = text.replace(/\s+/g, '').replace(/[⋅·×]/g, '*'), m = /^(\d+)\*?\([^()]+\)$/.exec(t) ?? /^\([^()]+\)\*?(\d+)$/.exec(t)
+  return m ? Number(m[1]) : null
+}

@@ -1,5 +1,8 @@
 /* Lektion 5 «Rechtecke und Zahlentricks» (1. Sek). Schritt 1: Gartenbeete. Die Fläche ist Breite mal Länge, auch wenn die Länge n unbekannt ist.
    n steht immer für eine Zahl (Meter). Türkis gehört zu n, Grau zu den Zahlen, wie in Lektion 3 und 4. Alle Zahlen hängen vom Kind ab. */
+import { KONTROLL_BEETE, kontrolleBauenL5 } from './lernenL5Kontrolle'
+import { klammerFaktor } from './termPruefen'
+export { klammerFaktor }
 import { STATIONEN_4 } from './lernenL5Beweis'
 import { hash, zufall } from './plaettchen'
 import { termGleich } from './termPruefen'
@@ -144,11 +147,6 @@ function randFlaeche(r: Zufall, niveau: Niveau): RandFlaeche {
 /* ═══════ Schritt 2: Rechtecke zerlegen. Ein Beet teilen heisst: dieselbe Fläche als Summe schreiben, 4(n+3) = 4n+12 ═══════ */
 /** Summe der beiden Teile: «4n+12» */
 export const summeTerm = (b: BeetMass) => `${vielN(b.breit * b.lang)}+${b.breit * b.kurz}`
-/** «4(n+3)» oder «(n+3)4»: die Zahl vor (oder hinter) der Klammer, sonst null */
-export function klammerFaktor(text: string): number | null {
-  const t = text.replace(/\s+/g, '').replace(/[⋅·×]/g, '*'), m = /^(\d+)\*?\([^()]+\)$/.exec(t) ?? /^\([^()]+\)\*?(\d+)$/.exec(t)
-  return m ? Number(m[1]) : null
-}
 export type ZerlegBild =
   | { art: 'beet'; beet: BeetMass; /** Die Schnur ist noch frei */ schnur?: boolean; /** Hier ist geteilt */ luecke?: number; texte?: string[]; platz: number; reihen: number }
   /** Plan ohne Felder: Man kann nichts abzählen */
@@ -419,8 +417,13 @@ export function lektion5Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
       zusammenfassung: ['Ein einziges Gegenbeispiel widerlegt eine Behauptung.', 'Mit einem Term beweist du sie für alle Zahlen: 3n+3 = 3(n+1) ist immer durch 3 teilbar.'] }]),
   ]
 }
-/** Die Lernkontrolle kommt, wenn alle Schritte stehen */
-export const kontrolleL5 = (): KontrollAufgabe[] => []
+/** Lernkontrolle: Jeder Platz in der Klasse beginnt mit einem eigenen Beet */
+export function kontrolleL5(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
+  const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
+  const start = hash(`${wurzel}#kontrolle5#${samen}`)
+  const erstes = zufall(hash(`${wurzel}|mischen5|${samen}`)).mischen([...KONTROLL_BEETE])[(start + (platz ?? 0)) % KONTROLL_BEETE.length]
+  return kontrolleBauenL5(zufall(hash(`${kind}|${platz}|kontrolle5|${erstes.breit}-${erstes.kurz}|${samen}`)), niveau, erstes)
+}
 
 /* Jeder Platz in der Klasse bekommt pro Station eine eigene Aufgabe (wie in Lektion 4) */
 const CACHE = new Map<string, Record<string, number[]>>()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gleicherStand, immerGleich, standTerm, trickEnde, trickStaende, trickWert, flaecheTerm, flaecheTipp, flaecheWert, gleicheFlaeche, KURZ_MAX, laengeTerm, lektion5Niveau, klammerFaktor, klammerTipp, randTerm, randWert, summeTerm, REIHEN_MAX, seedsFuerPlatzL5 } from './lernenL5'
+import { kontrolleL5, gleicherStand, immerGleich, standTerm, trickEnde, trickStaende, trickWert, flaecheTerm, flaecheTipp, flaecheWert, gleicheFlaeche, KURZ_MAX, laengeTerm, lektion5Niveau, klammerFaktor, klammerTipp, randTerm, randWert, summeTerm, REIHEN_MAX, seedsFuerPlatzL5 } from './lernenL5'
 import { fachVon, stimmtImmer, summeVon, testen } from './lernenL5Beweis'
 import { klassenKind } from './lernenL1'
 import { istKurzerTerm, termGleich, termWert } from './termPruefen'
@@ -168,4 +168,46 @@ describe('Lektion 5, Schritt 4', () => {
       }
     })
   }
+})
+
+describe('Lektion 5, Lernkontrolle', () => {
+  for (const niveau of NIVEAUS) it(`${niveau}: nachgerechnet, drei Hinweise pro Frage, 36 verschiedene`, () => {
+    const ziele = lektion5Niveau(niveau, 'x')
+    for (let i = 0; i < 400; i++) {
+      const k = kontrolleL5(niveau, `kind${i}`)
+      expect(k).toHaveLength(niveau === 'leicht' ? 3 : 8)
+      expect(new Set(k.map((x) => x.lernziel))).toEqual(new Set(ziele.map((x) => x.lernziel)))
+      for (const a of k) {
+        expect(ziele.find((z) => z.lernziel === a.lernziel)!.stationen.map((x) => x.id)).toContain(a.station)
+        /* Geschützte Leerzeichen zum Vergleichen wieder normal */
+        for (const t of JSON.parse(JSON.stringify(a.teile).replace(/\u00a0/g, ' ')) as typeof a.teile) {
+          expect(new Set(t.hinweise).size).toBe(3)
+          const f = t.frage, gut = t.art === 'wahl' ? t.antworten![Number(t.richtig)] : t.richtig
+          if (t.art === 'wahl') { expect(new Set(t.antworten).size, f).toBe(4); for (const h of t.hinweise!) expect(h).not.toContain(gut) }
+          else if (!t.nichtTeilbar) for (const h of t.hinweise!) expect(h.split(/[\s.:,]+/), `${f} | ${h}`).not.toContain(t.richtig)
+          if (t.kurz) expect(istKurzerTerm(t.richtig)).toBe(true)
+          if (t.klammer) expect(klammerFaktor(t.richtig)).not.toBeNull()
+          const mal = (s: string) => { return Function(`return ${s.replace(/⋅/g, '*').replace(/−/g, '-')}`)() as number }
+          let m: RegExpExecArray | null
+          if ((m = /ist (\d+) m breit und (n\+\d+) m lang\. Wie gross/.exec(f))) expect(termGleich(`${m[1]}(${m[2]})`, gut)).toBe(true)
+          else if ((m = /Fläche (\S+) Quadratmeter.*n = (\d+)/.exec(f))) expect(Number(gut)).toBe(termWert(m[1], Number(m[2])))
+          else if ((m = /ist (\d+) m breit und (n\+\d+) m lang\. Rundherum/.exec(f))) expect(termGleich(`2(${m[1]}+${m[2]})`, gut)).toBe(true)
+          else if ((m = /Wozu passt der Term (\d+)\((n\+\d+)\)/.exec(f))) expect(gut).toBe(`Fläche eines Beets: ${m[1]} m breit, ${m[2]} m lang`)
+          else if ((m = /Fläche (\S+) Quadratmeter\. Schreibe den Term ohne/.exec(f))) expect(termGleich(m[1], gut)).toBe(true)
+          else if ((m = /ist (\S+) Quadratmeter gross und (\d+) m/.exec(f))) expect(termGleich(`${m[2]}(${gut})`, m[1])).toBe(true)
+          else if ((m = /^Schreibe (\S+) als Zahl/.exec(f) ?? /dass (\S+) immer durch/.exec(f))) expect(termGleich(m[1], gut)).toBe(true)
+          else if ((m = /wie (\d+ ⋅ \d+)\?/.exec(f))) for (const x of t.antworten!) expect(mal(x) === mal(m[1]), `${m[1]}: ${x}`).toBe(x === gut)
+          else if ((m = /Zähle (\d+) dazu\. (?:Rechne mal (\d+)\.) Zähle (\d+) weg\. Nenne/.exec(f))) expect(termGleich(`${m[2]}(n+${m[1]})-${m[3]}`, gut)).toBe(true)
+          else if ((m = /Ergebnis (\S+)\. Jemand bekommt (\d+)/.exec(f))) expect(termWert(m[1], Number(gut))).toBe(Number(m[2]))
+          else if ((m = /Zähle (\d+) dazu\. Rechne mal (\d+)\. Zähle etwas weg/.exec(f))) expect(Number(gut)).toBe(Number(m[1]) * Number(m[2]))
+          else if ((m = /Zähle (\d+) dazu\. Rechne mal 2\. Zähle (\d+) weg\. Halbiere\. Zähle deine Zahl weg\. Warum kommt immer (\d+)/.exec(f))) { expect(Number(m[3])).toBe(Number(m[1]) - Number(m[2]) / 2); expect(m[1], f).not.toBe(m[2]) }
+          else if (t.nichtTeilbar) { expect(f).toContain(t.nichtTeilbar[0]); expect(termWert(t.nichtTeilbar[0], 1)! % 2).toBe(0); expect(termWert(t.nichtTeilbar[0], 2)! % 2).toBe(1) }
+          else if (f.startsWith('Welcher Term')) for (const x of t.antworten!) expect([1, 2, 3, 4].every((n) => termWert(x, n)! % 2 === 0)).toBe(x === gut)
+          else if ((m = /Zahlen: (.*)\. Zähle/.exec(f))) expect(termGleich(m[1].split(', ').join('+'), gut)).toBe(true)
+          else throw new Error(`nicht geprüft: ${f}`)
+        }
+      }
+    }
+    expect(new Set(Array.from({ length: 36 }, (_, p) => kontrolleL5(niveau, `k${p}`, 1, p, 'klasse')[0].teile[0].frage)).size).toBe(36)
+  })
 })

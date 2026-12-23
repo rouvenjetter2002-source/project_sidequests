@@ -406,7 +406,8 @@ function vertiefenStarten(lz: string) {
   void router.push({ path: `/schueler/aufgabe/${lektion.value?.fachId ?? 'mathe'}/${lektion.value?.themaId ?? 'm6'}`, query: { ziele: lz, vertiefen: '1', niveau: niveau.value ?? 'leicht', zurueck } })
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
-const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel)
+/** Hat der Schritt eine Theorie, ist sie sein Plakat */
+const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel) || schritte.value.some((s) => s.lernziel === lernziel && !!s.stationen[0].theorie)
 /** Das Plakat steht neben der Aufgabe und bleibt bei der nächsten Station offen, bis das Kind es schliesst */
 const plakatOffen = ref(false)
 const plakatStation = computed(() => !station.value.theorie && hatBlatt(schritte.value[schrittNr.value].lernziel))
