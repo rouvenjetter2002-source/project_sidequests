@@ -5,7 +5,7 @@
 import { supabase } from './supabase'
 import { hatGrundlage } from './grundlagen'
 import { LEKTIONEN } from './lektionen'
-import { LERNZIELE } from './lernziele'
+import { zielName } from './lernziele'
 import { neuesteZeile, type LernenZeile } from './hubLernen'
 import { vorTagenText } from './hubFortschritt'
 import { NIVEAUS, type Lektion, type Niveau, type Thema } from './types'
@@ -57,7 +57,7 @@ export interface RasterThema {
   solo: RasterSpalte
 }
 
-const lernzielName = (id: string) => LERNZIELE.find((l) => l.id === id)?.name ?? id
+const lernzielName = (id: string) => zielName(id) ?? id
 
 /** Lektionen eines Themas (in der Reihenfolge des Kurses) */
 export function lektionenVon(thema: Thema): Lektion[] {
