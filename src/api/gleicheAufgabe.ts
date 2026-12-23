@@ -23,7 +23,8 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'wTippen': return `${k}${zahlen((s.figur.boegen ?? []).map((b) => Math.round(b.bis - b.von)))}|${JSON.stringify(s.richtig)}`
     case 'wSortieren': case 'wOrdnen': return `${k}${zahlen(s.karten.map((c) => c.text ?? (c.figur?.boegen ?? []).map((b) => Math.round(b.bis - b.von)).join('+')))}|${s.art === 'wSortieren' ? zahlen(s.richtig) : ''}`
     case 'fZahl': return `${k}${s.teppich ? s.wert : formSchluessel(s.figur)}`
-    case 'fBauen': return k
+    case 'fBauen': case 'fZiehen': return k
+    case 'fRechnen': return `${a.vorlage}|${s.felder.map((f) => `${f.name}${f.wert}`).join()}|${a.frage.match(/\d+(\.\d+)?/g)?.join()}`
     case 'fOrdnen': return `${k}${zahlen(s.karten.map(formSchluessel))}`
     case 'fErgaenzen': return `${k}${formSchluessel(s.a)}|${formSchluessel(s.zu)}`
     case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
@@ -47,7 +48,7 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   /* Gleiche Figur oder gleiche Zahlen: für ein Kind dieselbe Aufgabe */
   if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`
   if (s?.art === 'fOrdnen') return `${a.vorlage}|${zahlen(s.karten.map(flaeche))}|${zahlen(s.karten.map(formSchluessel))}`
-  if (s?.art === 'fBauen' || s?.art === 'fErgaenzen') return genauGleich(a)
+  if (s?.art === 'fBauen' || s?.art === 'fZiehen' || s?.art === 'fRechnen' || s?.art === 'fErgaenzen') return genauGleich(a)
   if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sSatz' || s?.art === 'sPlan') return genauGleich(a)
   if (s?.art === 'wSortieren' || s?.art === 'wOrdnen' || s?.art.startsWith('w')) return genauGleich(a)
   return `${a.vorlage ?? a.themaId}|${a.frage}|${zahlen(a.antworten.map((x) => x.text || (x.svg ?? '')))}|${a.antworten[a.richtig]?.text ?? ''}`

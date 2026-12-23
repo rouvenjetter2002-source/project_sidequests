@@ -1,19 +1,24 @@
 /*
   Thema «Flächen und Umfang»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in flaechenStufe1.ts, die Regeln in flaechenSpiel.ts, die Figuren in flaechenFigur.ts.
+  Die Aufgaben stehen in flaechenStufe1.ts und flaechenStufe2.ts, die Regeln in flaechenSpiel.ts, die Figuren in flaechenFigur.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { FErzeuger, FRoh } from './flaechenBau'
 import { kaestchenSvg, masse } from './flaechenFigur'
 import { spielLoesungF, spielTextF } from './flaechenSpiel'
 import { FLAECHEN1 } from './flaechenStufe1'
+import { FLAECHEN2 } from './flaechenStufe2'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
+import { spielLoesungW, spielTextW } from './winkelSpiel'
 
-const ERZEUGER: Record<string, FErzeuger> = { ...FLAECHEN1 }
+const ERZEUGER: Record<string, FErzeuger> = { ...FLAECHEN1, ...FLAECHEN2 }
 export const FLAECHEN_VORLAGEN = Object.keys(ERZEUGER)
 export const FLAECHEN_NAMEN: Record<string, string> = {
   'flaechen1-rand': 'Ameise am Rand', 'flaechen1-gehege': 'Gehege bauen', 'flaechen1-boden': 'Unter dem Teppich', 'flaechen1-gleich': 'Gleich viel Platz',
+  'flaechen2-sortieren': 'Rand oder innen?', 'flaechen2-wunsch': 'Rechteck nach Wunsch', 'flaechen2-zimmer': 'Zimmer ausmessen', 'flaechen2-plan': 'Der Plan ist zerrissen',
 }
+/** Zahl und Einheit bleiben auf der gleichen Zeile */
+const zusammen = (t: string) => t.replace(/(\d) (?=c?m²?(\W|$))/g, '$1\u00a0')
 const rohe = new Map<string, FRoh>()
 /** Alle Aufgaben einer Vorlage */
 export function flaechenAufgaben(vorlage: string, themaId = 'm7'): Aufgabe[] {
@@ -21,14 +26,14 @@ export function flaechenAufgaben(vorlage: string, themaId = 'm7'): Aufgabe[] {
   return ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((r, i): Aufgabe => {
     const id = `${vorlage}-${schwierigkeit}-${i}`, w = r.wahl
     rohe.set(id, r)
-    const gemeinsam = { id, vorlage, themaId, stufe, schwierigkeit, frage: r.frage, hinweise: [...r.hinweise], erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg } }
+    const gemeinsam = { id, vorlage, themaId, stufe, schwierigkeit, frage: zusammen(r.frage), hinweise: [...r.hinweise], erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg } }
     if (w) {
       /* Alle Bilder im gleichen Massstab */
       const m = [w.muster, ...w.figuren.map((x) => x.f)].map(masse), gross = { b: Math.max(...m.map((x) => x.b)), h: Math.max(...m.map((x) => x.h)) }
       return { ...gemeinsam, bild: { svg: kaestchenSvg(w.muster, gross), alt: 'Muster aus Kästchen' }, richtig: w.richtig, mischen: true, antworten: w.figuren.map((x) => ({ text: '', svg: kaestchenSvg(x.f, gross), alt: 'Figur aus Kästchen', feedback: x.text })) }
     }
     const s = r.spiel!
-    return { ...gemeinsam, bild: null, antworten: [{ text: spielTextF(s, spielLoesungF(s)), feedback: r.weg }], richtig: 0, mischen: false, spiel: s }
+    return { ...gemeinsam, bild: null, antworten: [{ text: s.art === 'wSortieren' ? spielTextW(s, spielLoesungW(s)) : spielTextF(s, spielLoesungF(s)), feedback: r.weg }], richtig: 0, mischen: false, spiel: s }
   }))
 }
 export const hatFlaechenErklaerung = (a: Aufgabe) => rohe.has(a.id)
@@ -41,12 +46,16 @@ export function flaechenKarte(a: Aufgabe, titel: string, neu = false): ErkKarte 
   return { titel, auftrag: a.frage, bild: { art: 'flaechen', f: { art: 'umlegen', muster: w.muster, figuren: w.figuren.map((x) => x.f), namen, neu: namen.map((_, i) => i) } }, label: '', art: 'wahl', wahl: namen, richtig: namen[w.richtig], tipp: w.tipp, loesung: r.weg, lob: r.weg, ...n }
 }
 /** Für «Jetzt du»: Aufgaben mit der gleichen Handlung */
-export const flaechenBauart = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|${a.spiel?.art === 'fBauen' ? a.spiel.ziele.map((z) => (z.seite ? 's' : '')).join() : ''}`
+export const flaechenBauart = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|${a.spiel?.art === 'fBauen' ? a.spiel.ziele.map((z) => (z.seite ? 's' : '')).join() : a.spiel?.art === 'fRechnen' ? a.spiel.felder[0].name : ''}`
 
 /** Fragen mit vier Antworten für Live-Quiz und Wandtafel */
 export function flaechenAuswahl(): Aufgabe[] {
-  return FLAECHEN_VORLAGEN.flatMap((v) => flaechenAufgaben(v)).flatMap((a) => {
+  return FLAECHEN_VORLAGEN.flatMap((v) => flaechenAufgaben(v)).flatMap((a): Aufgabe[] => {
     const { spiel: s, ...rest } = a
+    if (s?.art === 'fRechnen' && s.felder.length === 1) {
+      const f = s.felder[0], falsch = [...new Set([...s.fehler.map((x) => x.werte[0]!), f.wert + 2, f.wert - 1, f.wert + 1])].filter((x) => x > 0 && x !== f.wert).slice(0, 3)
+      return [{ ...rest, id: `${a.id}-wahl`, bild: null, richtig: 0, mischen: true, antworten: [f.wert, ...falsch].map((x, i) => ({ text: `${x} ${f.einheit}`, feedback: i ? s.fehler.find((e) => e.werte[0] === x)?.text ?? s.tipp : a.antworten[0].feedback })) }]
+    }
     if (s?.art !== 'fZahl') return []
     const andere = [...new Set([...s.fehler.map((x) => x.wert), s.wert + 2, s.wert - 2, s.wert + 1])].filter((x) => x > 0 && x !== s.wert).slice(0, 3)
     const text = (x: number) => (s.einheit === 'cm' ? `${x} cm` : String(x))
