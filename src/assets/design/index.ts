@@ -8,6 +8,7 @@ import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './
 import { POLARWOLF_BREITE, POLARWOLF_FPS, POLARWOLF_HOEHE, POLARWOLF_UNTEN, polarwolfPlan } from './polarwolfAblauf'
 import { DRACHE_BREITE, DRACHE_FPS, DRACHE_HOEHE, DRACHE_UNTEN, drachePlan } from './dracheAblauf'
 import { PANTHER_BREITE, PANTHER_FPS, PANTHER_HOEHE, PANTHER_UNTEN, pantherPlan } from './pantherAblauf'
+import { PINGUIN_BREITE, PINGUIN_FPS, PINGUIN_HOEHE, PINGUIN_UNTEN, pinguinPlan } from './pinguinAblauf'
 import { ZOMBIE_BREITE, ZOMBIE_FPS, ZOMBIE_HOEHE, ZOMBIE_UNTEN, zombiePlan } from './zombieAblauf'
 import { HAI_BREITE, HAI_FPS, HAI_HOEHE, HAI_UNTEN, haiPlan } from './haiAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
@@ -104,6 +105,16 @@ const zombieReihe = (vorsatz: string): string[] =>
     .map((k) => zombieBilder[k])
 const zombieFolge: string[] = [...zombieReihe('start'), ...zombieReihe('lauf'), ...zombieReihe('bremse')]
 
+/** Pinguin (aus einem Video freigestellt): Ordner figuren/pinguin mit start-001…, lauf-001…, bremse-001… und steht. Weg dazu in pinguinAblauf.ts. */
+const pinguinBilder = sammle(import.meta.glob<string>('./figuren/pinguin/*.webp', { eager: true, query: '?url', import: 'default' }))
+const pinguinReihe = (vorsatz: string): string[] =>
+  Object.keys(pinguinBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => pinguinBilder[k])
+/** Alle Bilder hintereinander: erst Loswatscheln, dann Doppelschritt, dann Anhalten */
+const pinguinFolge: string[] = [...pinguinReihe('start'), ...pinguinReihe('lauf'), ...pinguinReihe('bremse')]
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -151,6 +162,9 @@ if (pantherBilder.steht) {
 }
 if (zombieBilder.steht) {
   animationen.zombie = { id: 'zombie', folge: zombieFolge, steht: zombieBilder.steht, breite: ZOMBIE_BREITE, hoehe: ZOMBIE_HOEHE, fps: ZOMBIE_FPS, plan: zombiePlan, anzeige: 1, unten: ZOMBIE_UNTEN, halbeBreite: 0.4 }
+}
+if (pinguinBilder.steht) {
+  animationen.pinguin = { id: 'pinguin', folge: pinguinFolge, steht: pinguinBilder.steht, breite: PINGUIN_BREITE, hoehe: PINGUIN_HOEHE, fps: PINGUIN_FPS, plan: pinguinPlan, anzeige: 0.92, unten: PINGUIN_UNTEN, halbeBreite: 0.4 }
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
