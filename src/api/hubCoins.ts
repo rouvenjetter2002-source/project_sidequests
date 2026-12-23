@@ -60,7 +60,7 @@ export interface CoinsBuchung {
 export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund' | 'bemerkung'>): string {
   switch (b.grund) {
     case 'aufgaben':
-      return 'Aufgaben gelöst'
+      return 'Alle Aufgaben des Tages'
     case 'hinweis':
       return 'Hinweis gekauft'
     case 'kauf':

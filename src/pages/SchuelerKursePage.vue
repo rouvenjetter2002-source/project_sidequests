@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { tausender } from '../api/zahlAnzeige'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { api, type KursUebersicht } from '../api'
 import { symbolBilder } from '../assets/design'
 import KursKachel from '../components/schueler/KursKachel.vue'
-import { testSchuelerId } from '../composables/testSchueler'
+import { startKey, testSchuelerId } from '../composables/testSchueler'
 
 const kurse = ref<KursUebersicht[]>([])
 
+const start = inject(startKey)
+/* Auch wenn die Lehrperson etwas geändert hat: Dann kommt der Stand neu */
 watch(
-  testSchuelerId,
-  async (id) => {
+  [testSchuelerId, () => start?.value],
+  async ([id]) => {
     kurse.value = await api.getSchuelerKurse(id)
   },
   { immediate: true },

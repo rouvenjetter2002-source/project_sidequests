@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -419,6 +419,8 @@ function faerbeUmschalten(i: number) {
 const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every((t) => t !== '') : eingabeZaehler.value !== '' && eingabeNenner.value !== ''))
 
 const fachId = computed(() => String(route.params.fachId))
+/** Kurs der Lehrperson: Dort ist nicht versprochen, dass es noch weitere Level gibt */
+const eigenerKurs = computed(() => !GRUNDKURSE.some((g) => g.id === fachId.value))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 /* Die Lehrperson hat unendlich Coins */
@@ -1822,8 +1824,8 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 
 <template>
   <div v-if="phase === 'fehlt'" :class="['leer-seite', runde ? farbKlasse(runde.farbe) : '']" :style="runde ? farbStil(runde.farbe) : undefined">
-    <h1>{{ runde?.kommtBald ? `Level ${runde.stufe} kommt bald` : runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
-    <p v-if="runde?.kommtBald">Du hast hier schon alles geschafft, was es gibt. Probier solange ein anderes Thema.</p>
+    <h1>{{ runde?.kommtBald ? (eigenerKurs ? 'Alles geschafft' : `Level ${runde.stufe} kommt bald`) : runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
+    <p v-if="runde?.kommtBald">Du hast hier schon alles geschafft, was es gibt. Probier {{ eigenerKurs ? '' : 'solange ' }}ein anderes Thema.</p>
     <p v-else-if="runde?.alleGeloest">Du hast in diesem Thema schon alle Aufgaben gelöst. Frag deine Lehrperson nach neuen Aufgaben oder probier ein anderes Thema.</p>
     <p v-else>Für dieses Thema sind noch keine Aufgaben da. Probier ein anderes Thema.</p>
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
@@ -2206,7 +2208,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
-        <p v-if="geschafftesLevel" class="ende-bald">Level {{ geschafftesLevel + 1 }} kommt bald. Probier solange ein anderes Thema.</p>
+        <p v-if="geschafftesLevel" class="ende-bald">{{ eigenerKurs ? 'Du hast hier alles geschafft. Probier ein anderes Thema.' : `Level ${geschafftesLevel + 1} kommt bald. Probier solange ein anderes Thema.` }}</p>
         <button v-else type="button" class="knopf knopf--gross" @click="laden">
           {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : runde.istBonus && !bonusGeholt && !uebung ? 'Nochmals versuchen' : 'Noch eine Runde' }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>

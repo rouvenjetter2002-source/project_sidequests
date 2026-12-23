@@ -6,6 +6,7 @@ import { tausender } from '../api/zahlAnzeige'
 */
 import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuffrischen } from '../composables/auffrischen'
 import { api, ECHTES_KIND_ID, auftragPfad, kindAntworten, kindAktuelles, kindAuftraege, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type AuftragFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
 import { symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
@@ -86,6 +87,8 @@ function gesehenPlanen() {
 watch(alleZeigen, gesehenPlanen)
 document.addEventListener('visibilitychange', gesehenPlanen)
 laden()
+/* Neue Nachrichten und Aufträge erscheinen von selbst */
+useAuffrischen(laden, 30_000)
 onBeforeUnmount(() => {
   window.clearTimeout(gesehenTimer)
   document.removeEventListener('visibilitychange', gesehenPlanen)

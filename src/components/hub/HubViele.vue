@@ -49,8 +49,8 @@ async function speichern() {
       <textarea v-model="text" rows="9" :placeholder="BEISPIEL" spellcheck="true" />
     </label>
     <div class="feld">
-      <span>Stufe für alle</span>
-      <AppPillGroup v-model="stufe" :optionen="stufen" label="Stufe für alle" />
+      <span>Level für alle</span>
+      <AppPillGroup v-model="stufe" :optionen="stufen" label="Level für alle" />
     </div>
     <ul v-if="gelesen.length" class="vorschau">
       <li v-for="(g, i) in gelesen" :key="i" :class="{ schlecht: !g.entwurf }">

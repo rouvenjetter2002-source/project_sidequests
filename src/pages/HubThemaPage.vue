@@ -84,7 +84,7 @@ const artFilter = ref('alle')
 const suche = ref('')
 const filterOptionen = computed(() => {
   const vorhanden = [...new Set(aufgaben.value.map((a) => a.stufe))].sort()
-  return [{ id: 'alle', label: `Alle (${aufgaben.value.length})` }, ...vorhanden.map((s) => ({ id: String(s), label: `Stufe ${s}` }))]
+  return [{ id: 'alle', label: `Alle (${aufgaben.value.length})` }, ...vorhanden.map((s) => ({ id: String(s), label: `Level ${s}` }))]
 })
 const vorhandeneArten = computed(() => [...new Set(aufgaben.value.map((a) => a.art))])
 const wort = computed(() => suche.value.trim().toLocaleLowerCase('de-CH'))
@@ -380,7 +380,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
               <option v-for="art in vorhandeneArten" :key="art" :value="art">{{ artName(art) }}</option>
             </select>
           </div>
-          <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
+          <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Level filtern" class="filter" />
           <p v-if="ordnenFehler" class="meldung" role="alert">{{ ordnenFehler }}</p>
           <p v-if="gezeigt.length === 0" class="leise">Keine Aufgabe passt zu deiner Suche.</p>
           <ol v-else class="liste">
@@ -396,7 +396,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
               @drop.prevent="fallenLassen(a.id)"
             >
               <span v-if="sortierbar" class="griff" title="Zum Sortieren ziehen" aria-hidden="true"><AppIcon name="ziehen" :size="18" /></span>
-              <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
+              <span class="stufe" :title="`Level ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
                 <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }}</template></span>

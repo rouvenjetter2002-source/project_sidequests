@@ -4,10 +4,11 @@
   Finger verschieben und setzen Figuren. Zwei Finger zoomen. Eingabestift und Maus zeichnen.
   Werkzeuge: Auswahl, Hand, Stift, Textmarker, Text, Radierer, Geometrie, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
 */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import HubTafelAuswahl from './HubTafelAuswahl.vue'
 import TafelKarte from './TafelKarte.vue'
 import HubTafelFiguren from './HubTafelFiguren.vue'
+import HubTafelTinte from './HubTafelTinte.vue'
 import { useTafelFiguren, type TafelWerkzeug } from './useTafelFiguren'
 import AppButton from '../ui/AppButton.vue'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -50,6 +51,8 @@ import {
   wiederholen,
   winkelEinrasten,
   winkelText,
+  glaettung,
+  type Glaettung,
   type Kamera,
   type Lineal,
   type TafelAufgabe,
@@ -58,6 +61,7 @@ import {
   type TafelFarbe,
   type TafelHintergrund,
   type TafelStrich,
+  type TafelText,
   type TafelTeil,
   type Verlauf,
 } from '../../api'
@@ -163,9 +167,11 @@ onMounted(() => {
 })
 onBeforeUnmount(() => beobachter?.disconnect())
 
+/* Während einer Geste bewegt sich das Blatt nicht: Seine Lage wird nur einmal gemessen */
+let lage: DOMRect | null = null
 /** Bildschirm-Punkt (Pixel in der Fläche) eines Ereignisses */
 function bildPunkt(e: { clientX: number; clientY: number }): [number, number] {
-  const b = blatt.value?.getBoundingClientRect()
+  const b = lage ?? blatt.value?.getBoundingClientRect()
   return b ? [e.clientX - b.left, e.clientY - b.top] : [0, 0]
 }
 /** Bildschirm-Punkt → Tafel-Punkt */
@@ -292,7 +298,24 @@ type Geste =
   | { art: 'lineal' }
   | { art: 'tippen'; x: number; y: number }
 
-const laufend = ref<TafelStrich | null>(null)
+/* Der laufende Strich wird direkt gezeichnet, höchstens einmal pro Bild. So bleibt der Stift auch auf einem vollen Blatt flüssig. */
+const laufend = shallowRef<TafelStrich | null>(null)
+const laufendPfad = ref<SVGPathElement | null>(null)
+let glatt: Glaettung | null = null
+let bild = 0
+function strichMalen() {
+  bild ||= requestAnimationFrame(() => {
+    bild = 0
+    const s = laufend.value
+    if (s) laufendPfad.value?.setAttribute('d', pfadAus(glatt ? [...s.punkte, ...glatt.spitze] : s.punkte))
+  })
+}
+onBeforeUnmount(() => cancelAnimationFrame(bild))
+/** Punkt eines Strichs. Herangezoomt zählt auch eine Zehntel-Einheit, sonst wird die Linie treppig. Striche der Kinder sind immer ganzzahlig. */
+function strichPunkt(px: number, py: number): [number, number] {
+  const [x, y] = welt(px, py)
+  return props.folgen || sicht.value.s <= 1 ? klemmen(x, y) : klemmen(x, y, 10)
+}
 let geste: Geste | null = null
 let radiertVorher: TafelTeil[] | null = null
 const radiererPos = ref<[number, number] | null>(null)
@@ -352,6 +375,7 @@ function fingerBewegen() {
 }
 
 function unten(e: PointerEvent) {
+  lage = blatt.value?.getBoundingClientRect() ?? null
   if (props.folgen && (!props.stift || !e.isPrimary || e.button !== 0)) return
   if (geo.offen || loeschenFragen.value || (e.target as HTMLElement).closest('.textfeld')) return
   farbenOffen.value = false
@@ -421,6 +445,7 @@ function unten(e: PointerEvent) {
   fangen(e)
   if (werkzeug.value === 'stift' || werkzeug.value === 'marker') {
     if (teile.value.length >= TEILE_MAX) return
+    glatt = null
     const marker = werkzeug.value === 'marker'
     const strich: TafelStrich = {
       art: 'strich',
@@ -438,19 +463,22 @@ function unten(e: PointerEvent) {
       strich.punkte = [x, y]
       geste = { art: 'gerade', kante, start: [x, y] }
     } else {
-      const [x, y] = weltGerundet(px, py)
-      strich.punkte = [x, y]
+      strich.punkte = strichPunkt(px, py)
+      glatt = glaettung(px, py)
       geste = { art: 'zeichnen' }
     }
     laufend.value = strich
+    strichMalen()
   } else if (werkzeug.value === 'radierer') {
     geste = { art: 'radieren' }
     radiertVorher = teile.value
+    radiertBis = null
     radieren(...weltGerundet(px, py))
   }
 }
 
 function bewegt(e: PointerEvent) {
+  if (!geste) lage = null
   const [px, py] = bildPunkt(e)
   if (geste?.art === 'karte') {
     const a = aufgabe.value
@@ -481,30 +509,44 @@ function bewegt(e: PointerEvent) {
     /* Gesammelte Zwischenpunkte (schnelle Bewegungen) mitnehmen */
     const alle = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : []
     for (const c of alle.length ? alle : [e]) {
-      const [cx, cy] = bildPunkt(c)
-      punktDazu(laufend.value.punkte, ...weltGerundet(cx, cy))
+      if (!glatt) break
+      const [gx, gy] = glatt.dazu(...bildPunkt(c), c.timeStamp)
+      punktDazu(laufend.value.punkte, ...strichPunkt(gx, gy), Math.max(props.folgen ? 1 : 0.2, 1.5 / sicht.value.s))
     }
-    laufend.value = { ...laufend.value }
+    if (glatt) glatt.spitze = strichPunkt(px, py)
+    strichMalen()
   } else if (geste.art === 'gerade' && laufend.value && lineal.value) {
     /* Entlang der Lineal-Kante: immer eine gerade Linie vom Start bis hier */
     const luft = (strichBreite(laufend.value) / 2) * sicht.value.s
     const s = aufLinealKante(lineal.value, geste.kante, px, py, luft)
-    laufend.value = {
-      ...laufend.value,
-      punkte: [...geste.start, ...weltGerundet(s[0], s[1])],
-    }
+    laufend.value.punkte = [...geste.start, ...weltGerundet(s[0], s[1])]
+    strichMalen()
   } else if (geste.art === 'radieren') {
-    radieren(...weltGerundet(px, py))
+    const alle = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : []
+    for (const c of alle.length ? alle : [e]) radieren(...weltGerundet(...bildPunkt(c)))
   }
 }
 
+/* Bis hierhin ist schon radiert. Dazwischen wird alles mitgenommen, sonst bleiben bei schnellen Bewegungen Lücken stehen. */
+let radiertBis: [number, number] | null = null
 function radieren(x: number, y: number) {
   const r = radiererRadius.value
-  const rest = teile.value.filter((t) => !trifft(t, x, y, r))
+  const [vonX, vonY] = radiertBis ?? [x, y]
+  const schritte = Math.max(1, Math.ceil(Math.hypot(x - vonX, y - vonY) / r))
+  const weg = Array.from({ length: schritte }, (_, i) => [vonX + ((x - vonX) * (i + 1)) / schritte, vonY + ((y - vonY) * (i + 1)) / schritte] as const)
+  radiertBis = [x, y]
+  const rest = teile.value.filter((t) => !weg.some(([wx, wy]) => trifft(t, wx, wy, r)))
   if (rest.length !== teile.value.length) teile.value = rest
 }
 
 function oben(e: PointerEvent) {
+  try {
+    loslassen(e)
+  } finally {
+    if (!geste) lage = null
+  }
+}
+function loslassen(e: PointerEvent) {
   if (geste?.art === 'karte') {
     if (geste.id !== e.pointerId) return
     const neu = platzierung.value
@@ -543,6 +585,9 @@ function oben(e: PointerEvent) {
   }
   if (laufend.value) {
     const s = laufend.value
+    /* Bis dorthin, wo der Stift abgehoben hat */
+    if (glatt && e.type === 'pointerup') punktDazu(s.punkte, ...strichPunkt(...bildPunkt(e)), 0.2)
+    glatt = null
     laufend.value = null
     if (!props.folgen) aendern([...teile.value, s])
     else if (props.stift) emit('zeichnen', s)
@@ -750,7 +795,7 @@ const strahl = computed(() => {
 })
 
 const marker = computed(() => teile.value.filter((t): t is TafelStrich => t.art === 'strich' && !!t.marker))
-const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art === 'strich' && !t.marker)))
+const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelText => t.art === 'text' || (t.art === 'strich' && !t.marker)))
 </script>
 
 <template>
@@ -994,67 +1039,22 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
           </foreignObject>
 
           <!-- Textmarker liegen unter der Tinte -->
-          <g class="marker">
-            <path
-              v-for="t in marker"
-              :key="t.id"
-              :d="pfadAus(t.punkte)"
-              class="strich"
-              :style="{
-                stroke: `var(--tafel-${t.farbe})`,
-                strokeWidth: strichBreite(t),
-              }"
-            />
-          </g>
-          <path
-            v-if="laufend?.marker"
-            :d="pfadAus(laufend.punkte)"
-            class="strich strich--marker-laufend"
-            :style="{
-              stroke: `var(--tafel-${laufend.farbe})`,
-              strokeWidth: strichBreite(laufend),
-            }"
-          />
-
+          <HubTafelTinte class="marker" :teile="marker" />
           <HubTafelFiguren :figuren="geo.figuren" :entwurf="geo.entwurf" :auswahl="geo.auswahl" :sicht="sicht" />
-
           <!-- Stift und Text -->
-          <g>
-            <template v-for="t in tinte" :key="t.id">
-              <path
-                v-if="t.art === 'strich'"
-                :d="pfadAus(t.punkte)"
-                class="strich"
-                :style="{
-                  stroke: `var(--tafel-${t.farbe})`,
-                  strokeWidth: strichBreite(t),
-                }"
-              />
-              <text
-                v-else-if="t.art === 'text'"
-                :x="t.x"
-                :y="t.y"
-                class="text"
-                :style="{
-                  fill: `var(--tafel-${t.farbe})`,
-                  fontSize: `${TEXT_GROESSE[t.dicke]}px`,
-                }"
-              >
-                {{ t.text }}
-              </text>
-            </template>
-            <path
-              v-if="laufend && !laufend.marker"
-              :d="pfadAus(laufend.punkte)"
-              class="strich"
-              :style="{
-                stroke: `var(--tafel-${laufend.farbe})`,
-                strokeWidth: strichBreite(laufend),
-              }"
-            />
-          </g>
+          <HubTafelTinte :teile="tinte" />
 
           <circle v-if="werkzeug === 'radierer' && radiererPos" :cx="radiererPos[0]" :cy="radiererPos[1]" :r="radiererRadius" class="radierer" />
+        </svg>
+
+        <!-- Der Strich, der gerade gezeichnet wird: eigene Ebene, damit nicht bei jeder Bewegung das ganze Blatt neu gemalt wird -->
+        <svg v-if="laufend" class="flaeche laufend" :viewBox="viewBox" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <path
+            ref="laufendPfad"
+            class="strich"
+            :class="{ 'strich--marker-laufend': laufend.marker }"
+            :style="{ stroke: `var(--tafel-${laufend.farbe})`, strokeWidth: strichBreite(laufend) }"
+          />
         </svg>
 
         <!-- Lineal: liegt auf dem Bildschirm, bleibt beim Verschieben liegen -->
@@ -1572,14 +1572,12 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
   opacity: var(--tafel-marker-deckkraft);
 }
 
-.strich--marker-laufend {
-  opacity: var(--tafel-marker-deckkraft);
+.laufend {
+  pointer-events: none;
 }
 
-.text {
-  font-family: var(--schrift);
-  font-weight: var(--gewicht-halbfett);
-  white-space: pre;
+.strich--marker-laufend {
+  opacity: var(--tafel-marker-deckkraft);
 }
 
 .radierer {

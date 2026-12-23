@@ -207,7 +207,7 @@ export { handyModusKind, imShopAusgeblendet } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
 export { offeneRunden } from './rundenAblage'
-export { echtesKindVerbinden, ansichtVerbinden, ansichtWettbewerb, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, kameradenAusruestung, protokollMelden } from './echtesKind'
+export { echtesKindVerbinden, kurseFrischen, ansichtVerbinden, ansichtWettbewerb, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, kameradenAusruestung, protokollMelden } from './echtesKind'
 export { duellFigur } from './garderobe'
 export * from './hubLiveDuell'
 export {

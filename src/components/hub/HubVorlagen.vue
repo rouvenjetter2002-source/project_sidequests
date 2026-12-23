@@ -69,7 +69,7 @@ async function speichern() {
           <input v-model="markiert" type="checkbox" :value="i" />
           <span>
             <span class="frage">{{ v.frage }}</span>
-            <span class="leise klein">Stufe {{ v.stufe }} · Richtig: {{ v.antworten[v.richtig] }}</span>
+            <span class="leise klein">Level {{ v.stufe }} · Richtig: {{ v.antworten[v.richtig] }}</span>
           </span>
         </label>
       </li>

@@ -14,8 +14,9 @@ export function zuletztErgaenzen(bisher: ZuletztEintrag[], neu: ZuletztEintrag):
   return alle.filter((z) => bleibt.has(z))
 }
 
-/** Die aktuelle Fachfarbe des Kindes statt der gemerkten (der Fachname steht vor dem « · ») */
-export function mitFachfarbe(z: ZuletztEintrag, kurse: { name: string; farbe: KursFarbe }[]): ZuletztEintrag {
-  const k = kurse.find((x) => x.name === z.unter.split(' · ')[0])
+/** Die aktuelle Fachfarbe des Kindes statt der gemerkten. Bei Übungen und Duellen steht die Kennung des Fachs im Eintrag, sonst zählt der Fachname (vor dem « · »). */
+export function mitFachfarbe(z: ZuletztEintrag, kurse: { fachId?: string; name: string; farbe: KursFarbe }[]): ZuletztEintrag {
+  const fachId = istLernen(z) ? undefined : z.id.split(':')[1]
+  const k = kurse.find((x) => !!fachId && x.fachId === fachId) ?? kurse.find((x) => x.name === z.unter.split(' · ')[0])
   return k ? { ...z, farbe: k.farbe } : z
 }
