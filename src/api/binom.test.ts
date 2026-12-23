@@ -103,7 +103,7 @@ describe('Binom: Geschickt rechnen', () => {
   it('leicht: richtige Rechnung ergibt das Quadrat', () => {
     for (const a of von('binom-rechnen', 1)) {
       const z = Number(/^(\d+)²/.exec(a.frage)![1])
-      const summe = (t: string) => t.split('+').map(Number).reduce((x, y) => x + y, 0)
+      const summe = (t: string) => t.replace(/'/g, '').split('+').map(Number).reduce((x, y) => x + y, 0)
       expect(summe(richtigText(a)), a.id).toBe(z * z)
       for (const [i, x] of a.antworten.entries()) if (i !== a.richtig) expect(summe(x.text), a.id + x.text).not.toBe(z * z)
     }

@@ -6,8 +6,11 @@ const props = defineProps<{ text: string }>()
 
 type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nenner: string }
 
+/* Kurze Rechnungen («35 ⋅ 45», «3 + 4 = 7») bleiben auf einer Zeile. Lange brechen vor einem Rechenzeichen um, nie dahinter. */
+const RECHNUNG = /[\d()][\d.'²³()]*(?: [⋅·:+−×=<>] [\d()?][\d.'²³()]*)+/g
+const rechnungFest = (t: string) => t.replace(RECHNUNG, (r) => (r.length <= 16 ? r.replace(/ /g, '\u00a0') : r.replace(/ ([⋅·:+−×=<>]) /g, ' $1\u00a0')))
 /* «3-mal» und «n = 4» bleiben am Zeilenende beisammen */
-const fest = (t: string) => t.replace(/(\d)-mal/g, '$1-\u2060mal').replace(/\b([A-Za-z]) = (?=\S)/g, '$1\u00a0=\u00a0')
+const fest = (t: string) => rechnungFest(t).replace(/(\d)-mal/g, '$1-\u2060mal').replace(/\b([A-Za-z]) = (?=\S)/g, '$1\u00a0=\u00a0')
 
 const teile = computed<Teil[]>(() => {
   const ergebnis: Teil[] = []

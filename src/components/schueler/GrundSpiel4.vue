@@ -141,6 +141,10 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-gleich { width: 1em; }
 .gs-op { width: 1.45em; height: calc(var(--spiel-zeile) - var(--abstand-2)); padding: 0; background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .gs-op:disabled { opacity: 1; }
+/* Die Tippfläche ist grösser als das Feld: Sie reicht über die Nachbarn, die man nicht antippen kann */
+.gs-op, .gs-zahl { position: relative; }
+.gs-op::after, .gs-zahl::after { content: ''; position: absolute; inset: calc(-1 * var(--abstand-1)) -0.5em; }
+.gs-op:disabled::after, .gs-zahl:disabled::after { content: none; }
 .gs-op--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
 
 .gs-heft--liste { display: grid; gap: var(--abstand-3); width: var(--spiel-kartenliste); }
