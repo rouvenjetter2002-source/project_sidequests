@@ -26,8 +26,10 @@ watch(
   [fachId, themaId, testSchuelerId],
   async ([f, t, kind]) => {
     geladen.value = false
-    fach.value = await api.getSchuelerFach(kind, f)
-    lektionen.value = (await api.getLektionen(f, t)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))
+    fach.value = await api.getSchuelerFach(kind, f, 'lernen')
+    /* Ein bei «Lernen» ausgeschaltetes Thema zeigt keine Lektionen (zum Beispiel über einen alten Link) */
+    const aus = !!fach.value && !fach.value.themen.some((x) => x.themaId === t)
+    lektionen.value = (aus ? [] : await api.getLektionen(f, t)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))
     laeufe.value = await api.getLektionLaeufe(kind)
     /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
     materialien.value = (await lernMaterialienLaden().catch(() => [])).filter((m) => m.fachId === f && m.themaId === t)

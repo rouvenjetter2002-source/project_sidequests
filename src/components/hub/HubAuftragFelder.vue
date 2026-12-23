@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /* Was ist der Auftrag? Zuerst «Sidequests» oder «Lernen», dann das Level, die Lektion oder das Material. */
 import { computed, ref, watch } from 'vue'
+import AppButton from '../ui/AppButton.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppSelect from '../ui/AppSelect.vue'
-import { hubMaterialFuerKlasse, hubMaxStufeLaden, MATERIAL_ARTNAMEN, type MaterialWahl, LEKTIONEN, sterneVonThema, type Auftrag, type KlassenSterne, type PruefungsThema } from '../../api'
+import { hubAusblendenSchalten, hubAusgeblendetKlasse, type Mengen, hubMaterialFuerKlasse, hubMaxStufeLaden, MATERIAL_ARTNAMEN, type MaterialWahl, LEKTIONEN, sterneVonThema, type Auftrag, type KlassenSterne, type PruefungsThema } from '../../api'
 
 const props = defineProps<{
   klasseId: string
@@ -65,12 +66,38 @@ watch([bereich, thema, stufe, lektion, was, material, materialien, () => props.t
       return
     }
     const l = LEKTIONEN.find((x) => x.id === lektion.value)
-    auftrag.value = l ? { bereich: 'lernen', lektion: l.id, name: l.name } : null
+    auftrag.value = l ? { bereich: 'lernen', lektion: l.id, thema: l.themaId, name: l.name } : null
     return
   }
   const t = props.themen?.find((x) => x.thema === thema.value) ?? (start?.bereich === 'sidequests' && start.thema === thema.value ? start : null)
   auftrag.value = t ? { bereich: 'sidequests', fach: t.fach, thema: t.thema, name: t.name, stufe: Number(stufe.value) } : null
 })
+
+/* Ist das Thema in dieser Klasse ausgeschaltet, sehen die Schüler den Auftrag nicht: gleich hier einschalten */
+const weg = ref<Mengen | null>(null)
+hubAusgeblendetKlasse(props.klasseId).then((m) => (weg.value = m)).catch(() => undefined)
+const ausgeschaltet = computed(() => {
+  const a = auftrag.value
+  const id = a?.thema
+  if (!a || !id || !weg.value?.[a.bereich].has(id)) return null
+  return { bereich: a.bereich, id, wo: a.bereich === 'lernen' ? 'Lernen' : 'Sidequests', name: props.themen?.find((t) => t.thema === id)?.name ?? a.name }
+})
+const schaltet = ref(false)
+const schaltFehler = ref('')
+async function einschalten() {
+  const x = ausgeschaltet.value
+  if (!x || schaltet.value) return
+  schaltet.value = true
+  schaltFehler.value = ''
+  try {
+    await hubAusblendenSchalten(props.klasseId, x.bereich, x.id, false)
+    weg.value = await hubAusgeblendetKlasse(props.klasseId)
+  } catch (e) {
+    schaltFehler.value = (e as Error).message
+  } finally {
+    schaltet.value = false
+  }
+}
 </script>
 
 <template>
@@ -102,12 +129,17 @@ watch([bereich, thema, stufe, lektion, was, material, materialien, () => props.t
       </div>
       <template v-if="was === 'material'">
         <p v-if="materialien === null" class="leise">Material wird geladen …</p>
-        <p v-else-if="!materialOptionen.length" class="leise">Diese Klasse sieht noch kein Material von dir. Du fügst es unter «Kurse» bei einem Thema hinzu.</p>
+        <p v-else-if="!materialOptionen.length" class="leise">Diese Klasse sieht noch kein Material von dir. Du fügst es unter «Kurse» bei einem Thema hinzu. Eigene Themen schaltest du in der Klasse unter «Kurse» bei «Lernen» ein.</p>
         <AppSelect v-else v-model="material" label="Material" platzhalter="Bitte wählen" :optionen="materialOptionen" hinweis="Fertig ist, wer das Material geöffnet hat, auch schon früher." />
       </template>
       <p v-else-if="!lektionen.length" class="leise">Für die Kurse dieser Klasse gibt es noch keine Lektionen.</p>
       <AppSelect v-else v-model="lektion" label="Lektion" platzhalter="Bitte wählen" :optionen="lektionOptionen" hinweis="Fertig ist, wer die Lernkontrolle der Lektion gemacht hat." />
     </template>
+    <div v-if="ausgeschaltet" class="aus" role="status">
+      <p>«{{ ausgeschaltet.name }}» ist in dieser Klasse bei «{{ ausgeschaltet.wo }}» ausgeschaltet. So sehen die Schüler den Auftrag nicht.</p>
+      <AppButton text="Thema einschalten" groesse="klein" :gesperrt="schaltet" @click="einschalten" />
+      <p v-if="schaltFehler" role="alert">{{ schaltFehler }}</p>
+    </div>
   </div>
 </template>
 
@@ -115,6 +147,7 @@ watch([bereich, thema, stufe, lektion, was, material, materialien, () => props.t
 .felder { display: grid; gap: var(--abstand-4); }
 p { margin: 0; }
 .frage { margin-bottom: var(--abstand-2); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.aus { display: grid; justify-items: start; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius); background: var(--farbe-warn-sanft); }
 .leise { color: var(--farbe-text-leise); }
 .bereiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--abstand-3); }
 .bereich {

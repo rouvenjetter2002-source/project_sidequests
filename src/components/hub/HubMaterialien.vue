@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import HubMaterialAuftrag from './HubMaterialAuftrag.vue'
 import HubMaterialFenster from './HubMaterialFenster.vue'
 import HubSichtbarkeit from './HubSichtbarkeit.vue'
+import HubThemaSichtbarkeit from './HubThemaSichtbarkeit.vue'
 import MaterialAnsehen from '../MaterialAnsehen.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
@@ -12,7 +13,7 @@ import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
 import AppModal from '../ui/AppModal.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
-  abschnitteVon, anzeigename, hubMaterialAendern, hubMaterialienLaden, hubMaterialLoeschen, hubMaterialOrdnen, hubMaterialSpeicher, hubMaterialStand, hubMaterialWer, MATERIAL_ABSCHNITT_MAX, MATERIAL_ARTNAMEN, materialVerschieben, mbText,
+  abschnitteVon, anzeigename, hubAusgeblendetIn, hubKlassenLaden, hubMaterialAendern, hubMaterialienLaden, hubMaterialLoeschen, hubMaterialOrdnen, hubMaterialSpeicher, hubMaterialStand, hubMaterialWer, MATERIAL_ABSCHNITT_MAX, MATERIAL_ARTNAMEN, materialVerschieben, mbText,
   type HubMaterial, type MaterialKlasse, type MaterialSpeicher, type MaterialStand, type MaterialZiel,
 } from '../../api'
 
@@ -45,6 +46,22 @@ watch(schluessel, () => {
   fehler.value = ''
   void laden()
 }, { immediate: true })
+
+/* Neue eigene Themen sind bei «Lernen» zuerst überall aus: Hier steht, wie viele Klassen das Thema sehen */
+const themaId = computed(() => ('themaId' in props.ziel ? props.ziel.themaId : props.ziel.thema))
+const klassen = ref<{ an: number; alle: number } | null>(null)
+async function klassenLaden() {
+  const id = themaId.value
+  const [alle, aus] = await Promise.all([hubKlassenLaden(), hubAusgeblendetIn('lernen', id)]).catch(() => [[], new Set<string>()] as const)
+  if (id === themaId.value) klassen.value = { an: alle.filter((k) => !aus.has(k.id)).length, alle: alle.length }
+}
+watch(themaId, () => { klassen.value = null; void klassenLaden() }, { immediate: true })
+const themaSichtbar = ref(false)
+function themaFertig() {
+  themaSichtbar.value = false
+  void klassenLaden()
+  void laden()
+}
 
 const gruppen = computed(() => abschnitteVon(liste.value ?? []))
 const abschnitte = computed(() => gruppen.value.map((g) => g.titel).filter(Boolean))
@@ -166,6 +183,10 @@ function umbenennen() {
   <div class="mat">
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     <p v-if="auftragGegeben" class="leise" role="status">Der Auftrag ist gegeben. Du findest ihn in der Klasse unter «Aktuelles».</p>
+    <div v-if="klassen?.alle" class="klassen" :class="{ 'klassen--keine': !klassen.an }">
+      <p><b>{{ klassen.an ? `${klassen.an} von ${klassen.alle} ${klassen.alle === 1 ? 'Klasse sieht' : 'Klassen sehen'} dieses Thema bei «Lernen».` : 'Noch keine Klasse sieht dieses Thema bei «Lernen».' }}</b></p>
+      <AppButton :text="klassen.an ? 'Klassen wählen' : 'Für Klassen einschalten'" icon="auge" groesse="klein" :variante="klassen.an ? 'sekundaer' : 'primaer'" @click="themaSichtbar = true" />
+    </div>
     <p v-if="!liste && !fehler" class="leise">Wird geladen …</p>
     <AppLeer v-if="liste && !liste.length" icon="buch" titel="Noch kein Material" text="Füge ein Arbeitsblatt, einen Link oder einen Text hinzu. Deine Schüler finden es in «Lernen».">
       <AppButton text="Erstes Material hinzufügen" icon="plus" @click="neu" />
@@ -202,6 +223,12 @@ function umbenennen() {
         <p v-if="!sichtbar.veroeffentlicht" class="leise">Es ist noch ein Entwurf. Die Schüler sehen es erst, wenn du es veröffentlichst.</p>
         <HubSichtbarkeit art="material" :objekt="sichtbar.id" />
         <div class="knoepfe"><AppButton text="Fertig" @click="sichtbar = null" /></div>
+      </div>
+    </AppModal>
+    <AppModal :offen="themaSichtbar" titel="Wer sieht das Thema bei «Lernen»?" @update:offen="themaFertig">
+      <div class="fenster">
+        <HubThemaSichtbarkeit v-if="themaSichtbar" :thema-id="themaId" :inhalt="{ lernen: true, sidequests: false }" nur-lernen />
+        <div class="knoepfe"><AppButton text="Fertig" @click="themaFertig" /></div>
       </div>
     </AppModal>
     <AppModal :offen="zuLoeschen !== null" titel="Material löschen?" @update:offen="zuLoeschen = null">
@@ -241,6 +268,8 @@ function umbenennen() {
 
 <style scoped>
 p { margin: 0; }
+.klassen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius-flaeche); background: var(--flaeche-verlauf); }
+.klassen--keine { background: var(--farbe-warn-sanft); }
 .mat { display: flex; flex-direction: column; gap: var(--abstand-5); }
 .leise, small { color: var(--farbe-text-leise); font-size: var(--text-klein); font-weight: var(--gewicht-normal); }
 .fehler { color: var(--farbe-fehler); font-weight: var(--gewicht-halbfett); }

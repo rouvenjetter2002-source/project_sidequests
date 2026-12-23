@@ -103,7 +103,7 @@ export function dossierUebungen(lernziele: string[], samen: string, kindId = '')
   const z = zufall(samenAus(samen))
   const benutzt = new Set<string>()
   return lernziele.map((ziel) => {
-    const vorrat = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === ziel && !fuerKindAusgeblendet(kindId, a.themaId, a.id))
+    const vorrat = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === ziel && !fuerKindAusgeblendet(kindId, a.themaId, a.id, 'lernen'))
       .flatMap((a) => { const d = fuerPapier(a); return d ? [{ d, vorlage: a.vorlage ?? '' }] : [] })
     const seite: { d: DossierAufgabe; vorlage: string }[] = []
     for (const stufe of [1, 1, 2, 2, 3, 3] as const) {

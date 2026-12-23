@@ -217,5 +217,5 @@ export async function hubMaterialFuerKlasse(klasseId: string): Promise<MaterialW
 export function materialKlassenFehler(gewaehlt: { id: string; name: string }[], sehen: { id: string }[]): string | null {
   const ohne = gewaehlt.filter((k) => !sehen.some((s) => s.id === k.id)).map((k) => k.name)
   if (!ohne.length) return null
-  return `${ohne.join(' und ')} ${ohne.length === 1 ? 'sieht' : 'sehen'} dieses Material nicht. Schalte dort zuerst den Kurs ein oder blende das Material ein.`
+  return `${ohne.join(' und ')} ${ohne.length === 1 ? 'sieht' : 'sehen'} dieses Material nicht. Schalte dort zuerst den Kurs und das Thema bei «Lernen» ein oder blende das Material ein.`
 }

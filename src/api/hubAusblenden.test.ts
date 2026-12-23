@@ -4,15 +4,17 @@ import { ausgeblendetMengen } from './hubAusblenden'
 describe('ausgeblendetMengen', () => {
   it('trennt Themen und Aufgaben', () => {
     const m = ausgeblendetMengen([
-      { art: 'thema', objekt: 'a' },
+      { art: 'lernen', objekt: 'a' },
       { art: 'aufgabe', objekt: 'b' },
-      { art: 'thema', objekt: 'c' },
+      { art: 'sidequests', objekt: 'c' },
+      { art: 'thema', objekt: 'd' },
     ])
-    expect([...m.themen]).toEqual(['a', 'c'])
+    expect([...m.lernen]).toEqual(['a', 'd'])
+    expect([...m.sidequests]).toEqual(['c', 'd'])
     expect([...m.aufgaben]).toEqual(['b'])
   })
   it('leer bleibt leer', () => {
     const m = ausgeblendetMengen([])
-    expect(m.themen.size + m.aufgaben.size).toBe(0)
+    expect(m.lernen.size + m.sidequests.size + m.aufgaben.size).toBe(0)
   })
 })
