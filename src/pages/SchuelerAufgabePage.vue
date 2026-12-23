@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, inErklaerungGezeigt, ohneGleiche, rundeMerken, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -488,7 +488,49 @@ const zurueckZurLektion = computed(() => {
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
 const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
+/* ---------- Neu laden mitten in der Runde: an derselben Stelle weitermachen ---------- */
+/** Nur die erste Runde nach dem Öffnen der Seite kann eine angefangene sein */
+let ersteRunde = true
+let sichertRunde = false
+let rundenKind = ''
+/** Wo das Kind in einer Aufgabe mit mehreren Teilen steht */
+const teileStand = ref<TeileStand>()
+const rundenZahlen = () => ({ verlauf, coinsRunde, richtigAnzahl, nachtraeglichAnzahl, hinweiseRunde, hinweiseDa, uebung, serie, fehlerFolge, coinsDiesmal, bonusDiesmal, mal, zweiterVersuch, versuchRueck, fehlerModus, erklaerungPflichtJetzt, erklaerungGelesen })
+/** Nur gewöhnliche Runden: kein Duell, kein Live-Quiz, kein Vertiefen, keine Prüfseite */
+const merkbar = () => !vorschau.value && !props.quiz && !liveId.value && !vertiefen.value && !nurVorlage.value && !nurStufe.value && !nurLernziele.value
+async function angefangeneRunde(neu: Runde) {
+  rundenKind = (await aktuellesKind().catch(() => null))?.id ?? testSchuelerId.value
+  const alt = laufendeRundeVon(rundenKind, fachId.value, themaId.value)
+  /* Ist das Kind inzwischen in einem anderen Level (zum Beispiel an einem zweiten Gerät), passt die alte Runde nicht mehr */
+  return alt && alt.stufe === neu.stufe && alt.istBonus === !!neu.istBonus ? alt : null
+}
+function rundeSichern() {
+  const r = runde.value
+  if (!sichertRunde || !r || (phase.value !== 'frage' && phase.value !== 'antwort')) return
+  laufendeRundeSichern({
+    kind: rundenKind, fach: fachId.value, thema: themaId.value, seit: Date.now(), stufe: r.stufe, istBonus: !!r.istBonus,
+    aufgaben: r.aufgaben, nr: nr.value, phase: phase.value, zahlen: { ...kopie(rundenZahlen()), rundeBeginn },
+    eingaben: { ...kopie(eingaben), ...kopie(marken), gewaehlt: gewaehlt.value }, versuche, teile: teileStand.value,
+  })
+}
+function rundeNichtMehrSichern() {
+  sichertRunde = false
+  laufendeRundeVergessen()
+}
+function rundeFortsetzen(alt: NonNullable<Awaited<ReturnType<typeof angefangeneRunde>>>) {
+  nr.value = alt.nr
+  neueAufgabe()
+  versuche = alt.versuche as Versuch[]
+  eingabenSetzen({ ...alt.eingaben, art: versuche.at(-1)?.stand?.art })
+  for (const [name, feld] of Object.entries(rundenZahlen())) if (alt.zahlen[name] !== undefined) (feld as { value: unknown }).value = alt.zahlen[name]
+  rundeBeginn = Number(alt.zahlen.rundeBeginn) || Date.now()
+  teileStand.value = alt.teile
+  phase.value = alt.phase
+}
+onBeforeUnmount(rundeNichtMehrSichern)
+
 async function laden() {
+  if (!ersteRunde) rundeNichtMehrSichern()
   /* Eine neue Runde gibt es nur, wenn offen ist (eine angefangene darf man fertig machen) */
   if (!vorschau.value && !liveId.value && ortGesperrt(route)) return void router.replace('/schueler')
   phase.value = 'laden'
@@ -525,6 +567,9 @@ async function laden() {
   } else {
     r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value, undefined, vertiefen.value ? vertiefenNiveau.value : undefined)
   }
+  const angefangen = r && ersteRunde && merkbar() ? await angefangeneRunde(r) : null
+  ersteRunde = false
+  if (r && angefangen) r = { ...r, aufgaben: angefangen.aufgaben, vorrat: r.vorrat.filter((a) => !angefangen.aufgaben.some((b) => b.id === a.id)), alleGeloest: false }
   runde.value = r
   rundeMerken(r?.aufgaben ?? [], true)
   if (!r) {
@@ -548,8 +593,13 @@ async function laden() {
   richtigAnzahl.value = 0
   nachtraeglichAnzahl.value = 0
   hinweiseRunde.value = 0
-  neueAufgabe()
-  phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  if (angefangen) rundeFortsetzen(angefangen)
+  else {
+    neueAufgabe()
+    phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  }
+  sichertRunde = phase.value !== 'fehlt' && merkbar()
+  rundeSichern()
   if (vorschau.value && vorschauDaten.value) standZeigen(vorschauDaten.value)
   if (duell.value) duellCountdown()
   if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
@@ -597,6 +647,7 @@ function neueAufgabe() {
   eingabeFrei.value = ''
   feldFrei.value = ''
   freiMeldung.value = ''
+  teileStand.value = undefined
   versuche = []
   aufgabeSeit = Date.now()
 }
@@ -674,19 +725,23 @@ function protokollieren(a: Aufgabe, richtig: boolean) {
   })
 }
 
-/** Lehrer-Ansicht: so zeigen, wie es beim Kind nach dem Antworten aussah */
-function standZeigen(d: VorschauDaten) {
-  if (!d.stand) return
+/** Gespeicherte Eingaben und Markierungen wieder in die Aufgabe setzen */
+function eingabenSetzen(stand: Record<string, unknown>) {
   for (const [name, r] of Object.entries({ ...eingaben, ...marken })) {
-    const wert = d.stand[name]
+    const wert = stand[name]
     if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
   }
   if (bruchTerm()) [bruchZ.value, bruchN.value] = [...eingabeZahl.value.split('/'), ''].map((t) => t.replace(/[()]/g, ''))
-  gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
+  gewaehlt.value = typeof stand.gewaehlt === 'number' ? stand.gewaehlt : null
+  artStand.value = (stand.art as Record<string, unknown> | undefined) ?? null
+  artStandNr.value += 1
+}
+/** Lehrer-Ansicht: so zeigen, wie es beim Kind nach dem Antworten aussah */
+function standZeigen(d: VorschauDaten) {
+  if (!d.stand) return
+  eingabenSetzen(d.stand)
   versuchRueck.value = String(d.stand.rueck ?? '')
   hinweiseDa.value = d.hinweise ?? 0
-  artStand.value = (d.stand.art as Record<string, unknown> | undefined) ?? null
-  artStandNr.value += 1
   /* «offen»: nach einem ersten Fehler wartet die Aufgabe noch auf den zweiten Versuch */
   if (d.stand.offen) return
   verlauf.value = [gewaehlt.value !== d.aufgabe.richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'richtig']
@@ -1477,10 +1532,14 @@ async function abschliessen() {
     return
   }
   if (uebung.value) {
+    rundeNichtMehrSichern()
     const gesamt = r.aufgaben.length
     ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
   } else {
-    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
+    const beendet = api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
+    /* Ab jetzt ist die Runde abgegeben: Neu laden darf sie nicht noch einmal zählen */
+    rundeNichtMehrSichern()
+    ergebnis.value = await beendet
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
     if (!ergebnis.value.nichtGespeichert) void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
@@ -1511,6 +1570,9 @@ watch(
   (v) => (liveStand.value = v),
 )
 onBeforeUnmount(() => (liveStand.value = null))
+/* Nach jeder Antwort, jedem Fehlversuch und jedem Hinweis den Stand der Runde merken.
+   «nextTick», weil die roten Markierungen einer Antwort erst dann dabei sind. */
+watch([nr, phase, versuch, fehlTeil, fehlVersuch, hinweiseDa, hinweiseRunde, erklaerungGelesen, teileStand], () => void nextTick(rundeSichern), { flush: 'post' })
 function feierFertig() {
   belohnungsFeier.value = false
   if (ergebnis.value?.stern) sternEffekt(runde.value?.effekt, !!ergebnis.value.neuerRang)
@@ -1535,6 +1597,8 @@ function startUebung() {
   ergebnis.value = null
   neueAufgabe()
   phase.value = 'frage'
+  sichertRunde = merkbar()
+  rundeSichern()
 }
 
 /** Tastatur am Computer: A–D oder 1–4 antwortet, H kauft einen Hinweis, Enter geht weiter */
@@ -1752,6 +1816,8 @@ const titelAbschluss = computed(() => {
 /** Hat das Kind gerade einen Bonusstern geholt? */
 const bonusGeholt = computed(() => ergebnis.value?.stern === true && ergebnis.value.bonus === true)
 const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
+/** Das Kind hat das letzte Level geschafft, das es bis jetzt gibt */
+const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.levelFehlt && ergebnis.value.neueStufe ? ergebnis.value.neueStufe - 1 : null))
 </script>
 
 <template>
@@ -1821,7 +1887,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
-        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="teileFertig" />
+        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" :start="teileStand" @stand="teileStand = $event" @fertig="teileFertig" />
       </div>
 
       <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
@@ -2080,10 +2146,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div class="ende-kopf">
         <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
         <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
-          <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
+          <template v-if="aufstieg">{{ geschafftesLevel ?? ergebnis.neueStufe }}</template>
           <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
-        <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Level {{ ergebnis.neueStufe }} erreicht!</span><span v-else-if="bonusGeholt" class="ende-titel--gold">Bonusstern geholt!</span><template v-else>{{ titelAbschluss }}</template></h2>
+        <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">{{ geschafftesLevel ? `Level ${geschafftesLevel} geschafft!` : `Level ${ergebnis.neueStufe} erreicht!` }}</span><span v-else-if="bonusGeholt" class="ende-titel--gold">Bonusstern geholt!</span><template v-else>{{ titelAbschluss }}</template></h2>
         <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
       </div>
 
@@ -2140,7 +2206,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
-        <button type="button" class="knopf knopf--gross" @click="laden">
+        <p v-if="geschafftesLevel" class="ende-bald">Level {{ geschafftesLevel + 1 }} kommt bald. Probier solange ein anderes Thema.</p>
+        <button v-else type="button" class="knopf knopf--gross" @click="laden">
           {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : runde.istBonus && !bonusGeholt && !uebung ? 'Nochmals versuchen' : 'Noch eine Runde' }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
@@ -2790,6 +2857,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .fortschritt__stern { flex: none; height: 54px; width: auto; opacity: 0.45; filter: grayscale(1); }
 .fortschritt__text { text-align: center; font-size: 20px; font-weight: 500; color: var(--aufg-text-leise); }
 
+.ende-bald { margin: 0; font-size: var(--text-gross); text-align: center; }
 .ende-knoepfe { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .knopf--gross { width: min(100%, 440px); height: 66px; font-size: 24px; }
 .ende-zweit { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }

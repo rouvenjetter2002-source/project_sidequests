@@ -67,7 +67,7 @@ async function weiterSuchen(id: string, liste: ZuletztEintrag[]) {
     if (!faecher.has(u.fachId)) faecher.set(u.fachId, await api.getSchuelerFach(id, u.fachId))
     const fach = faecher.get(u.fachId)
     const thema = fach?.themen.find((t) => t.themaId === u.themaId)
-    if (fach && thema && !thema.leer && thema.sterne < sterneMax(thema)) return { fach, thema, eintrag }
+    if (fach && thema && !thema.leer && !thema.levelFehlt && thema.sterne < sterneMax(thema)) return { fach, thema, eintrag }
   }
   return null
 }

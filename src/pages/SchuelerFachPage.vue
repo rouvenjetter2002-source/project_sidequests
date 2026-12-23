@@ -163,6 +163,7 @@ function mathName(name: string): string {
               <button type="button" class="stein-knopf" :aria-label="`Bonusstern holen: ${t.name}`" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">Holen</button>
             </span>
             <span v-else-if="bonusTage(t) !== null" class="stein__fuss">{{ bonusText(bonusTage(t)!) }}</span>
+            <span v-else-if="t.levelFehlt" class="stein__fuss">Level {{ t.stufe }} kommt bald</span>
             <span v-else class="stein__fuss"><SternReihe :sterne="t.sterne" :max="sterneMax(t)" /></span>
           </div>
         </div>
@@ -185,7 +186,7 @@ function mathName(name: string): string {
     </template>
   </div>
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
-    <button type="button" class="ap-zeile ap-zeile--haupt" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
+    <button v-if="!offenThema.levelFehlt" type="button" class="ap-zeile ap-zeile--haupt" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
       <span class="ap-text"><b>{{ offenBonus ? 'Bonusstern holen' : 'Üben' }}</b><small>{{ offenBonus ? 'Eine Runde mit Aufgaben aus allen Levels' : 'Aufgaben lösen, Coins und Sterne sammeln' }}</small></span>
     </button>

@@ -309,6 +309,11 @@ type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: numbe
 const kNr = ref(0)
 const kErgebnisse = ref<KErgebnis[]>([])
 const kFertigAufgabe = ref(false)
+/* Jede neue Station und jede neue Ansicht beginnt oben. Auf dem Handy scrollt das Fenster, am Computer der Rahmen der Seite. */
+watch([ansicht, schrittNr, stationNr, kNr], () => {
+  window.scrollTo(0, 0)
+  document.querySelector('.aussen')?.scrollTo(0, 0)
+}, { flush: 'post' })
 /** Stand der Aufgabe, die gerade offen ist (nach dem Wiederkommen), damit sie dort weitergeht */
 const kStart = ref<TeileStand | undefined>(undefined)
 const kAufgabe = computed(() => kAufgaben.value[kNr.value])
@@ -350,12 +355,12 @@ async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, r
   await kSpeichern(undefined, kNr.value + 1)
 }
 async function kWeiter() {
+  /* Letzte Aufgabe: Sie bleibt stehen, bis die Auswertung da ist */
+  if (kNr.value >= kAufgaben.value.length - 1) { await kAuswerten(); return }
   kFertigAufgabe.value = false
   kStart.value = undefined
   key.value += 1
-  if (kNr.value < kAufgaben.value.length - 1) { kNr.value += 1; return }
-  kNr.value = kAufgaben.value.length
-  await kAuswerten()
+  kNr.value += 1
 }
 /** Zählt nur, was richtig war (Hinweise kosten nichts): alles richtig = sicher, mindestens 60 % = fast sicher */
 async function kAuswerten() {
