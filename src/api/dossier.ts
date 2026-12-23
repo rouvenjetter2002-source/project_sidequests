@@ -9,6 +9,8 @@ import { fuerKindAusgeblendet } from './dummy'
 import { lernzielVon } from './lernziele'
 import { zufall } from './plaettchen'
 import type { Aufgabe, AufgabeLegen, PlaettchenReihen, Schwierigkeit } from './types'
+import { gegenText } from './rechteckSpiel'
+import { schrittText, standTerm, trickStaende, trickWert } from './trick'
 import { quadratWeg, umTerm } from './umformSpiel'
 
 export interface DossierAufgabe {
@@ -22,6 +24,8 @@ export interface DossierAufgabe {
   zettel?: { links: string; rechts: string }[]
   /** Rechnung Zeile für Zeile (erste Zeile = Aufgabe) oder eine Rechnung mit Lücke */
   zeilen?: string[]
+  /** Die Zeilen ohne «Zeile 1, Zeile 2» davor */
+  ohneNummer?: boolean
   /** Zauberquadrat: 9 Felder, null = leer */
   gitter?: (string | null)[]
   /** Zahlenreihe, null = Lücke */
@@ -62,6 +66,12 @@ export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
     if (s.art === 'uKleckse') return { ...basis, zeilen: [s.text], etikett: s.loesung.length > 1 ? 'Zahlen:' : 'Zahl:', loesung: a.antworten[0].text }
     if (s.art === 'uHeft') return { ...basis, frage: `${s.wer} hat eine Klammer aufgelöst und dabei einen Fehler gemacht. Kreise die erste falsche Zeile ein und schreibe sie richtig.`, zeilen: s.zeilen, etikett: 'Richtig:', loesung: a.antworten[0].text }
     if (s.art === 'uKoerbe') return { ...basis, frage: 'Stimmt das für jede Zahl n (immer), nur für eine Zahl (manchmal) oder für keine (nie)? Kreuze an.', aussagen: s.aussagen.map((x) => `${x.l} = ${x.r}`), loesung: s.aussagen.map((x) => `${x.l} = ${x.r}: ${KORB[x.korb]}`).join('; ') }
+    if (s.art === 'rTerm') return { ...basis, frage: s.form === 'bild' ? `Ein Beet ist ${s.beet.breit} m breit und ${umTerm({ a: s.beet.lang, b: s.beet.kurz })} m lang. Zeichne es und schreibe die Fläche als Term.` : a.frage, etikett: 'Fläche:', loesung: a.antworten[0].text, weg }
+    if (s.art === 'rFinden') return { ...basis, ohneNummer: true, frage: `${a.frage} Schreibe zu jedem die Breite und die Länge auf.`, zeilen: s.breiten.map((k) => `Breite: ${k ?? '______'}     Länge: ____________`), loesung: weg ?? '' }
+    if (s.art === 'rKette') return { ...basis, ohneNummer: true, zeilen: ['Denk dir eine Zahl:  n', ...s.schritte.map((x, i) => `${schrittText(x)}  ${s.weg.includes(i) ? '____________' : standTerm(trickStaende(s.schritte)[i + 1])}`)], loesung: a.antworten[0].text }
+    if (s.art === 'rLesen') return { ...basis, ohneNummer: true, frage: `${a.frage} Der Trick: Denk dir eine Zahl. ${s.schritte.map(schrittText).join(' ')}`, zeilen: s.personen.map((x) => `${x.name}: Ergebnis ${trickWert(trickStaende(s.schritte)[s.schritte.length], x.zahl)}, gedachte Zahl ______`), loesung: s.personen.map((x) => `${x.name}: ${x.zahl}`).join(', ') }
+    if (s.art === 'rGegen') return { ...basis, ohneNummer: true, zeilen: s.saetze.map((x) => `${gegenText(x)} n\u00a0=\u00a0____`), loesung: weg ?? '' }
+    if (s.art === 'rBeweis') return { ...basis, zeilen: [s.zahlen.map(umTerm).join(',   ')], etikett: 'Beweis:', loesung: weg ?? '' }
     if (s.art === 'uQuadrat') return { ...basis, frage: `${a.frage} Fülle sie ein.`, gitter: s.felder.map((f, i) => (s.weg.includes(i) ? null : umTerm(f))), loesung: `${quadratWeg(s.weg).length ? [...s.weg].sort((x, y) => x - y).map((i) => umTerm(s.felder[i])).join(', ') : a.antworten[0].text} (von links oben nach rechts unten)` }
     return null
   }

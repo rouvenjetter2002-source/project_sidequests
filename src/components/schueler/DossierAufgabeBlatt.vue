@@ -18,7 +18,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter)
     <div v-if="aufgabe.plaettchen" class="da__bild da__bild--platte"><PlaettchenFolge :folge="aufgabe.plaettchen" /></div>
     <div v-if="svgUrl" class="da__svg"><img :src="svgUrl" alt="" /></div>
     <table v-if="aufgabe.zettel" class="da__zettel"><tbody><tr v-for="z in aufgabe.zettel" :key="z.links"><td>{{ z.links }}</td><td>{{ z.rechts }}</td></tr></tbody></table>
-    <ul v-if="aufgabe.zeilen" class="da__zeilen"><li v-for="(z, i) in aufgabe.zeilen" :key="i"><span v-if="aufgabe.zeilen.length > 1">{{ i ? `Zeile ${i}` : 'Aufgabe' }}</span>{{ z }}</li></ul>
+    <ul v-if="aufgabe.zeilen" class="da__zeilen" :class="{ 'da__zeilen--frei': aufgabe.ohneNummer }"><li v-for="(z, i) in aufgabe.zeilen" :key="i"><span v-if="aufgabe.zeilen.length > 1 && !aufgabe.ohneNummer">{{ i ? `Zeile ${i}` : 'Aufgabe' }}</span>{{ z }}</li></ul>
     <div v-if="aufgabe.reihe" class="da__reihe"><span v-for="(z, i) in aufgabe.reihe" :key="i">{{ z ?? '' }}</span></div>
     <div v-if="aufgabe.gitter" class="da__gitter"><span v-for="(f, i) in aufgabe.gitter" :key="i">{{ f ?? '' }}</span></div>
     <table v-if="aufgabe.aussagen" class="da__aussagen">
@@ -56,6 +56,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter)
 .da__zeilen { display: grid; gap: 1.5mm; margin: 0; padding: 0; list-style: none; font-size: 18px; font-weight: 700; text-align: center; }
 .da__zeilen span { display: inline-block; width: 20mm; font-size: 14px; font-weight: 400; text-align: left; }
 .da__zeilen li:has(span) { text-align: left; }
+.da__zeilen--frei { justify-content: start; gap: 3mm; text-align: left; white-space: pre-wrap; }
 .da__reihe { display: flex; justify-content: center; gap: 2mm; }
 .da__reihe span { display: grid; place-items: center; min-width: 11mm; height: 9mm; border: 1.5px solid var(--aufg-text-klein); border-radius: 1.5mm; font-weight: 700; }
 .da__gitter { align-self: center; display: grid; grid-template-columns: repeat(3, 21mm); border: 1px solid var(--aufg-text-klein); }

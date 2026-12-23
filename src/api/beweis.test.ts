@@ -60,7 +60,7 @@ describe('Lernziel 7.1: Nachrechnen', () => {
   it('Teilbarkeit (mittel): Term der Summe stimmt für mehrere n', () => {
     for (const a of beweisTeilbarAufgaben('m6', 7).filter((x) => x.schwierigkeit === 2)) {
       const L = /Zahlen (\w)[,+]/.exec(a.frage)![1]
-      const teile = a.frage.slice(a.frage.indexOf('Zahlen ') + 7, a.frage.indexOf('. ')).split(', ')
+      const teile = a.frage.slice(a.frage.indexOf('Zahlen ') + 7, a.frage.indexOf(' zusammen. ')).split(', ')
       for (const s of [2, 5, 9]) {
         const sum = teile.reduce((acc, z) => acc + termWert(z.replaceAll(L, 'n'), s), 0)
         expect(termWert(a.zahl!.term!.richtig.replaceAll(L, 'n'), s), a.id).toBeCloseTo(sum)

@@ -5,7 +5,7 @@ import { genauGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
 import { lernzielVon } from './lernziele'
 import { pruefeSpielS, wortSchluessel, type SpracheSpiel } from './spracheSpiel'
-import { wortartenAuswahl, WORTARTEN_VORLAGEN } from './wortarten'
+import { WORTARTEN_VORLAGEN } from './wortarten'
 
 const alle = aufgabenPool.filter((a) => a.themaId === 'd1')
 const spiel = (id: string) => alle.find((a) => a.id === id)!.spiel as SpracheSpiel
@@ -17,27 +17,28 @@ describe('Wortarten', () => {
   })
   it('jede Lösung stimmt, der Start nie', () => {
     for (const a of alle) {
-      const s = a.spiel!, l = spielLoesung(s)
+      expect(a.hinweise).toHaveLength(3)
+      if (!a.spiel) continue
+      const s = a.spiel, l = spielLoesung(s)
       expect(spielBereit(s, l) && pruefeSpiel(s, l).richtig, a.id).toBe(true)
       expect(spielBereit(s, spielStart(s)), a.id).toBe(false)
       expect(spielText(s, l) + a.antworten[0].feedback, a.id).not.toMatch(/undefined|NaN/)
-      expect(a.hinweise).toHaveLength(3)
     }
   })
   it('ein Wort hat überall dieselbe Wortart und steht in einer Aufgabe nur einmal', () => {
     const art = new Map<string, number>()
     for (const a of alle) {
-      const s = a.spiel as SpracheSpiel
-      if (s.art === 'sForm') continue
+      const s = a.spiel as SpracheSpiel | undefined
+      if (s?.art !== 'sKoerbe') continue
       expect(new Set(s.karten).size, a.id).toBe(s.karten.length)
-      if (s.art === 'sKoerbe') s.karten.forEach((k, i) => { expect(art.get(k) ?? s.richtig[i], k).toBe(s.richtig[i]); art.set(k, s.richtig[i]) })
+      s.karten.forEach((k, i) => { expect(art.get(k) ?? s.richtig[i], k).toBe(s.richtig[i]); art.set(k, s.richtig[i]) })
     }
   })
   it('Rückmeldungen und Hinweise nennen die gesuchte Form nicht', () => {
     for (const a of alle) {
-      const s = a.spiel as SpracheSpiel
-      if (s.art === 'sForm') for (const r of s.richtig) for (const t of [...a.hinweise, s.tipp, ...s.fehler.map((f) => f.text)]) expect(` ${t.toLowerCase().replace(/[«».,]/g, ' ')} `, a.id).not.toContain(` ${r.toLowerCase()} `)
-      if (s.art === 'sWahl') s.tipps.forEach((t, i) => { if (i !== s.richtig) { expect(t, a.id).not.toBe(''); expect(t).not.toContain(`${s.karten[s.richtig]} `) } })
+      const s = a.spiel as SpracheSpiel | undefined
+      if (s?.art === 'sForm') for (const r of s.richtig) for (const t of [...a.hinweise, s.tipp, ...s.fehler.map((f) => f.text)]) expect(` ${t.toLowerCase().replace(/[«».,]/g, ' ')} `, a.id).not.toContain(` ${r.toLowerCase()} `)
+      if (!s) for (const x of a.antworten.slice(1)) { expect(x.feedback, a.id).not.toBe(''); expect(x.feedback, a.id).not.toContain(a.antworten[0].text) }
     }
   })
   it('Eintippen: Gross/klein und Umlaute zählen, typische Fehler bekommen einen Tipp', () => {
@@ -53,7 +54,8 @@ describe('Wortarten', () => {
       expect(k.length, a.id).toBeGreaterThanOrEqual(4)
       expect(k.at(-1)!.neu, a.id).toBe(true)
       expect(k.at(-2)!.spiel, a.id).toBe(a.spiel)
-      expect(genauGleich({ ...a, spiel: k.at(-1)!.spiel })).not.toBe(genauGleich(a))
+      expect(k.at(-2)!.auftrag, a.id).toBe(a.frage)
+      expect([k.at(-1)!.auftrag, k.at(-1)!.richtig, JSON.stringify(k.at(-1)!.spiel)]).not.toEqual([a.frage, a.antworten[0].text, JSON.stringify(a.spiel)])
       for (const x of k) {
         if (x.spiel) expect(pruefeSpiel(x.spiel, spielLoesung(x.spiel)).richtig, a.id).toBe(true)
         else { expect(eingabeStimmt(x, x.richtig), a.id).toBe(true); expect(x.wahl, a.id).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl!.length); expect(x.wahl!.length, `${a.id} ${x.wahl}`).toBeGreaterThan(1) }
@@ -61,5 +63,7 @@ describe('Wortarten', () => {
       }
     }
   })
-  it('Live-Quiz: vier verschiedene Antworten', () => { const l = wortartenAuswahl(); expect(l.length).toBeGreaterThan(80); for (const a of l) expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4) })
+  it('Auswahl-Fragen sind gewöhnliche Aufgaben mit vier Antworten, genau wie bei Mathe (kein eigener Nachbau)', () => {
+    for (const a of alle.filter((x) => /kuckuck|probe/.test(x.vorlage!))) { expect(a.spiel, a.id).toBeUndefined(); expect(a.mischen).toBe(true); expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4) }
+  })
 })

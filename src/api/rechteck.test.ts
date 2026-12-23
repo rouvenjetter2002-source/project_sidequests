@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { aufgabenPool } from './dummyAufgaben'
 import { leseRechteck, rechteckAlt, rechteckSvg } from './rechteck'
 import { termWert } from './termWert'
+import { rechteckFehlerAufgaben, rechteckFlaecheAufgaben, rechteckRechnungAufgaben, rechteckSummeAufgaben } from './vorlagenRechteck5'
 
 /* Rechnet alle Aufgaben «Rechteck und Summe» (Lernziel 5.2) aus Bild, Frage und Antworten neu nach. */
-const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)
+/* Diese Aufgabentypen kommen beim Üben nicht mehr vor (siehe FRUEHER in lernziele.ts), die Erklärungen dazu gibt es noch */
+const FRUEHER = [...rechteckFlaecheAufgaben('m6', 5), ...rechteckSummeAufgaben('m6', 5), ...rechteckRechnungAufgaben('m6', 5), ...rechteckFehlerAufgaben('m6', 5)]
+const von = (vorlage: string) => FRUEHER.filter((a) => a.vorlage === vorlage)
 const W = (t: string, n: number) => termWert(t.replace(/[ax]/g, 'n').replace(/⋅/g, '*'), n)
 const NS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 const gleich = (x: string, y: string) => NS.every((n) => W(x, n) === W(y, n))
 const VORLAGEN = ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler']
-const richtigText = (a: (typeof aufgabenPool)[number]) => (a.zahl?.term ? a.zahl.term.richtig : a.antworten[a.richtig].text)
+const richtigText = (a: (typeof FRUEHER)[number]) => (a.zahl?.term ? a.zahl.term.richtig : a.antworten[a.richtig].text)
 /* Breite aus dem Alternativtext: Teile wie «n», «4» oder «3» */
-const bild = (a: (typeof aufgabenPool)[number]) => {
+const bild = (a: (typeof FRUEHER)[number]) => {
   const r = leseRechteck(a.bild!.alt)!
   expect(r, a.id).not.toBeNull()
   return r

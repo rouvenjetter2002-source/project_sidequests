@@ -1,4 +1,5 @@
-/* Spiel-Aufgaben für die Sprachfächer: Karten in Körbe legen, ein Wort wählen (auch in eine Lücke), eine Form eintippen.
+/* Spiel-Aufgaben für die Sprachfächer: Karten in Körbe legen, eine Form eintippen.
+   Auswahl-Fragen gehören nicht hierher: Sie sind gewöhnliche Aufgaben mit Antworten, wie bei Mathe.
    Hier stehen Aufbau, Lösung und Prüfung. Gezeichnet wird in SpracheSpiel.vue. */
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
@@ -6,8 +7,6 @@ export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; tipp: string }
-  /** satz: Das Wort kommt in diese Lücke. lang: Karten untereinander. wortart: Danach noch die Wortart wählen */
-  | { art: 'sWahl'; satz?: [string, string]; wort?: string; karten: string[]; richtig: number; lang?: boolean; wortart?: number; tipps: string[] }
   /** reihe: Zeilen mit Formen, «□» ist die Lücke */
   | { art: 'sForm'; reihe: string[]; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string }
 
@@ -15,19 +14,15 @@ export type SpracheSpiel =
 export const wortSchluessel = (t: string) => t.trim().toLowerCase().normalize('NFC').replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/\s+/g, ' ')
 
 export function spielStartS(s: SpracheSpiel): string[] {
-  if (s.art === 'sKoerbe') return s.karten.map(() => '')
-  return s.art === 'sWahl' && s.wortart !== undefined ? ['', ''] : ['']
+  return s.art === 'sKoerbe' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungS(s: SpracheSpiel): string[] {
-  if (s.art === 'sKoerbe') return s.richtig.map(String)
-  if (s.art === 'sForm') return [s.richtig[0]]
-  return s.wortart === undefined ? [String(s.richtig)] : [String(s.richtig), String(s.wortart)]
+  return s.art === 'sKoerbe' ? s.richtig.map(String) : [s.richtig[0]]
 }
 export const spielBereitS = (_: SpracheSpiel, ein: string[]) => ein.every((x) => x.trim() !== '')
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
-  if (s.art === 'sForm') return ein[0]
-  return [ein[0] === '' ? '' : s.karten[Number(ein[0])], s.wortart === undefined || !ein[1] ? '' : WORTARTEN[Number(ein[1])]].filter(Boolean).join(' | ')
+  return ein[0]
 }
 export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   const nein = (rueck: string, marken: SpielMarke[]): SpielPruefung => ({ richtig: false, rueck, marken })
@@ -36,10 +31,6 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     const weg = s.richtig.map((r, i) => ein[i] !== String(r))
     const n = weg.filter(Boolean).length
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
-  }
-  if (s.art === 'sWahl') {
-    if (ein[0] !== String(s.richtig)) return nein(s.tipps[Number(ein[0] || 0)] || 'Prüfe noch einmal.', ['fast', ''])
-    return s.wortart !== undefined && ein[1] !== String(s.wortart) ? nein(`${s.lang ? 'Die Probe' : 'Das Wort'} stimmt. Überlege noch einmal, zu welcher Wortart ${s.lang ? 'diese Probe' : 'es'} gehört.`, ['richtig', 'fast']) : gut
   }
   const e = wortSchluessel(ein[0])
   if (s.richtig.some((r) => wortSchluessel(r) === e)) return gut
