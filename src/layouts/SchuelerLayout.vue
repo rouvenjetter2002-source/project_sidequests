@@ -5,7 +5,7 @@ import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import NochNichtGespeichert from '../components/schueler/NochNichtGespeichert.vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
+import { liveDuell, liveDuellBeenden, liveDuellStarten, liveHinweis } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
 import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
@@ -279,6 +279,8 @@ watch(
 )
 
 const startfigurOffen = ref(false)
+/** Die Figur wählt man auf der Startseite. Aufgaben, Lektionen, das Live-Quiz und eine Einladung zum Duell gehen vor. */
+const startfigurJetzt = computed(() => ['/schueler', '/schueler/sidequests'].includes(route.path.replace(/\/$/, '')) && !liveDuell.value && !liveHinweis.value)
 const startfigurLaeuft = ref(false)
 const startfigurFehler = ref('')
 async function waehleStartfigur(figurId: string) {
@@ -402,7 +404,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </main>
 
     <LiveDuellFenster v-if="kind && !route.meta.vorschau" />
-    <StartFigurWahl v-if="startfigurOffen" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
+    <StartFigurWahl v-if="startfigurOffen" v-show="startfigurJetzt" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
       <PasswortAendern v-if="kind" />
