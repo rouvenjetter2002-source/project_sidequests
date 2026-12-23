@@ -1,5 +1,5 @@
 /*
-  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts, Level 4 in wortarten4.ts, Level 5 in wortarten5.ts, Level 6 in wortarten6.ts.
+  Thema «Wortarten» (Deutsch). Level 1: Nomen, Verben und Adjektive erkennen (docs/WORTARTEN-STUFE-1.md). Level 2 steht in wortarten2.ts, Level 3 in wortarten3.ts, Level 4 in wortarten4.ts, Level 5 in wortarten5.ts, Level 6 in wortarten6.ts, Level 7 in wortarten7.ts.
   Jedes Wort ist von Hand bestimmt. Wörter, die zwei Wortarten sein können (ESSEN, LAUT, MACHT, SUCHT, REISE), kommen nicht vor.
 */
 import { mische, zufallVon } from './grundStufe1'
@@ -9,6 +9,7 @@ import { spielLoesungS, spielTextS, WORTARTEN } from './spracheSpiel'
 import type { Aufgabe, AufgabeBild, Schwierigkeit } from './types'
 import { begleiter, gemeint, pronomenAntippen, pronomenSortieren } from './wortarten3'
 import { gleichesWort, grossKlein, verwandeln, wortfamilie } from './wortarten6'
+import { dasDass, doppelgaenger, unsinn, werBinIch } from './wortarten7'
 import { bauplanWahl, fehlerjagdFuenf, ganzerSatz, satzBauen } from './wortarten5'
 import { bleibtGleich, partikelnAntippen, partikelnSortieren, saetzeVerbinden } from './wortarten4'
 import { fehlerjagd, grundform, satzAnmalen, spielKarte, verbteile } from './wortarten2'
@@ -290,13 +291,15 @@ const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortarten1-sort
   'wortarten3-gemeint': gemeint, 'wortarten3-begleiter': begleiter, 'wortarten3-antippen': pronomenAntippen, 'wortarten3-sortieren': pronomenSortieren,
   'wortarten4-gleich': bleibtGleich, 'wortarten4-antippen': partikelnAntippen, 'wortarten4-verbinden': saetzeVerbinden, 'wortarten4-sortieren': partikelnSortieren,
   'wortarten5-anmalen': ganzerSatz, 'wortarten5-fehler': fehlerjagdFuenf, 'wortarten5-bauen': satzBauen, 'wortarten5-bauplan': bauplanWahl,
-  'wortarten6-gross': grossKlein, 'wortarten6-gleich': gleichesWort, 'wortarten6-verwandeln': verwandeln, 'wortarten6-familie': wortfamilie }
+  'wortarten6-gross': grossKlein, 'wortarten6-gleich': gleichesWort, 'wortarten6-verwandeln': verwandeln, 'wortarten6-familie': wortfamilie,
+  'wortarten7-doppel': doppelgaenger, 'wortarten7-dass': dasDass, 'wortarten7-unsinn': unsinn, 'wortarten7-raetsel': werBinIch }
 export const WORTARTEN_VORLAGEN = Object.keys(ERZEUGER)
 export const WORTARTEN_NAMEN: Record<string, string> = { 'wortarten1-sortieren': 'Wörter sortieren', 'wortarten1-kuckuck': 'Das Kuckucksei', 'wortarten1-probe': 'Die Probe machen', 'wortarten1-form': 'Form eintippen', 'wortarten2-anmalen': 'Satz anmalen', 'wortarten2-fehler': 'Fehlerjagd im Satz', 'wortarten2-verbteile': 'Alle Verbteile antippen', 'wortarten2-grundform': 'Grundform eintippen',
   'wortarten3-gemeint': 'Wer ist gemeint?', 'wortarten3-begleiter': 'Begleiter oder Stellvertreter?', 'wortarten3-antippen': 'Alle Pronomen antippen', 'wortarten3-sortieren': 'Pronomen sortieren',
   'wortarten4-gleich': 'Bleibt es immer gleich?', 'wortarten4-antippen': 'Alle Partikeln antippen', 'wortarten4-verbinden': 'Sätze verbinden', 'wortarten4-sortieren': 'Partikeln sortieren',
   'wortarten5-anmalen': 'Den ganzen Satz anmalen', 'wortarten5-fehler': 'Fehlerjagd mit fünf Farben', 'wortarten5-bauen': 'Satz bauen', 'wortarten5-bauplan': 'Welcher Satz passt zum Bauplan?',
-  'wortarten6-gross': 'Gross oder klein?', 'wortarten6-gleich': 'Gleiches Wort, andere Wortart', 'wortarten6-verwandeln': 'Wort verwandeln', 'wortarten6-familie': 'Wortfamilie ergänzen' }
+  'wortarten6-gross': 'Gross oder klein?', 'wortarten6-gleich': 'Gleiches Wort, andere Wortart', 'wortarten6-verwandeln': 'Wort verwandeln', 'wortarten6-familie': 'Wortfamilie ergänzen',
+  'wortarten7-doppel': 'Doppelgänger', 'wortarten7-dass': 'das oder dass?', 'wortarten7-unsinn': 'Unsinnssätze', 'wortarten7-raetsel': 'Wer bin ich?' }
 
 const rohe = new Map<string, Roh>()
 const fertig = new Map<string, Aufgabe[]>()
