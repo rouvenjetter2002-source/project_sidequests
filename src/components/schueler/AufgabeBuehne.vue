@@ -157,7 +157,8 @@ watch(
     geht.value = true
     const start = performance.now()
     const takt = (jetzt: number) => {
-      const t = ((jetzt - start) / 1000) * a.fps
+      /* Der Bildtakt kann einen Hauch vor «start» liegen: nie unter 0, sonst fehlt kurz das erste Bild */
+      const t = (Math.max(0, jetzt - start) / 1000) * a.fps
       if (t >= plan.frames.length) {
         frame.value = null
         linie.value = null
