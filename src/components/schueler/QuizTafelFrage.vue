@@ -90,7 +90,7 @@ const figurVon = (t: QuizTeilnehmer) => {
     </footer>
     <footer v-else class="stand">
       <p class="stand__zahl"><strong>{{ fertig }}</strong> von {{ teilnehmer.length }} haben geantwortet</p>
-      <ul v-if="namenZeigen" class="chips" aria-label="Wer hat schon geantwortet?">
+      <ul v-if="namenZeigen" class="chips" :class="{ 'chips--dicht': $slots.aufgabe && teilnehmer.length > 10 }" aria-label="Wer hat schon geantwortet?">
         <li v-for="t in teilnehmer" :key="t.id" class="chip" :class="{ 'chip--da': t.beantwortet }">
           <span class="chip__karte">
             <img v-if="figurVon(t)" :src="figurVon(t)" alt="" />
@@ -159,6 +159,11 @@ const figurVon = (t: QuizTeilnehmer) => {
 .chip__karte { display: block; width: 2.4rem; aspect-ratio: 1440 / 1980; overflow: hidden; border-radius: 0.35rem; background: var(--platzhalter-flaeche); }
 .chip__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .chip__name { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+/* Echte Aufgabe und ganze Klasse: kleine Namen, damit die Aufgabe gross bleibt */
+.chips--dicht { gap: 0.35rem; }
+.chips--dicht .chip { padding: 0.15rem 0.6rem; border-radius: 0.5rem; }
+.chips--dicht .chip__karte { display: none; }
+.chips--dicht .chip__name { font-size: 1rem; }
 @media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } }
 .antwort { transition: opacity 0.6s, transform 0.6s, filter 0.6s; }
 .antwort--richtig { animation: richtig-leuchten 1.2s ease-out 0.4s both; outline: 0.35rem solid #fff; outline-offset: 0.3rem; box-shadow: 0 0 3rem 0.6rem rgba(127, 240, 214, 0.55); z-index: 1; position: relative; }
