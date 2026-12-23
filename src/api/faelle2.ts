@@ -11,32 +11,33 @@ import type { Roh } from './wortarten'
 import { spielKarte } from './wortarten2'
 
 export const wahlKarte = (titel: string, auftrag: string, bild: ErkKarte['bild'], wahl: string[], richtig: string, tipp: string, lob: string): ErkKarte => ({ titel, auftrag, bild, label: '', art: 'wahl', wahl, richtig, tipp, loesung: lob, lob })
-const gross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
-const zeilen = (t: string) => t.trim().split('\n')
+export const gross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
+export const zeilen = (t: string) => t.trim().split('\n')
 /** Mitten im Satz ist nur das Begleitwort klein, Namen und Nomen bleiben gross */
-const mitte = (t: string) => (/^(der|die|das|den|dem|des|(ein|mein|dein|sein|ihr|unser|dies)(e|er|en|es)?) /i.test(t) ? `${t[0].toLowerCase()}${t.slice(1)}` : t)
+export const mitte = (t: string) => (/^(der|die|das|den|dem|des|(ein|mein|dein|sein|ihr|unser|dies)(e|er|en|em|es)?) |^(ich|du|er|sie|wir)$/i.test(t) ? `${t[0].toLowerCase()}${t.slice(1)}` : t)
 
-/* ---------- Bestimmte Sätze: <Nominativ>, {Akkusativ}, *Verb* ---------- */
-/** 0 Nominativ, 1 Akkusativ */
-type Fall = 0 | 1
-interface Satz { text: string; woerter: string[]; /** Farbe pro Wort: 6 Nominativ, 7 Akkusativ, 1 Verb */ rolle: string[]; teil: [string, string]; verb: string[]; gesucht: Fall }
-function lies(t: string, gesucht: Fall): Satz {
+/* ---------- Bestimmte Sätze: <Nominativ>, {Akkusativ}, [Dativ], *Verb* ---------- */
+/** 0 Nominativ, 1 Akkusativ, 2 Dativ */
+export type Fall = 0 | 1 | 2
+export interface Satz { text: string; woerter: string[]; /** Farbe pro Wort: 6 Nominativ, 7 Akkusativ, 8 Dativ, 1 Verb */ rolle: string[]; /** Pro Fall der Satzteil, leer, wenn er fehlt */ teil: string[]; verb: string[]; gesucht: Fall }
+export function lies(t: string, gesucht: Fall): Satz {
   const woerter: string[] = [], rolle: string[] = []
   let r = ''
   for (const w of t.split(' ')) {
-    if (w[0] === '<') r = '6'; else if (w[0] === '{') r = '7'; else if (w[0] === '*') r = '1'
-    woerter.push(w.replace(/[<>{}*]/g, '')); rolle.push(r)
-    if (/[>}]|.\*/.test(w)) r = ''
+    if (w[0] === '<') r = '6'; else if (w[0] === '{') r = '7'; else if (w[0] === '[') r = '8'; else if (w[0] === '*') r = '1'
+    woerter.push(w.replace(/[<>{}[\]*]/g, '')); rolle.push(r)
+    if (/[>}\]]|.\*/.test(w)) r = ''
   }
   const mit = (f: string) => woerter.filter((_, i) => rolle[i] === f).map(nurWort)
-  return { text: woerter.join(' '), woerter, rolle, teil: [mitte(mit('6').join(' ')), mitte(mit('7').join(' '))], verb: mit('1'), gesucht }
+  return { text: woerter.join(' '), woerter, rolle, teil: ['6', '7', '8'].map((f) => mitte(mit(f).join(' '))), verb: mit('1'), gesucht }
 }
 /** Die erste Hälfte fragt nach dem Nominativ, die zweite nach dem Akkusativ */
 const saetze = (t: string) => zeilen(t).map((x, i) => lies(x, i < 12 ? 0 : 1))
 /** «Wen oder was hat Oma gebacken?» rest: der andere Satzteil oder «…» */
-const frage = (s: Satz, f: number, rest = '') => `${[FALLFRAGE[f], s.verb[0], rest, s.verb[1]].filter(Boolean).join(' ')}?`
-const kurzFrage = (s: Satz, f: Fall) => frage(s, f, '…')
-const volleFrage = (s: Satz, f: Fall) => frage(s, f, s.teil[1 - f])
+export const frage = (s: Satz, f: number, rest = '') => `${[FALLFRAGE[f], s.verb[0], rest, s.verb[1]].filter(Boolean).join(' ')}?`
+export const kurzFrage = (s: Satz, f: Fall) => frage(s, f, '…')
+/** Die anderen Satzteile in der Reihenfolge Nominativ, Dativ, Akkusativ: «Wem erklärt die Lehrerin das Spiel?» */
+export const volleFrage = (s: Satz, f: Fall) => frage(s, f, [0, 2, 1].filter((k) => k !== f && s.teil[k]).map((k) => s.teil[k]).join(' '))
 const antwort = (s: Satz, f: Fall) => `${volleFrage(s, f)} ${gross(s.teil[f])}. Das ist der ${FALLNAMEN[f]}.`
 
 const ANTIPPEN = [`
@@ -114,9 +115,9 @@ Auf der Bühne *zeigt* <der Zauberer> {einen neuen Trick}.
 {Den leeren Teller} *spült* <das Kind> am Abend.`].map(saetze)
 
 /** Der Satz zum Anmalen. da: Diese Teile sind schon gefärbt */
-const malen = (s: Satz, farben: number[], da: string[] = [], fallen?: string[]): SatzSpiel => ({ art: 'sSatz', woerter: s.woerter, farben, richtig: s.rolle.map((r) => (farben.includes(Number(r)) || da.includes(r) ? r : '')), ...(da.length ? { fest: s.rolle.map((r) => (da.includes(r) ? r : '')) } : {}), ...(fallen ? { fallen } : {}) })
-const verbKarte = (s: Satz, f: Fall): ErkKarte => spielKarte('Zuerst das Verb', `Tippe das Verb an.${s.verb[1] ? ' Es hat zwei Teile.' : ''}`, malen(s, [1]), `Aus dem Verb machst du die Frage: «${kurzFrage(s, f)}»`, '', { art: 'zusammen', teile: [`${FALLFRAGE[f]}\u00a0`, `${s.verb[0]} … ${s.verb[1] ?? ''}`.trim() + '?'] })
-const fragKarte = (s: Satz, f: Fall, da: string[], mitRest: boolean): ErkKarte => spielKarte(`${FALLFRAGE[f]}?`, `${mitRest ? volleFrage(s, f) : frage(s, f)} Tippe die Antwort an.`, malen(s, [6 + f], da, s.rolle.map((_, i) => `«${nurWort(s.woerter[i])}» ist nicht die Antwort. Lies die Frage nochmals laut.`)), `${gross(s.teil[f])}: Das ist der ${FALLNAMEN[f]}.`)
+export const malen = (s: Satz, farben: number[], da: string[] = [], fallen?: string[]): SatzSpiel => ({ art: 'sSatz', woerter: s.woerter, farben, richtig: s.rolle.map((r) => (farben.includes(Number(r)) || da.includes(r) ? r : '')), ...(da.length ? { fest: s.rolle.map((r) => (da.includes(r) ? r : '')) } : {}), ...(fallen ? { fallen } : {}) })
+export const verbKarte = (s: Satz, f: Fall): ErkKarte => spielKarte('Zuerst das Verb', `Tippe das Verb an.${s.verb[1] ? ' Es hat zwei Teile.' : ''}`, malen(s, [1]), `Aus dem Verb machst du die Frage: «${kurzFrage(s, f)}»`, '', { art: 'zusammen', teile: [`${FALLFRAGE[f]}\u00a0`, `${s.verb[0]} … ${s.verb[1] ?? ''}`.trim() + '?'] })
+export const fragKarte = (s: Satz, f: Fall, da: string[], mitRest: boolean): ErkKarte => spielKarte(`${FALLFRAGE[f]}?`, `${mitRest ? volleFrage(s, f) : frage(s, f)} Tippe die Antwort an.`, malen(s, [6 + f], da, s.rolle.map((_, i) => `«${nurWort(s.woerter[i])}» ist nicht die Antwort. Lies die Frage nochmals laut.`)), `${gross(s.teil[f])}: Das ist der ${FALLNAMEN[f]}.`)
 
 export function antippen(s: Schwierigkeit): Roh[] {
   return ANTIPPEN[s - 1].map((x): Roh => {

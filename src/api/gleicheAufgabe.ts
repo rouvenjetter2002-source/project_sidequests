@@ -30,7 +30,7 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'fOrdnen': return `${k}${zahlen(s.karten.map(formSchluessel))}`
     case 'fErgaenzen': return `${k}${formSchluessel(s.a)}|${formSchluessel(s.zu)}`
     case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
-    case 'sPlan': return `${k}${zahlen(s.karten)}`
+    case 'sPlan': return `${k}${s.satz ?? ''}${zahlen(s.karten)}`
     case 'sForm': return `${k}${s.reihe.join()}`
     case 'sFall': return `${k}${s.oben ?? ''}|${s.satz}|${s.grund.join()}`
     case 'sLuecken': return `${k}${s.zeilen.map((z) => z.text).join()}`
