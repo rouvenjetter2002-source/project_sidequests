@@ -7,6 +7,8 @@ import HoelzchenReihe from './HoelzchenReihe.vue'
 import QuadratReihe from './QuadratReihe.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
+import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
+import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
 import type { Theorie } from '../../api/lernenTheorie'
@@ -20,7 +22,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'theorie'; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie'; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -296,6 +298,83 @@ const INHALT: Record<string, Inhalt> = {
       { nein: '20−(n+5) = 25−n', ja: 'Auch die 5 wird weggenommen: 20 − 5 = 15, also 15−n.' },
     ],
   },
+  'tv-5-6': {
+    titel: 'Flächen als Term',
+    satz: 'Die Fläche ist Breite mal Länge. Eine zusammengesetzte Länge kommt in eine Klammer.',
+    chips: ['4(n+3)', '4n+12'],
+    bild: 'recht',
+    recht: [{ bild: { art: 'feld', breit: 4, teile: [t(1), t(0, 3)], links: '4', oben: ['n', '3'], innen: ['4n', '12'] } }],
+    schritte: [
+      { text: 'Lies die Breite und die ganze Länge ab.', rechnung: '4, n+3' },
+      { text: 'Rechne Breite mal Länge. Jeder Teil der Länge zählt.', rechnung: '4(n+3) = 4n+12' },
+      { text: 'Kommt eine Fläche dazu, zählst du sie dazu. Fehlt ein Stück, zum Beispiel ein Teich von 5 m², ziehst du es ab.', rechnung: '4n+12−5 = 4n+7' },
+      { text: 'Der Zaun geht rund um das Beet: zweimal die Länge n+3 und zweimal die Breite 4.', rechnung: '2(n+3)+8 = 2n+14' },
+    ],
+    fehler: [
+      { nein: '4(n+3) = 4n+3', ja: 'Auch der graue Teil hat 4 Reihen. Er ist 12 m² gross: 4n+12.' },
+      { nein: 'Für den Zaun nur eine Länge und eine Breite nehmen.', ja: 'Ein Rechteck hat vier Seiten: zweimal die Länge und zweimal die Breite.' },
+    ],
+  },
+  'tv-5-2': {
+    titel: 'Rechtecke zerlegen',
+    satz: 'Zerlegst du ein Rechteck, bleibt die Fläche gleich. Die Breite gilt für jeden Teil.',
+    chips: ['3(n+5) = 3n+15'],
+    bild: 'recht',
+    recht: [
+      { name: 'Schnitt nach n', bild: { art: 'feld', breit: 3, teile: [t(1), t(0, 5)], links: '3', oben: ['n', '5'], innen: ['3n', '15'], schnitt: 0 } },
+      { name: 'Schnitt 2 m weiter rechts', bild: { art: 'feld', breit: 3, teile: [t(1), t(0, 5)], links: '3', oben: ['n', '5'], innen: ['3n+6', '9'], schnitt: 2 } },
+    ],
+    schritte: [
+      { text: 'Rechne jeden Teil mal die Breite.', rechnung: '3n, 3 ⋅ 5 = 15' },
+      { text: 'Zähle die Teile zusammen.', rechnung: '3(n+5) = 3n+15' },
+      { text: 'Du darfst überall schneiden. Zusammen ergibt es immer gleich viel.', rechnung: '3n+6+9 = 3n+15' },
+      { text: 'Rückwärts: Suche die grösste Zahl, die in beiden Teilen steckt. Sie kommt vor die Klammer.', rechnung: '6n+12 = 6(n+2)' },
+    ],
+    fehler: [
+      { nein: '3(n+5) = 3n+5', ja: 'Die Breite 3 gilt auch für die 5: 3 ⋅ 5 = 15.' },
+      { nein: '6n+12 = 6(n+12)', ja: 'Auch die 12 wird durch 6 geteilt: 12 ÷ 6 = 2.' },
+    ],
+  },
+  'tv-7-7': {
+    titel: 'Zahlentricks erklären',
+    satz: 'Nenne die gedachte Zahl n. Der Term zeigt, was bei jeder Zahl herauskommt.',
+    chips: ['n', 'n+2', '3n+6'],
+    bild: 'recht',
+    recht: [
+      { name: 'Mal 3 gilt für alles', bild: { art: 'beutel', vor: t(1, 2), schritt: { art: 'mal', z: 3 }, platz: 3, kugeln: 2 } },
+      { name: 'Das Ergebnis ist 21. Welche Zahl war es?', bild: { art: 'streifen', k: 3, rest: 6, ganz: 21, gesucht: 'n' } },
+    ],
+    schritte: [
+      { text: 'Schreibe zu jeder Anweisung den Term, zum Beispiel zu «plus 2» und dann «mal 3».', rechnung: '3(n+2) = 3n+6' },
+      { text: 'Soll am Schluss n herauskommen? Nimm zuerst die 6 Kugeln weg. Teile dann durch 3.', rechnung: '3n+6−6 = 3n' },
+      { text: 'Gedanken lesen: Ziehe vom Ergebnis zuerst die Kugeln ab.', rechnung: '21 − 6 = 15' },
+      { text: 'Teile dann durch die Anzahl Beutel. Das ist die gedachte Zahl.', rechnung: '15 ÷ 3 = 5' },
+    ],
+    fehler: [
+      { nein: '3(n+2) = 3n+2', ja: 'Alles ist dreimal da, auch die 2 Kugeln: 3n+6.' },
+      { nein: 'Beim Gedankenlesen zuerst teilen: 21 ÷ 3 = 7.', ja: 'Zuerst die 6 abziehen, dann teilen. Die Probe stimmt: 3 ⋅ 5 + 6 = 21.' },
+    ],
+  },
+  'tv-7-1': {
+    titel: 'Stimmt das immer?',
+    satz: 'Ein Gegenbeispiel widerlegt eine Behauptung. Ein Term beweist sie für alle Zahlen.',
+    chips: ['3n+6 = 3(n+2)'],
+    bild: 'recht',
+    recht: [
+      { name: 'n, n+2 und n+4', anfang: true, bild: { art: 'summe', zahlen: [t(1), t(1, 2), t(1, 4)], gesucht: 'gruppen' } },
+      { name: 'Verschoben: 3 gleiche Reihen', bild: { art: 'summe', zahlen: [t(1), t(1, 2), t(1, 4)], gesucht: 'gruppen', verteilt: true } },
+    ],
+    schritte: [
+      { text: 'Teste ein paar Zahlen. Stimmt es bei einer Zahl nicht, ist die Behauptung falsch.' },
+      { text: 'Stimmt es immer, beweise es: Zähle die Zahlen als Term zusammen.', rechnung: 'n+n+2+n+4 = 3n+6' },
+      { text: 'Schreibe die Summe als Zahl mal Klammer. Die Zahl vorne zeigt, wodurch sie immer teilbar ist.', rechnung: '3n+6 = 3(n+2)' },
+      { text: 'Gerade oder ungerade? 2n ist immer gerade, 2n+1 immer ungerade. Bei n+2 kommt es auf n an.' },
+    ],
+    fehler: [
+      { nein: '«Bei 1, 2 und 3 stimmt es, also immer.»', ja: 'Beispiele sind kein Beweis. Erst der Term gilt für alle Zahlen.' },
+      { nein: '«n+4 ist immer gerade, denn 2 + 4 = 6.»', ja: 'Bei n = 1 gibt es 5. Das ist ein Gegenbeispiel.' },
+    ],
+  },
 }
 /** Eine Rechnung im Satz wird nie getrennt */
 const fest = (x: string) => x.replace(/ ([⋅+−÷=]) (?=\d)/g, '\u00a0$1\u00a0')
@@ -329,6 +408,9 @@ const inhalt = computed<Inhalt>(() => {
         </div>
         <div v-else-if="inhalt.bild === 'umform'" class="lp__alltag lp__umform" :class="{ 'lp__umform--zwei': inhalt.umform?.[0].bild.art === 'paar' }">
           <div v-for="(x, i) in inhalt.umform" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><UmformErklaerungBild :bild="x.bild" fertig still /></div>
+        </div>
+        <div v-else-if="inhalt.bild === 'recht'" class="lp__alltag lp__recht" :class="{ 'lp__umform--zwei': inhalt.recht?.length === 2 }">
+          <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
@@ -457,6 +539,9 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__alltag :deep(.ab-wert), .lp--druck .lp__alltag :deep(.ab-zettel) { border: 1.5px solid #176f60; }
 .lp--druck .lp__alltag :deep(.ab-wert small), .lp--druck .lp__alltag :deep(.ab-pfeil) { color: #333; }
 .lp--druck .lp__alltag :deep(.ab-balken) { border: 1px solid #111; }
+/* Bilder zu «Rechtecke und Zahlentricks»: n türkis, Zahlen weiss mit dunklem Rand */
+.lp--druck .lp__recht { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --aufg-karte: #fff; --aufg-zweit-flaeche: #fff; --aufg-chip-rand: #176f60; --aufg-antwort-a-1: #176f60; --aufg-gold-rand: #444; --aufg-gold-1: #c99a2e; --farbe-kopf: #111; }
+.lp--druck .lp__recht :deep(.re-balken) { border: 1.5px solid #111; }
 /* Bilder zu «Terme umformen»: heller Grund, dunkle Schrift; n türkis, Zahlen hellgrau mit Rand (auch in Grau verschieden) */
 .lp--druck .lp__umform { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; --aufg-chip-rand: #176f60; --aufg-richtig-2: #176f60; --aufg-gold-hinter: #fff; --aufg-gold-rand: #c99a2e; --aufg-gold-1: #c99a2e; }
 .lp--druck .lp__umform :deep(.ue-brett), .lp--druck .lp__umform :deep(.ue-teil), .lp--druck .lp__umform :deep(.ue-stab), .lp--druck .lp__umform :deep(.ue-seite i) { border: 1.5px solid #111; }
