@@ -580,7 +580,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__option {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 72px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 12px;
-  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
+  background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
   font-family: inherit; font-size: 30px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
 }
 .ga__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }

@@ -2291,7 +2291,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .antworten--bilder .antwort__buchstabe { align-self: flex-start; }
 /* Bei Bildern sitzt das Zeichen oben in der Ecke, damit es das Bild nicht verdeckt */
 .antworten--bilder .marke { top: 10px; transform: none; }
-.antwort__bild { display: block; width: 100%; height: auto; max-height: 210px; margin: auto; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; }
+.antwort__bild { display: block; width: 100%; height: auto; max-height: 210px; margin: auto; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; background: var(--aufg-karte); }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
   --a1: var(--aufg-antwort-a-1);
@@ -2306,9 +2306,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   box-sizing: border-box;
   /* Rechts bleibt Platz für das Häkchen oder Kreuz */
   padding: 0 72px 0 22px;
-  border: 2px solid var(--aufg-gold-rand);
+  border: 0;
   border-radius: 12px;
-  background: var(--aufg-zweit-flaeche);
+  /* Der ganze Knopf ist farbig, das Buchstabenfeld weiss (gleich wie Quiz und Check-In) */
+  background: linear-gradient(180deg, var(--a1), var(--a2));
+  box-shadow: 0 4px 0 var(--kante), 0 0 16px color-mix(in srgb, var(--a1) 25%, transparent);
   color: var(--aufg-frage-text);
   font: inherit;
   font-size: var(--text-aufg-antwort);
@@ -2319,11 +2321,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.antwort:not(:disabled):hover { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
-.antwort:not(:disabled):active { transform: translateY(2px); }
+.antwort:not(:disabled):hover { filter: brightness(1.08); }
+.antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
 .antwort:disabled { cursor: default; }
 .antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
@@ -2336,8 +2338,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   align-items: center;
   justify-content: center;
   font-size: 24px;
-  background: var(--a1);
-  color: var(--aufg-knopf-text);
+  background: var(--aufg-buchstabe-flaeche);
+  color: var(--bu);
 }
 .antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: left; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {
