@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Menü-Symbole aus dem Design (gefüllt, teils halbtransparent) */
-export type MenueSymbolName = 'start' | 'sidequests' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
+export type MenueSymbolName = 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
 withDefaults(defineProps<{ name: MenueSymbolName; size?: number }>(), { size: 31 })
 </script>
 
@@ -8,9 +8,6 @@ withDefaults(defineProps<{ name: MenueSymbolName; size?: number }>(), { size: 31
   <svg :width="size" :height="size" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <template v-if="name === 'start'">
       <path d="M12 2.8 2.6 11a.9.9 0 0 0 .6 1.6H4.6V20a1.2 1.2 0 0 0 1.2 1.2h4V15h4.4v6.2h4A1.2 1.2 0 0 0 19.4 20v-7.4h1.4a.9.9 0 0 0 .6-1.6z" />
-    </template>
-    <template v-else-if="name === 'sidequests'">
-      <path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.2l-5.9 3.2 1.2-6.5L2.5 9.3l6.6-.9z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
     </template>
     <template v-else-if="name === 'kurse'">
       <path d="M6 2.8h11.5A1.5 1.5 0 0 1 19 4.3V16.8H7.3A1.8 1.8 0 0 0 6 17.3z" />

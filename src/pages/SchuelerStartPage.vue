@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { sterneMax, api, istLernen, RAENGE, rangThemen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
+import { sterneMax, api, ECHTES_KIND_ID, istLernen, RAENGE, rangThemen, uebungAus, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import type { RangZiel } from '../components/schueler/RangSchild.vue'
@@ -15,9 +15,12 @@ import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import { boosterPlatz, type BoosterStand, type QuestTag, type Truhe } from '../api'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
+import VonDerLehrperson from '../components/schueler/VonDerLehrperson.vue'
+import { hatLernen } from '../composables/hauptseite'
 import QuizBanner from '../components/schueler/QuizBanner.vue'
 import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
 
+const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
 const start = inject(startKey)
 
 const figurWechsel = ref(false)
@@ -103,6 +106,8 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
 
     <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
     <QuizBanner />
+    <VonDerLehrperson v-if="!hatLernen" />
+    <LiveTafel v-if="!hatLernen && testSchuelerId === ECHTES_KIND_ID" />
 
     <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" class="truhen" @oeffnen="truhenOffen = true" />
     <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @zu="truhenZu" />

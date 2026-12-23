@@ -13,6 +13,7 @@ import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { jetzt as sperreJetzt, darfFertigMachen, ortAus, ortGesperrt, sperreFrischen, wettbewerb } from '../composables/sperre'
+import { ersteSeite, lernenPruefen } from '../composables/hauptseite'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
@@ -48,8 +49,7 @@ watch(
 const gehe = (ziel: string) => router.push(ziel)
 
 const MENU: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
-  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
-  { id: 'sidequests', label: 'Sidequests', symbol: 'sidequests', to: '/schueler/sidequests' },
+  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler/sidequests' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
@@ -65,7 +65,7 @@ const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.
 const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
 /** Wenig Platz in der Kopfzeile (Tablet, offener Chat): Das Menü zeigt nur die Wörter */
-const eng = computed(() => !handy.value && nutzbreite.value / massstab.value < 1400)
+const eng = computed(() => !handy.value && nutzbreite.value / massstab.value < 1300)
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
 const HANDY_OK = 'sidequests-handy-ok'
 const handyOk = ref((() => { try { return sessionStorage.getItem(HANDY_OK) === '1' } catch { return false } })())
@@ -275,6 +275,7 @@ watch(
     if (daten && vorname) {
       daten.schueler = { ...daten.schueler, spielername: vorname }
     }
+    await lernenPruefen(id, daten?.kurse.map((k) => k.fachId) ?? [])
     start.value = daten
     geladen.value = true
     /* Erste Anmeldung: zuerst die Figur wählen */
@@ -335,7 +336,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :class="{ 'seite--eng': eng }" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
-      <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
+      <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe(ersteSeite)">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
       </button>

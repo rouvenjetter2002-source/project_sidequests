@@ -8,7 +8,7 @@ declare module 'vue-router' {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'sidequests' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
+    menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -142,7 +142,7 @@ export const router = createRouter({
       component: SchuelerLayout,
       children: [
         { path: '', component: () => import('../pages/SchuelerWahlPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true, schlicht: true } },
-        { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'sidequests', scrollt: true } },
+        { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'start', scrollt: true } },
         { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse', scrollt: true } },
         /* Vorschau im Editor der Lehrperson (im Fenster rechts neben dem Formular) */

@@ -4,14 +4,16 @@ import { tausender } from '../api/zahlAnzeige'
   Startbildschirm: «Sidequests» (Üben und Spielen) oder «Lernen».
   Darüber stehen die Nachrichten der Lehrperson (Prüfungen, Termine, Mitteilungen, Umfragen).
 */
-import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { defineAsyncComponent, computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, auftragPfad, kindAntworten, kindAktuelles, kindAuftraege, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, flammenStufe, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type AuftragFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
+import { api, ECHTES_KIND_ID, auftragPfad, sperreGilt, sperreText, istLernen, flammenStufe, mitFachfarbe, farbKlasse, farbStil, type SperrBereich, type ZuletztEintrag } from '../api'
 import { figurKarten, symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppIcon from '../icons/AppIcon.vue'
-import AktuellesListe from '../components/schueler/AktuellesListe.vue'
+import NachrichtenListe from '../components/schueler/NachrichtenListe.vue'
+import { ersteSeite, hatLernen } from '../composables/hauptseite'
+import { useNachrichten } from '../composables/nachrichten'
 import AuftragKarte from '../components/schueler/AuftragKarte.vue'
 import QuizBanner from '../components/schueler/QuizBanner.vue'
 import BuchBild from '../components/schueler/BuchBild.vue'
@@ -35,69 +37,11 @@ watch(
 const figurBild = computed(() => { const f = start?.value?.schueler.figur; return f ? figurKarten[f] : undefined })
 const spielername = computed(() => start?.value?.schueler.spielername ?? '')
 
-/* Nachrichten: nur für angemeldete Kinder. Beispiel-Kinder haben keine. */
-const aktuelles = ref<AktuellesFuerKind[]>([])
-const fehlt = ref(false)
-/* Offene Aufträge: Jeder steht unter der Kachel, zu der er gehört */
-const auftraege = ref<AuftragFuerKind[]>([])
-const auftraegeVon = (b: SperrBereich) => auftraege.value.filter((a) => a.auftrag.bereich === b)
-const antwortFehler = ref<{ id: string; text: string }>()
-const antwortLaeuft = ref('')
-const alleZeigen = ref(false)
-const ANZAHL_OBEN = 2
-const sichtbar = computed(() => (alleZeigen.value ? aktuelles.value : aktuelles.value.slice(0, ANZAHL_OBEN)))
-/* Prüfungen bekommen einen eigenen Streifen, ausser wenn das Kind sie noch bestätigen soll */
-const alsStreifen = (e: AktuellesFuerKind) => e.art === 'pruefung' && !e.bestaetigen
-const pruefungen = computed(() => sichtbar.value.filter(alsStreifen))
-const andere = computed(() => sichtbar.value.filter((e) => !alsStreifen(e)))
+const nachrichten = useNachrichten()
+const auftraegeVon = (b: SperrBereich) => nachrichten.auftraege.filter((a) => a.auftrag.bereich === b)
 
-async function antworten(id: string, wahl: number | null) {
-  if (antwortLaeuft.value) return
-  antwortLaeuft.value = id
-  antwortFehler.value = undefined
-  try {
-    await kindAntworten(id, wahl)
-    aktuelles.value = aktuelles.value.map((e) => (e.id === id ? { ...e, bestaetigt: true, wahl } : e))
-  } catch (e) {
-    antwortFehler.value = { id, text: e instanceof Error ? e.message : 'Das hat nicht geklappt.' }
-  } finally {
-    antwortLaeuft.value = ''
-  }
-}
-
-let gesehenTimer = 0
-function laden() {
-  fehlt.value = false
-  kindAuftraege()
-    .then((liste) => { auftraege.value = liste })
-    .catch(() => {
-      auftraege.value = []
-      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
-    })
-  kindAktuelles()
-    .then((liste) => {
-      aktuelles.value = liste
-      gesehenPlanen()
-    })
-    .catch(() => {
-      aktuelles.value = []
-      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
-    })
-}
-/* «Gesehen» erst, wenn die Nachrichten wirklich 4 Sekunden auf dem Bildschirm waren */
-function gesehenPlanen() {
-  window.clearTimeout(gesehenTimer)
-  const neu = sichtbar.value.filter((e) => !e.gesehen).map((e) => e.id)
-  if (document.hidden || neu.length === 0) return
-  gesehenTimer = window.setTimeout(() => void kindAktuellesGesehen(neu).catch(() => undefined), 4000)
-}
-watch(alleZeigen, gesehenPlanen)
-document.addEventListener('visibilitychange', gesehenPlanen)
-laden()
-onBeforeUnmount(() => {
-  window.clearTimeout(gesehenTimer)
-  document.removeEventListener('visibilitychange', gesehenPlanen)
-})
+/* Ohne «Lernen» gibt es hier nichts zu wählen */
+watch(ersteSeite, (ziel) => { if (ziel !== '/schueler') void router.replace(ziel) }, { immediate: true })
 
 /* Gesperrt von der Lehrperson? Dann ist die Kachel grau und lässt sich nicht öffnen. */
 void sperreFrischen(true)
@@ -120,8 +64,8 @@ const LERNEN_ZIEL = '/schueler/lernen'
 </script>
 
 <template>
-  <div class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
-<div class="oben" :class="{ 'oben--neben': pruefungen.length }">
+  <div v-if="ersteSeite === '/schueler'" class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
+<div class="oben" :class="{ 'oben--neben': nachrichten.pruefungen.length }">
       <header class="gruss">
         <span class="gruss__figur"><img v-if="figurBild" :src="figurBild" alt="" /><FigurPlatzhalter v-else /></span>
         <div>
@@ -130,26 +74,14 @@ const LERNEN_ZIEL = '/schueler/lernen'
         </div>
       </header>
       <!-- Prüfungen stehen neben dem Gruss, dort ist am Computer Platz -->
-      <div v-if="pruefungen.length" class="pruefungen">
-        <PruefungStreifen v-for="e in pruefungen" :key="e.id" :pruefung="e" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
+      <div v-if="nachrichten.pruefungen.length" class="pruefungen">
+        <PruefungStreifen v-for="e in nachrichten.pruefungen" :key="e.id" :pruefung="e" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
       </div>
     </div>
     <QuizBanner />
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
-    <section v-if="andere.length || fehlt || aktuelles.length > ANZAHL_OBEN" class="nachrichten" aria-label="Nachrichten">
-      <AktuellesListe
-        v-if="andere.length" :eintraege="andere" :antwort-laeuft="antwortLaeuft" :antwort-fehler="antwortFehler"
-        :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" @antworten="antworten"
-      />
-      <button v-if="aktuelles.length > ANZAHL_OBEN" type="button" class="mehr" :aria-expanded="alleZeigen" @click="alleZeigen = !alleZeigen">
-        {{ alleZeigen ? 'Weniger anzeigen' : `Alle ${aktuelles.length} Nachrichten anzeigen` }}
-      </button>
-      <div v-if="fehlt" role="alert" class="fehler">
-        <span>Nachrichten oder Aufträge konnten nicht geladen werden.</span>
-        <button type="button" class="mehr" @click="laden">Nochmals versuchen</button>
-      </div>
-    </section>
+    <NachrichtenListe :n="nachrichten" @umschalten="nachrichten.alleZeigen = !nachrichten.alleZeigen" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
 
     <div class="wahl">
       <div class="wahl__spalte">
@@ -169,7 +101,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
           <button type="button" class="stein-knopf" :disabled="zu('sidequests')" @click="oeffnen('sidequests', auftragPfad(a.auftrag))">Los</button>
         </AuftragKarte>
       </div>
-      <div class="wahl__spalte">
+      <div v-if="hatLernen" class="wahl__spalte">
         <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
           <BuchBild class="kurs__bild kurs__bild--buch" />
           <span class="kurs__text">
@@ -231,39 +163,6 @@ h1 {
 .gruss__figur { position: relative; flex: none; width: 118px; height: 152px; overflow: hidden; border-radius: var(--stein-radius); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
 .gruss__figur img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-@media (min-width: 1060px) {
-  .nachrichten :deep(.liste:has(> li:nth-child(2))) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--wahl-abstand);
-  }
-}
-
-.nachrichten {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mehr {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--farbe-text-leise);
-  font-family: inherit;
-  font-size: 18px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.fehler {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--farbe-text-leise);
-  font-size: 18px;
-}
 
 .wahl {
   display: grid;
