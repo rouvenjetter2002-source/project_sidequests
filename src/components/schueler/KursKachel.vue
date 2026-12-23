@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Ein Kurs als Karte in der Fachfarbe: Name, Rang-Abzeichen und die gesammelten Sterne. */
+/* Ein Kurs als Karte in der Fachfarbe: Name und die gesammelten Sterne. */
 import { useRouter } from 'vue-router'
 import { farbKlasse, farbStil, type KursStand } from '../../api'
 import { tausender } from '../../api/zahlAnzeige'
