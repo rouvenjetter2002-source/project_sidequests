@@ -15,6 +15,7 @@ select public.hub_intern_schueler_speichern('00000000-0000-0000-0000-0000000000c
 -- Ein fertiges Live-Duell: Kind 1 gewinnt 7 zu 5
 insert into public.live_duelle (herausforderer_id, gegner_id, fach, thema, einsatz, max_stufe, status, punkte_h, punkte_g, ausgang, coins, beendet)
 values ('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c2','mathe','m2',10,1,'fertig',7,5,'herausforderer',20,now());
+insert into public.coins_buchungen (schueler_id, betrag, grund) select '00000000-0000-0000-0000-0000000000c1', 10, g from unnest(array['quest','truhe','quiz']) g;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 select public.kind_da();
@@ -37,6 +38,7 @@ insert into ergebnis select 'Check-In im Verlauf (3/4)', exists (select 1 from p
 insert into ergebnis select 'Grundlage genau einmal im Verlauf', (select count(*) = 1 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01') where art = 'grundlage' and lernziel = 'tv-a');
 insert into ergebnis select 'Lernkontrolle genau einmal (2/2)', (select count(*) = 1 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01') where art = 'kontrolle' and richtig = 2 and gesamt = 2);
 insert into ergebnis select 'Solo-Runde im Verlauf', exists (select 1 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c1') where art = 'solo' and thema = 'm2' and richtig = 4);
+insert into ergebnis select 'Coins aus Quest, Truhe und Quiz im Verlauf', (select count(*) = 3 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c1') where art = 'coins' and grund in ('quest', 'truhe', 'quiz'));
 insert into ergebnis select 'Live-Duell: Sieger', exists (select 1 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c1') where art = 'duell' and ausgang = 'gewonnen' and richtig = 7 and gegner = 'Testzwei Q.' and betrag = 20);
 insert into ergebnis select 'Live-Duell: Verlierer', exists (select 1 from public.hub_aktivitaet('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-0000000000c2') where art = 'duell' and ausgang = 'verloren' and gegner = 'Testeins P.');
 insert into ergebnis select 'Übersicht: Kind online', (select online_am > now() - interval '1 minute' from public.hub_aktivitaet_uebersicht('00000000-0000-0000-0000-00000000aa01') where schueler_id = '00000000-0000-0000-0000-0000000000c1');
