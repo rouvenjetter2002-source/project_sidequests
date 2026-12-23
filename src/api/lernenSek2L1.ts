@@ -5,6 +5,7 @@ import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds,
 import type { AufgabeTeil } from './types'
 import { bis, NAMEN, ohne, reihe, tabWert, und, VON, ZUWACHS, type Bauplan, type Niveau, type TabReihe, type Zufall } from './lernenSek2Basis'
 import { kontrolleSprung, STATIONEN_2 } from './lernenSek2L1Sprung'
+import { kontrolleWeg, STATIONEN_3 } from './lernenSek2L1Weg'
 
 export { tabWert }
 
@@ -172,6 +173,8 @@ export function folgenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): S
       zusammenfassung: ['In der Tabelle steht zu jeder Figurnummer die Anzahl Plättchen.', 'Zwei Zahlen reichen: Teile den Unterschied durch die Anzahl Sprünge, dann kennst du den Zuwachs.'] },
     { id: 'schritt-2', lernziel: 'tv-3-1', titel: 'Weit entfernte Figuren', stationen: stationen(STATIONEN_2, 'tv-3-1'),
       zusammenfassung: ['Zähle die Sprünge, nicht die Figuren.', 'Rechne: bekannte Figur + Anzahl Sprünge ⋅ Zuwachs.'] },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-3', lernziel: 'tv-3-3', titel: 'Vorwärts und rückwärts', stationen: stationen(STATIONEN_3, 'tv-3-3'),
+      zusammenfassung: ['Vorwärts: Figurnummer ⋅ Zuwachs + Startstück.', 'Rückwärts zuerst das Startstück wegnehmen, dann teilen. Geht es nicht auf, gibt es keine solche Figur.'] }]),
   ]
 }
 
@@ -190,7 +193,7 @@ export function kontrolleFolgen(niveau: Niveau, kind: string, samen = 1, platz?:
   const zuwachsT = zahl(`In einer Tabelle stehen nur zwei Zahlen: Figur ${von} hat ${W(von)} Plättchen, Figur ${nach} hat ${W(nach)} Plättchen. Bei jeder neuen Figur kommen gleich viele dazu. Wie viele sind es?`, R.k, [`Wie viele Sprünge sind es von Figur ${von} bis Figur ${nach}?`, 'Teile den Unterschied der zwei Zahlen durch die Anzahl Sprünge.', `Rechne zuerst ${W(nach)} − ${W(von)}.`], 'Zuwachs:')
   const figurT = zahl(`Wie viele Plättchen hat Figur ${fig} in dieser Tabelle?`, W(fig), [`Welche bekannte Figur liegt am nächsten bei Figur ${fig}?`, fig > von ? 'Zähle den Zuwachs einmal dazu.' : 'Nach links nimmst du den Zuwachs weg.', `Beginne bei Figur ${von} mit ${W(von)} Plättchen.`], 'Plättchen:')
   const k1: KontrollAufgabe = { id: 'k1', station: 'ta2', lernziel: 'tv-1-3', titel: 'Tabelle mit Lücken', teile: [zuwachsT, figurT] }
-  const weiter = kontrolleSprung(niveau, kind, samen, platz, klasse)
+  const weiter = [...kontrolleSprung(niveau, kind, samen, platz, klasse), ...kontrolleWeg(niveau, kind, samen, platz, klasse)]
   if (niveau === 'leicht') return [k1, ...weiter]
 
   const F = reihe(r, niveau, [2, R.k]), spalten = niveau === 'schwer' ? 6 : 5, figur = r.int(3, spalten - 1), ist = tabWert(F, figur) + r.wahl([1, -1]), liste = bis(spalten).map((n) => (n === figur ? ist : tabWert(F, n)))

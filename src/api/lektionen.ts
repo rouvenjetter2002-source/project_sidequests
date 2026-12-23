@@ -53,11 +53,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
     schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
   }),
-  /* 2. Sek. In Arbeit: Nur die Lehrperson sieht die Lektion. Schritt 3 und 4 kommen noch (tv-3-3, tv-3-4). */
+  /* 2. Sek. In Arbeit: Nur die Lehrperson sieht die Lektion. Schritt 4 kommt noch (tv-3-4). */
   { ...lektion('m6-7-folgen-darstellen', 'Folgen darstellen', 'Du zeigst eine Folge als Tabelle, Term und Graph und wechselst von einer Darstellung zur anderen.', {
     leicht: ['tv-1-3', 'tv-3-1'],
-    mittel: ['tv-1-3', 'tv-3-1'],
-    schwer: ['tv-1-3', 'tv-3-1'],
+    mittel: ['tv-1-3', 'tv-3-1', 'tv-3-3'],
+    schwer: ['tv-1-3', 'tv-3-1', 'tv-3-3'],
   }, '2. Sek'), inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
@@ -74,7 +74,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-5-terme-alltag': [3, 4, 4],
   'm6-3-summen-klammern': [3, 4, 4],
   'm6-6-rechtecke-zahlentricks': [3, 4, 4],
-  'm6-7-folgen-darstellen': [2, 2, 2],
+  'm6-7-folgen-darstellen': [2, 3, 3],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
