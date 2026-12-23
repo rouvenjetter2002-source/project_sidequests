@@ -236,6 +236,7 @@
   --aufgabenliste-breite: 19rem;
   --tafel-vorschau-hoehe: min(30rem, 54dvh);
   --tafel-vorschau-karte: 34rem;
+  --tafel-suche-breite: 9rem;
   --tafel-vorschau-karte-handy: 14rem;
   --raster-leer: rgba(148, 178, 220, 0.06);
   --raster-scroll-breite: 10px;
