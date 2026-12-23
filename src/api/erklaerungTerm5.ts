@@ -308,7 +308,7 @@ const ZAHLWORT: Record<string, number> = { zwei: 2, drei: 3, vier: 4, fünf: 5, 
 const beweisTeilbar: Weg = (a) => {
   const v = teileDerId(a)[2]
   const wort = /(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf) aufeinander/i.exec(a.frage)?.[1].toLowerCase()
-  const zahlen = wort ? bisN(ZAHLWORT[wort]).map((i) => i - 1) : (/Zahlen (.+?)\. Schreibe/.exec(a.frage)![1].split(', ').map((t) => bausteine(t)[1]?.k ?? 0))
+  const zahlen = wort ? bisN(ZAHLWORT[wort]).map((i) => i - 1) : (/Zahlen (.+?)(?: zusammen)?\. Schreibe/.exec(a.frage)![1].split(', ').map((t) => bausteine(t)[1]?.k ?? 0))
   const n = zahlen.length, s = zahlen.reduce((x, y) => x + y, 0)
   const text = zahlen.map((x) => (x ? `${v}+${x}` : v))
   const kurz = n > 5 ? `${text.slice(0, 3).join(', ')}, …, ${text[n - 1]}` : text.join(', ')

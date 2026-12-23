@@ -44,7 +44,8 @@ const antwort = (a: Aufgabe) => (a.eingabe ? `${a.eingabe.zaehler}|${a.eingabe.n
 describe('Erklärungen mit Bild und Rechenzeilen', () => {
   it('jeder Weg hat 2 bis 5 Schritte und am Schluss eine andere Aufgabe', () => {
     for (const { a, karten } of wege) {
-      expect(karten.length, a.id).toBeGreaterThanOrEqual(3)
+      /* Kopfrechnen: Ganz leichte Rechnungen haben nur eine Karte */
+      expect(karten.length, a.id).toBeGreaterThanOrEqual(a.vorlage?.startsWith('kopf') ? 2 : 3)
       expect(karten.length, a.id).toBeLessThanOrEqual(6)
       expect(karten.map((k) => !!k.neu), a.id).toEqual(karten.map((_, i) => i === karten.length - 1))
       expect(karten[karten.length - 1].auftrag + karten[karten.length - 1].richtig + JSON.stringify(karten[karten.length - 1].bild), a.id).not.toBe(karten[karten.length - 2].auftrag + karten[karten.length - 2].richtig + JSON.stringify(karten[karten.length - 2].bild))

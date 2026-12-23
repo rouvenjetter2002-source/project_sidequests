@@ -1,6 +1,7 @@
 /* Die Bausteine der Mitmach-Erklärungen: Karten und Bilder. */
 import type { AlltagSpiel, AufgabeLegen, GrundSpiel, PlaettchenReihen } from './types'
 import type { GrundBild } from './erklaerungGrund1'
+import type { KopfBild } from './erklaerungKopf'
 import type { GrundBild2 } from './erklaerungGrund2'
 import type { GrundBild3 } from './erklaerungGrund3'
 import type { GrundBild4 } from './erklaerungGrund4'
@@ -42,6 +43,8 @@ export type ErkBild =
   | { art: 'umform'; u: UmformBild }
   /** Brüche ab Level 2 und Terme: ein Bild und Rechenzeilen, die mitwachsen */
   | { art: 'heft'; h: HeftBild }
+  /** Kopfrechnen: Punktefeld und Schachteln */
+  | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
   | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */

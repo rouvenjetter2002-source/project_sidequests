@@ -14,7 +14,7 @@ const erkl = (v: number): Aufgabe['erklaerung'] => ({
 })
 const H_UEBERSETZEN = ['Gehe die Schritte der Reihe nach durch. Was passiert zuerst mit der Zahl?', 'Schreibe jeden Schritt mit n auf. Bei «mal» gilt die Zahl für die ganze Klammer.', 'Schreibe zuerst den ersten Schritt als Term auf.']
 const H_ERGEBNIS = ['Probiere mit einer Zahl, was herauskommt. Probiere dann noch eine.', 'Schreibe die Kette mit n und vereinfache den Term.', 'Rechne zuerst den ersten Schritt mit n.']
-const H_TEILBAR = ['Wie heissen die nächsten Zahlen nach n?', 'Addiere die Zahlen und fasse n und die Zahlen zusammen.', 'Schreibe zuerst alle Zahlen untereinander auf.']
+const H_TEILBAR = ['Wie heissen die nächsten Zahlen nach n?', 'Zähle zuerst die n, dann die Zahlen ohne n zusammen.', 'Schreibe zuerst alle Zahlen untereinander auf.']
 const H_PRUEFEN = ['Reichen ein paar Beispiele aus, um alle Zahlen zu prüfen?', 'Schreibe die Aussage mit n als Term und vereinfache ihn.', 'Rechne zuerst den Term mit einer Zahl aus.']
 
 interface Wahl { text: string; feedback: string }
@@ -160,9 +160,9 @@ export function beweisTeilbarAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const zahlenText = Array.from({ length: k }, (_, j) => lin5(1, j * d, L)).join(', ')
     const r = lin5(k, summeK(k, d), L)
     e.push(termAufgabe({
-      id: `beweis-teilbar-2-${i}-${L}-${k}-${d}`, vorlage: 'beweis-teilbar', s: 2, themaId, stufe, frage: `Du addierst die Zahlen ${zahlenText}. ${ganzOhneK}`, richtig: r,
-      fehler: [{ term: lin5(k, 0, L), text: `Nur ${L} gezählt. Die anderen Zahlen sind grösser.` }, { term: lin5(1, summeK(k, d), L), text: `Der Buchstabe ${L} kommt in jeder Zahl vor.` }, { term: lin5(k, summeK(k, d) + d, L), text: 'Die Zahl hinter dem Plus stimmt nicht. Addiere die Zahlen noch einmal.' }],
-      weg: `${L} kommt ${k}-mal vor: ${lin5(k, 0, L)}. Dazu: ${Array.from({ length: k }, (_, j) => j * d).join(' + ')} = ${summeK(k, d)}. Term: ${r}.`, tipp: `Der Buchstabe ${L} kommt ${k}-mal vor. Addiere dann die Zahlen ohne ${L}.`, hinweise: H_TEILBAR, v: v++,
+      id: `beweis-teilbar-2-${i}-${L}-${k}-${d}`, vorlage: 'beweis-teilbar', s: 2, themaId, stufe, frage: `Du zählst die Zahlen ${zahlenText} zusammen. ${ganzOhneK}`, richtig: r,
+      fehler: [{ term: lin5(k, 0, L), text: `Nur ${L} gezählt. Die anderen Zahlen sind grösser.` }, { term: lin5(1, summeK(k, d), L), text: `Der Buchstabe ${L} kommt in jeder Zahl vor.` }, { term: lin5(k, summeK(k, d) + d, L), text: 'Die Zahl hinter dem Plus stimmt nicht. Zähle die Zahlen noch einmal zusammen.' }],
+      weg: `${L} kommt ${k}-mal vor: ${lin5(k, 0, L)}. Dazu: ${Array.from({ length: k }, (_, j) => j * d).join(' + ')} = ${summeK(k, d)}. Term: ${r}.`, tipp: `Der Buchstabe ${L} kommt ${k}-mal vor. Zähle dann die Zahlen ohne ${L} zusammen.`, hinweise: H_TEILBAR, v: v++,
     }))
   })
   const l3: { k: number; L: string }[] = []
