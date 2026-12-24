@@ -1,10 +1,10 @@
 # Stufenplan «Negative Zahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Flächen und Umfang», orientiert am Lehrplan 21.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Unter null» und Level 2 «Vergleichen und spiegeln».** Jedes weitere Level wird zuerst beschrieben, dann von der Lehrperson freigegeben und erst danach gebaut.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Unter null», Level 2 «Vergleichen und spiegeln» und Level 3 «Über die Null rechnen».** Jedes weitere Level wird zuerst beschrieben, dann von der Lehrperson freigegeben und erst danach gebaut.
 
-Dateien (alle in `src/api`): Spielregeln `negativSpiel.ts`, Karten der Erklärungen `negativBau.ts`, Aufgaben `negativStufe1.ts` und `negativStufe2.ts`, Zusammenbau `negativAufgaben.ts`, Prüfung `negativ.test.ts`.
-Bausteine (in `src/components/schueler`): `NegativSpiel.vue` (Aufgabe), `NegativBild.vue` und `NegativBild2.vue` (Erklärung), `NegativKarten.vue` (Karten ordnen oder zu einer Zahl legen), `NegativSpiegel.vue` (Frosch spiegeln), `NegativThermometer.vue`, `NegativSkala.vue` (senkrechte Skala), `NegativStrahl.vue` (Zahlenstrahl mit Frosch), `NegativLeine.vue` (Wäscheleine), `VorzeichenKnopf.vue`.
+Dateien (alle in `src/api`): Spielregeln `negativSpiel.ts`, Karten der Erklärungen `negativBau.ts`, Aufgaben `negativStufe1.ts` bis `negativStufe3.ts`, Zusammenbau `negativAufgaben.ts`, Prüfung `negativ.test.ts`.
+Bausteine (in `src/components/schueler`): `NegativSpiel.vue` (Aufgabe), `NegativBild.vue` bis `NegativBild3.vue` (Erklärung), `NegativKarten.vue` (Karten ordnen oder zu einer Zahl legen), `NegativSpiegel.vue` (Frosch spiegeln), `NegativHaus.vue` (Haus mit Lift), `NegativSprung.vue` (Start und Landung setzen), `NegativThermometer.vue`, `NegativSkala.vue` (senkrechte Skala), `NegativStrahl.vue` (Zahlenstrahl mit Frosch), `NegativLeine.vue` (Wäscheleine), `VorzeichenKnopf.vue`.
 Die Sterne hängen am Thema `m13` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -17,6 +17,10 @@ Die Sterne hängen am Thema `m13` und an der Nummer des Levels. Beides darf nie 
 | 2 | Zahlen bauen | kleinste (ab und zu grösste) Zahl aus zwei Ziffern | grösste negative Zahl aus drei Ziffern | am nächsten bei einer Zehnerzahl |
 | 2 | Spiegel bei null | Frosch auf dem Zahlenstrahl spiegeln | Gegenzahlen aus ihrem Abstand finden | rückwärts denken oder mehrmals spiegeln |
 | 2 | Wie weit ist es? | über die Null, mit Zahlenstrahl | ohne Bild, auch auf der gleichen Seite | zwei Zahlen mit gleichem Abstand finden |
+| 3 | Lift fahren | Lift im Haus einstellen | zwei Fahrten, ohne Bild | Start gesucht, rückwärts |
+| 3 | Kontoauszug | Einkauf, mit Kontoauszug | Einzahlung oder Einkauf bei Schulden | was zwischen zwei Ständen passiert ist |
+| 3 | Sprung zeichnen | Landung setzen | Start und Landung setzen | fehlende Zahl: Start oder Sprung |
+| 3 | Halt bei null | zweiter Sprung fehlt, mit Zahlenstrahl | beide Sprünge fehlen | grosse Zahlen, beide Sprünge und Ergebnis |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.

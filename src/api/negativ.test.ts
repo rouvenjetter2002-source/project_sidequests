@@ -14,14 +14,16 @@ const mit = <A extends NegativSpiel['art']>(art: A) => alle.filter((a) => a.spie
 const zahlen = (t: string) => (t.match(/−?\d+/g) ?? []).map(liesGanz)
 /** Ein Tipp nennt die Lösung nicht */
 const ohneLoesung = (id: string, text: string, wert: number) => expect(zahlen(text), `${id} ${text}`).not.toContain(wert)
+/** Ohne feste Leerzeichen */
+const glatt = (t: string) => t.replace(/\u00a0/g, ' ')
 /** Rechnungen in Texten nachrechnen */
 function falsch(t: string): string | null {
-  for (const m of t.matchAll(/(\d+) ([+−⋅:]) (\d+) = (\d+)/g)) { const [a, b, c] = [m[1], m[3], m[4]].map(Number); if ((m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '⋅' ? a * b : a / b) !== c) return m[0] }
+  for (const m of glatt(t).matchAll(/(?<!−)\b(\d+) ([+−⋅:]) (\d+) = (\d+)\b(?! [+−⋅:])/g)) { const [a, b, c] = [m[1], m[3], m[4]].map(Number); if ((m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '⋅' ? a * b : a / b) !== c) return m[0] }
   return null
 }
 
 describe('Negative Zahlen: Aufbau', () => {
-  it.each([1, 2])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+  it.each([1, 2, 3])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
     const typen = NEGATIV_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
     expect(typen).toHaveLength(4); expect(LERNZIELE_NEGATIV.filter((l) => l.stufe === stufe)).toHaveLength(2)
     expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
@@ -39,7 +41,7 @@ describe('Negative Zahlen: Aufbau', () => {
     }
   })
   it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp', async () => {
-    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, i % 2 ? 2 : 1); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, (i % 3 + 1) as 1 | 2 | 3); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of NEGATIV_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm13', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
   })
   it('Eingabe: jedes Minuszeichen gilt, der Knopf wechselt das Vorzeichen', () => {
@@ -169,6 +171,70 @@ describe('Negative Zahlen, Level 2: Lösungen nachrechnen', () => {
       const [x, y] = s.werte
       expect(pruefeSpiel(s, [mz(y), mz(x)]).richtig, a.id).toBe(true); expect(pruefeSpiel(s, [mz(x), mz(x)]).richtig, a.id).toBe(false); expect(pruefeSpiel(s, [mz(99), mz(y)]).rueck, a.id).toBe(s.einzeln)
       for (const f of s.fehler) { const p = pruefeSpiel(s, f.werte.map(mz)); expect(p.richtig, a.id).toBe(false); expect(p.rueck).toBe(f.text) }
+    }
+  })
+})
+
+describe('Negative Zahlen, Level 3: Lösungen nachrechnen', () => {
+  type Zahlen = Extract<NegativSpiel, { art: 'nZahlen' }>
+  const von = (v: string, s: number) => alle.filter((a) => a.vorlage === v && a.schwierigkeit === s)
+  /** Jeder Tipp erscheint bei seinem Fehler und nennt die Lösung nicht */
+  const tippsPassen = (id: string, s: Zahlen, inDerFrage?: number) => s.felder.forEach((f, i) => {
+    const gibt = (n: number) => pruefeSpiel(s, s.felder.map((x, j) => mz(j === i ? n : x.wert))).rueck
+    if (!(f.fehler ?? []).some((x) => x.wert === -f.wert)) expect(gibt(-f.wert), id).toBe(f.vorzeichen)
+    /* Der Start steht schon in der Frage, ein Tipp darf ihn wiederholen */
+    const ohne = (t: string) => { if (f.wert !== inDerFrage) ohneLoesung(id, t, f.wert) }
+    ohne(f.vorzeichen)
+    for (const x of f.fehler ?? []) { if (x.wert !== -f.wert) expect(gibt(x.wert), id).toBe(x.text); ohne(x.text) }
+  })
+  it('Lift: jede Fahrt aus dem Text neu gefahren', () => {
+    const fahrten = (t: string) => [...t.matchAll(/(\d+) (?:Stockwerke )?nach (oben|unten)/g)].map((m) => (m[2] === 'oben' ? 1 : -1) * Number(m[1]))
+    for (const { a, s } of mit('nLift')) {
+      const [start] = zahlen(a.frage), [d] = fahrten(a.frage)
+      expect(s.start, a.frage).toBe(start); expect(s.wert, a.frage).toBe(start + d); expect(s.wert >= s.von && s.wert <= s.bis, a.id).toBe(true)
+      for (const f of s.fehler) { ohneLoesung(a.id, f.text, s.wert); expect(pruefeSpiel(s, [mz(f.wert)]).rueck).toBe(f.text); if (/unter dem Start/.test(f.text)) expect(f.wert).toBeGreaterThanOrEqual(start); if (/über dem Start/.test(f.text)) expect(f.wert).toBeLessThanOrEqual(start) }
+    }
+    for (const g of [2, 3]) for (const a of von('negativ3-lift', g)) {
+      const s = a.spiel as Zahlen, [d1, d2] = fahrten(a.frage), da = liesGanz(a.frage.match(/im Stock (−?\d+)/)![1])
+      expect(fahrten(a.frage)).toHaveLength(2); expect(s.felder[0].wert, a.frage).toBe(g === 2 ? da + d1 + d2 : da - d1 - d2); tippsPassen(a.id, s)
+    }
+  })
+  it('Konto: neuer Stand und Buchung aus dem Text neu gerechnet', () => {
+    for (const g of [1, 2]) for (const a of von('negativ3-konto', g)) {
+      const s = a.spiel as Zahlen, [x, b] = zahlen(a.frage)
+      expect(s.felder[0].wert, a.frage).toBe(a.frage.includes('einbezahlt') ? x + b : x - b); tippsPassen(a.id, s)
+      expect(!!s.auszug, a.id).toBe(g === 1); if (s.auszug) expect(s.auszug.map((z) => z[1]), a.id).toEqual([x, -b])
+    }
+    for (const { a, s } of mit('nBuchung')) {
+      const [x, y] = zahlen(a.frage), wort = y > x ? 'einbezahlt' : 'ausgegeben', anders = y > x ? 'ausgegeben' : 'einbezahlt', d = Math.abs(y - x)
+      expect([s.vorher, s.nachher], a.frage).toEqual([x, y]); expect(spielLoesung(s), a.frage).toEqual([wort, String(d)])
+      expect(pruefeSpiel(s, [anders, String(d)]), a.id).toMatchObject({ richtig: false, marken: ['fast', 'richtig'] })
+      expect(pruefeSpiel(s, [wort, String(d + 1)]).rueck, a.id).toBe(s.tipp)
+      for (const f of s.fehler) { ohneLoesung(a.id, f.text, d); expect(pruefeSpiel(s, [wort, String(f.wert)]).rueck).toBe(f.text) }
+      expect(spielBereit(s, [wort, '']) || spielBereit(s, ['', '5'])).toBe(false)
+    }
+    const b = mit('nBuchung'); for (const w of [1, -1]) expect(b.filter(({ s }) => Math.sign(s.nachher - s.vorher) === w).length).toBeGreaterThanOrEqual(8)
+  })
+  it('Sprung: Start und Landung, Lücken eingesetzt', () => {
+    for (const { a, s } of mit('nSprung')) {
+      const m = glatt(a.frage).match(/zu (−?\d+) ([+−]) (\d+)\./)!, start = liesGanz(m[1]), wert = start + (m[2] === '+' ? 1 : -1) * Number(m[3]), ein = (n: number) => [...(s.offen ? [mz(start)] : []), mz(n)]
+      expect([s.start, s.wert], a.frage).toEqual([start, wert]); expect(s.offen).toBe(a.schwierigkeit === 2); expect(Math.max(Math.abs(start), Math.abs(wert))).toBeLessThanOrEqual(s.bis)
+      for (const f of s.fehler) { ohneLoesung(a.id, f.text, wert); expect(pruefeSpiel(s, ein(f.wert)).rueck, a.id).toBe(f.text) }
+      if (s.offen) expect(pruefeSpiel(s, [mz(-start), mz(wert)]).rueck, a.id).toMatch(/erste Zahl der Rechnung/)
+    }
+    for (const a of von('negativ3-sprung', 3)) {
+      const s = a.spiel as Zahlen, m = glatt(a.frage).match(/(−?\d+|□) ([+−]) (\d+|□) = (−?\d+)/)!, l = s.felder[0].wert, z = (t: string) => (t === '□' ? l : liesGanz(t))
+      expect(z(m[1]) + (m[2] === '+' ? 1 : -1) * z(m[3]), a.frage).toBe(liesGanz(m[4])); tippsPassen(a.id, s)
+      const probe = s.felder[0].vorzeichen.match(/Wie viel gibt (−?\d+)/); if (probe) expect(liesGanz(probe[1]), a.id).toBe(-l)
+    }
+    for (const t of [/^Welche Zahl fehlt\? □/, /□ =/]) expect(von('negativ3-sprung', 3).filter((a) => t.test(glatt(a.frage))).length).toBeGreaterThanOrEqual(12)
+  })
+  it('Halt bei null: Beide Sprünge geben zusammen den ganzen Weg', () => {
+    for (const g of [1, 2, 3]) for (const a of von('negativ3-halt', g)) {
+      const s = a.spiel as Zahlen, m = glatt(a.frage).match(/(−?\d+) ([+−]) (\d+)/)!, x = liesGanz(m[1]), b = Number(m[3]), wert = x + (m[2] === '+' ? b : -b), w = s.felder.map((f) => f.wert)
+      expect(x * wert, a.id).toBeLessThan(0)
+      expect(w, a.frage).toEqual(g === 1 ? [b - Math.abs(x)] : [Math.abs(x), b - Math.abs(x), ...(g === 3 ? [wert] : [])])
+      expect(!!s.strahl, a.id).toBe(g === 1); tippsPassen(a.id, s, Math.abs(x))
     }
   })
 })

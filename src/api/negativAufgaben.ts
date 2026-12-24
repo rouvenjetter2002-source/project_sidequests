@@ -1,19 +1,21 @@
 /*
   Thema «Negative Zahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in negativStufe1.ts und negativStufe2.ts, die Regeln in negativSpiel.ts.
+  Die Aufgaben stehen in negativStufe1.ts bis negativStufe3.ts, die Regeln in negativSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { NErzeuger, NRoh } from './negativBau'
 import { mz, spielLoesungN, spielTextN, type NegativSpiel } from './negativSpiel'
 import { NEGATIV1 } from './negativStufe1'
 import { NEGATIV2 } from './negativStufe2'
+import { NEGATIV3 } from './negativStufe3'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2 }
+const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2, ...NEGATIV3 }
 export const NEGATIV_VORLAGEN = Object.keys(ERZEUGER)
 export const NEGATIV_NAMEN: Record<string, string> = {
   'negativ1-thermometer': 'Thermometer einstellen', 'negativ1-null': 'Was ist hier null?', 'negativ1-haengen': 'Zahlen aufhängen', 'negativ1-frosch': 'Wo sitzt der Frosch?',
   'negativ2-kaelter': 'Kälter oder wärmer?', 'negativ2-bauen': 'Zahlen bauen', 'negativ2-spiegel': 'Spiegel bei null', 'negativ2-abstand': 'Wie weit ist es?',
+  'negativ3-lift': 'Lift fahren', 'negativ3-konto': 'Kontoauszug', 'negativ3-sprung': 'Sprung zeichnen', 'negativ3-halt': 'Halt bei null',
 }
 /** Zahl und Einheit bleiben auf der gleichen Zeile */
 const zusammen = (t: string) => t.replace(/(\d) (?=(°C|cm|m|g|s)(\P{L}|$))/gu, '$1\u00a0')

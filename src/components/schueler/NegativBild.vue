@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { NBild } from '../../api/negativBau'
 import { mz } from '../../api/negativSpiel'
 import NegativBild2 from './NegativBild2.vue'
+import NegativBild3 from './NegativBild3.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativStrahl from './NegativStrahl.vue'
@@ -16,7 +17,7 @@ const lauf = ref(props.fertig ? 1 : 0)
 const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 let uhr = 0
 /** So viele Schritte macht die Bewegung */
-const schritte = computed(() => { const b = props.bild; return b.art === 'thermo' ? Math.abs(b.zu - b.wert) : b.art === 'huepfen' ? Math.abs(b.ziel - b.start) / b.strich : b.art === 'mitte' ? 3 : b.art === 'plaetze' ? 1 : b.art === 'spiegel' ? 1 : 4 })
+const schritte = computed(() => { const b = props.bild; return b.art === 'thermo' ? Math.abs(b.zu - b.wert) : b.art === 'huepfen' ? Math.abs(b.ziel - b.start) / b.strich : b.art === 'mitte' ? 3 : b.art === 'plaetze' ? 1 : b.art === 'spiegel' ? 1 : b.art === 'lift' ? Math.abs(b.ziel - b.start) : b.art === 'satz' ? 3 : 4 })
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
@@ -65,6 +66,7 @@ const sx = (k: number) => 280 + k * 58
         </template>
       </template>
     </NegativStrahl>
+    <NegativBild3 v-else-if="bild.art === 'lift' || bild.art === 'satz' || bild.art === 'richtung'" :bild="bild" :lauf="weich(lauf)" />
     <NegativBild2 v-else-if="bild.art !== 'spiegel'" :bild="bild" :lauf="weich(lauf)" />
     <svg v-else viewBox="0 0 560 150" class="nb-spiegel" role="img" aria-label="Zahlenstrahl, der von der Null aus nach links wächst">
       <path d="M280 70H552" class="nb-linie" /><path v-for="k in N" :key="k" :d="`M${sx(k)} 58V82`" class="nb-linie" /><text v-for="k in N" :key="`r${k}`" :x="sx(k)" y="114" class="nb-text">{{ k * bild.schritt }}</text>

@@ -1,14 +1,17 @@
 <script setup lang="ts">
 /* Handlungen zu «Negative Zahlen»: Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen,
-   Zahlen ordnen und bauen, passende Zahlen antippen, den Frosch spiegeln.
+   Zahlen ordnen und bauen, passende Zahlen antippen, den Frosch spiegeln,
+   den Lift einstellen, eine Buchung bestimmen, einen Sprung zeichnen.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
 import { auswahlZahlen, liesGanz, mz, nurGanz } from '../../api/negativSpiel'
+import NegativHaus from './NegativHaus.vue'
 import NegativKarten from './NegativKarten.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativSpiegel from './NegativSpiegel.vue'
+import NegativSprung from './NegativSprung.vue'
 import NegativStrahl from './NegativStrahl.vue'
 import NegativThermometer from './NegativThermometer.vue'
 import VorzeichenKnopf from './VorzeichenKnopf.vue'
@@ -27,6 +30,12 @@ const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.va
 /* ---------- Thermometer: Vor dem ersten Ziehen steht die Säule irgendwo ---------- */
 const temperatur = computed(() => (s.value.art === 'nThermometer' ? (props.ein[0] ? liesGanz(props.ein[0]) : s.value.start) : 0))
 const grad = (v: number) => { if (props.gesperrt || s.value.art !== 'nThermometer') return; const w = mz(Math.min(s.value.bis, Math.max(s.value.von, v))); if (w !== props.ein[0]) setze(0, w) }
+
+/* ---------- Lift: Am Anfang steht er beim Start ---------- */
+const stock = computed(() => (s.value.art === 'nLift' ? (props.ein[0] ? liesGanz(props.ein[0]) : s.value.start) : 0))
+const fahre = (v: number) => { if (props.gesperrt || s.value.art !== 'nLift') return; const w = mz(Math.min(s.value.bis, Math.max(s.value.von, v))); if (w !== props.ein[0]) setze(0, w) }
+/** Ein Betrag hat kein Vorzeichen */
+function betrag(e: Event) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 4); setze(1, el.value) }
 
 /* ---------- Kärtchen: ziehen, oder zuerst das Kärtchen und dann den Haken antippen ---------- */
 const gewaehlt = ref<number | null>(null)
@@ -61,6 +70,29 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       <p class="ns-klein" :class="{ 'ns-unsichtbar': gesperrt }">Ziehe die Säule. Mit den Pfeilen geht es Strich für Strich.</p>
     </template>
 
+    <template v-else-if="s.art === 'nLift'">
+      <div class="ns-thermo">
+        <NegativHaus :von="s.von" :bis="s.bis" :wert="stock" :start="s.start" :lebt="!gesperrt" :marke="marke(0)" @setze="fahre" />
+        <div class="ns-stufen" :class="{ 'ns-unsichtbar': gesperrt }">
+          <button type="button" class="ns-knopf" :disabled="gesperrt" aria-label="Ein Stockwerk nach oben" @click="fahre(stock + 1)">▲</button>
+          <button type="button" class="ns-knopf" :disabled="gesperrt" aria-label="Ein Stockwerk nach unten" @click="fahre(stock - 1)">▼</button>
+        </div>
+      </div>
+      <p class="ns-klein" :class="{ 'ns-unsichtbar': gesperrt }">Ziehe den Lift. Mit den Pfeilen geht es Stockwerk für Stockwerk.</p>
+    </template>
+
+    <template v-else-if="s.art === 'nBuchung'">
+      <div class="wahlgruppe ns-richtungen" role="group" aria-label="Was ist passiert?">
+        <button v-for="(t, i) in ['einbezahlt', 'ausgegeben']" :key="t" type="button" class="wahlknopf ns-richtung" :class="[{ 'wahlknopf--b': i, 'wahlknopf--an': ein[0] === t }, ein[0] === t ? marke(0) : '']" :disabled="gesperrt" :aria-pressed="ein[0] === t" @click="setze(0, t)">{{ t }}</button>
+      </div>
+      <div class="ns-antwort"><label for="ns-betrag">Betrag:</label><input id="ns-betrag" type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="betrag" /><span>Franken</span></div>
+    </template>
+
+    <NegativSprung
+      v-else-if="s.art === 'nSprung'" :von="s.von" :bis="s.bis" :offen="s.offen" :start="s.offen ? (ein[0] ? liesGanz(ein[0]) : null) : s.start" :landung="ein[s.offen ? 1 : 0] ? liesGanz(ein[s.offen ? 1 : 0]) : null" :lebt="!gesperrt" :marken="s.offen ? [marke(0), marke(1)] : ['', marke(0)]"
+      @setze="(was, w) => setze(s.art === 'nSprung' && s.offen ? was : 0, mz(w))"
+    />
+
     <template v-else-if="s.art === 'nTippen'">
       <NegativSkala :szene="s.szene" :zeilen="s.zeilen" :waehlbar="!gesperrt" :gewaehlt="ein[0] ? Number(ein[0]) : undefined" :marke="marke(0)" :null="gesperrt ? s.richtig : undefined" @waehle="(i) => setze(0, String(i))" />
     </template>
@@ -91,7 +123,11 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
 
     <template v-else>
       <NegativSkala v-if="s.art === 'nZahlen' && s.szene" :szene="s.szene" masse />
-      <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="1" :schrift="s.strahl.schrift" alt="Zahlenstrahl" flach />
+      <dl v-if="s.art === 'nZahlen' && s.auszug" class="ns-auszug" aria-label="Kontoauszug">
+        <template v-for="[name, wert] in s.auszug" :key="name"><dt>{{ name }}</dt><dd>{{ mz(wert) }}</dd></template>
+        <dt class="ns-neu">Neuer Stand</dt><dd class="ns-neu">?</dd>
+      </dl>
+      <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="1" :schrift="s.strahl.schrift" :boegen="s.strahl.sprung ? [s.strahl.sprung] : []" :froesche="s.strahl.sprung ? [{ x: s.strahl.sprung[1] }] : []" alt="Zahlenstrahl" flach />
       <NegativStrahl v-if="s.art === 'nFrosch'" :von="s.strich ? s.von : s.von - (s.bis - s.von) * 0.06" :bis="s.strich ? s.bis : s.bis + (s.bis - s.von) * 0.06" :strich="s.strich" :schrift="s.schrift" :froesche="[{ x: s.wert }]" flach />
       <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1 }">
         <div v-for="(f, i) in felder" :key="f.name" class="ns-antwort">
@@ -128,6 +164,12 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ns-zahl.ns-richtig { border-color: var(--aufg-richtig); }
 .ns-zahl.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .ns-zahl.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
+.ns-richtungen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-4); }
+.ns-richtung { min-width: 150px; min-height: 56px; padding: 0 var(--abstand-4); }
+.ns-auszug { display: grid; grid-template-columns: 1fr auto; box-sizing: border-box; width: min(100%, 340px); margin: 0; padding: var(--abstand-3) var(--abstand-4); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-chip-rand); border-radius: var(--radius-klein); }
+.ns-auszug dt, .ns-auszug dd { margin: 0; padding: var(--abstand-1) 0; }
+.ns-auszug dd { text-align: right; font-weight: var(--gewicht-fett); }
+.ns-auszug .ns-neu { border-top: var(--linie-mittel) solid var(--aufg-text-klein); color: var(--aufg-gold-1); font-weight: var(--gewicht-fett); }
 .ns-vorrat { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); }
 .ns-karte { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; font-size: 22px; font-weight: var(--gewicht-fett); color: var(--aufg-frage-text); background: var(--aufg-antwort-a-kante); border: var(--linie-mittel) solid var(--aufg-antwort-a-1); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .ns-karte:not(:disabled) { cursor: grab; }
