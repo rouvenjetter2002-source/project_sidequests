@@ -327,16 +327,16 @@ export function rahmenUm(teile: TafelTeil[], kartenHoehe = 0): { x: number; y: n
 
 /** Startansicht beim Nachlesen: die Ansicht der Lehrperson. Ist dort (zum Beispiel auf dem Handy) etwas abgeschnitten, passt alles ins Bild.
   Hat die Lehrperson etwas herangezoomt, bleibt es so. */
-export function kameraFuerAlles(k: Kamera, teile: TafelTeil[], breitePx: number, hoehePx: number, kartenHoehe = 0): Kamera {
+export function kameraFuerAlles(k: Kamera, teile: TafelTeil[], breitePx: number, hoehePx: number, kartenHoehe = 0, naeher = false): Kamera {
   const r = rahmenUm(teile, kartenHoehe)
   if (!r || !breitePx || !hoehePx || k.zoom > 1) return { ...k }
   const a = ausschnitt(k, breitePx, hoehePx)
-  if (r.x >= a.x && r.y >= a.y && r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h) return { ...k }
+  if (!naeher && r.x >= a.x && r.y >= a.y && r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h) return { ...k }
   const RAND = 0.9
   const eins = massstabVon({ ...k, zoom: 1 }, breitePx, hoehePx)
   const passend = Math.min(breitePx / (r.w || 1), hoehePx / (r.h || 1)) * RAND / eins
-  /* Nie grösser als die Lehrperson es gezeigt hat */
-  return { x: r.x + r.w / 2, y: r.y + r.h / 2, zoom: zoomKlemmen(Math.min(k.zoom, passend)) }
+  /* Nie grösser als die Lehrperson es gezeigt hat. Im Chat («naeher») darf Kleines näher kommen, sonst ist es am Handy winzig */
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2, zoom: zoomKlemmen(Math.min(naeher ? 2 * k.zoom : k.zoom, passend)) }
 }
 
 /**

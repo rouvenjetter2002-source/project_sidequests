@@ -7,7 +7,7 @@ import { loesungStand, type ChatAnsicht } from '../api'
 import { aufgabeMitBildern } from '../composables/aufgabeBilder'
 
 const emit = defineEmits<{ gemessen: [mehrHoehe: number] }>()
-const props = defineProps<{ ansicht: ChatAnsicht; loesung?: boolean; gross?: boolean; ganzeBreite?: boolean }>()
+const props = defineProps<{ ansicht: ChatAnsicht; loesung?: boolean; gross?: boolean; ganzeBreite?: boolean; ohneKnoepfe?: boolean }>()
 
 const grenze = (n: unknown, von: number, bis: number, sonst: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(bis, Math.max(von, n)) : sonst)
 /* Höchstens 1024 breit: am Computer hat die Karte sonst viel leeren Rand und würde zu klein */
@@ -42,6 +42,13 @@ async function senden() {
 }
 /** Wo die Karte auf der Seite liegt: nur sie ist zu sehen. Sie kann wachsen (Bilder, Rückmeldung), darum wird wiederholt gemessen. */
 function messen() {
+  const seite = fenster.value?.contentDocument
+  if (props.ohneKnoepfe && seite?.head && !seite.getElementById('ohne-knoepfe')) {
+    const stil = seite.createElement('style')
+    stil.id = 'ohne-knoepfe'
+    stil.textContent = '.hinweis-knopf { display: none !important; }'
+    seite.head.append(stil)
+  }
   const el = fenster.value?.contentDocument?.querySelector<HTMLElement>('.aufgabe .karte')
   const r = el?.getBoundingClientRect()
   if (!r?.width || !r.height) return

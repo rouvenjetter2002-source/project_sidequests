@@ -3,7 +3,7 @@ import { aufgabenPool } from './dummyAufgaben'
 import { grundAuswahl } from './grundSpiel'
 import { tafelAuswahl } from './index'
 import type { Aufgabe } from './types'
-import { fuerTafel, tafelFrage, tafelFrageGesehen } from './tafelAufgaben'
+import { fuerTafel, tafelAufgabeAus, tafelFrage, tafelFrageGesehen } from './tafelAufgaben'
 import { teileAus, trifft } from './whiteboard'
 
 it('speichert nur sichtbare Fragen und Antwortmöglichkeiten, auch bei der Live-Übertragung', () => {
@@ -60,4 +60,12 @@ it('verrät bei Fragen der Lernkontrolle die Lösung nicht', () => {
   const kontrolle = { id: 'a', lernziel: 'x', text: 'Wie viele Hölzchen hat Figur 6?', zahl: 19, weg: '3 ⋅ 6 + 1 = 19', folge: { form: 'quadrat', n: 6, zeige: [1, 2] } }
   const a = { frage: kontrolle.text, vorlage: 'lz:x', kontrolle } as unknown as Aufgabe
   expect(JSON.stringify(tafelFrageGesehen(a))).not.toContain('19')
+})
+
+it('behält die Aufgabe aus dem Chat und wirft Unsinn weg', () => {
+  const roh = { frage: 'Wie viele?', antworten: [], x: 40, y: 80, breite: 860 }
+  expect(tafelAufgabeAus({ ...roh, chat: { datei: 'a/b/c/d.png' } }, '1')?.chat).toEqual({ datei: 'a/b/c/d.png' })
+  const ansicht = { aufgabe: { frage: 'Wie viele?' }, stand: {} }
+  expect(tafelAufgabeAus({ ...roh, chat: { ansicht } }, '1')?.chat).toEqual({ ansicht })
+  expect(tafelAufgabeAus({ ...roh, chat: { ansicht: { aufgabe: 3 } } }, '1')?.chat).toBeUndefined()
 })
