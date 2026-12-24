@@ -10,7 +10,10 @@ import type { FigurAnimation } from '../../assets/design'
 
 const props = defineProps<{ anim: FigurAnimation; hoehe: number; frame: number | null; mix?: number }>()
 
-const breite = () => (props.hoehe * props.anim.breite) / props.anim.hoehe
+/** Auf ganze Bildschirmpunkte gerundet: Sonst wird die Figur beim Zeichnen ein zweites Mal umgerechnet und dadurch unscharf */
+const aufPunkte = (n: number) => Math.round(n * (window.devicePixelRatio || 1)) / (window.devicePixelRatio || 1)
+const hoehePx = () => aufPunkte(props.hoehe)
+const breite = () => aufPunkte((props.hoehe * props.anim.breite) / props.anim.hoehe)
 const zeichenflaeche = ref<HTMLCanvasElement | null>(null)
 
 /* Alle Bilder einmal laden und gemeinsam benutzen */
@@ -30,15 +33,16 @@ laden()
 function zeichne() {
   const c = zeichenflaeche.value
   if (!c) return
-  const dpr = window.devicePixelRatio || 1
-  const w = Math.round(breite() * dpr)
-  const h = Math.round(props.hoehe * dpr)
+  /* Doppelt so fein wie der Bildschirm (höchstens so gross wie das Laufbild selbst): sonst ist die laufende Figur unscharf */
+  const h = Math.round(Math.min(props.anim.hoehe, 2 * hoehePx() * (window.devicePixelRatio || 1)))
+  const w = Math.round((h * props.anim.breite) / props.anim.hoehe)
   if (c.width !== w || c.height !== h) {
     c.width = w
     c.height = h
   }
   const g = c.getContext('2d')
   if (!g) return
+  g.imageSmoothingQuality = 'high'
   g.clearRect(0, 0, w, h)
   if (props.frame === null) return
   const mix = props.mix ?? 1
@@ -62,9 +66,9 @@ onMounted(zeichne)
 </script>
 
 <template>
-  <span class="katze" :style="{ height: `${hoehe}px`, width: `${breite()}px` }">
-    <img :src="anim.steht" :alt="anim.id" class="katze__bild" :style="{ height: `${hoehe}px`, opacity: frame === null ? 1 : 0 }" />
-    <canvas ref="zeichenflaeche" class="katze__bild katze__lauf" :style="{ width: `${breite()}px`, height: `${hoehe}px` }" />
+  <span class="katze" :style="{ height: `${hoehePx()}px`, width: `${breite()}px` }">
+    <img :src="anim.steht" :alt="anim.id" class="katze__bild" :style="{ height: `${hoehePx()}px`, width: `${breite()}px`, opacity: frame === null ? 1 : 0 }" />
+    <canvas ref="zeichenflaeche" class="katze__bild katze__lauf" :style="{ width: `${breite()}px`, height: `${hoehePx()}px` }" />
   </span>
 </template>
 
