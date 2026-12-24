@@ -207,6 +207,11 @@ export const LERNZIELE_VERBEN: Lernziel[] = [
   { id: 've7-passend', stufe: 7, name: 'Die passende Zeitform wählen', vorlagen: ['verben7-gemeint', 'verben7-passt'] },
   { id: 've7-verbessern', stufe: 7, name: 'Zeitformen im Text verbessern', vorlagen: ['verben7-sprung', 'verben7-fehler'] },
 ]
+/** Thema d10 (Wortschatz und Wortbildung) */
+export const LERNZIELE_WORTSCHATZ: Lernziel[] = [
+  { id: 'ws1-verstehen', stufe: 1, name: 'Zusammengesetzte Nomen verstehen', vorlagen: ['wortschatz1-was', 'wortschatz1-zerlegen'] },
+  { id: 'ws1-bilden', stufe: 1, name: 'Zusammengesetzte Nomen bilden', vorlagen: ['wortschatz1-verbinden', 'wortschatz1-begleiter'] },
+]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
 export const LERNZIELE_FAELLE: Lernziel[] = [
@@ -258,7 +263,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_WORTSCHATZ.map((z) => ({ ...z, themaId: 'd10' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
 
 /** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
