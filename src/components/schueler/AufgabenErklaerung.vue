@@ -336,7 +336,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <label class="ae__name" :for="`ae-eingabe-${nr}`">{{ karte.label }}</label>
         <input
           :id="`ae-eingabe-${nr}`" ref="eingabeFeld" v-model="jetzt.eingabe" class="st-eingabe"
-          :class="[karte.art === 'term' ? 'st-eingabe--breit' : '', { 'st-eingabe--falsch': wackeln && jetzt.fehler > 0 && jetzt.ausgang === 'offen' }]"
+          :class="[karte.art === 'term' || (karte.art === 'zahl' && karte.auch) ? 'st-eingabe--breit' : '', { 'st-eingabe--falsch': wackeln && jetzt.fehler > 0 && jetzt.ausgang === 'offen' }]"
           type="text" :inputmode="karte.art === 'zahl' && !karte.richtig.startsWith('-') ? karte.richtig.includes('.') ? 'decimal' : 'numeric' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false"
           :disabled="!tippenFertig || jetzt.ausgang !== 'offen'" :tabindex="tippenFertig ? 0 : -1" @keydown.enter="pruefen"
         />

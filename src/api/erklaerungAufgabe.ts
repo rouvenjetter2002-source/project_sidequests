@@ -333,7 +333,7 @@ export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'term' && karte.richtig.includes('²') && termStimmt(eingabe, karte.richtig)) return true
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   /* Grosse Zahlen auch mit Apostroph: 6'000 */
-  if (karte.art === 'zahl') return t.replace(/['’]/g, '').replace('−', '-') === karte.richtig.replace('−', '-')
+  if (karte.art === 'zahl') return t.replace(/['’]/g, '').replace('−', '-') === karte.richtig.replace('−', '-') || !!karte.auch?.includes(t.replace(/['’]/g, ''))
   if (t.toLowerCase() === karte.richtig.replace(/\s+/g, '').replace(/-/g, '−').toLowerCase()) return true
   if (karte.art === 'term' && gleicherTerm(t, karte.richtig)) return true
   /* «4+3n» gilt wie «3n+4», aber nur fertig zusammengefasst */

@@ -185,6 +185,41 @@ export function anteil(rand: Z[], x: number, y: number): number {
   return vieleck(l)
 }
 
+/* ---------- Kreise ---------- */
+/** Die Kinder rechnen mit 3.14 */
+export const PI = 3.14
+/** Räumt winzige Rechenfehler des Computers weg */
+export const glatt = (x: number) => Math.round(x * 1e6) / 1e6
+/** Bilder zum Kreis (KreisBild.vue). In einer Erklärung bewegt sich alles erst, wenn die Karte gelöst ist */
+export type FKreis =
+  /** Ein Rad mit Durchmesser d rollt von «von» bis «bis» (1: einmal ganz). Unter der Spur liegen Durchmesser («danach»: Sie kommen erst dann) */
+  | { art: 'rad'; d: string; von: number; bis: number; stuecke: 'da' | 'danach' }
+  /** Aus dem Radius wird der Durchmesser oder umgekehrt */
+  | { art: 'radius'; von: 'Radius' | 'Durchmesser'; lab: string; dann: string }
+  /** Ein Kreis aus n Stücken (0: noch ganz, mit Radius). Sie legen sich zu einem Streifen («da»: Sie liegen schon). r: Höhe, halb: Länge */
+  | { art: 'streifen'; n: number; r: string; halb?: string; da?: boolean }
+  /** Halbkreise mit Durchmesser d und Geraden der Länge l. Danach wird daraus «zu» */
+  | { art: 'bogen'; form: FBogen; zu?: FBogen; d: string; l?: string }
+  /** Zwei runde Pizzas im gleichen Massstab. «innen»: Die kleine ist der Belag der grossen und fällt danach heraus */
+  | { art: 'pizzas'; r: number; R: number; lab: [string, string]; durch?: boolean; innen?: boolean }
+export type FBogen = 'kurve' | 'ganz' | 'beet' | 'bahn'
+
+/* ---------- Zusammenhänge zwischen Seiten, Umfang und Fläche ---------- */
+/** Bilder zu Level 7 (ZusammenhangBild.vue). In einer Erklärung bewegt sich alles erst, wenn die Karte gelöst ist */
+export type FZusammen =
+  /** Gehege b mal h (Meter). «vor»: So sah es auf der Karte davor aus, daraus wächst es beim Öffnen. «platz»: grösste Breite und Höhe, die vorkommen. «mauer»: oben braucht es keinen Zaun. «zaeune»: Zäune im Innern.
+      «tab»: Rechnungen, die schon dastehen, «neu»: kommt danach dazu */
+  | { art: 'gehege'; b: number; h: number; vor?: Z; platz: Z; mauer?: boolean; zaeune?: number; tab?: string[]; neu?: string }
+  /** Kleines und grosses Rechteck (Seiten f-mal so lang) auf dem gleichen Gitter */
+  | { art: 'paar'; b: number; h: number; f: number }
+  /** Kopien des Rechtecks b mal h: zuerst von[0] nebeneinander und von[1] untereinander, danach «bis». lab: Länge oben und links, vorher und nachher */
+  | { art: 'wachsen'; b: number; h: number; von: Z; bis: Z; feld: Z; lab?: [string, string]; dann?: [string, string] }
+  /** Gefärbtes Dreieck im Rechteck, zwei Dreiecke zu einem Punkt, der Rest neben vier Viertelkreisen oder neben einem Halbkreis.
+      «zeigt»: Danach drehen sich gleich grosse Stücke in die Lücken, oder die Viertelkreise werden ein ganzer Kreis. «seitlich»: Die gefärbten Dreiecke liegen links und rechts */
+  | { art: 'schatten'; form: 'dreieck' | 'punkt' | 'viertel' | 'halbkreis'; b: number; h: number; x?: number; y?: number; seitlich?: boolean; zeigt?: boolean; lab: [string, string] }
+  /** Zwei Rechtecke (oder Dreiecke) im gleichen Massstab. «t»: steht darunter, beim hellen erst danach */
+  | { art: 'zwei'; l: { b: number; h: number; t: string }[]; hell: number; dreieck?: boolean }
+
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
 export function ausText(t: string | undefined): FFigur {

@@ -7,6 +7,8 @@ import { flaeche, halbEcken, innen, masse, randStuecke, rechteck, schriftOrt, se
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenBild4 from './FlaechenBild4.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
+import KreisBild from './KreisBild.vue'
+import ZusammenhangBild from './ZusammenhangBild.vue'
 
 const props = defineProps<{ bild: FBild; fertig: boolean }>()
 const M = 40
@@ -262,6 +264,8 @@ const gruppen = computed(() => {
       <path v-if="schnipp.alt" :d="schnipp.alt" class="fb-rand" :opacity="schnipp.altMatt" /><path v-if="schnipp.neu" :d="schnipp.neu" class="fb-rand fb-rand--zwei" :opacity="schnipp.neuMatt" />
     </FlaechenFigur>
 
+    <KreisBild v-else-if="bild.art === 'kreis'" :bild="bild.k" :t="weich(lauf)" />
+    <ZusammenhangBild v-else-if="bild.art === 'zusammen'" :bild="bild.z" :t="weich(lauf)" />
     <FlaechenBild4 v-else-if="bild4" :bild="bild4" :t="weich(lauf)" />
 
     <ul v-else class="fb-gruppen" :class="{ 'fb-gruppen--viele': gruppen.length > 2, 'fb-gruppen--eine': gruppen.length === 1 }">
