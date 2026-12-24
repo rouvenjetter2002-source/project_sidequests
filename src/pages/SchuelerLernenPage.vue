@@ -852,6 +852,8 @@ button { font-family: inherit; cursor: pointer; }
   .kacheln--lernen { gap: 14px; margin-top: 0; }
   .kacheln--lernen .kachel { min-height: 118px; padding: 12px 16px; gap: 6px; }
   .kacheln--lernen .kachel__name { font-size: 21px; }
+  /* Platz für den Knopf über dem Namen */
+  .kacheln--lernen .kachel:has(.kachel__los) { min-height: 150px; }
   .kachel__los { right: 12px; top: 12px; }
   .lek__niveau { font-size: 17px; }
   .kachel__name { min-height: 0; }
