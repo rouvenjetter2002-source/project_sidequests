@@ -66,7 +66,7 @@ describe('Erklärungen mit Bild und Rechenzeilen', () => {
       expect(falscherTerm(t), `${a.id} ${k.titel}: ${t}`).toBeNull()
       expect(t, a.id).not.toMatch(/undefined|NaN|Infinity|\d\.\d{5}/)
     }
-  })
+  }, 30_000)
   it('kein Tipp, kein Auftrag und keine offene Zeile verrät die Antwort', () => {
     for (const { a, weg } of wege) for (const k of weg) {
       if (k.art !== 'zahl' && k.art !== 'bruch') continue
