@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import ChatSchalter from "../ChatSchalter.vue"
 /* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import ChatSchalter from '../ChatSchalter.vue'
 import HubFerien from './HubFerien.vue'
 import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
@@ -12,6 +12,7 @@ import HubWettbewerb from './HubWettbewerb.vue'
 import HubSchulstufe from './HubSchulstufe.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
+import AppToggle from '../ui/AppToggle.vue'
 import { abweichungen, hubStandardsLaden, hubStandardStand, SCHULSTUFEN, type Schulstufe, type StandardFeld, type Standards, type StandardWerte, ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
@@ -180,7 +181,7 @@ async function klasseLaden(id: string) {
   modus.value = handy
   sperrenUebernehmen(sperre)
   zeiten.value = z
-  sounds.value = toene ? 'an' : 'aus'
+  sounds.value = toene
 }
 
 const modus = ref<HandyModus>('hinweis')
@@ -210,20 +211,16 @@ watch(
 )
 
 /* ---------- Sounds ---------- */
-const SOUND_OPTIONEN: Wahl[] = [
-  { id: 'an', label: 'An' },
-  { id: 'aus', label: 'Aus' },
-]
-const sounds = ref('an')
+const sounds = ref(true)
 const soundsGespeichert = ref(false)
 watch(() => props.klasse.id, () => (soundsGespeichert.value = false))
-async function soundsWaehlen(neu: string) {
+async function soundsWaehlen(neu: boolean) {
   const vorher = sounds.value
   sounds.value = neu
   fehler.value = ''
   soundsGespeichert.value = false
   try {
-    await hubSoundsSpeichern(props.klasse.id, neu === 'an')
+    await hubSoundsSpeichern(props.klasse.id, neu)
     soundsGespeichert.value = true
     void standardLaden()
   } catch (e) {
@@ -257,13 +254,22 @@ async function waehlen(neu: string) {
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <template v-else>
       <section>
-        <h2>Nachrichten</h2><div class="flaeche"><HubEinstellZeile titel="Privater Chat" text="Schüler können dir direkt schreiben. Beim Ausschalten werden die Verläufe ausgeblendet."><ChatSchalter :key="klasse.id" :klasse="klasse.id" /></HubEinstellZeile></div>
+        <h2>An oder aus</h2>
+        <div class="flaeche flaeche--zwei">
+          <ChatSchalter :key="klasse.id" :klasse="klasse.id" />
+          <HubLernenSchalter v-model="lernenAn" :klasse="klasse" />
+          <HubWettbewerb :klasse="klasse" :hinweise="hinweise" :runde="runde" @geaendert="standardLaden" />
+          <HubEinstellZeile titel="Sounds" :text="sounds ? 'Kinder mit einem Sound-Paket hören Töne.' : 'Kein Kind hört Töne.'">
+            <span v-if="soundsGespeichert" class="leise" role="status">Gespeichert</span>
+            <span v-if="hinweise.sounds" class="leise">{{ hinweise.sounds }}</span>
+            <AppToggle :model-value="sounds" label="Sounds" ohne-text @update:model-value="soundsWaehlen" />
+          </HubEinstellZeile>
+        </div>
       </section>
 
       <section>
-        <h2>Was dürfen die Kinder öffnen?</h2>
+        <h2>Zugang</h2>
         <div class="flaeche">
-          <HubLernenSchalter v-model="lernenAn" :klasse="klasse" />
           <HubEinstellZeile v-for="b in SPERR_BEREICHE.filter((x) => x !== 'lernen' || lernenAn)" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
             <span v-if="sperrGespeichert === b" class="leise" role="status">Gespeichert</span>
             <div v-if="sperrArt[b] === 'zeit'" class="zeit">
@@ -272,41 +278,22 @@ async function waehlen(neu: string) {
             </div>
             <HubWahl :model-value="sperrArt[b]" :optionen="sperrOptionen(b)" :label="`Sperre ${SPERR_NAME[b]}`" @update:model-value="sperreWaehlen(b, $event)" />
           </HubEinstellZeile>
-          <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" :hinweis="zeitHinweis" @geaendert="zeitenGeaendert" />
-        </div>
-        <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
-      </section>
-
-      <section>
-        <h2>Wettbewerb</h2>
-        <div class="flaeche"><HubWettbewerb :klasse="klasse" :hinweise="hinweise" :runde="runde" @geaendert="standardLaden" /></div>
-      </section>
-
-      <section>
-        <h2>Geräte</h2>
-        <div class="flaeche">
           <HubEinstellZeile v-if="lernenAn" titel="«Lernen» auf dem Handy" :text="mitAusnahmen(ERKLAERUNG[modus], 'handy')">
             <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
             <span v-if="hinweise.handy" class="leise">{{ hinweise.handy }}</span>
             <HubWahl :model-value="modus" :optionen="OPTIONEN" label="Lernen auf dem Handy" @update:model-value="waehlen" />
           </HubEinstellZeile>
-          <HubEinstellZeile titel="Sounds" :text="sounds === 'an' ? 'Kinder mit einem Sound-Paket hören Töne. Sie können sie selbst stumm schalten.' : 'In dieser Klasse hört kein Kind Töne.'">
-            <span v-if="soundsGespeichert" class="leise" role="status">Gespeichert</span>
-            <span v-if="hinweise.sounds" class="leise">{{ hinweise.sounds }}</span>
-            <HubWahl :model-value="sounds" :optionen="SOUND_OPTIONEN" label="Sounds der Klasse" @update:model-value="soundsWaehlen" />
-          </HubEinstellZeile>
+          <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" :hinweis="zeitHinweis" @geaendert="zeitenGeaendert" />
         </div>
-      </section>
-
-      <section>
-        <h2>Ausnahmen für einzelne Schüler</h2>
-        <div class="flaeche"><HubAusnahmen :schueler="schueler" :ausnahmen="ausnahmen" :klasse="klassenStand" @geaendert="ausnahmenLaden" /></div>
       </section>
     </template>
 
     <section>
-      <h2>Ferien</h2>
-      <div class="flaeche"><HubFerien @geaendert="ferienLaden" /></div>
+      <h2>Ausnahmen und Ferien</h2>
+      <div class="flaeche">
+        <HubAusnahmen v-if="!laedt" :schueler="schueler" :ausnahmen="ausnahmen" :klasse="klassenStand" @geaendert="ausnahmenLaden" />
+        <HubFerien @geaendert="ferienLaden" />
+      </div>
     </section>
   </div>
 </template>
@@ -317,8 +304,15 @@ h2 { margin: 0 0 var(--abstand-2); font-size: var(--text-gross); }
 p { margin: 0; }
 .flaeche { border-radius: var(--radius-gross); background: var(--flaeche-verlauf); box-shadow: var(--schatten-flaeche); }
 .leise { color: var(--farbe-text-leise); font-size: var(--text-klein); }
-.fuss { margin-top: var(--abstand-3); }
+/* Schalter zu zweit nebeneinander, der letzte allein über die ganze Breite */
+.flaeche--zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flaeche--zwei :deep(.zeile:nth-child(2)) { border-top: 0; }
+.flaeche--zwei :deep(.zeile:last-child:nth-child(odd)) { grid-column: 1 / -1; }
 .zeit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
 .zeit input { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); border: var(--linie-duenn) solid var(--farbe-rand); border-radius: var(--radius-klein); background: var(--farbe-feld); color: var(--farbe-text); font: inherit; color-scheme: dark; }
 .meldung { font-weight: var(--gewicht-halbfett); }
+@media (max-width: 900px) {
+  .flaeche--zwei { grid-template-columns: minmax(0, 1fr); }
+  .flaeche--zwei :deep(.zeile:nth-child(2)) { border-top: var(--linie-duenn) solid var(--farbe-linie); }
+}
 </style>
