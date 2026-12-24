@@ -187,7 +187,7 @@ Die Diebe <sind> {geflohen}, aber die Polizei [hat] ein Foto.
 Opa [ist] im Spital, denn er <hat> sich das Bein {gebrochen}.
 Mein Ballon <ist> {geplatzt}, aber ich [habe] noch einen.
 Du [bist] braun, weil du am Meer {gewesen} <bist>.`]
-interface Zeitsatz { woerter: string[]; rolle: ('' | 'g' | 'h' | 'p')[] }
+export interface Zeitsatz { woerter: string[]; rolle: ('' | 'g' | 'h' | 'p')[] }
 export function liesZeitsatz(t: string): Zeitsatz {
   const roh = t.split(' ')
   return { woerter: roh.map((w) => w.replace(/[[\]<>{}]/g, '')), rolle: roh.map((w) => (w[0] === '[' ? 'g' : w[0] === '<' ? 'h' : w[0] === '{' ? 'p' : '')) }
