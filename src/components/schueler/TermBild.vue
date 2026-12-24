@@ -3,6 +3,7 @@
    Gemeinsam für Theorie, Plakat und Stationen. */
 import { computed } from 'vue'
 import { VORRAT, type TermBilder } from '../../api/lernenSek2L3'
+import KorbAnsicht from './KorbAnsicht.vue'
 import MurmelSack from './MurmelSack.vue'
 
 const props = defineProps<{
@@ -21,8 +22,13 @@ const props = defineProps<{
   klammern?: number[]
   /** Plätze: was dort liegt */
   gelegt?: (string | undefined)[]
+  /** Korb: Nummern der Waren, die das Kind schon hineingelegt hat (ohne: nur ansehen) */
+  raus?: number[]
+  /** Korb: eingestellte Preise und Betrag dazu */
+  preise?: [number, number]
+  betrag?: string
 }>()
-const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; weg: [] }>()
+const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; weg: [sorte: number]; preis: [sorte: number, d: number] }>()
 const saecke = computed(() => (props.bild.art === 'murmeln' ? props.bild.teile.reduce((n, t) => n + (t.art === 'sack' ? t.anzahl : 0), 0) : 0))
 const an = computed(() => props.klammern ?? (props.bild.art === 'klammern' ? props.bild.klammern : undefined) ?? [])
 const auf = (i: number) => an.value.includes(i + 1) && !an.value.includes(i - 1)
@@ -32,7 +38,9 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
 
 <template>
   <div class="tb" role="group">
-    <p v-if="bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
+    <KorbAnsicht v-if="bild.art === 'korb'" :bild="bild" :still="still" :raus="raus" :ueber="ueber" :preise="preise" :betrag="betrag" @greif="(e, i) => emit('greif', e, i)" @tippe="(i) => emit('tippe', i)" @weg="(i) => emit('weg', i)" @preis="(i, d) => emit('preis', i, d)" />
+    <KorbAnsicht v-else-if="bild.art === 'saetze'" :bild="{ art: 'korb', waren: bild.waren, korb: [0, 0] }" nur-schilder still />
+    <p v-else-if="bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
 
     <template v-if="bild.art === 'murmeln'">
       <div class="tb__breit"><div class="tb__murmeln" :style="{ '--saecke': saecke }" :data-ziel="drin === undefined ? undefined : 'sack'">
@@ -44,7 +52,7 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
           </span>
           <template v-else>
             <span v-for="i in t.anzahl" :key="i" class="tb__gruppe tb__sack" :class="{ 'tb__sack--ueber': ueber === 'sack' }">
-              <button v-if="drin !== undefined" type="button" class="tb__knopf" :aria-label="`Murmeln im Sack: ${drin}. Antippen nimmt eine heraus.`" :disabled="!drin" @click="emit('weg')"><MurmelSack :innen="innen(t)" /></button>
+              <button v-if="drin !== undefined" type="button" class="tb__knopf" :aria-label="`Murmeln im Sack: ${drin}. Antippen nimmt eine heraus.`" :disabled="!drin" @click="emit('weg', 0)"><MurmelSack :innen="innen(t)" /></button>
               <MurmelSack v-else :innen="innen(t)" :still="still" />
               <b>{{ t.text }}</b>
             </span>
@@ -73,10 +81,12 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
       <p class="tb__ziel">= {{ bild.ziel }}</p>
     </template>
 
-    <ol v-else class="tb__plaetze">
+    <ol v-else-if="bild.art === 'ablauf' || bild.art === 'saetze'" class="tb__plaetze" :class="{ 'tb__plaetze--saetze': bild.art === 'saetze' }">
       <li v-for="(s, i) in bild.schritte" :key="i" :data-ziel="i" @click="emit('tippe', i)">
-        <span class="tb__nr">{{ i + 1 }}</span>
+        <span v-if="bild.art === 'saetze'" class="tb__satz">{{ s }}</span>
+        <span v-else class="tb__nr">{{ i + 1 }}</span>
         <button v-if="gelegt" type="button" class="tb__platz" :class="{ 'tb__platz--leer': !gelegt[i], 'tb__platz--ueber': ueber === String(i) }" :aria-label="gelegt[i] ? `${gelegt[i]} zurücklegen` : `Platz ${i + 1}`" @pointerdown="emit('greif', $event, i)">{{ gelegt[i] ?? '' }}</button>
+        <span v-else-if="bild.art === 'saetze'" class="tb__platz" :class="{ 'tb__platz--leer': !bild.terme }">{{ bild.terme?.[i] }}</span>
         <span v-else class="tb__platz" :class="{ 'tb__platz--leer': !s }">{{ s }}</span>
       </li>
     </ol>
@@ -129,6 +139,9 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
 .tb__nr { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); font-size: 19px; font-weight: 800; }
 .tb__platz { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 48px; padding: 0 10px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: inherit; font: inherit; font-size: 20px; font-weight: 800; touch-action: none; user-select: none; -webkit-user-select: none; }
 button.tb__platz { cursor: grab; }
+.tb__plaetze--saetze { width: min(100%, 640px); }
+.tb__plaetze--saetze li { grid-template-columns: 1fr 150px; gap: 14px; }
+.tb__satz { font-size: 18px; line-height: 23px; font-weight: 700; }
 .tb__platz--leer { border-style: dashed; background: var(--aufg-faerbe-leer); cursor: pointer; }
 .tb__platz--ueber { border-color: var(--aufg-gold-1); }
 @media (max-width: 760px) {
@@ -147,5 +160,8 @@ button.tb__platz { cursor: grab; }
   .tb__ziel { font-size: 26px; }
   .tb__plaetze { gap: 6px; }
   .tb__platz { height: 42px; font-size: 18px; }
+  .tb__plaetze--saetze li { grid-template-columns: 1fr 112px; gap: 8px; }
+  .tb__plaetze--saetze .tb__platz { padding: 0 4px; font-size: 16px; }
+  .tb__satz { font-size: 15px; line-height: 19px; }
 }
 </style>

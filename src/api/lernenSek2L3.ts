@@ -3,7 +3,8 @@
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
-import { fallen, NAMEN, VON, type Niveau, type Zufall } from './lernenSek2Basis'
+import { fallen, kombis, NAMEN, verschieden, VON, type Niveau, type Zufall } from './lernenSek2Basis'
+import { kontrolleZwei, MERKE_2, STATIONEN_2, ZIEL_ZWEI, type KorbBild, type SaetzeBild, type TermFrage } from './lernenSek2L3Zwei'
 import { einsetzen, ohneMarken, rechenZeilen, rechne, type RechenZeile } from './rechenZeilen'
 
 /** Teile eines Terms als Bild. weg: Diese Murmeln werden weggenommen. innen: so viele Murmeln liegen im Sack (Buchstabe, dazu), ohne diese Angabe ist er zu */
@@ -15,7 +16,7 @@ export interface ZeilenBild { art: 'zeilen'; term: string; wert: string; zeilen:
 export interface KlammerBild { art: 'klammern'; stuecke: string[]; ziel: number; wert?: string; klammern?: number[] }
 /** Term mit nummerierten Plätzen für die Rechenschritte */
 export interface AblaufBild { art: 'ablauf'; term: string; wert?: string; schritte: string[] }
-export type TermBilder = MurmelBild | ZeilenBild | KlammerBild | AblaufBild
+export type TermBilder = MurmelBild | ZeilenBild | KlammerBild | AblaufBild | KorbBild | SaetzeBild
 
 interface Grund extends StandSchritt { /** Neues Bild: Diese Sätze stehen dann statt der Einleitung darüber */ rede?: string; bild: TermBilder; geloest?: TermBilder }
 export type TermAufgabe = Grund & (
@@ -32,6 +33,12 @@ export type TermAufgabe = Grund & (
   /** Klammern setzen, bis das Ergebnis stimmt */
   | { art: 'klammern'; loesung: number[] }
   | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
+  /** Schritt 2: Waren in den Korb legen. live: Der Term wächst mit */
+  | { art: 'legen'; ziel: [number, number]; live: boolean }
+  /** Schritt 2: einen Term mit a und b eintippen */
+  | { art: 'term'; frage: TermFrage }
+  /** Schritt 2: zwei Preise einstellen, bis der Betrag stimmt. live: Der Betrag rechnet mit. anders: nicht dieselben Preise wie vorher */
+  | { art: 'preise'; betrag: number; live: boolean; anders?: boolean }
   | { art: 'satz'; muster: string }
 )
 export interface TermStation { rede: string; bildText: string; aufgaben: TermAufgabe[]; lob: string }
@@ -39,14 +46,6 @@ interface Plan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => TermS
 
 export const VORRAT = 12
 const MERKSATZ = 'Zuerst die Klammer, dann ⋅ und ÷, zuletzt + und −.'
-/** Alle Zahlenreihen aus den Bereichen, für die die Bedingung gilt */
-function kombis(bereiche: [number, number][], passt: (...z: number[]) => boolean): number[][] {
-  let l: number[][] = [[]]
-  for (const [von, bis] of bereiche) l = l.flatMap((x) => Array.from({ length: bis - von + 1 }, (_, i) => [...x, von + i]))
-  return l.filter((x) => passt(...x))
-}
-const verschieden = (...z: number[]) => new Set(z).size === z.length
-
 /* ---------- Rechnung mit Klammern an den gewählten Zeichen ---------- */
 /** Setzt um die Zahlen neben den gewählten Zeichen Klammern. Nebeneinander liegende Zeichen geben eine einzige Klammer */
 export function mitKlammern(stuecke: string[], an: number[]): string {
@@ -60,6 +59,7 @@ export const klammerWert = (b: KlammerBild, an: number[]): number => { const n =
 
 /** Rückmeldung zur ersten falschen Zahl in der Kette */
 export function kettenTipp(z: RechenZeile): string {
+  if (z.stufe === 'einsetzen') return 'Schau nochmals nach: Welche Zahl gehört zu a, welche zu b?'
   if (z.stufe === 'klammer') return z.text.includes('(') ? 'In der Klammer kommt ⋅ zuerst. Rechne nur das aus.' : 'Rechne hier nur aus, was in der Klammer steht.'
   if (z.stufe === 'punkt') return 'Rechne hier nur ⋅. Das andere Zeichen kommt erst in der letzten Zeile.'
   return 'Bis hierher stimmt es. Rechne die letzte Zeile noch einmal.'
@@ -255,12 +255,17 @@ export function buchstabenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}
   const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, term: s.bau(zufall(hash(`${kind}|s2l3-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: ZIEL_REIHENFOLGE, titel: 'Reihenfolge beachten', stationen: stationen(STATIONEN_1, ZIEL_REIHENFOLGE), zusammenfassung: [MERKSATZ, 'Steht eine Zahl direkt vor der Klammer, gehört ein ⋅ dazwischen.'] },
+    { id: 'schritt-2', lernziel: ZIEL_ZWEI, titel: 'Zwei Buchstaben', stationen: stationen(STATIONEN_2, ZIEL_ZWEI), zusammenfassung: MERKE_2 },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleBuchstaben(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
-  const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind, r = zufall(hash(`${wurzel}|mischenS2L3|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L3#${samen}`) + (platz ?? 0)
+  const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
+  return [...kontrolleReihenfolge(niveau, wurzel, samen, platz ?? 0), ...kontrolleZwei(niveau, wurzel, samen, platz ?? 0)]
+}
+function kontrolleReihenfolge(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
+  const r = zufall(hash(`${wurzel}|mischenS2L3|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L3#${samen}`) + platz
   /* Jeder Platz in der Klasse hat eigene Zahlen */
   const nimm = (l: number[][]) => r.mischen(l)[nr % l.length]
   const zahl = (frage: string, term: string, n: number, falsche: [number, string][], h?: string): AufgabeTeil => {

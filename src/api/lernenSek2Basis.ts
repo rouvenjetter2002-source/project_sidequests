@@ -22,6 +22,13 @@ export function reihe(r: Zufall, niveau: Niveau, meide: number[] = []): TabReihe
 }
 /** Typische falsche Zahlen mit ihrem Tipp. Kommt eine Zahl zweimal vor, zählt der erste Tipp */
 export const fallen = (richtig: number, l: [number, string][]): Record<number, string> => Object.fromEntries(l.filter(([z]) => z !== richtig && z > 0).reverse())
+/** Alle Zahlenreihen aus den Bereichen, für die die Bedingung gilt */
+export function kombis(bereiche: [number, number][], passt: (...z: number[]) => boolean): number[][] {
+  let l: number[][] = [[]]
+  for (const [von, bis] of bereiche) l = l.flatMap((x) => Array.from({ length: bis - von + 1 }, (_, i) => [...x, von + i]))
+  return l.filter((x) => passt(...x))
+}
+export const verschieden = (...z: number[]) => new Set(z).size === z.length
 export interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'tabelle' | 'sprung'> }
 
 /** Strahl mit Figurnummern: Ein Punkt springt von Figur zu Figur. Liegen zwei Orte nicht nebeneinander, ist die Linie dazwischen gestrichelt */
