@@ -16,7 +16,7 @@ const bedeckt = (i: number) => i === 0 && (props.bild.modus === 'zu' ? props.fer
   <p class="bb" :class="[`bb--${bild.modus}`, { 'bb--fertig': fertig, 'bb--lang': bild.teile.map((x) => x.t).join('').length > 13 }]">
     <span v-for="(x, i) in bild.teile" :key="i" class="bb-teil" :class="[x.f ? `bb-f${x.f}` : '', { 'bb-bunt': fertig && x.f && bild.modus !== 'zu', 'bb-zu': bedeckt(i), 'bb-rest': i > 0 && bild.modus === 'zu' && fertig, 'bb-neu': i === neu }]">
       <b>{{ i === neu && !fertig ? '?' : !fertig && x.vorher ? x.vorher : x.t }}</b>
-      <small v-if="bild.teile.some((y) => y.f)" aria-hidden="true">{{ fertig && x.f && bild.modus !== 'zu' && (neu < 0 || i === neu) ? WORTFARBEN[x.f] : '' }}</small>
+      <small v-if="!bild.ohneNamen && bild.teile.some((y) => y.f)" aria-hidden="true">{{ fertig && x.f && bild.modus !== 'zu' && (neu < 0 || i === neu) ? WORTFARBEN[x.f] : '' }}</small>
     </span>
   </p>
 </template>
