@@ -152,6 +152,8 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz5-geteilt', stufe: 5, name: 'Dividieren und fehlende Zahlen finden', vorlagen: ['negativ5-maschine', 'negativ5-paar'] },
   { id: 'nz6-ordnen', stufe: 6, name: 'Negative Dezimalzahlen und Brüche ordnen', vorlagen: ['negativ6-lupe', 'negativ6-dazwischen'] },
   { id: 'nz6-rechnen', stufe: 6, name: 'Mit negativen Dezimalzahlen und Brüchen rechnen, auch mit Klammern', vorlagen: ['negativ6-wetter', 'negativ6-zuerst'] },
+  { id: 'nz7-knobeln', stufe: 7, name: 'Zahlen geschickt kombinieren und Zusammenhänge untersuchen', vorlagen: ['negativ7-quadrat', 'negativ7-beste'] },
+  { id: 'nz7-begruenden', stufe: 7, name: 'Behauptungen über negative Zahlen prüfen und begründen', vorlagen: ['negativ7-immer', 'negativ7-krimi'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */

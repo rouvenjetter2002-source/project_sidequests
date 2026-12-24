@@ -9,6 +9,7 @@ import NegativBild3 from './NegativBild3.vue'
 import NegativBild4 from './NegativBild4.vue'
 import NegativBild5 from './NegativBild5.vue'
 import NegativBild6 from './NegativBild6.vue'
+import NegativBild7 from './NegativBild7.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativStrahl from './NegativStrahl.vue'
@@ -73,6 +74,7 @@ const sx = (k: number) => 280 + k * 58
     <NegativBild4 v-else-if="bild.art === 'plaettchen' || bild.art === 'mauer'" :bild="bild" :lauf="lauf" />
     <NegativBild5 v-else-if="bild.art === 'tafel' || bild.art === 'schalter' || bild.art === 'maschine'" :bild="bild" :lauf="lauf" />
     <NegativBild6 v-else-if="bild.art === 'lupe' || bild.art === 'punkte' || bild.art === 'schritt'" :bild="bild" :lauf="lauf" />
+    <NegativBild7 v-else-if="bild.art === 'quadrat' || bild.art === 'spalten' || bild.art === 'zeichen'" :bild="bild" :lauf="lauf" />
     <NegativBild2 v-else-if="bild.art !== 'spiegel'" :bild="bild" :lauf="weich(lauf)" />
     <svg v-else viewBox="0 0 560 150" class="nb-spiegel" role="img" aria-label="Zahlenstrahl, der von der Null aus nach links wächst">
       <path d="M280 70H552" class="nb-linie" /><path v-for="k in N" :key="k" :d="`M${sx(k)} 58V82`" class="nb-linie" /><text v-for="k in N" :key="`r${k}`" :x="sx(k)" y="114" class="nb-text">{{ k * bild.schritt }}</text>

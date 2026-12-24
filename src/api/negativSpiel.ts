@@ -6,7 +6,8 @@
   Ab Level 4: Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen mit gleichem Ergebnis verbinden.
   Ab Level 5: eine Reihe von Rechnungen fortsetzen, Anzahlen antippen, zwei Karten mit einem Produkt finden.
   Ab Level 6: Dezimalzahlen und Brüche auf den Zahlenstrahl setzen (auch mit der Lupe), eine Zahl zwischen zwei Grenzen finden, den ersten Rechenschritt antippen.
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts bis negativStufe6.ts.
+  Ab Level 7: ein magisches Quadrat füllen, Karten für das beste Ergebnis legen, Beispiel und Gegenbeispiel finden, Vorzeichen aus Spuren bestimmen.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts bis negativStufe7.ts.
 */
 import { tausender } from './zahlAnzeige'
 import type { SpielPruefung } from './grundStufe1'
@@ -23,6 +24,10 @@ export interface NPlaettchen { plus: number; minus: number; tut: 'paare' | 'weg'
 export interface NMaschine { rechnung: string; ein: number | null; aus: number | null }
 /** Ein Ziel auf dem Zahlenstrahl. «name»: So steht die Zahl in der Frage, ein Bruch als {3|4} */
 export interface NZiel { name: string; wert: number }
+/** Behauptung über eine Zahl: Was macht man mit ihr, und wie soll das Ergebnis sein? «quadrat»: mal sich selbst. «gegen»: die Gegenzahl */
+export interface NRegel { tut: 'mal' | 'geteilt' | 'plus' | 'minus' | 'quadrat' | 'gegen'; n: number; dann: 'groesser' | 'kleiner' | 'positiv' | 'negativ' }
+/** Spur zu verdeckten Zahlen. «k»: Nummern der Karten. «ist»: Vorzeichen des Ergebnisses, 0 heisst null. «groesser»: Die erste Zahl ist grösser als die zweite */
+export interface NSpur { art: 'mal' | 'plus' | 'groesser'; k: number[]; ist?: -1 | 0 | 1 }
 export type NegativSpiel =
   /** Säule einstellen. «jede»: Jede so vielte Zahl ist angeschrieben. «start»: So steht die Säule am Anfang */
   | { art: 'nThermometer'; von: number; bis: number; jede: number; start: number; wert: number; fehler: NFehler[]; tipp: string }
@@ -65,6 +70,45 @@ export type NegativSpiel =
   | { art: 'nDazwischen'; unter: number; ueber: number; namen: [string, string]; wert: number }
   /** Den Teil antippen, der zuerst kommt, dann das Ergebnis eintippen. Eingaben: Nummer des Teils, Ergebnis */
   | { art: 'nZuerst'; teile: string[]; richtig: number; /** Tipp, wenn der Teil falsch ist */ teilTipp: string; wert: number; vorzeichen: string; fehler: NFehler[]; tipp: string }
+  /** Magisches Quadrat, 9 Felder von oben links nach unten rechts. «offen»: Diese Felder füllt das Kind. «leer»: Diese Felder bleiben leer.
+      «fragtSumme»: Auch die Summe ist gesucht. Eingaben: (Summe,) offene Felder */
+  | { art: 'nQuadrat'; zahlen: number[]; offen: number[]; leer?: number[]; summe: number; fragtSumme?: true }
+  /** Karten in eine Rechnung legen, damit das Ergebnis so gross oder so klein wie möglich ist. «beste»: eine Lösung. Eingaben: Karten (, Ergebnis) */
+  | { art: 'nBeste'; karten: number[]; op: '⋅' | '−'; ziel: 'gross' | 'klein'; beste: number[]; rechnen: boolean }
+  /** Eine Zahl finden, bei der die Behauptung stimmt, und eine, bei der sie nicht stimmt. «ja» und «nein»: Beispiele für die Lösung */
+  | { art: 'nBeispiel'; regel: NRegel; ja: number; nein: number }
+  /** Vorzeichen verdeckter Zahlen aus Spuren bestimmen. «unsicher»: Auch «nicht sicher» steht zur Wahl. «tipp»: Tipp, wenn eine sichere Karte falsch ist. Eingaben: pro Karte «+», «−» oder «?» */
+  | { art: 'nKrimi'; farben: string[]; spuren: NSpur[]; unsicher?: true; tipp: string }
+
+/* ---------- Magisches Quadrat ---------- */
+export const LINIEN: { name: string; felder: [number, number, number] }[] = [
+  { name: 'Die oberste Zeile', felder: [0, 1, 2] }, { name: 'Die mittlere Zeile', felder: [3, 4, 5] }, { name: 'Die unterste Zeile', felder: [6, 7, 8] },
+  { name: 'Die linke Spalte', felder: [0, 3, 6] }, { name: 'Die mittlere Spalte', felder: [1, 4, 7] }, { name: 'Die rechte Spalte', felder: [2, 5, 8] },
+  { name: 'Die Diagonale von oben links nach unten rechts', felder: [0, 4, 8] }, { name: 'Die Diagonale von oben rechts nach unten links', felder: [2, 4, 6] },
+]
+export const FELDNAMEN = ['oben links', 'oben in der Mitte', 'oben rechts', 'links in der Mitte', 'ganz in der Mitte', 'rechts in der Mitte', 'unten links', 'unten in der Mitte', 'unten rechts']
+
+/* ---------- Das beste Ergebnis ---------- */
+export const rechnungAus = (l: number[], op: string): string => l.map((n, i) => (i ? klammer(n) : mz(n))).join(`\u00a0${op}\u00a0`)
+export const ergebnisAus = (l: number[], op: string): number => l.reduce((a, b) => (op === '⋅' ? a * b : a - b))
+
+/* ---------- Behauptung über eine Zahl ---------- */
+export const regelWert = ({ tut, n }: NRegel, x: number): number => (tut === 'mal' ? x * n : tut === 'geteilt' ? x / n : tut === 'plus' ? x + n : tut === 'minus' ? x - n : tut === 'quadrat' ? x * x : -x)
+export const regelStimmt = (r: NRegel, x: number): boolean => { const w = rund(regelWert(r, x)); return r.dann === 'groesser' ? w > x : r.dann === 'kleiner' ? w < x : r.dann === 'positiv' ? w > 0 : w < 0 }
+/** −3 ⋅ 2 */
+export const regelTerm = (r: NRegel, x: number): string => rechnungAus([x, r.tut === 'quadrat' ? x : r.n], { mal: '⋅', geteilt: '÷', plus: '+', minus: '−', quadrat: '⋅', gegen: '' }[r.tut])
+export const regelRechnung = (r: NRegel, x: number): string => (r.tut === 'gegen' ? `Die Gegenzahl von ${mz(x)} ist ${mz(-x || 0)}.` : `${regelTerm(r, x)} = ${mz(rund(regelWert(r, x)))}.`)
+
+/* ---------- Vorzeichen-Krimi ---------- */
+const VERDECKT = [3, 2, 1, -1, -2, -3]
+export const VORZEICHEN: Record<string, string> = { '+': 'positiv', '−': 'negativ', '?': 'nicht sicher' }
+const wieIst = (n = 0) => (n > 0 ? 'positiv' : n < 0 ? 'negativ' : '0')
+export const spurText = (s: NSpur, farben: string[]): string => { const l = s.k.map((i) => farben[i]); return s.art === 'groesser' ? `${l[0]} ist grösser als ${l[1]}.` : `${l.join(s.art === 'mal' ? ' mal ' : ' plus ')} ist ${wieIst(s.ist)}.` }
+const spurStimmt = (s: NSpur, w: number[]) => { const l = s.k.map((i) => w[i]); return s.art === 'groesser' ? l[0] > l[1] : Math.sign(s.art === 'mal' ? l.reduce((a, b) => a * b) : l.reduce((a, b) => a + b)) === s.ist }
+/** Alle Zahlen (zur Probe von −3 bis 3, ohne null), die zu den Spuren passen */
+export const passende = (spuren: NSpur[], n: number): number[][] => Array.from({ length: n }).reduce<number[][]>((l) => l.flatMap((x) => VERDECKT.map((v) => [...x, v])), [[]]).filter((w) => spuren.every((s) => spurStimmt(s, w)))
+/** Alle Vorzeichen, die zu den Spuren passen: «+−» */
+export const moeglich = (spuren: NSpur[], n: number): string[] => [...new Set(passende(spuren, n).map((w) => w.map((x) => (x > 0 ? '+' : '−')).join('')))]
 
 /** Alle Zahlen, die zum Antippen zur Auswahl stehen */
 export const auswahlZahlen = (s: Extract<NegativSpiel, { art: 'nAuswahl' | 'nAnzahl' | 'nKarten' }>): number[] => {
@@ -102,6 +146,10 @@ export function spielStartN(s: NegativSpiel): string[] {
     case 'nPaar': case 'nBuchung': case 'nZuerst': return ['', '']
     case 'nSetzen': return s.lupe ? ['', ''] : s.ziele.map(() => '')
     case 'nSprung': return s.offen ? ['', ''] : ['']
+    case 'nQuadrat': return [...(s.fragtSumme ? [''] : []), ...s.offen.map(() => '')]
+    case 'nBeste': return [...s.beste.map(() => ''), ...(s.rechnen ? [''] : [])]
+    case 'nBeispiel': return ['', '']
+    case 'nKrimi': return s.farben.map(() => '')
     case 'nLegen': return ['0', '0']
     case 'nVerbinden': return s.karten.map(() => '')
     default: return ['']
@@ -120,6 +168,10 @@ export function spielLoesungN(s: NegativSpiel): string[] {
     case 'nPaar': return s.werte.map(mz)
     case 'nBuchung': return [s.nachher > s.vorher ? 'einbezahlt' : 'ausgegeben', String(Math.abs(s.nachher - s.vorher))]
     case 'nSprung': return [...(s.offen ? [mz(s.start)] : []), mz(s.wert)]
+    case 'nQuadrat': return [...(s.fragtSumme ? [mz(s.summe)] : []), ...s.offen.map((i) => mz(s.zahlen[i]))]
+    case 'nBeste': return [...s.beste.map(mz), ...(s.rechnen ? [mz(ergebnisAus(s.beste, s.op))] : [])]
+    case 'nBeispiel': return [mz(s.ja), mz(s.nein)]
+    case 'nKrimi': { const l = moeglich(s.spuren, s.farben.length); return s.farben.map((_, i) => (l.every((x) => x[i] === l[0][i]) ? l[0][i] : '?')) }
     case 'nLegen': return [String((s.anzahl + s.wert) / 2), String((s.anzahl - s.wert) / 2)]
     case 'nSetzen': return [...(s.lupe ? [mz(Math.floor(s.ziele[0].wert))] : []), ...s.ziele.map((z) => mz(z.wert))]
     case 'nZuerst': return [String(s.richtig), mz(s.wert)]
@@ -127,7 +179,7 @@ export function spielLoesungN(s: NegativSpiel): string[] {
     default: return [mz(s.wert)]
   }
 }
-export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => s.art === 'nAuswahl' || s.art === 'nAnzahl' ? ein.includes('x') : s.art === 'nKarten' ? ein.filter(Boolean).length === 2 : s.art === 'nLegen' ? ein.some((x) => Number(x) > 0) : s.art === 'nVerbinden' ? ein.every((x) => !!x) : s.art === 'nBauen' ? !!ein[1] && !!ein[2] : s.art === 'nBuchung' ? !!ein[0] && !Number.isNaN(liesGanz(ein[1])) : ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesDez(x)))
+export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => s.art === 'nAuswahl' || s.art === 'nAnzahl' ? ein.includes('x') : s.art === 'nKarten' ? ein.filter(Boolean).length === 2 : s.art === 'nLegen' ? ein.some((x) => Number(x) > 0) : s.art === 'nVerbinden' || s.art === 'nKrimi' ? ein.length > 0 && ein.every((x) => !!x) : s.art === 'nBauen' ? !!ein[1] && !!ein[2] : s.art === 'nBuchung' ? !!ein[0] && !Number.isNaN(liesGanz(ein[1])) : ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesDez(x)))
 const punkt = (t = '') => t.replace(',', '.')
 export function spielTextN(s: NegativSpiel, ein: string[]): string {
   switch (s.art) {
@@ -148,6 +200,10 @@ export function spielTextN(s: NegativSpiel, ein: string[]): string {
     case 'nLift': return `Stock ${ein[0]}`
     case 'nBuchung': return `${ein[1]} Franken ${ein[0]}`
     case 'nSprung': return s.offen ? `Start ${ein[0]}, Landung ${ein[1]}` : ein[0]
+    case 'nQuadrat': return [...(s.fragtSumme ? [`Summe ${ein[0]}`] : []), ...s.offen.map((f, i) => `${FELDNAMEN[f]} ${ein[i + (s.fragtSumme ? 1 : 0)]}`)].join(', ')
+    case 'nBeste': return `${rechnungAus(ein.slice(0, s.beste.length).map((x) => liesGanz(x)), s.op)}${s.rechnen ? ` = ${ein[s.beste.length]}` : ''}`
+    case 'nBeispiel': return `stimmt bei ${punkt(ein[0])}, stimmt nicht bei ${punkt(ein[1])}`
+    case 'nKrimi': return s.farben.map((f, i) => `${f} ${VORZEICHEN[ein[i]] ?? '…'}`).join(', ')
     case 'nLegen': return `${ein[0]} Plus und ${ein[1]} Minus`
     case 'nVerbinden': return [...new Set(ein.filter(Boolean))].map((n) => s.karten.filter((_, i) => ein[i] === n).map((k) => k.text).join(' und ')).join(', ')
   }
@@ -261,6 +317,59 @@ function pruefeVerbinden(s: Extract<NegativSpiel, { art: 'nVerbinden' }>, ein: s
   return { richtig: !gut.includes(false), rueck: i < 0 ? '' : s.karten[i].tipp!, marken: gut.map((g) => (g ? 'richtig' : 'fast')) }
 }
 
+const markiert = (l: boolean[]) => l.map((x) => (x ? 'richtig' as const : 'fast' as const))
+function pruefeQuadrat(s: Extract<NegativSpiel, { art: 'nQuadrat' }>, ein: string[]): SpielPruefung {
+  const w = ein.map((x) => liesGanz(x)), soll = spielLoesungN(s).map((x) => liesGanz(x)), marken = markiert(soll.map((x, i) => x === w[i])), mitte = s.zahlen[4]
+  if (!marken.includes('fast')) return { richtig: true, rueck: '', marken }
+  if (s.fragtSumme && w[0] !== s.summe) {
+    const rueck = w[0] === mitte ? `${mz(mitte)} ist nur die Zahl in der Mitte. Eine Zeile hat drei Zahlen.` : w[0] === -s.summe ? `Die Zahl in der Mitte ist ${mitte < 0 ? 'negativ' : 'positiv'}. Prüfe das Vorzeichen der Summe.` : 'Das ist noch nicht die Summe. Sie hängt nur von der Zahl in der Mitte ab.'
+    return { richtig: false, rueck, marken }
+  }
+  const voll = s.zahlen.map((x, i) => { const k = s.offen.indexOf(i); return k < 0 ? x : w[k + (s.fragtSumme ? 1 : 0)] })
+  /* Am liebsten eine Linie, in der nur eine einzige Zahl falsch ist */
+  const falsch = LINIEN.filter((l) => !l.felder.some((f) => s.leer?.includes(f))).map((l) => ({ ...l, ist: l.felder.reduce((a, f) => a + voll[f], 0), n: l.felder.filter((f) => voll[f] !== s.zahlen[f]).length })).filter((l) => l.ist !== s.summe).sort((a, b) => a.n - b.n)[0]
+  return { richtig: false, rueck: falsch ? `${falsch.name} hat jetzt die Summe ${mz(falsch.ist)}. Sie soll ${mz(s.summe)} sein.` : 'Rechne jede Zeile, Spalte und Diagonale nach.', marken }
+}
+function pruefeBeste(s: Extract<NegativSpiel, { art: 'nBeste' }>, ein: string[]): SpielPruefung {
+  const l = ein.slice(0, s.beste.length).map((x) => liesGanz(x)), ist = ergebnisAus(l, s.op), soll = ergebnisAus(s.beste, s.op), gut = ist === soll, zahl = liesGanz(ein[l.length]), rechnet = !s.rechnen || zahl === soll
+  const marken = [...l.map(() => (gut ? 'richtig' as const : 'fast' as const)), ...(s.rechnen ? [gut ? (rechnet ? 'richtig' as const : 'fast' as const) : '' as const] : [])]
+  if (gut && rechnet) return { richtig: true, rueck: '', marken }
+  const t = `${rechnungAus(l, s.op)} = ${tausender(ist)}.`, noch = `Es geht noch ${s.ziel === 'gross' ? 'grösser' : 'kleiner'}.`
+  if (gut) {
+    const minus = l.filter((x) => x < 0).length
+    return { richtig: false, rueck: `Die Karten stimmen. ${s.op === '−' ? `Rechne nochmals: Du startest bei ${mz(l[0])} und gehst nach ${l[1] > 0 ? 'links' : 'rechts'}.` : zahl === -soll ? 'Zähle nochmals, wie viele Zahlen negativ sind.' : `Rechne Schritt für Schritt: zuerst ${rechnungAus(l.slice(0, 2), s.op)}${minus ? ', dann mal die dritte Zahl' : ''}.`}`, marken }
+  }
+  if (s.op === '−') { const um = ergebnisAus([s.beste[1], s.beste[0]], '−'); return { richtig: false, rueck: ist === um ? `${t} Das ist das ${s.ziel === 'gross' ? 'kleinste' : 'grösste'} Ergebnis. Gesucht ist das ${s.ziel === 'gross' ? 'grösste' : 'kleinste'}.` : `${t} ${noch} Welche Karte nimmst du weg?`, marken } }
+  const falschesZeichen = s.ziel === 'gross' ? ist < 0 : ist > 0
+  return { richtig: false, rueck: falschesZeichen ? `Dieses Ergebnis ist ${ist < 0 ? 'negativ' : 'positiv'}. Wann ist ein Produkt ${ist < 0 ? 'positiv' : 'negativ'}?` : `${t} ${noch}${l.length === 2 ? ' Hast du alle Paare geprüft?' : ''}`, marken }
+}
+function pruefeBeispiel(s: Extract<NegativSpiel, { art: 'nBeispiel' }>, ein: string[]): SpielPruefung {
+  const w = ein.map((x) => liesDez(x)), gut = [regelStimmt(s.regel, w[0]), !regelStimmt(s.regel, w[1])], marken = markiert(gut)
+  if (!gut.includes(false)) return { richtig: true, rueck: '', marken }
+  const i = gut.indexOf(false), x = w[i], r = s.regel, t = `${r.tut === 'gegen' ? '' : 'Rechne nach: '}${regelRechnung(r, x)}`, e = mz(rund(regelWert(r, x)))
+  return { richtig: false, rueck: i ? `${t} Hier stimmt die Behauptung. Gesucht ist eine Zahl, bei der sie nicht stimmt.` : `${t} Ist ${e} ${r.dann === 'groesser' || r.dann === 'kleiner' ? `${r.dann === 'kleiner' ? 'kleiner' : 'grösser'} als ${mz(x)}` : r.dann}?`, marken }
+}
+function pruefeKrimi(s: Extract<NegativSpiel, { art: 'nKrimi' }>, ein: string[]): SpielPruefung {
+  const l = spielLoesungN(s), marken = markiert(l.map((x, i) => x === ein[i])), i = marken.indexOf('fast'), n = s.farben.length
+  if (i < 0) return { richtig: true, rueck: '', marken }
+  /* Bei nur zwei oder drei Möglichkeiten würde ein grüner oder oranger Rand pro Karte die Lösung verraten. Darum sind alle gleich markiert. */
+  marken.fill('fast')
+  const soll = l[i]
+  if (soll === '?') {
+    /* Zwei Beispiele, die beide passen, zeigen: Hier ist nichts sicher */
+    const offen = l.flatMap((x, k) => (x === '?' ? [k] : [])), alle = passende(s.spuren, n), eins = alle.find((w) => w[i] > 0)!, gegen = eins.map((x, k) => (offen.includes(k) ? -x : x))
+    const zwei = alle.some((w) => w.every((x, k) => x === gegen[k])) ? gegen : alle.find((w) => w[i] < 0)!, zeig = (w: number[]) => offen.map((k) => mz(w[k])).join(' und '), nr = s.spuren.findIndex((x) => x.k.length === offen.length && x.k.every((k) => offen.includes(k)))
+    return { richtig: false, rueck: `Setze für ${offen.map((k) => s.farben[k]).join(' und ')} einmal ${zeig(eins)} ein, dann ${zeig(zwei)}. Passt beides zu ${nr < 0 ? 'den Spuren' : `Spur ${nr + 1}`}?`, marken }
+  }
+  /* Die erste Spur, die mit diesen Vorzeichen nicht mehr stimmen kann */
+  const nr = s.spuren.findIndex((x) => x.k.every((k) => ein[k] !== '?') && !moeglich([x], n).some((m) => x.k.every((k) => m[k] === ein[k])))
+  if (nr < 0) return { richtig: false, rueck: s.tipp, marken }
+  const x = s.spuren[nr], f = x.k.map((k) => s.farben[k])
+  if (x.art === 'groesser') return { richtig: false, rueck: `Dann ist ${f[0]} kleiner als ${f[1]}. Spur ${nr + 1} sagt etwas anderes.`, marken }
+  const minus = x.k.filter((k) => ein[k] === '−').length, ist = x.art === 'mal' ? (minus % 2 ? 'negativ' : 'positiv') : minus ? 'negativ' : 'positiv'
+  return { richtig: false, rueck: `Dann ist ${f.join(x.art === 'mal' ? ' mal ' : ' plus ')} ${ist}. Spur ${nr + 1} sagt ${wieIst(x.ist)}.`, marken }
+}
+
 /** Stimmt die Eingabe? Wenn nicht: ein Tipp zum Fehler, der die Lösung nicht verrät */
 export function pruefeSpielN(s: NegativSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'nAuswahl') return pruefeAuswahl(s, ein)
@@ -271,6 +380,10 @@ export function pruefeSpielN(s: NegativSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'nSetzen') return pruefeSetzen(s, ein)
   if (s.art === 'nDazwischen') return pruefeDazwischen(s, ein)
   if (s.art === 'nZuerst') return pruefeZuerst(s, ein)
+  if (s.art === 'nQuadrat') return pruefeQuadrat(s, ein)
+  if (s.art === 'nBeste') return pruefeBeste(s, ein)
+  if (s.art === 'nBeispiel') return pruefeBeispiel(s, ein)
+  if (s.art === 'nKrimi') return pruefeKrimi(s, ein)
   if (s.art === 'nPaar') return pruefePaar(s, ein.map((x) => liesGanz(x)))
   if (s.art === 'nBauen') {
     const l = spielLoesungN(s), zahl = liesGanz(ein.join('')), marken = l.map((x, k) => (x === ein[k] ? 'richtig' as const : 'fast' as const))

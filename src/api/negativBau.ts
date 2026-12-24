@@ -55,6 +55,13 @@ export type NBild =
   /** Eine Rechnung, die Zeile für Zeile kürzer wird: vor dem Teil, der Teil, nach dem Teil. Danach leuchtet der Teil der letzten Zeile auf, oder die Zeile «neu» rutscht herunter */
   | { art: 'schritt'; zeilen: [string, string, string][]; neu?: boolean; /** So viele Zeilen haben Platz */ platz: number }
 
+  /** Magisches Quadrat, null ist ein leeres Feld. Danach leuchten die Felder «dabei» auf, und «wert» rutscht in das Feld «neu». «ganz»: Die Felder leuchten von Anfang an */
+  | { art: 'quadrat'; zahlen: (number | null)[]; dabei: number[]; neu?: number; wert?: number; ganz?: true }
+  /** Zwei Spalten «stimmt» und «stimmt nicht». Danach fällt das Beispiel Nummer «neu» in seine Spalte, die früheren liegen schon dort */
+  | { art: 'spalten'; l: { t: string; ok: boolean }[]; neu: number }
+  /** Alle möglichen Vorzeichen, eine Zeile pro Möglichkeit («+−»). «weg»: schon durchgestrichen. Danach werden die Zeilen «neu» durchgestrichen */
+  | { art: 'zeichen'; farben: string[]; reihen: string[]; weg: number[]; neu: number[]; /** Diese Farbe leuchtet danach */ hell?: number }
+
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
 

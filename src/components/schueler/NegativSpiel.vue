@@ -5,18 +5,21 @@
    Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen verbinden,
    eine Reihe fortsetzen, die Lampe umschalten, passende Anzahlen oder Karten antippen.
    ab Level 6 auch Dezimalzahlen und Brüche: Frösche setzen, eine Zahl dazwischen finden, den ersten Rechenschritt antippen.
+   ab Level 7: magisches Quadrat, das beste Ergebnis legen, Beispiel und Gegenbeispiel, Vorzeichen-Krimi.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
-import { auswahlZahlen, liesGanz, mz, nurDez, nurGanz } from '../../api/negativSpiel'
+import { auswahlZahlen, FELDNAMEN, liesGanz, mz, nurDez, nurGanz } from '../../api/negativSpiel'
 import BruchText from './BruchText.vue'
 import NegativHaus from './NegativHaus.vue'
 import NegativKarten from './NegativKarten.vue'
+import NegativKrimi from './NegativKrimi.vue'
 import NegativLegen from './NegativLegen.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativMauer from './NegativMauer.vue'
 import NegativMaschine from './NegativMaschine.vue'
 import NegativPlaettchen from './NegativPlaettchen.vue'
+import NegativQuadrat from './NegativQuadrat.vue'
 import NegativReihe from './NegativReihe.vue'
 import NegativSchalter from './NegativSchalter.vue'
 import NegativSetzen from './NegativSetzen.vue'
@@ -35,16 +38,20 @@ const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `ns-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => emit('aendern', props.ein.map((x, k) => (k === i ? wert : x)))
 /** Hier darf das Kind auch Dezimalzahlen eintippen */
-const dezimal = computed(() => s.value.art === 'nDazwischen' || s.value.art === 'nZuerst' || (s.value.art === 'nZahlen' && !!s.value.dezimal))
+const dezimal = computed(() => s.value.art === 'nDazwischen' || s.value.art === 'nZuerst' || s.value.art === 'nBeispiel' || (s.value.art === 'nZahlen' && !!s.value.dezimal))
 function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = dezimal.value ? nurDez(el.value) : nurGanz(el.value); setze(i, el.value) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
 
 /* ---------- Zahlenfelder ---------- */
-const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' || s.value.art === 'nDazwischen' ? [{ name: 'Zahl', einheit: '' }] : []))
+const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nBeispiel' ? [{ name: 'Es stimmt bei', einheit: '' }, { name: 'Es stimmt nicht bei', einheit: '' }] : s.value.art === 'nFrosch' || s.value.art === 'nDazwischen' ? [{ name: 'Zahl', einheit: '' }] : []))
 /** Zahlenmauer und Reihe: Welches Feld steht in diesem Stein oder in dieser Zeile? */
 const imStein = (m: (number | null)[], stein: number) => m.slice(0, stein).filter((x) => x === null).length
 const reihe = computed(() => (s.value.art === 'nZahlen' ? s.value.reihe : undefined))
 const inZeile = (zeile: number) => imStein(reihe.value!.map((z) => z[1]), zeile)
+/** Magisches Quadrat: Zu welcher Eingabe gehört dieses Feld? */
+const imFeld = (feld: number) => (s.value.art === 'nQuadrat' ? s.value.offen.indexOf(feld) + (s.value.fragtSumme ? 1 : 0) : 0)
+/** Das beste Ergebnis: So viele Plätze hat die Rechnung, danach kommt das Feld für das Ergebnis */
+const plaetze = computed(() => (s.value.art === 'nBeste' ? s.value.beste.length : 0))
 const auswahl = computed(() => (s.value.art === 'nAuswahl' || s.value.art === 'nAnzahl' || s.value.art === 'nKarten' ? auswahlZahlen(s.value) : null))
 /** Bei den Karten sind höchstens zwei gewählt: Die dritte löst die ältere ab */
 const zuletzt = ref(-1)
@@ -179,6 +186,32 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       </div>
     </template>
 
+    <NegativKrimi v-else-if="s.art === 'nKrimi'" :farben="s.farben" :spuren="s.spuren" :unsicher="s.unsicher" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt" @setze="setze" />
+
+    <template v-else-if="s.art === 'nQuadrat'">
+      <div v-if="s.fragtSumme" class="ns-antwort">
+        <label for="ns-summe">Summe:</label><VorzeichenKnopf :model-value="ein[0] ?? ''" name="Summe" :gesperrt="gesperrt" @update:model-value="(w) => setze(0, w)" />
+        <input id="ns-summe" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" />
+      </div>
+      <NegativQuadrat :zahlen="s.zahlen.map((n, i) => (s.art === 'nQuadrat' && (s.offen.includes(i) || s.leer?.includes(i)) ? null : n))" :blass="s.leer">
+        <template #leer="{ feld }">
+          <VorzeichenKnopf class="ns-steinknopf" :model-value="ein[imFeld(feld)] ?? ''" :name="`Feld ${FELDNAMEN[feld]}`" :gesperrt="gesperrt" @update:model-value="(w) => setze(imFeld(feld), w)" />
+          <input class="ns-stein" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Feld ${FELDNAMEN[feld]}`" :value="ein[imFeld(feld)]" :disabled="gesperrt" :class="marke(imFeld(feld))" @input="zahl($event, imFeld(feld))" />
+        </template>
+      </NegativQuadrat>
+    </template>
+
+    <template v-else-if="s.art === 'nBeste'">
+      <NegativKarten
+        :karten="s.karten.map(mz)" reihe :op="s.op" :plaetze="s.beste.map(() => '')" :ein="ein.slice(0, plaetze)" :marken="marken.slice(0, plaetze).map((_, i) => marke(i))" :gesperrt="gesperrt"
+        hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', [...e, ...ein.slice(plaetze)])"
+      />
+      <div v-if="s.rechnen" class="ns-antwort">
+        <label for="ns-ergebnis">Ergebnis:</label><VorzeichenKnopf :model-value="ein[plaetze] ?? ''" name="Ergebnis" :gesperrt="gesperrt" @update:model-value="(w) => setze(plaetze, w)" />
+        <input id="ns-ergebnis" type="text" inputmode="numeric" autocomplete="off" :value="ein[plaetze]" :disabled="gesperrt" :class="marke(plaetze)" @input="zahl($event, plaetze)" />
+      </div>
+    </template>
+
     <template v-else>
       <NegativThermometer v-if="s.art === 'nZahlen' && s.thermo" v-bind="s.thermo" />
       <NegativSkala v-if="s.art === 'nZahlen' && s.szene" :szene="s.szene" masse />
@@ -191,7 +224,7 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       <NegativMaschine v-if="s.art === 'nZahlen' && s.maschine" :rechnung="s.maschine.rechnung" :ein="s.maschine.ein === null ? '?' : mz(s.maschine.ein)" :aus="s.maschine.aus === null ? '?' : mz(s.maschine.aus)" :alt="`Maschine: ${s.maschine.rechnung}`" />
       <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="s.strahl.strich ?? 1" :schrift="s.strahl.schrift" :boegen="s.strahl.sprung ? [s.strahl.sprung] : []" :froesche="s.strahl.sprung ? [{ x: s.strahl.sprung[1] }] : []" alt="Zahlenstrahl" flach />
       <NegativStrahl v-if="s.art === 'nFrosch'" :von="s.strich ? s.von : s.von - (s.bis - s.von) * 0.06" :bis="s.strich ? s.bis : s.bis + (s.bis - s.von) * 0.06" :strich="s.strich" :schrift="s.schrift" :froesche="[{ x: s.wert }]" flach />
-      <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1 }">
+      <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1, 'ns-zahlen--rechts': s.art === 'nBeispiel' }">
         <div v-for="(f, i) in felder" :key="f.name" class="ns-antwort">
           <label :for="`ns-feld-${i}`">{{ f.name }}:</label>
           <VorzeichenKnopf :model-value="ein[i] ?? ''" :name="f.name" :gesperrt="gesperrt" @update:model-value="(w) => setze(i, w)" />
@@ -245,5 +278,5 @@ input.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast
 input.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
 @media (max-width: 600px) { .ns-zahlen--zwei { flex-direction: column; align-items: center; } .ns-zahlen--zwei .ns-antwort { flex-wrap: nowrap; } }
 /* Untereinander stehen die Felder genau übereinander */
-@media (max-width: 600px) { .ns-zahlen--zwei label { min-width: 6.5em; text-align: right; } }
+@media (max-width: 600px) { .ns-zahlen--zwei label { min-width: 6.5em; white-space: nowrap; text-align: right; } .ns-zahlen--rechts { width: fit-content; margin-inline: auto; align-items: flex-end; } }
 </style>

@@ -5,7 +5,8 @@ import { genauGleich, wirktGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
 import { lernzielVon, LERNZIELE_NEGATIV } from './lernziele'
 import { negativAuswahl, NEGATIV_NAMEN, NEGATIV_VORLAGEN } from './negativAufgaben'
-import { auswahlZahlen, klammer, liesDez, liesGanz, mz, nurDez, nurGanz, ohneBruch, rund, wechsle, type NegativSpiel } from './negativSpiel'
+import { NEGATIV_BEHAUPTUNGEN } from './negativStufe7'
+import { auswahlZahlen, FELDNAMEN, klammer, moeglich, regelStimmt, liesDez, liesGanz, mz, nurDez, nurGanz, ohneBruch, rund, wechsle, type NegativSpiel } from './negativSpiel'
 import { api } from './index'
 
 const alle = aufgabenPool.filter((a) => a.themaId === 'm13')
@@ -35,7 +36,7 @@ describe('Negative Zahlen: Aufbau', () => {
     for (const t of ['2 ⋅ 5 ⋅ 5 = 50.', '−3 ⋅ (−4) = 12', '3 − 8 = −5', '3 + 2 ⋅ (−4) = −5', '−36 ÷ (−9) = 4', '−2 ⋅ (5 − 9) + 3 = 11.', '0.5 ⋅ (−7) − 1.5 = −5', '−{1|2} ⋅ (4 − 10) = 3', '2.4 + 3.8 = 6.2.']) expect(falsch(t), t).toBeNull()
     for (const t of ['2 ⋅ 5 ⋅ 5 = 40.', '−3 ⋅ (−4) = −12', '3 − 8 = 5', '−36 ÷ (−9) = −4', '−2 ⋅ (5 − 9) + 3 = −5.', '0.5 ⋅ (−7) − 1.5 = −4.25', '−{1|2} ⋅ (4 − 10) = −3', '2.4 + 3.8 = 6.1.']) expect(falsch(t), t).not.toBeNull()
   })
-  it.each([1, 2, 3, 4, 5, 6])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+  it.each([1, 2, 3, 4, 5, 6, 7])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
     const typen = NEGATIV_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
     expect(typen).toHaveLength(4); expect(LERNZIELE_NEGATIV.filter((l) => l.stufe === stufe)).toHaveLength(2)
     expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
@@ -53,7 +54,7 @@ describe('Negative Zahlen: Aufbau', () => {
     }
   })
   it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp', async () => {
-    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, (i % 6 + 1) as 1 | 2 | 3 | 4 | 5 | 6); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, (i % 7 + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of NEGATIV_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm13', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
   })
   it('Eingabe: jedes Minuszeichen gilt, der Knopf wechselt das Vorzeichen', () => {
@@ -430,12 +431,89 @@ describe('Negative Zahlen, Level 6: Lösungen nachrechnen', () => {
   })
 })
 
+describe('Negative Zahlen, Level 7: Lösungen nachrechnen', () => {
+  const REIHEN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]
+  it('Magisches Quadrat: alle Summen gleich, nur mit den sichtbaren Zahlen lösbar, Tipps stimmen', () => {
+    for (const { a, s } of mit('nQuadrat')) {
+      const q = s.zahlen, l = spielLoesung(s); expect(new Set(q).size, a.id).toBe(9)
+      for (const r of REIHEN) expect(r.reduce((x, i) => x + q[i], 0), a.id).toBe(s.summe)
+      expect(s.summe).toBe(3 * q[4]); expect(!!s.fragtSumme).toBe(a.schwierigkeit === 3)
+      if (s.fragtSumme) expect(a.frage).toContain(`Fülle dann das Feld ${FELDNAMEN[s.offen[0]]}.`)
+      else expect(zahlen(a.frage)).toEqual([s.summe])
+      /* Feld für Feld lösen, bis nichts mehr fehlt */
+      const da = new Map(q.flatMap((n, i) => (s.offen.includes(i) || s.leer?.includes(i) ? [] : [[i, n]])))
+      for (let k = 0; k < 6; k++) for (const r of REIHEN) { const f = r.filter((i) => !da.has(i)); if (f.length === 1) da.set(f[0], s.summe - r.reduce((x, i) => x + (da.get(i) ?? 0), 0)) }
+      for (const i of s.offen) expect(da.get(i), a.id).toBe(q[i])
+      s.offen.forEach((f, i) => { const j = i + (s.fragtSumme ? 1 : 0), e = pruefeSpiel(s, l.map((x, k) => (k === j ? mz(q[f] + 2) : x))); expect(e.richtig).toBe(false); expect(e.rueck, a.id).toMatch(/^Die .+ hat jetzt die Summe/); expect(zahlen(e.rueck)).toEqual([s.summe + 2, s.summe]); expect(e.marken.filter((m) => m === 'fast')).toHaveLength(1) })
+      if (s.fragtSumme) { expect(pruefeSpiel(s, [mz(q[4]), l[1]]).rueck).toMatch(/nur die Zahl in der Mitte/); for (const w of [q[4], -s.summe, s.summe + 1]) ohneLoesung(a.id, pruefeSpiel(s, [mz(w), l[1]]).rueck, s.summe) }
+      for (const h of a.hinweise) for (const i of s.offen) ohneLoesung(a.id, h, q[i])
+    }
+  })
+  it('Das beste Ergebnis: alle Möglichkeiten durchprobiert', () => {
+    const legen = (k: number[], n: number): number[][] => (n ? k.flatMap((x) => legen(k.filter((y) => y !== x), n - 1).map((r) => [x, ...r])) : [[]])
+    for (const { a, s } of mit('nBeste')) {
+      const rechne = (l: number[]) => l.slice(1).reduce((x, y) => (s.op === '⋅' ? x * y : x - y), l[0]), alles = legen(s.karten, s.beste.length), werte = alles.map(rechne), soll = a.frage.includes('so gross') ? Math.max(...werte) : Math.min(...werte)
+      expect(rechne(s.beste), a.id).toBe(soll); expect(a.frage).toContain(s.op); expect(a.frage.split('□')).toHaveLength(s.beste.length + 1)
+      for (const l of alles) {
+        const e = pruefeSpiel(s, [...l.map(mz), ...(s.rechnen ? [mz(rechne(l))] : [])]); expect(e.richtig, `${a.id} ${l}`).toBe(rechne(l) === soll)
+        if (!e.richtig) { ohneLoesung(a.id, e.rueck, soll); expect(falsch(e.rueck), e.rueck).toBeNull(); expect(e.rueck).toMatch(/Es geht noch|Wann ist ein Produkt|Gesucht ist/) }
+      }
+      if (s.rechnen) for (const w of [-soll, soll + 1]) { const e = pruefeSpiel(s, [...s.beste.map(mz), mz(w)]); expect(e.richtig).toBe(false); expect(e.rueck).toMatch(/^Die Karten stimmen\./); ohneLoesung(a.id, e.rueck, soll) }
+      for (const h of a.hinweise) ohneLoesung(a.id, h, soll)
+    }
+  })
+  it('Immer, manchmal, nie: jede Behauptung mit vielen Zahlen geprüft', () => {
+    const N = [-7, -5, -3, -2, -1], P = [1, 2, 3, 5, 7], A = [...N, 0, ...P], zwei = (l: number[], m: number[], f: (a: number, b: number) => boolean) => l.flatMap((x) => m.map((y) => f(x, y)))
+    const PROBE: Record<string, boolean[]> = {
+      'Die Summe von zwei negativen Zahlen ist negativ.': zwei(N, N, (a, b) => a + b < 0), 'Eine negative Zahl ist kleiner als null.': N.map((a) => a < 0), 'Die Gegenzahl einer negativen Zahl ist positiv.': N.map((a) => -a > 0),
+      'Eine negative Zahl mal eine positive Zahl ist negativ.': zwei(N, P, (a, b) => a * b < 0), 'Eine Zahl und ihre Gegenzahl haben zusammen die Summe null.': A.map((a) => a + -a === 0),
+      'Die Summe von einer negativen und einer positiven Zahl ist negativ.': zwei(N, P, (a, b) => a + b < 0), 'Die Summe von einer negativen und einer positiven Zahl ist null.': zwei(N, P, (a, b) => a + b === 0), 'Eine Zahl ist grösser als ihre Gegenzahl.': A.map((a) => a > -a),
+      'Die Summe von zwei positiven Zahlen ist negativ.': zwei(P, P, (a, b) => a + b < 0), 'Eine negative Zahl ist grösser als eine positive Zahl.': zwei(N, P, (a, b) => a > b), 'Eine negative Zahl mal eine negative Zahl ist negativ.': zwei(N, N, (a, b) => a * b < 0), 'Die Summe von zwei negativen Zahlen ist null.': zwei(N, N, (a, b) => a + b === 0),
+      'Wenn ich eine negative Zahl subtrahiere, ist das Ergebnis grösser als die erste Zahl.': zwei(A, N, (a, b) => a - b > a), 'Eine negative Zahl minus eine positive Zahl ist negativ.': zwei(N, P, (a, b) => a - b < 0), 'Eine negative Zahl geteilt durch eine negative Zahl ist positiv.': zwei(N, N, (a, b) => a / b > 0),
+      'Eine positive Zahl minus eine grössere positive Zahl ist negativ.': P.flatMap((a) => P.filter((b) => b > a).map((b) => a - b < 0)), 'Die Differenz von zwei negativen Zahlen ist negativ.': zwei(N, N, (a, b) => a - b < 0),
+      'Das Produkt von zwei Zahlen ist grösser als jede der beiden Zahlen.': zwei(A, A, (a, b) => a * b > a && a * b > b), 'Die Summe von zwei Zahlen ist kleiner als jede der beiden Zahlen.': zwei(A, A, (a, b) => a + b < a && a + b < b),
+      'Die Summe von zwei negativen Zahlen und einer positiven Zahl ist negativ.': N.flatMap((c) => zwei(N, P, (a, b) => a + b + c < 0)), 'Wenn ich eine negative Zahl addiere, ist das Ergebnis grösser als die erste Zahl.': zwei(A, N, (a, b) => a + b > a),
+      'Das Produkt von drei negativen Zahlen ist positiv.': N.flatMap((c) => zwei(N, N, (a, b) => a * b * c > 0)), 'Eine positive Zahl minus eine negative Zahl ist negativ.': zwei(P, N, (a, b) => a - b < 0), 'Eine Zahl mal ihre Gegenzahl ist positiv.': A.map((a) => a * -a > 0), 'Eine Zahl mal sich selbst ist negativ.': A.map((a) => a * a < 0),
+    }
+    const l = [...NEGATIV_BEHAUPTUNGEN[1], ...NEGATIV_BEHAUPTUNGEN[2]]
+    expect(l.map((x) => x.text).sort()).toEqual(Object.keys(PROBE).sort())
+    for (const x of l) { const p = PROBE[x.text]; expect(p.every(Boolean) ? 'immer' : p.some(Boolean) ? 'manchmal' : 'nie', x.text).toBe(x.korb); expect(x.b.map((b) => b.ok)).toEqual(x.korb === 'immer' ? [true, true] : x.korb === 'nie' ? [false, false] : [true, false]); for (const b of x.b) expect(falsch(b.t)).toBeNull() }
+  })
+  it('Beispiel und Gegenbeispiel: die Behauptung aus dem Text neu gelesen', () => {
+    for (const { a, s } of mit('nBeispiel')) {
+      const n = zahlen(a.frage)[0] ?? 2, rechne = (x: number) => (/Gegenzahl/.test(a.frage) ? -x : /sich selbst/.test(a.frage) ? x * x : /addiere/.test(a.frage) ? x + n : /subtrahiere/.test(a.frage) ? x - n : /teile/.test(a.frage) ? x / n : x * n)
+      const wahr = (x: number) => (/grösser/.test(a.frage) ? rechne(x) > x : /kleiner/.test(a.frage) ? rechne(x) < x : /positiv/.test(a.frage) ? rechne(x) > 0 : rechne(x) < 0)
+      expect(wahr(s.ja) && !wahr(s.nein), a.frage).toBe(true)
+      for (const x of [-12, -9, -4, -1, -0.5, 0, 0.5, 1, 4, 9, 12]) {
+        expect(regelStimmt(s.regel, x), `${a.frage} ${x}`).toBe(wahr(x))
+        const e = pruefeSpiel(s, wahr(x) ? [mz(x), mz(x)] : [mz(x), mz(s.nein)]); expect(e.richtig).toBe(false); expect(falsch(e.rueck), e.rueck).toBeNull()
+        expect(e.rueck, a.frage).toMatch(wahr(x) ? /Hier stimmt die Behauptung\. Gesucht/ : /\?$/)
+      }
+      expect(pruefeSpiel(s, [mz(s.ja).replace('.', ','), mz(s.nein)]).richtig).toBe(true)
+    }
+  })
+  it('Vorzeichen-Krimi: Spuren aus dem Text neu gelesen, alle Eingaben geprüft', () => {
+    const W = [-4, -3, -2, -1, 1, 2, 3, 4], arten = new Set<string>()
+    for (const { a, s } of mit('nKrimi')) {
+      const n = s.farben.length, werte = Array.from({ length: n }).reduce<number[][]>((l) => l.flatMap((x) => W.map((w) => [...x, w])), [[]])
+      const passt = werte.filter((w) => s.spuren.every((x) => { const v = x.k.map((k) => w[k]), e = x.art === 'mal' ? v.reduce((p, q) => p * q, 1) : v.reduce((p, q) => p + q, 0); return x.art === 'groesser' ? v[0] > v[1] : x.ist === 0 ? e === 0 : e * x.ist! > 0 }))
+      const soll = s.farben.map((_, k) => (passt.every((w) => w[k] > 0) ? '+' : passt.every((w) => w[k] < 0) ? '−' : '?'))
+      expect(passt.length, a.id).toBeGreaterThan(0); expect(spielLoesung(s), a.id).toEqual(soll); arten.add(`${a.schwierigkeit}${soll.join('')}`)
+      if (a.schwierigkeit! < 3) { expect(soll).not.toContain('?'); expect(moeglich(s.spuren, n)).toHaveLength(1) } else expect(s.unsicher).toBe(true)
+      const eingaben = Array.from({ length: n }).reduce<string[][]>((l) => l.flatMap((x) => (s.unsicher ? ['+', '−', '?'] : ['+', '−']).map((w) => [...x, w])), [[]])
+      for (const e of eingaben) { const p = pruefeSpiel(s, e); expect(p.richtig, `${a.id} ${e}`).toBe(e.join() === soll.join()); if (!p.richtig) expect(p.rueck, a.id).toMatch(/^(Dann ist|Setze für|Überlege|Hier ist mehr|Prüfe jede)/) }
+    }
+    /* Man kann die Lösung nicht am Aufbau erraten */
+    for (const [g, m] of [[1, 4], [2, 6], [3, 6]]) expect([...arten].filter((x) => x.startsWith(String(g))).length).toBeGreaterThanOrEqual(m)
+  })
+})
+
 describe('Negative Zahlen: Erklärungen und Quiz', () => {
   it('jeder Weg endet mit der Aufgabe selbst, dann kommt eine andere', () => {
     for (const a of alle) {
       const k = erklaerungFuer(a)!.karten
       expect(k.length, a.id).toBeGreaterThanOrEqual(4); expect(k.length, a.id).toBeLessThanOrEqual(6)
-      expect(k[k.length - 2].auftrag, a.id).toBe(a.frage); expect(k[k.length - 1].neu, a.id).toBe(true); expect(k[k.length - 1].auftrag + k[k.length - 1].richtig, a.id).not.toBe(a.frage + a.antworten[a.richtig].text)
+      expect(k[k.length - 2].auftrag, a.id).toBe(a.frage); expect(k[k.length - 1].neu, a.id).toBe(true); const letzte = k[k.length - 1]; expect(letzte.auftrag + letzte.richtig + JSON.stringify(letzte.spiel), a.id).not.toBe(a.frage + a.antworten[a.richtig].text + JSON.stringify(a.spiel))
       for (const x of k) {
         expect(eingabeStimmt(x, x.richtig), `${a.id} ${x.titel}`).toBe(true)
         if (x.wahl) { expect(x.wahl).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl.length) }
