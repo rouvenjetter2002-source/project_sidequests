@@ -1,21 +1,15 @@
-interface Eintrag {
-  titel: string
-  anzahl: number
-  query: Record<string, string>
-  zeit: number
-}
-const schluessel = (id: string) => 'live-quiz:verlauf:' + id
-export function letzteQuiz(klassen: string[]): Eintrag[] {
-  return klassen.flatMap(id => {
+import type { QuizZuletzt } from '../api'
+
+/** Früher stand «Zuletzt gespielt» nur im Browser. Heute kommt es aus der Datenbank, das Alte wird nur noch gelesen. */
+export function quizAusBrowser(klassen: { id: string; name: string }[]): QuizZuletzt[] {
+  return klassen.flatMap(({ id, name }) => {
     try {
-      const daten: Eintrag[] = JSON.parse(localStorage.getItem(schluessel(id)) ?? '[]')
-      return daten.filter(q => q?.query?.klasse === id && typeof q.titel === 'string')
-    } catch { return [] }
-  }).sort((a,b) => b.zeit - a.zeit).slice(0, 5)
-}
-export function quizMerken(eintrag: Eintrag) {
-  const id = eintrag.query.klasse
-  const alt = letzteQuiz([id]).filter(q => q.titel !== eintrag.titel)
-  try { localStorage.setItem(schluessel(id), JSON.stringify([eintrag, ...alt].slice(0, 5))) }
-  catch { /* Der Verlauf ist optional. */ }
+      const daten = JSON.parse(localStorage.getItem('live-quiz:verlauf:' + id) ?? '[]') as { titel: string; anzahl: number; zeit: number; query: Record<string, string> }[]
+      return daten
+        .filter((q) => q?.query?.klasse === id && typeof q.titel === 'string')
+        .map((q) => ({ titel: q.titel, klasse: name, anzahl: q.anzahl, zeit: new Date(q.zeit).toISOString(), auswahl: q.query }))
+    } catch {
+      return []
+    }
+  })
 }

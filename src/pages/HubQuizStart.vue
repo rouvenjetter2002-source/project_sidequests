@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { quizVerschieben, hubKlassenLaden, hubKursErstellen, hubKurseLaden, hubThemaErstellen, hubThemenLaden, themennameFehler, type HubKurs, type HubThema } from '../api'
+import { quizVerschieben, quizZuletzt, type QuizZuletzt, hubKlassenLaden, hubKursErstellen, hubKurseLaden, hubThemaErstellen, hubThemenLaden, themennameFehler, type HubKurs, type HubThema } from '../api'
 import QuizMotiv from '../components/hub/QuizMotiv.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppButton from '../components/ui/AppButton.vue'
-import { letzteQuiz } from '../composables/quizVerlauf'
+import { quizAusBrowser } from '../composables/quizVerlauf'
 
 const router = useRouter()
 const karten = [
@@ -16,7 +16,7 @@ const karten = [
 const sammlung = 'Meine Quiz'
 const kurs = ref<HubKurs>()
 const liste = ref<HubThema[]>([])
-const letzte = ref<ReturnType<typeof letzteQuiz>>([])
+const letzte = ref<QuizZuletzt[]>([])
 const titel = ref('')
 const name = computed(() => titel.value.trim().replace(/\s+/g, ' '))
 const fehler = ref('')
@@ -25,8 +25,10 @@ const speichern = ref(false)
 const ansicht = ref<'neu' | undefined>(router.currentRoute.value.query.neu ? 'neu' : undefined)
 onMounted(async () => {
   try {
-    const [kurse, klassen] = await Promise.all([hubKurseLaden(), hubKlassenLaden()])
-    letzte.value = letzteQuiz(klassen.map(k => k.id))
+    const [kurse, klassen, gespielt] = await Promise.all([hubKurseLaden(), hubKlassenLaden(), quizZuletzt().catch(() => [])])
+    /* Was früher nur in diesem Browser stand, bleibt sichtbar, bis es von neueren Quiz verdrängt wird */
+    const alte = quizAusBrowser(klassen).filter(a => !gespielt.some(g => g.titel === a.titel && g.auswahl.klasse === a.auswahl.klasse))
+    letzte.value = [...gespielt, ...alte].sort((a, b) => Date.parse(b.zeit) - Date.parse(a.zeit)).slice(0, 5)
     kurs.value = kurse.find(k => k.name === sammlung)
     if (kurs.value) liste.value = await hubThemenLaden(kurs.value.id)
   } catch { fehler.value = 'Quiz konnten nicht geladen werden. Lade die Seite erneut.'; return }
@@ -84,11 +86,11 @@ async function erstellen() {
     </form>
     <template v-else>
       <h2>Zuletzt gespielt</h2>
-      <p v-if="!letzte.length && !laden">Hier findest du Quiz, die du in diesem Browser gestartet hast.</p>
-      <div v-for="q in letzte" :key="q.zeit" class="zeile">
-        <QuizMotiv :art="q.query.thema ? 'neu' : 'kurs'" class="mini"/>
-        <div><strong>{{ q.titel }}</strong><small>{{ q.anzahl }} {{ q.anzahl === 1 ? 'Frage' : 'Fragen' }} · {{ new Date(q.zeit).toLocaleDateString('de-CH') }}</small></div>
-        <AppButton text="Spielen" @click="router.push({ query: q.query })"/>
+      <p v-if="!letzte.length && !laden">Hier findest du deine letzten Quiz.</p>
+      <div v-for="q in letzte" :key="q.zeit + q.titel" class="zeile">
+        <QuizMotiv :art="q.auswahl.thema ? 'neu' : 'kurs'" class="mini"/>
+        <div><strong>{{ q.titel }}</strong><small>{{ q.klasse }} · {{ q.anzahl }} {{ q.anzahl === 1 ? 'Frage' : 'Fragen' }} · {{ new Date(q.zeit).toLocaleDateString('de-CH') }}</small></div>
+        <AppButton text="Spielen" @click="router.push({ query: q.auswahl })"/>
       </div>
     </template>
   </section>

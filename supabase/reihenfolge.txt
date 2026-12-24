@@ -107,3 +107,4 @@
 20270218_aktivitaet_alle_coins.sql
 20270219_lernen_schalter.sql
 20270220_kurs_bereiche.sql
+20270221_quiz_zuletzt_gespielt.sql
