@@ -3,6 +3,7 @@ import { lektionSchritte, lektionSeedsFuerPlatz } from './lektionSchritte'
 import { anzahlSchritte, LEKTIONEN as ALLE } from './lektionen'
 import { leitStation, type Theorie, type TheorieBild } from './lernenTheorie'
 import { rechnungenStimmen } from './rechnungTest'
+import { termStimmt } from './termEingabe'
 import { termGleich } from './termPruefen'
 
 const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben']
@@ -36,7 +37,7 @@ describe('Jeder Schritt läuft Theorie → Erarbeiten → Üben', () => {
         for (const x of fragen) {
           const f = x.frage!
           if (f.art === 'zahl') expect(f.richtig).toMatch(/^\d+$/)
-          else expect(termGleich(f.richtig, f.richtig)).toBe(true)
+          else expect((f.richtig.includes('n') ? termGleich : termStimmt)(f.richtig, f.richtig)).toBe(true)
           /* Tipp, Satz und Tafel verraten die Antwort nicht als Ergebnis */
           expect(`${x.text} ${f.tipp} ${(x.tafel ?? []).join(' ')}`).not.toContain(`= ${f.richtig}`+'.')
           if (f.art === 'term') expect(f.tipp + x.text).not.toContain(f.richtig)
