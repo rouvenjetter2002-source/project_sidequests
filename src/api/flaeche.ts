@@ -33,7 +33,7 @@ export function lochBild(L: string, s: number, tt: number): Bild {
 export function paraBild(L: string, h: number): Bild {
   return {
     alt: `Parallelogramm mit der Grundseite ${L} und der Höhe ${h}.`,
-    svg: rahmen(`<polygon points="80,124 230,124 260,24 110,24" fill="${ROSA}" fill-opacity="0.9" stroke="${RAND}" stroke-width="2.5"/><line x1="110" y1="24" x2="110" y2="124" stroke="${RAND}" stroke-width="2" stroke-dasharray="6 4"/>${t(155, 146, L)}${t(100, 80, String(h), 18, 'end')}`),
+    svg: rahmen(`<polygon points="80,124 230,124 260,24 110,24" fill="${ROSA}" fill-opacity="0.9" stroke="${RAND}" stroke-width="2.5"/><line x1="110" y1="24" x2="110" y2="124" stroke="${RAND}" stroke-width="2" stroke-dasharray="6 4"/>${t(155, 146, L)}${t(118, 80, String(h), 18, 'start')}`),
   }
 }
 export function dreieckBild(L: string, h: number): Bild {

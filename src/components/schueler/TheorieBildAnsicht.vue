@@ -15,6 +15,7 @@ import SprungStrahl from './SprungStrahl.vue'
 import FolgeBild from './FolgeBild.vue'
 import FigurFeld from './FigurFeld.vue'
 import KoerperFeld from './KoerperFeld.vue'
+import SchraegFeld from './SchraegFeld.vue'
 import TermBild from './TermBild.vue'
 import GraphFeld from './GraphFeld.vue'
 import WegBild from './WegBild.vue'
@@ -110,6 +111,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
   <FigurFeld v-else-if="b.art === 'figur'" :bild="b" :still="still" />
 
   <KoerperFeld v-else-if="b.art === 'koerper'" :bild="b" :still="still" />
+
+  <SchraegFeld v-else-if="b.art === 'schraeg'" :bild="b" :still="still" />
 
   <WegBild v-else-if="b.art === 'weg'" :bild="b" :still="still" />
 

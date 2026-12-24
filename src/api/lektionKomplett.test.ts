@@ -9,9 +9,9 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen']
 /** Abgenommen, aber noch nicht freigeschaltet: Die Lehrperson entscheidet, wann die Kinder sie sehen */
-const WARTET: string[] = []
+const WARTET: string[] = ['m6-10-flaechen-volumen']
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
 const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks', 'rTerm', 'rTabelle', 'rFinden', 'rKette', 'rLesen', 'rGegen', 'rBeweis']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
@@ -68,7 +68,7 @@ for (const id of FERTIG) {
       it(`${niveau}: Wer von Figuren einer Folge liest, sieht sie oder alle ihre Zahlen`, () => {
         for (const z of ziele) for (const a of aufgabenPool.filter((x) => gehoertZu(x, z))) {
           if (!/Figur|Folge/.test(a.frage)) continue
-          const sichtbar = !!(a.folge || a.legen || a.plaettchenFolge || a.zahl?.reihe || a.tabelle || /Folge|Figuren/.test(a.bild?.alt ?? ''))
+          const sichtbar = !!(a.folge || a.legen || a.plaettchenFolge || a.zahl?.reihe || a.tabelle || (/^(figur|flaeche)-/.test(a.vorlage ?? '') && a.bild) || /Folge|Figuren/.test(a.bild?.alt ?? ''))
           const alleZahlen = (a.frage.match(/\d+/g) ?? []).length >= 2 || a.antworten.length >= 4
           expect(sichtbar || alleZahlen, `${a.id}: ${a.frage}`).toBe(true)
           if (a.vorlage?.startsWith('quadrat-') && a.vorlage !== 'quadrat-fliesen' && !/^Bei welcher Folge/.test(a.frage)) expect(a.plaettchenFolge, a.id).toBeDefined()

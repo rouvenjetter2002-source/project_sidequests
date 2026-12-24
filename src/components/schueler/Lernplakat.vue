@@ -17,6 +17,8 @@ import { MERKSATZ_RAUM, quader, type KoerperBild } from '../../api/lernenSek2L4R
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
 import KoerperFeld from './KoerperFeld.vue'
+import SchraegFeld from './SchraegFeld.vue'
+import { dreieck, MERKSATZ_SCHRAEG, para, type SchraegBild } from '../../api/lernenSek2L4Schraeg'
 import { packungBild } from '../../api/lernenSek2L3Klammer'
 import { stabBild } from '../../api/lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
@@ -34,7 +36,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'koerper'; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'koerper' | 'schraeg'; schraeg?: SchraegBild[]; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -172,6 +174,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Länge, Breite und Höhe zusammenzählen: n+5.', ja: 'Beim Rauminhalt rechnest du ⋅: 6n.' },
       { nein: 'Die Länge zur Scheibe dazuzählen: n+6.', ja: 'Jede der n Scheiben hat 6 Würfel: 6n.' },
+    ],
+  },
+  'tv-6-4-schraeg': {
+    titel: 'Dreieck, Parallelogramm, Trapez',
+    satz: MERKSATZ_SCHRAEG,
+    chips: [],
+    bild: 'schraeg',
+    schraeg: [para('n', { a: 1, z: 0 }, 3, { schnitt: true, verschoben: true, term: 'Parallelogramm: 3n' }), dreieck('n', { a: 4, z: 0 }, 3, { feldZwei: true, zweite: true, term: 'ein Dreieck: 6n' })],
+    schritte: [
+      { text: 'Beim Parallelogramm passt das schräge Stück auf die andere Seite. Es wird ein Rechteck.', rechnung: 'Grundseite n, Höhe 3: 3n' },
+      { text: 'Zwei gleiche Dreiecke sind zusammen ein Parallelogramm.', rechnung: 'Grundseite 4n, Höhe 3: 12n' },
+      { text: 'Ein Dreieck ist die Hälfte davon.', rechnung: '6n' },
+      { text: 'Beim Trapez zählst du zuerst die parallelen Seiten zusammen.', rechnung: 'n und n+2: 2n+2' },
+    ],
+    fehler: [
+      { nein: 'Beim Dreieck das Halbieren vergessen: 12n.', ja: '12n ist das Parallelogramm. Ein Dreieck ist die Hälfte: 6n.' },
+      { nein: 'Mit der schrägen Seite rechnen.', ja: 'Die Höhe steht senkrecht auf der Grundseite.' },
     ],
   },
   'tv-5-4-umfang': {
@@ -680,6 +699,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
+        <div v-else-if="inhalt.schraeg" class="lp__theorie" role="group" aria-label="Parallelogramm und Dreieck"><SchraegFeld v-for="(b, i) in inhalt.schraeg" :key="i" :bild="b" still /></div>
         <div v-else-if="inhalt.term" class="lp__theorie" role="group" aria-label="Murmeln und Säcke"><TermBild :bild="inhalt.term" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
