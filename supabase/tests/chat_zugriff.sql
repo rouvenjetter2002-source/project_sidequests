@@ -15,6 +15,7 @@ declare
  a uuid:='00000000-0000-0000-0000-0000000000c1';
  d text:=a||'/'||k||'/'||a||'/'||gen_random_uuid()||'.pdf';
  n bigint;
+ w uuid;
 begin
  perform pg_temp.als('a1');
  assert not public.chat_schalter(k);
@@ -57,6 +58,40 @@ begin
  perform pg_temp.als('a1');
  assert public.chat_liste()->0->>'wartet'='true';
  assert public.chat_liste()->0->>'aufgabe_art' is null;
+ /* Whiteboard: nur die Lehrperson schickt es, nur dieses Kind liest es, immer der neuste Stand */
+ insert into public.klassen_whiteboards(klasse_id,name) values(k,'Für Testkind') returning id into w;
+ perform pg_temp.als('c1');
+ begin
+   perform public.chat_dialog(k,a,'Tafel',p_tafel=>w);
+   raise exception 'Kind konnte ein Whiteboard schicken';
+ exception when others then assert sqlerrm='Ungültiges Whiteboard'; end;
+ begin
+   perform public.chat_tafel(k,a,w);
+   raise exception 'Nicht geschicktes Blatt lesbar';
+ exception when others then assert sqlerrm='Kein Zugriff'; end;
+ perform pg_temp.als('a1');
+ begin
+   perform public.chat_dialog(k,a,'Tafel',p_tafel=>gen_random_uuid());
+   raise exception 'Fremdes Blatt möglich';
+ exception when others then assert sqlerrm='Ungültiges Whiteboard'; end;
+ assert public.chat_dialog(k,a,'Tafel',p_tafel=>w)->-1->>'tafel'=w::text;
+ update public.klassen_whiteboards set inhalt='[2]' where id=w;
+ perform pg_temp.als('c1');
+ assert public.chat_tafel(k,a,w)->'teile'='[2]';
+ assert not public.chat_tafel(k,a,w,(public.chat_tafel(k,a,w)->>'zeit')::timestamptz) ? 'teile';
+ assert not exists(select from public.klassen_whiteboards where id=w);
+ perform pg_temp.als('c2');
+ begin
+   perform public.chat_tafel(k,a,w);
+   raise exception 'Anderes Kind liest mit';
+ exception when others then assert sqlerrm='Kein Zugriff'; end;
+ begin
+   perform public.chat_tafel(k,'00000000-0000-0000-0000-0000000000c2',w);
+   raise exception 'Anderes Kind liest über das eigene Gespräch';
+ exception when others then assert sqlerrm='Kein Zugriff'; end;
+ perform pg_temp.als('a1');
+ delete from public.klassen_whiteboards where id=w;
+ assert public.chat_tafel(k,a,w) is null;
  perform public.chat_schalter(k,false);
  assert not public.chat_datei(d,false);
  assert public.chat_liste()='[]';

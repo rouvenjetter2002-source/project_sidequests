@@ -70,7 +70,7 @@ import {
 
 import HubLiveTeilen from './HubLiveTeilen.vue'
 import type { TafelBild } from '../../api'
-const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean; lesemodus?: Kamera }>()
+const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean; lesemodus?: Kamera; ohneBeamer?: boolean }>()
 const emit = defineEmits<{ zeichnen: [strich: TafelStrich] }>()
 const teile = defineModel<TafelTeil[]>('teile', { required: true })
 const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
@@ -840,7 +840,7 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
       <HubTafelAuswahl v-if="!folgen && !lesemodus" :hat-aufgabe="!!aufgabe" :voll="!aufgabe && teile.length >= TEILE_MAX" @einsetzen="einsetzen" />
       <HubLiveTeilen v-if="klasseId" :klasse="klasseId" :bild="{ teile, hintergrund, sicht }"
         @striche="neu => aendern([...teile, ...neu])" />
-      <AppButton v-if="!folgen && !lesemodus"
+      <AppButton v-if="!folgen && !lesemodus && !ohneBeamer"
         class="beamerknopf"
         :variante="vollbild ? 'sekundaer' : 'primaer'"
         :icon="vollbild ? 'vollbild-aus' : 'vollbild'"

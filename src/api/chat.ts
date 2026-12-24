@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { Aufgabe, KursFarbe } from './types'
+import { teileAus, type TafelHintergrund, type TafelTeil } from './whiteboard'
 
 /** Die Aufgabe, wie das Kind sie beim Fragen sah: dieselben Angaben wie bei «Aufgaben anschauen» */
 export interface ChatAnsicht {
@@ -18,6 +19,8 @@ export interface Kontakt {
 }
 export interface Nachricht {
   id:number; zeit:string; lehrer:boolean; inhalt:string; frage:string|null; datei:string|null; erledigt:boolean; ansicht?:ChatAnsicht|null
+  /** Kennung des geschickten Whiteboards */
+  tafel?:string|null
 }
 async function rpc<T>(name:string, args:Record<string,unknown> = {}):Promise<T> {
   const {data,error}=await supabase().rpc(name,args)
@@ -26,8 +29,16 @@ async function rpc<T>(name:string, args:Record<string,unknown> = {}):Promise<T> 
 }
 export const chatSchalter=(k:string,wert?:boolean)=>rpc<boolean>('chat_schalter',{k,wert})
 export const chatListe=()=>rpc<Kontakt[]>('chat_liste')
-export function chatDialog(c:Kontakt, extra:{nachricht?:string; aufgabe?:string; p_ansicht?:ChatAnsicht; anhang?:string; gesehen?:number; fertig?:boolean; vor?:number}={}) {
+export function chatDialog(c:Kontakt, extra:{nachricht?:string; aufgabe?:string; p_ansicht?:ChatAnsicht; anhang?:string; p_tafel?:string; gesehen?:number; fertig?:boolean; vor?:number}={}) {
   return rpc<Nachricht[]>('chat_dialog',{k:c.klasse,s:c.kind,...extra})
+}
+export interface ChatTafelStand { zeit:string; name:string; hintergrund:TafelHintergrund; teile:TafelTeil[] }
+/** Ein geschicktes Whiteboard. «unveraendert», wenn der Browser den neusten Stand schon hat, null, wenn es gelöscht wurde */
+export async function chatTafel(c:Kontakt, blatt:string, seit?:string):Promise<ChatTafelStand|'unveraendert'|null> {
+  const d=await rpc<(Partial<ChatTafelStand>&{zeit:string})|null>('chat_tafel',{k:c.klasse,s:c.kind,blatt,seit})
+  if(!d) return null
+  if(!d.teile) return 'unveraendert'
+  return {zeit:d.zeit,name:d.name ?? 'Whiteboard',hintergrund:d.hintergrund ?? 'leer',teile:teileAus(d.teile)}
 }
 const formate:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','application/pdf':'pdf'}
 export async function chatUpload(c:Kontakt,f:File) {
