@@ -48,6 +48,13 @@ export type NBild =
   /** Danach läuft eine Zahl durch die Maschine: vorwärts, oder rückwärts von rechts nach links. «still»: Es läuft nichts, und die gesuchte Zahl bleibt verdeckt */
   | { art: 'maschine'; rechnung: string; ein: number; aus: number; gesucht: 'ein' | 'aus'; lauf: 'vor' | 'rueck' | 'still' }
 
+  /** Zahlenstrahl mit ganzen Zahlen, darunter das Stück ab «stueck» unter der Lupe. «stueck»: Danach leuchtet das Stück und wird gross. «huepfen»: Danach hüpft der Frosch vom rechten Rand Strich für Strich zu «wert» */
+  | { art: 'lupe'; von: number; bis: number; stueck: number; teile: number; wert: number; tut: 'stueck' | 'huepfen' }
+  /** Danach rutschen Karten auf ihre Plätze auf dem Zahlenstrahl. «da»: Diese liegen schon. Ein Bruch steht als {3|4} */
+  | { art: 'punkte'; von: number; bis: number; strich: number; schrift: number[]; da: [string, number][]; neu: [string, number][] }
+  /** Eine Rechnung, die Zeile für Zeile kürzer wird: vor dem Teil, der Teil, nach dem Teil. Danach leuchtet der Teil der letzten Zeile auf, oder die Zeile «neu» rutscht herunter */
+  | { art: 'schritt'; zeilen: [string, string, string][]; neu?: boolean; /** So viele Zeilen haben Platz */ platz: number }
+
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
 

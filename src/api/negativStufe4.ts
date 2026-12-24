@@ -5,7 +5,7 @@ import type { ErkKarte } from './erklaerungKarte'
 import { von } from './grundStufe1'
 import { feld, sammle, waehle, wk, zahlwort, zk, type NBild, type NErzeuger } from './negativBau'
 import { sicht } from './negativStufe3'
-import { klammer, mz, type NFeld } from './negativSpiel'
+import { klammer, mz, ohneBruch, type NFeld } from './negativSpiel'
 
 export const term = (a: number, op: '+' | '−' | '⋅' | '÷', b: number) => `${mz(a)} ${op} ${klammer(b)}`
 /** Die Rechnung bricht am Zeilenende nicht um */
@@ -14,7 +14,7 @@ const paare = (n: number) => zahlwort(n, 'Paar', 'Paare')
 const minusP = (n: number) => zahlwort(n, 'Minus-Plättchen', 'Minus-Plättchen')
 const plusP = (n: number) => zahlwort(n, 'Plus-Plättchen', 'Plus-Plättchen')
 /** Kommt die Zahl im Text vor? Dann würde der Tipp die Lösung verraten */
-export const nennt = (t: string, n: number) => ((t.match(/−?\d+/g) ?? []) as string[]).includes(mz(n))
+export const nennt = (t: string, n: number) => ((ohneBruch(t).match(/−?\d+(?:\.\d+)?/g) ?? []) as string[]).includes(mz(n))
 /** Tipps, in denen die Lösung stehen würde, fallen weg */
 export const sauber = (name: string, wert: number, vorzeichen: string, l: [number, string][]) => feld(name, wert, vorzeichen, l.filter(([, t]) => !nennt(t, wert)))
 /** Plättchen einer Zahl: [Plus, Minus] */
