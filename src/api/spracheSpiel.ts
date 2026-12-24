@@ -5,7 +5,7 @@ import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
 /** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe), 5 Partikel, ab 6 die Fälle, ab 10 die Formen des Verbs, ab 12 die Zeitformen */
-export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv', 'Personalform', 'Infinitiv', 'Präsens', 'Präteritum'] as const
+export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv', 'Personalform', 'Infinitiv', 'Präsens', 'Präteritum', 'Perfekt'] as const
 /** Die vier Fälle und ihre Fragen, in der Reihenfolge des Unterrichts */
 export const FALLNAMEN = ['Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'] as const
 export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as const

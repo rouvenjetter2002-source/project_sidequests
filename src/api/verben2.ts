@@ -16,9 +16,9 @@ const PRAESENS = 12, PRAETERITUM = 13
 
 /* ---------- Formen ---------- */
 /** Unregelmässige Verben: Infinitiv, Präteritum, Partizip */
-const UNREGELMAESSIG = new Map(`beginnen begann begonnen|beissen biss gebissen|biegen bog gebogen|bieten bot geboten|binden band gebunden|bitten bat gebeten|blasen blies geblasen|bleiben blieb geblieben|brechen brach gebrochen|brennen brannte gebrannt|bringen brachte gebracht|denken dachte gedacht|erschrecken erschrak erschrocken|essen ass gegessen|fahren fuhr gefahren|fallen fiel gefallen|fangen fing gefangen|finden fand gefunden|fliegen flog geflogen|fliehen floh geflohen|fressen frass gefressen|frieren fror gefroren|geben gab gegeben|gehen ging gegangen|gewinnen gewann gewonnen|giessen goss gegossen|graben grub gegraben|greifen griff gegriffen|haben hatte gehabt|halten hielt gehalten|heben hob gehoben|helfen half geholfen|kennen kannte gekannt|kommen kam gekommen|kriechen kroch gekrochen|laden lud geladen|lassen liess gelassen|laufen lief gelaufen|lesen las gelesen|liegen lag gelegen|nehmen nahm genommen|nennen nannte genannt|pfeifen pfiff gepfiffen|reissen riss gerissen|reiten ritt geritten|rennen rannte gerannt|rufen rief gerufen|scheinen schien geschienen|schieben schob geschoben|schiessen schoss geschossen|schlafen schlief geschlafen|schlagen schlug geschlagen|schleichen schlich geschlichen|schliessen schloss geschlossen|schneiden schnitt geschnitten|schreiben schrieb geschrieben|schreien schrie geschrien|schweigen schwieg geschwiegen|schwimmen schwamm geschwommen|sehen sah gesehen|sein war gewesen|singen sang gesungen|sinken sank gesunken|sitzen sass gesessen|sprechen sprach gesprochen|springen sprang gesprungen|stehen stand gestanden|stehlen stahl gestohlen|steigen stieg gestiegen|streiten stritt gestritten|tragen trug getragen|treffen traf getroffen|treten trat getreten|trinken trank getrunken|tun tat getan|verlieren verlor verloren|verschwinden verschwand verschwunden|vergessen vergass vergessen|wachsen wuchs gewachsen|waschen wusch gewaschen|werfen warf geworfen|wissen wusste gewusst|ziehen zog gezogen|zerreissen zerriss zerrissen|verstehen verstand verstanden|entkommen entkam entkommen`
+const UNREGELMAESSIG = new Map(`beginnen begann begonnen|beissen biss gebissen|biegen bog gebogen|bieten bot geboten|binden band gebunden|bitten bat gebeten|blasen blies geblasen|bleiben blieb geblieben|brechen brach gebrochen|brennen brannte gebrannt|bringen brachte gebracht|denken dachte gedacht|erschrecken erschrak erschrocken|essen ass gegessen|fahren fuhr gefahren|fallen fiel gefallen|fangen fing gefangen|finden fand gefunden|fliegen flog geflogen|fliehen floh geflohen|fressen frass gefressen|frieren fror gefroren|geben gab gegeben|gehen ging gegangen|gewinnen gewann gewonnen|giessen goss gegossen|graben grub gegraben|greifen griff gegriffen|haben hatte gehabt|halten hielt gehalten|heben hob gehoben|helfen half geholfen|kennen kannte gekannt|kommen kam gekommen|kriechen kroch gekrochen|laden lud geladen|lassen liess gelassen|laufen lief gelaufen|lesen las gelesen|liegen lag gelegen|nehmen nahm genommen|nennen nannte genannt|pfeifen pfiff gepfiffen|reissen riss gerissen|reiten ritt geritten|rennen rannte gerannt|rufen rief gerufen|scheinen schien geschienen|schieben schob geschoben|schiessen schoss geschossen|schlafen schlief geschlafen|schlagen schlug geschlagen|schleichen schlich geschlichen|schliessen schloss geschlossen|schneiden schnitt geschnitten|schreiben schrieb geschrieben|schreien schrie geschrien|schweigen schwieg geschwiegen|schwimmen schwamm geschwommen|sehen sah gesehen|sein war gewesen|singen sang gesungen|sinken sank gesunken|sitzen sass gesessen|sprechen sprach gesprochen|springen sprang gesprungen|stehen stand gestanden|stehlen stahl gestohlen|steigen stieg gestiegen|streiten stritt gestritten|tragen trug getragen|treffen traf getroffen|treten trat getreten|trinken trank getrunken|tun tat getan|verlieren verlor verloren|verschwinden verschwand verschwunden|vergessen vergass vergessen|wachsen wuchs gewachsen|waschen wusch gewaschen|werfen warf geworfen|wissen wusste gewusst|ziehen zog gezogen|zerreissen zerriss zerrissen|verstehen verstand verstanden|entkommen entkam entkommen|bekommen bekam bekommen|besprechen besprach besprochen|entscheiden entschied entschieden|erfinden erfand erfunden|erkennen erkannte erkannt|verbieten verbot verboten`
   .split('|').map((x) => { const [v, h, t] = x.split(' '); return [v, [h, t] as const] }))
-const mitE = (v: string) => (MIT_E.test(stammVon(v)) ? 'e' : '')
+export const mitE = (v: string) => (MIT_E.test(stammVon(v)) ? 'e' : '')
 const mehrzahl = (p: Person) => p === 3 || p === 5
 export const unregelmaessig = (v: string) => UNREGELMAESSIG.has(v)
 /** Präteritum für ich, er, wir und sie */
@@ -26,7 +26,9 @@ export function praeteritum(v: string, p: Person = 2): string {
   const h = UNREGELMAESSIG.get(v)?.[0] ?? `${stammVon(v)}${mitE(v)}te`
   return mehrzahl(p) ? `${h}${h.endsWith('e') ? 'n' : 'en'}` : h
 }
-const partizip = (v: string) => UNREGELMAESSIG.get(v)?.[1] ?? `${/^(be|er|ver|ent)(?!ll)|ieren$/.test(v) ? '' : 'ge'}${stammVon(v)}${mitE(v)}t`
+/** Diese Verben bekommen kein «ge». Bei «beten» und «ernten» gehört der Anfang zum Stamm */
+export const ohneGe = (v: string) => /^(be|er|ver|zer|ent)|ieren$/.test(v) && !/^(beissen|bellen|beten|ernten|erben)$/.test(v)
+export const partizip = (v: string) => UNREGELMAESSIG.get(v)?.[1] ?? `${ohneGe(v) ? '' : 'ge'}${stammVon(v)}${mitE(v)}t`
 /** So würde ein Kind das Verb regelmässig machen: gehte, rennte */
 const mitTe = (v: string, p: Person) => `${stammVon(v)}${mitE(v)}te${mehrzahl(p) ? 'n' : ''}`
 const WER = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'] as const
@@ -61,13 +63,21 @@ const POOL: [string, string][] = [
   ['suchen zeigen wohnen packen träumen klettern putzen fühlen legen brauchen wünschen schicken', 'finden helfen ziehen sitzen liegen fliegen bleiben fallen nehmen treffen werfen stehen'],
   ['arbeiten antworten rechnen warten reden öffnen leiten retten zeichnen atmen landen melden', 'denken rufen bringen rennen kennen brennen nennen wissen steigen bitten schneiden reiten'],
 ]
+/** Jedes Verb kommt gleich oft vor: Die Liste wird der Reihe nach verteilt und immer wieder gemischt */
+export function stapel(z: () => number, l: string[]) {
+  let da: string[] = []
+  return (k: number, sperre: string[] = []) => Array.from({ length: k }, () => {
+    if (!da.some((x) => !sperre.includes(x))) da = [...da, ...mische(z, l)]
+    const i = da.findIndex((x) => !sperre.includes(x)), w = da.splice(i, 1)[0]
+    sperre.push(w)
+    return w
+  })
+}
 function sortieren(s: Schwierigkeit): Roh[] {
   const z = zufallVon(9920 + s), [gut, un] = POOL[s - 1].map((t) => t.split(' ')), n = s + 3
-  /* Jedes Verb kommt gleich oft vor: Die Listen werden der Reihe nach verteilt und immer wieder gemischt */
-  const stapel = (l: string[]) => { let da: string[] = []; return (k: number, sperre: string[]) => Array.from({ length: k }, () => { if (!da.some((x) => !sperre.includes(x))) da = [...da, ...mische(z, l)]; const i = da.findIndex((x) => !sperre.includes(x)), w = da.splice(i, 1)[0]; sperre.push(w); return w }) }
-  const nimmGut = stapel(gut), nimmUn = stapel(un)
+  const nimmGut = stapel(z, gut), nimmUn = stapel(z, un)
   return Array.from({ length: 24 }, (_, i): Roh => {
-    const u = Math.floor(n / 2) + (n % 2 && i % 2 ? 1 : 0) + (i % 6 === 5 ? (s === 1 ? -1 : 1) : 0), karten = mische(z, [...nimmUn(u, []), ...nimmGut(n - u, [])]), erstes = karten.find(unregelmaessig)!
+    const u = Math.floor(n / 2) + (n % 2 && i % 2 ? 1 : 0) + (i % 6 === 5 ? (s === 1 ? -1 : 1) : 0), karten = mische(z, [...nimmUn(u), ...nimmGut(n - u)]), erstes = karten.find(unregelmaessig)!
     const liste = (x: boolean) => karten.filter((v) => unregelmaessig(v) === x).map((v) => `${v} (${praeteritum(v)})`).join(', ')
     return {
       art: `s${s}`, frage: 'Wie heisst das Verb gestern? Lege jede Karte in den richtigen Korb.', weg: `Regelmässig: ${liste(false)}. Unregelmässig: ${liste(true)}.`,
