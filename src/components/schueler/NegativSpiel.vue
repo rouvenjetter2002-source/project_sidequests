@@ -1,11 +1,14 @@
 <script setup lang="ts">
-/* Handlungen zu «Negative Zahlen»: Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen.
+/* Handlungen zu «Negative Zahlen»: Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen,
+   Zahlen ordnen und bauen, passende Zahlen antippen, den Frosch spiegeln.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
-import { liesGanz, mz, nurGanz } from '../../api/negativSpiel'
+import { auswahlZahlen, liesGanz, mz, nurGanz } from '../../api/negativSpiel'
+import NegativKarten from './NegativKarten.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativSkala from './NegativSkala.vue'
+import NegativSpiegel from './NegativSpiegel.vue'
 import NegativStrahl from './NegativStrahl.vue'
 import NegativThermometer from './NegativThermometer.vue'
 import VorzeichenKnopf from './VorzeichenKnopf.vue'
@@ -20,7 +23,7 @@ function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
 
 /* ---------- Zahlenfelder ---------- */
-const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nFrosch' ? [{ name: 'Zahl', einheit: '' }] : []))
+const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' ? [{ name: 'Zahl', einheit: '' }] : []))
 /* ---------- Thermometer: Vor dem ersten Ziehen steht die Säule irgendwo ---------- */
 const temperatur = computed(() => (s.value.art === 'nThermometer' ? (props.ein[0] ? liesGanz(props.ein[0]) : s.value.start) : 0))
 const grad = (v: number) => { if (props.gesperrt || s.value.art !== 'nThermometer') return; const w = mz(Math.min(s.value.bis, Math.max(s.value.von, v))); if (w !== props.ein[0]) setze(0, w) }
@@ -71,8 +74,24 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       <div v-if="zug?.aktiv" class="ns-karte ns-geist" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">{{ mz(zug.teil) }}</div>
     </template>
 
+    <NegativKarten
+      v-else-if="s.art === 'nOrdnen'" :karten="s.karten.map(mz)" einheit="°C" :plaetze="s.karten.map((_, i, l) => (i === 0 ? 'am kältesten' : i === l.length - 1 ? 'am wärmsten' : ''))" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt"
+      hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', e)"
+    />
+    <NegativKarten
+      v-else-if="s.art === 'nBauen'" :karten="['−', ...s.ziffern.map(String)]" :plaetze="['Vorzeichen', 'Zehner', 'Einer']" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt" vorzeichen
+      hilfe="Tippe die Karten an oder ziehe sie. Die Minuskarte darf liegen bleiben." @aendern="(e) => emit('aendern', e)"
+    />
+
+    <div v-else-if="s.art === 'nAuswahl'" class="ns-auswahl" role="group" aria-label="Zahlen zur Auswahl">
+      <button v-for="(n, i) in auswahlZahlen(s)" :key="n" type="button" class="ns-zahl" :class="[{ 'ns-zahl--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ mz(n) }}</button>
+    </div>
+
+    <NegativSpiegel v-else-if="s.art === 'nSpiegel'" :von="s.von" :bis="s.bis" :sitzt="s.sitzt" :wert="ein[0] ? liesGanz(ein[0]) : null" :lebt="!gesperrt" :marke="marke(0)" @setze="(w) => setze(0, mz(w))" />
+
     <template v-else>
       <NegativSkala v-if="s.art === 'nZahlen' && s.szene" :szene="s.szene" masse />
+      <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="1" :schrift="s.strahl.schrift" alt="Zahlenstrahl" flach />
       <NegativStrahl v-if="s.art === 'nFrosch'" :von="s.strich ? s.von : s.von - (s.bis - s.von) * 0.06" :bis="s.strich ? s.bis : s.bis + (s.bis - s.von) * 0.06" :strich="s.strich" :schrift="s.schrift" :froesche="[{ x: s.wert }]" flach />
       <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1 }">
         <div v-for="(f, i) in felder" :key="f.name" class="ns-antwort">
@@ -102,6 +121,13 @@ input {
 }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+.ns-auswahl { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); max-width: 640px; }
+.ns-zahl { min-width: 56px; min-height: 56px; padding: 0 var(--abstand-2); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-chip-rand); border-radius: var(--radius-klein); }
+.ns-zahl:disabled { opacity: 1; }
+.ns-zahl--an { background: var(--aufg-antwort-a-kante); border-color: var(--aufg-antwort-a-1); }
+.ns-zahl.ns-richtig { border-color: var(--aufg-richtig); }
+.ns-zahl.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
+.ns-zahl.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
 .ns-vorrat { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); }
 .ns-karte { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; font-size: 22px; font-weight: var(--gewicht-fett); color: var(--aufg-frage-text); background: var(--aufg-antwort-a-kante); border: var(--linie-mittel) solid var(--aufg-antwort-a-1); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .ns-karte:not(:disabled) { cursor: grab; }
@@ -111,4 +137,6 @@ input.ns-richtig { border-color: var(--aufg-richtig); }
 input.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 input.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
 @media (max-width: 600px) { .ns-zahlen--zwei { flex-direction: column; align-items: center; } .ns-zahlen--zwei .ns-antwort { flex-wrap: nowrap; } }
+/* Untereinander stehen die Felder genau übereinander */
+@media (max-width: 600px) { .ns-zahlen--zwei label { min-width: 6.5em; text-align: right; } }
 </style>

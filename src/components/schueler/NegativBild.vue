@@ -4,6 +4,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { NBild } from '../../api/negativBau'
 import { mz } from '../../api/negativSpiel'
+import NegativBild2 from './NegativBild2.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativStrahl from './NegativStrahl.vue'
@@ -15,7 +16,7 @@ const lauf = ref(props.fertig ? 1 : 0)
 const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 let uhr = 0
 /** So viele Schritte macht die Bewegung */
-const schritte = computed(() => { const b = props.bild; return b.art === 'thermo' ? Math.abs(b.zu - b.wert) : b.art === 'huepfen' ? Math.abs(b.ziel - b.start) / b.strich : b.art === 'mitte' ? 3 : 1 })
+const schritte = computed(() => { const b = props.bild; return b.art === 'thermo' ? Math.abs(b.zu - b.wert) : b.art === 'huepfen' ? Math.abs(b.ziel - b.start) / b.strich : b.art === 'mitte' ? 3 : b.art === 'plaetze' ? 1 : b.art === 'spiegel' ? 1 : 4 })
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
@@ -54,7 +55,7 @@ const sx = (k: number) => 280 + k * 58
     <NegativStrahl v-else-if="bild.art === 'huepfen'" :von="bild.von" :bis="bild.bis" :strich="bild.strich" :schrift="bild.schrift" :boegen="huepf!.boegen" :froesche="[...(bild.sitzt ? [{ x: bild.ziel, blass: true }] : []), { x: huepf!.x, hoch: huepf!.hoch }]" />
     <NegativLeine v-else-if="bild.art === 'leine'" :von="bild.von" :bis="bild.bis" :schritt="bild.schritt" :da="bild.da" :haengt="fertig ? Object.fromEntries(bild.karten.map((k) => [k, k])) : {}" faellt />
     <NegativStrahl
-      v-else-if="bild.art === 'mitte'" :von="bild.a - (bild.b - bild.a) * 0.06" :bis="bild.b + (bild.b - bild.a) * 0.06" :strich="0" :schrift="bild.zeigt === 'abstand' ? [bild.a, 0, bild.b] : paar && lauf === 1 ? [bild.a, paar.m, bild.b] : [bild.a, bild.b]"
+      v-else-if="bild.art === 'mitte'" :von="bild.a - (bild.b - bild.a) * 0.06" :bis="bild.b + (bild.b - bild.a) * 0.06" :strich="0" :schrift="bild.verdeckt && lauf === 0 ? [0] : bild.zeigt === 'abstand' ? [bild.a, 0, bild.b] : paar && lauf === 1 ? [bild.a, paar.m, bild.b] : [bild.a, bild.b]"
       :froesche="paar?.froesche" :boegen="paar?.boegen" alt="Zahlenstrahl zwischen zwei Zahlen"
     >
       <template #default="{ x }">
@@ -64,6 +65,7 @@ const sx = (k: number) => 280 + k * 58
         </template>
       </template>
     </NegativStrahl>
+    <NegativBild2 v-else-if="bild.art !== 'spiegel'" :bild="bild" :lauf="weich(lauf)" />
     <svg v-else viewBox="0 0 560 150" class="nb-spiegel" role="img" aria-label="Zahlenstrahl, der von der Null aus nach links wächst">
       <path d="M280 70H552" class="nb-linie" /><path v-for="k in N" :key="k" :d="`M${sx(k)} 58V82`" class="nb-linie" /><text v-for="k in N" :key="`r${k}`" :x="sx(k)" y="114" class="nb-text">{{ k * bild.schritt }}</text>
       <text v-if="lauf === 0" :x="sx(-bild.gesucht)" y="78" class="nb-text nb-text--gesucht">?</text>

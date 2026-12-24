@@ -1,17 +1,19 @@
 /*
   Thema «Negative Zahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in negativStufe1.ts, die Regeln in negativSpiel.ts.
+  Die Aufgaben stehen in negativStufe1.ts und negativStufe2.ts, die Regeln in negativSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { NErzeuger, NRoh } from './negativBau'
 import { mz, spielLoesungN, spielTextN, type NegativSpiel } from './negativSpiel'
 import { NEGATIV1 } from './negativStufe1'
+import { NEGATIV2 } from './negativStufe2'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1 }
+const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2 }
 export const NEGATIV_VORLAGEN = Object.keys(ERZEUGER)
 export const NEGATIV_NAMEN: Record<string, string> = {
   'negativ1-thermometer': 'Thermometer einstellen', 'negativ1-null': 'Was ist hier null?', 'negativ1-haengen': 'Zahlen aufhängen', 'negativ1-frosch': 'Wo sitzt der Frosch?',
+  'negativ2-kaelter': 'Kälter oder wärmer?', 'negativ2-bauen': 'Zahlen bauen', 'negativ2-spiegel': 'Spiegel bei null', 'negativ2-abstand': 'Wie weit ist es?',
 }
 /** Zahl und Einheit bleiben auf der gleichen Zeile */
 const zusammen = (t: string) => t.replace(/(\d) (?=(°C|cm|m|g|s)(\P{L}|$))/gu, '$1\u00a0')
@@ -22,19 +24,22 @@ export function negativAufgaben(vorlage: string, themaId = 'm13'): Aufgabe[] {
   return ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((r, i): Aufgabe => {
     const id = `${vorlage}-${schwierigkeit}-${i}`, weg = zusammen(r.weg)
     rohe.set(id, r)
-    return {
+    const gemeinsam = {
       id, vorlage, themaId, stufe, schwierigkeit, frage: zusammen(r.frage), hinweise: r.hinweise.map(zusammen),
-      erklaerung: { schritte: [{ titel: 'So geht es', text: weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: weg },
-      bild: null, antworten: [{ text: spielTextN(r.spiel, spielLoesungN(r.spiel)), feedback: weg }], richtig: 0, mischen: false, spiel: r.spiel,
+      erklaerung: { schritte: [{ titel: 'So geht es', text: weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: weg }, bild: null,
     }
+    if (r.wahl) return { ...gemeinsam, antworten: r.wahl.antworten, richtig: r.wahl.richtig, mischen: true }
+    const s = r.spiel!
+    return { ...gemeinsam, antworten: [{ text: spielTextN(s, spielLoesungN(s)), feedback: weg }], richtig: 0, mischen: false, spiel: s }
   }))
 }
 export const hatNegativErklaerung = (a: Aufgabe) => rohe.has(a.id)
 /** Mitmach-Erklärung: die Schritte zu dieser Aufgabe, am Schluss die Aufgabe selbst */
 export const negativWeg = (a: Aufgabe): ErkKarte[] => [...rohe.get(a.id)!.schritte().map((k) => ({ ...k, auftrag: zusammen(k.auftrag), tipp: zusammen(k.tipp), lob: zusammen(k.lob), loesung: zusammen(k.loesung) })), negativKarte(a, 'Deine Aufgabe')]
 export function negativKarte(a: Aufgabe, titel: string, neu = false): ErkKarte {
-  const weg = a.antworten[0].feedback ?? ''
-  return { titel, auftrag: a.frage, bild: null, label: '', art: 'spiel', spiel: a.spiel, richtig: a.antworten[0].text, tipp: '', loesung: weg, lob: weg, ...(neu ? { neu } : {}) }
+  const weg = a.antworten[a.richtig].feedback ?? '', w = rohe.get(a.id)?.wahl, n = neu ? { neu } : {}
+  if (w) return { titel, auftrag: a.frage, bild: null, label: '', art: 'wahl', wahl: w.antworten.map((x) => x.text), richtig: a.antworten[a.richtig].text, tipp: w.tipp, tippZu: (e) => w.antworten.find((x) => x.text === e)?.feedback ?? w.tipp, loesung: weg, lob: weg, ...n }
+  return { titel, auftrag: a.frage, bild: null, label: '', art: 'spiel', spiel: a.spiel, richtig: a.antworten[0].text, tipp: '', loesung: weg, lob: weg, ...n }
 }
 /** Für «Jetzt du»: Aufgaben mit der gleichen Handlung und der gleichen Situation */
 export const negativBauart = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|${rohe.get(a.id)?.sorte ?? ''}`

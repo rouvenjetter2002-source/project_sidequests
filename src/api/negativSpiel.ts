@@ -1,7 +1,8 @@
 /*
   Spielregeln zu «Negative Zahlen»: Start, Lösung, Text und Prüfung der Handlungen
   (Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen).
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts.
+  Ab Level 2: ordnen, passende Zahlen antippen, Zahlen aus Karten bauen, den Frosch spiegeln, zwei Zahlen finden.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts und negativStufe2.ts.
 */
 import type { SpielPruefung } from './grundStufe1'
 
@@ -13,14 +14,27 @@ export interface NSzene { art: 'meer' | 'baum' | 'haus'; oben: number; unten: nu
 export type NegativSpiel =
   /** Säule einstellen. «jede»: Jede so vielte Zahl ist angeschrieben. «start»: So steht die Säule am Anfang */
   | { art: 'nThermometer'; von: number; bis: number; jede: number; start: number; wert: number; fehler: NFehler[]; tipp: string }
-  | { art: 'nZahlen'; szene?: NSzene; felder: NFeld[]; tipp: string }
+  /** «strahl»: Zahlenstrahl mit einem Strich pro Zahl über den Feldern */
+  | { art: 'nZahlen'; szene?: NSzene; strahl?: { von: number; bis: number; schrift: number[] }; felder: NFeld[]; tipp: string }
   /** Antippen, wo die Null ist (nur in den Erklärungen). Die Zeilen stehen von oben nach unten */
   | { art: 'nTippen'; szene?: NSzene; zeilen: string[]; richtig: number; tipp: string }
   /** Wäscheleine mit Haken von «von» bis «bis». «da»: Diese Zahlen hängen schon. Eingaben: pro Kärtchen die Zahl seines Hakens */
   | { art: 'nHaengen'; von: number; bis: number; schritt: number; da: number[]; karten: number[] }
   /** Zahlenstrahl mit einem Frosch. «strich» 0: keine Striche. «schrift»: Diese Zahlen sind angeschrieben */
   | { art: 'nFrosch'; von: number; bis: number; strich: number; schrift: number[]; wert: number; fehler: NFehler[]; tipp: string }
+  /** Temperaturen von der kältesten zur wärmsten ordnen. Eingaben: pro Platz die Zahl */
+  | { art: 'nOrdnen'; karten: number[] }
+  /** Alle ganzen Zahlen zwischen «unter» und «ueber» antippen, zur Auswahl stehen «von» bis «bis». Eingaben: pro Zahl «x» oder nichts */
+  | { art: 'nAuswahl'; von: number; bis: number; unter: number; ueber: number }
+  /** Aus einer Minuskarte und Ziffernkarten eine Zahl mit zwei Ziffern bauen. Eingaben: «−» oder nichts, Zehner, Einer */
+  | { art: 'nBauen'; ziffern: number[]; wert: number; fehler: NFehler[]; tipp: string }
+  /** Der Frosch sitzt bei «sitzt». Das Kind setzt ihn auf die andere Seite des Spiegels bei der Null */
+  | { art: 'nSpiegel'; von: number; bis: number; sitzt: number; wert: number }
+  /** Zwei Zahlen finden, die Reihenfolge ist egal. «einzeln»: Tipp, wenn genau eine stimmt */
+  | { art: 'nPaar'; werte: [number, number]; fehler: { werte: [number, number]; text: string }[]; einzeln: string; tipp: string }
 
+/** Alle Zahlen, die bei «nAuswahl» zur Auswahl stehen */
+export const auswahlZahlen = (s: { von: number; bis: number }): number[] => Array.from({ length: s.bis - s.von + 1 }, (_, i) => s.von + i)
 /** Zahl mit richtigem Minuszeichen: −4 */
 export const mz = (n: number): string => (n < 0 ? `−${-n}` : String(n))
 /** Eingabe als ganze Zahl: Minus als «−», «-» oder «–», ein Plus davor schadet nicht */
@@ -30,24 +44,39 @@ export const nurGanz = (t: string): string => { const x = t.trim(); return (/^[�
 export const wechsle = (t: string): string => (/^[−–-]/.test(t) ? t.slice(1) : `−${t.replace(/^\+/, '')}`)
 
 export function spielStartN(s: NegativSpiel): string[] {
-  return s.art === 'nZahlen' ? s.felder.map(() => '') : s.art === 'nHaengen' ? s.karten.map(() => '') : ['']
+  switch (s.art) {
+    case 'nZahlen': return s.felder.map(() => '')
+    case 'nHaengen': case 'nOrdnen': return s.karten.map(() => '')
+    case 'nAuswahl': return auswahlZahlen(s).map(() => '')
+    case 'nBauen': return ['', '', '']
+    case 'nPaar': return ['', '']
+    default: return ['']
+  }
 }
 export function spielLoesungN(s: NegativSpiel): string[] {
   switch (s.art) {
     case 'nZahlen': return s.felder.map((f) => mz(f.wert))
     case 'nHaengen': return s.karten.map(mz)
     case 'nTippen': return [String(s.richtig)]
+    case 'nOrdnen': return [...s.karten].sort((a, b) => a - b).map(mz)
+    case 'nAuswahl': return auswahlZahlen(s).map((z) => (z > s.unter && z < s.ueber ? 'x' : ''))
+    case 'nBauen': return [s.wert < 0 ? '−' : '', ...String(Math.abs(s.wert))]
+    case 'nPaar': return s.werte.map(mz)
     default: return [mz(s.wert)]
   }
 }
-export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesGanz(x)))
+export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => s.art === 'nAuswahl' ? ein.includes('x') : s.art === 'nBauen' ? !!ein[1] && !!ein[2] : ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesGanz(x)))
 export function spielTextN(s: NegativSpiel, ein: string[]): string {
   switch (s.art) {
     case 'nThermometer': return `${ein[0]} °C`
     case 'nZahlen': return s.felder.map((f, i) => `${s.felder.length > 1 ? `${f.name}: ` : ''}${ein[i]}${f.einheit ? ` ${f.einheit}` : ''}`).join(', ')
     case 'nTippen': return s.zeilen[Number(ein[0])] ?? ''
     case 'nHaengen': return s.karten.every((k, i) => liesGanz(ein[i]) === k) ? `${s.karten.map(mz).join(', ')} am richtigen Haken` : s.karten.map((k, i) => `${mz(k)} am Haken für ${ein[i]}`).join(', ')
-    case 'nFrosch': return ein[0]
+    case 'nOrdnen': return ein.map((x) => `${x} °C`).join(', ')
+    case 'nAuswahl': return auswahlZahlen(s).filter((_, i) => ein[i]).map(mz).join(', ')
+    case 'nBauen': return ein.join('')
+    case 'nPaar': return ein.join(' und ')
+    case 'nFrosch': case 'nSpiegel': return ein[0]
   }
 }
 
@@ -63,11 +92,42 @@ function haengeTipp(s: Extract<NegativSpiel, { art: 'nHaengen' }>, w: number[]):
   return 'Beginne bei der Null und zähle die Haken.'
 }
 
+function ordneTipp(w: number[]): string {
+  if (w.every((x, i) => !i || w[i - 1] > x)) return 'Du hast bei der wärmsten Temperatur begonnen. Beginne bei der kältesten.'
+  const minus = w.filter((x) => x < 0), i = minus.findIndex((x, k) => k > 0 && minus[k - 1] > x)
+  return i > 0 ? `Die negativen Temperaturen stimmen noch nicht. Was ist kälter: ${mz(minus[i - 1])} °C oder ${mz(minus[i])} °C?` : 'Über der Null ist es wärmer als unter der Null. Prüfe die Temperaturen ohne Minus.'
+}
+function pruefeAuswahl(s: Extract<NegativSpiel, { art: 'nAuswahl' }>, ein: string[]): SpielPruefung {
+  const l = auswahlZahlen(s), passt = (z: number) => z > s.unter && z < s.ueber, an = l.filter((_, i) => ein[i])
+  const marken = l.map((z, i) => (!ein[i] ? '' as const : passt(z) ? 'richtig' as const : 'fast' as const))
+  const falsch = an.filter((z) => !passt(z)), fern = falsch.find((z) => z !== s.unter && z !== s.ueber)
+  if (!falsch.length && an.length === l.filter(passt).length) return { richtig: true, rueck: '', marken }
+  const rueck = fern !== undefined ? `${mz(fern)} ist ${fern < s.unter ? `kleiner als ${mz(s.unter)}` : `grösser als ${mz(s.ueber)}`}. Passt das?`
+    : falsch.length ? `Die Zahl muss grösser als ${mz(s.unter)} und kleiner als ${mz(s.ueber)} sein. Gehören die beiden Grenzen dazu?`
+      : 'Es passen noch mehr Zahlen. Geh von links nach rechts und prüfe jede.'
+  return { richtig: false, rueck, marken }
+}
+function pruefePaar(s: Extract<NegativSpiel, { art: 'nPaar' }>, w: number[]): SpielPruefung {
+  const gleich = (a: number[], b: number[]) => (a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0])
+  /* Zweimal die gleiche Zahl: Nur die erste zählt */
+  const marken = w.map((x, i) => ((s.werte as number[]).includes(x) && w.indexOf(x) === i ? 'richtig' as const : 'fast' as const))
+  if (gleich(w, s.werte)) return { richtig: true, rueck: '', marken }
+  return { richtig: false, rueck: s.fehler.find((f) => gleich(w, f.werte))?.text ?? (marken.includes('richtig') ? s.einzeln : s.tipp), marken }
+}
+
 /** Stimmt die Eingabe? Wenn nicht: ein Tipp zum Fehler, der die Lösung nicht verrät */
 export function pruefeSpielN(s: NegativSpiel, ein: string[]): SpielPruefung {
+  if (s.art === 'nAuswahl') return pruefeAuswahl(s, ein)
+  if (s.art === 'nPaar') return pruefePaar(s, ein.map((x) => liesGanz(x)))
+  if (s.art === 'nBauen') {
+    const l = spielLoesungN(s), zahl = liesGanz(ein.join('')), marken = l.map((x, k) => (x === ein[k] ? 'richtig' as const : 'fast' as const))
+    return zahl === s.wert ? { richtig: true, rueck: '', marken } : { richtig: false, rueck: s.fehler.find((f) => f.wert === zahl)?.text ?? s.tipp, marken }
+  }
   const w = ein.map((x) => liesGanz(x)), soll = spielLoesungN(s).map(liesGanz)
   const marken = soll.map((x, i) => (x === w[i] ? 'richtig' as const : 'fast' as const)), i = marken.indexOf('fast')
   if (i < 0) return { richtig: true, rueck: '', marken }
+  if (s.art === 'nOrdnen') return { richtig: false, rueck: ordneTipp(w), marken }
+  if (s.art === 'nSpiegel') return { richtig: false, rueck: w[i] === s.sitzt ? 'Dort sitzt der Frosch schon. Wo ist sein Spiegelbild?' : Math.sign(w[i]) === Math.sign(s.sitzt) ? 'Das Spiegelbild ist auf der anderen Seite der Null.' : 'Auf beiden Seiten der Null müssen es gleich viele Schritte sein.', marken }
   const aus = (l: NFehler[]) => l.find((f) => f.wert === w[i])?.text
   if (s.art === 'nZahlen') { const f = s.felder[i]; return { richtig: false, rueck: w[i] === -f.wert ? f.vorzeichen : aus(f.fehler ?? []) ?? s.tipp, marken } }
   return { richtig: false, rueck: s.art === 'nHaengen' ? haengeTipp(s, w) : s.art === 'nTippen' ? s.tipp : aus(s.fehler) ?? s.tipp, marken }
