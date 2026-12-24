@@ -5,7 +5,7 @@ import { figurKarten } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 const props = defineProps<{ name: string; figur?: string | null; /** «Abmelden», in der Ansicht der Lehrperson «Ansicht beenden» */ endeText: string }>()
-const emit = defineEmits<{ konto: []; hilfe: []; ende: [] }>()
+const emit = defineEmits<{ konto: []; klasse: []; hilfe: []; ende: [] }>()
 
 const bild = computed(() => (props.figur ? figurKarten[props.figur] : undefined))
 const offen = ref(false)
@@ -40,9 +40,10 @@ function taste(e: KeyboardEvent) {
 function verlassen(e: FocusEvent) {
   if (offen.value && e.relatedTarget && !wurzel.value?.contains(e.relatedTarget as Node)) zu()
 }
-function waehle(was: 'konto' | 'hilfe' | 'ende') {
+function waehle(was: 'konto' | 'klasse' | 'hilfe' | 'ende') {
   zu()
   if (was === 'konto') emit('konto')
+  else if (was === 'klasse') emit('klasse')
   else if (was === 'hilfe') emit('hilfe')
   else emit('ende')
 }
@@ -58,6 +59,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussen))
     </button>
     <div v-if="offen" class="liste">
       <button type="button" @click="waehle('konto')">Mein Konto</button>
+      <button type="button" @click="waehle('klasse')">Klasse beitreten</button>
       <button type="button" @click="waehle('hilfe')">Hilfe</button>
       <button type="button" class="ende" @click="waehle('ende')">{{ endeText }}</button>
     </div>

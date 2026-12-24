@@ -12,6 +12,7 @@ import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
+import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
@@ -130,6 +131,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Zuerst 4 + 2 rechnen, weil es vorne steht.', ja: 'Die 2 gehört zur Klammer. Zuerst Klammer, dann ⋅, dann +.' },
       { nein: 'Bei 3n für n = 4 die Zahl 34 schreiben.', ja: '3n heisst: 3 und n mit ⋅ verbinden. 3 ⋅ 4 = 12.' },
+    ],
+  },
+  'tv-7-2-einsetzen': {
+    titel: 'Zwei Buchstaben',
+    satz: MERKSATZ_ZWEI,
+    chips: [],
+    bild: 'term',
+    term: korbBild(HEFT_STIFT, 2, 3, { term: '2a+3b', preise: [5, 4] }),
+    schritte: [
+      { text: 'Ein Heft kostet a Franken, ein Stift b Franken. Schreibe jede Sorte einzeln auf.', rechnung: '2a+3b' },
+      { text: 'Setze für jeden Buchstaben seine Zahl ein: a = 5 und b = 4.', rechnung: '2 ⋅ 5 + 3 ⋅ 4' },
+      { text: 'Rechne zuerst ⋅, dann +.', rechnung: '10 + 12 = 22' },
+      { text: 'Beim Rückgeld beginnst du mit dem Geld, das du gibst. Alles andere geht weg.', rechnung: '50−2a−3b' },
+    ],
+    fehler: [
+      { nein: '2a+3b zu 5ab zusammenzählen.', ja: 'a und b sind verschiedene Preise. 2a+3b bleibt so stehen.' },
+      { nein: 'Denken, a bedeutet «Heft».', ja: 'a ist eine Zahl: der Preis für ein Heft.' },
     ],
   },
   'tv-6-5-fibonacci': {

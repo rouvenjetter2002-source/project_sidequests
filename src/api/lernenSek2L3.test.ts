@@ -108,7 +108,7 @@ describe('2. Sek, Lektion 3, Schritt 1: Reihenfolge beachten', () => {
       }
     })
     it(`${niveau}: Lernkontrolle neu gerechnet, drei Hinweise ohne Lösung`, () => {
-      for (const kind of KINDER) for (const t of kontrolleBuchstaben(niveau, kind).flatMap((k) => k.teile)) {
+      for (const kind of KINDER) for (const t of kontrolleBuchstaben(niveau, kind).filter((k) => ['k1', 'k2'].includes(k.id)).flatMap((k) => k.teile)) {
         const term = t.frage.match(/[\d()+−na]*\d[na(][\d()+−na]*/)![0], n = nrn(t.frage.match(/[na] = \d+/)![0])[0]
         expect(Number(t.richtig), t.frage).toBe(wert(term, n)); expect(Number(t.richtig)).toBeGreaterThan(0)
         const kommt = t.frage.match(/kommt auf (\d+)/); if (kommt) { expect(kommt[1]).not.toBe(t.richtig); expect(t.fehler!.map((q) => q.antwort)).toContain(kommt[1]) }

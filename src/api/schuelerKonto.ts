@@ -106,6 +106,41 @@ export async function meldeKindAn(benutzername: string, passwort: string): Promi
   return kind
 }
 
+export interface MeineKlasse {
+  id: string
+  name: string
+  /** «M. Keller» */
+  lehrperson: string
+  /** Die Lehrperson hat die Anfrage noch nicht angenommen */
+  wartet: boolean
+  /** Hat diese Klasse eine Rangliste? */
+  rangliste: boolean
+}
+
+/** Alle Klassen des angemeldeten Kindes, auch bei mehreren Lehrpersonen, dazu die offenen Anfragen */
+export async function meineKlassen(): Promise<MeineKlasse[]> {
+  const { data, error } = await supabase().rpc('hub_kind_klassen')
+  if (error) throw new Error(verbindungsMeldung(error))
+  return (data ?? []) as MeineKlasse[]
+}
+
+const BEITRETEN_FEHLER: Record<string, string> = {
+  unbekannt: 'Diesen Code gibt es nicht. Prüfe ihn nochmals.',
+  dabei: 'Du bist schon in dieser Klasse.',
+  wartet: 'Du hast schon angefragt. Warte, bis deine Lehrperson dich annimmt.',
+  zu_viele: 'Du hast schon 5 offene Anfragen. Warte, bis eine angenommen ist.',
+}
+
+/** Mit dem Klassen-Code anfragen. Die Lehrperson der Klasse nimmt an. */
+export async function klasseBeitreten(code: string): Promise<void> {
+  const sauber = codeBereinigen(code)
+  if (sauber.length !== 6) throw new Error('Der Klassen-Code hat 6 Zeichen, zum Beispiel K7F3QA.')
+  const { data, error } = await supabase().rpc('hub_kind_klasse_beitreten', { p_code: sauber })
+  if (error) throw new Error(verbindungsMeldung(error))
+  const fehler = BEITRETEN_FEHLER[String(data)]
+  if (fehler) throw new Error(fehler)
+}
+
 export async function meldeKindAb(): Promise<void> {
   await supabase().auth.signOut()
 }
