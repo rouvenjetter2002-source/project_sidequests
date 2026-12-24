@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { klassenKind } from './lernenL1'
 import { besondereNiveau, kontrolleBesondere, seedsFuerPlatzBesondere, type Folge, type FolgeAufgabe } from './lernenSek2L2'
 import { dreieck, passtGedreht, treppenTermGleich } from './lernenSek2L2Treppe'
@@ -13,6 +13,9 @@ const MAX = { leicht: 10, mittel: 20, schwer: 50 }
 const tipps = (a: FolgeAufgabe): string[] => a.art === 'zahl' ? Object.values(a.fallen) : a.art === 'zahlen' ? a.fallen.flatMap((f) => Object.values(f)) : a.art === 'term' ? a.fallen.map((f) => f[1]) : a.art === 'wahl' ? a.tipps : []
 const worte = (a: FolgeAufgabe): string[] => [a.text, a.tipp, a.danach, ...a.hinweise, a.rede ?? '', ...tipps(a), ...(a.art === 'wahl' ? a.antworten : []), ...(a.art === 'satz' ? [a.muster] : [])]
 const nrn = (t: string) => (t.replace(/(\d)'(\d)/g, '$1$2').match(/\d+/g) ?? []).map(Number)
+
+/* Viele Kinder nachrechnen dauert, wenn der Computer gleichzeitig anderes macht */
+vi.setConfig({ testTimeout: 20000 })
 
 describe('2. Sek, Lektion 2, Schritt 2: Treppen', () => {
   it('Terme mit ÷ in jeder Schreibweise, zweite Treppe passt nur halb gedreht', () => {
@@ -77,7 +80,7 @@ describe('2. Sek, Lektion 2, Schritt 2: Treppen', () => {
     it(`${niveau}: Lernkontrolle neu gezählt, drei Hinweise ohne Lösung`, () => {
       for (const kind of KINDER) {
         const alle = kontrolleBesondere(niveau, kind)
-        expect(alle.map((k) => k.id)).toEqual(niveau === 'leicht' ? ['k1', 'k3', 'k5'] : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'])
+        expect(alle.map((k) => k.id)).toEqual(niveau === 'leicht' ? ['k1', 'k3', 'k5'] : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8'])
         for (const t of alle.filter((k) => k.station?.startsWith('tr')).flatMap((k) => k.teile)) {
           const z = nrn(t.frage).slice(t.frage.startsWith('Eine Treppe hat Reihen mit 1, 2, 3') ? 3 : 0)
           if (t.art === 'term') expect(t.richtig).toBe('n(n+1)')

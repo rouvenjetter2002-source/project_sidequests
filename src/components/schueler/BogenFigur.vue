@@ -42,6 +42,7 @@ const lauf = computed(() => {
             <input v-if="feld('zahl', r, i) >= 0" class="st-eingabe bf__ein" type="text" inputmode="numeric" autocomplete="off" :aria-label="`${reihe.name ?? 'Folge'}: ${i + 1}. Zahl`" :value="stand?.ein?.[feld('zahl', r, i)] ?? ''" @input="emit('eingabe', feld('zahl', r, i), $event)" @keydown.enter.prevent="emit('enter')">
             <button v-else-if="stand?.tippbar" type="button" class="bf__karte bf__karte--tippbar" :class="{ 'bf__karte--hell': stand.gewaehlt === i }" :aria-pressed="stand.gewaehlt === i" @click="emit('waehle', i)">{{ z }}</button>
             <span v-else class="bf__karte" :class="{ 'bf__karte--leer': z === '?', 'bf__karte--hell': bild.hell?.[0] === r && bild.hell[1] === i }"><b :key="z">{{ z }}</b></span>
+            <small v-if="bild.namen" class="bf__unten">{{ bild.namen[i] }}</small>
           </span>
         </template>
       </div>
@@ -74,6 +75,7 @@ const lauf = computed(() => {
 .bf__karte--leer { border-style: dashed; background: var(--aufg-faerbe-leer); }
 .bf__karte--hell { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .bf__karte--tippbar { cursor: pointer; }
+.bf__unten { display: block; padding-top: 4px; text-align: center; font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
 .bf__ein { box-sizing: border-box; width: 100%; height: var(--karte); margin: 0; padding: 0; text-align: center; font-size: 24px; }
 .bf__ein--dazu { width: calc(100% - 22px); height: 42px; margin-bottom: 4px; font-size: 21px; }
 /* Mehrere Folgen untereinander: Der Name steht links, bei vier Folgen darüber */
@@ -109,6 +111,7 @@ const lauf = computed(() => {
   .bf { --karte: 50px; }
   .bf__platz { padding: 3px 3px 0; }
   .bf__karte, .bf__ein { border-radius: 9px; font-size: 20px; }
+  .bf__unten { font-size: 14px; }
   .bf__ein--dazu { width: calc(100% - 12px); font-size: 19px; }
   .bf--2, .bf--3, .bf--4 { --karte: 40px; gap: 6px; }
   .bf--2 .bf__karte, .bf--3 .bf__karte, .bf--4 .bf__karte, .bf--2 .bf__ein, .bf--3 .bf__ein { font-size: 18px; }

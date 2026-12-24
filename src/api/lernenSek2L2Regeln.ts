@@ -8,7 +8,7 @@ import { bis, fallen, NAMEN, VON, type Niveau, type Zufall } from './lernenSek2B
 
 export interface BogenReihe { name?: string; zahlen: (number | '?')[]; /** Steht über den Bögen zwischen den Zahlen */ dazu?: string[] }
 /** Folgen aus Zahlenkarten, darüber Bögen von Zahl zu Zahl. platz: So viele Karten haben in einer Zeile Platz */
-export interface BogenBild { art: 'bogen'; reihen: BogenReihe[]; platz: number; /** Diese Karte leuchtet: Reihe, Platz */ hell?: [number, number] }
+export interface BogenBild { art: 'bogen'; reihen: BogenReihe[]; platz: number; /** Steht unter den Karten */ namen?: string[]; /** Diese Karte leuchtet: Reihe, Platz */ hell?: [number, number] }
 /** Zwei Folgen im Wettlauf: A zählt immer «a» dazu, B beginnt mit «b» und verdoppelt. Gezeigt wird die Zahl an der Stelle «stelle» */
 export interface WettlaufBild { art: 'wettlauf'; a: number; b: number; stelle: number; bis: number }
 
