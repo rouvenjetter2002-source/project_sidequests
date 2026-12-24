@@ -18,7 +18,7 @@ import { spielKarte } from './wortarten2'
 
 const PRAESENS = 12, PLUSQUAM = 15, FUTUR = 16
 const PERSONEN = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'] as const
-const WERDEN = ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden']
+export const WERDEN = ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden']
 
 /* ---------- 1. Ist das Futur? ---------- */
 /** [werden allein: Präsens], <werden im Futur>, {Infinitiv}. Der Infinitiv steht immer nach «werden» */
@@ -267,8 +267,8 @@ ab+schliessen|Der Nachbar|2|das Tor
 um+ziehen|Meine Tante|2|nach Chur
 auf+essen|Ben|2|den Rest`]
 /** Wer, mitten im Satz: «Der Zug» wird zu «der Zug», Namen bleiben gross */
-const klein = (wer: string) => (/^(der|die|das|ich|du|er|wir|ihr|mein|meine)\b/i.test(wer) ? `${wer[0].toLowerCase()}${wer.slice(1)}` : wer)
-function werdenTipps(p: Person): Record<string, string> {
+export const klein = (wer: string) => (/^(der|die|das|ich|du|er|wir|ihr|mein|meine)\b/i.test(wer) ? `${wer[0].toLowerCase()}${wer.slice(1)}` : wer)
+export function werdenTipps(p: Person): Record<string, string> {
   const l: Record<string, string> = {}
   WERDEN.forEach((f, q) => { l[f] ??= q === 3 ? '«werden» ist der Infinitiv. Wer tut es hier?' : `«${f}» passt zu «${PERSONEN[q]}». Wer tut es hier?` })
   for (const f of ['wurde', 'wurden', 'wurdest']) l[f] = `«${f}» erzählt von gestern. Das Futur erzählt, was noch kommt.`
@@ -276,7 +276,7 @@ function werdenTipps(p: Person): Record<string, string> {
   return l
 }
 const PROBE = 'Hier gehört der Infinitiv hin. Mache die Probe: Er muss …'
-function infinitivTipps(x: string): Record<string, string> {
+export function infinitivTipps(x: string): Record<string, string> {
   const [vorn, v] = zerlege(x), l: Record<string, string> = {}, da = (t: string, tipp: string) => { l[wortSchluessel(t)] ??= tipp }, teil = 'Im Satz oben hat das Verb zwei Teile. Ein Teil fehlt noch.'
   if (vorn) for (const t of [v, vorn, ...([0, 1, 2, 4] as Person[]).map((p) => praesens(v, p))]) da(t, teil)
   if (vorn) { da(`${vorn} ${v}`, 'Beide Teile stimmen. Schreibe sie als ein Wort.'); da(`${v}${vorn}`, 'Beide Teile stimmen. Prüfe die Reihenfolge.') }
@@ -473,8 +473,8 @@ weg+laufen|Nachdem das Pony □ □, suchten wir es.|2|o
 an+ziehen|Nachdem du die Schuhe □ □, gingen wir.|1|h
 aus+blasen|Nachdem Mia die Kerzen □ □, klatschten alle.|2|h
 um+kehren|Nachdem die Wanderer □ □, regnete es.|5|o`]
-const HEUTE: Record<Hilfsverb, string[]> = { haben: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'], sein: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'] }
-const DAMALS: Record<Hilfsverb, string[]> = { haben: ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten'], sein: ['war', 'warst', 'war', 'waren', 'wart', 'waren'] }
+export const HEUTE: Record<Hilfsverb, string[]> = { haben: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'], sein: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'] }
+export const DAMALS: Record<Hilfsverb, string[]> = { haben: ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten'], sein: ['war', 'warst', 'war', 'waren', 'wart', 'waren'] }
 /** Wer tut es? «Nachdem der Regen □ □» → der Regen, «Nachdem Lea den Tee □ □» → Lea */
 function werIn(satz: string): string {
   if (!satz.startsWith('Nachdem ')) return satz.split(' □')[0]

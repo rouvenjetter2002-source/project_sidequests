@@ -29,7 +29,7 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
     for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }
   })
   it('fehlt ein Level noch, gibt es keine Aufgaben von einem tieferen Level (sonst gäbe es dafür einen Stern)', async () => {
-    const r = await api.startRunde('1', 'deutsch', 'd5', undefined, 6)
+    const r = await api.startRunde('1', 'deutsch', 'd5', undefined, 7)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
     /* Auch ohne gewünschtes Level: Kinder mit mehr Sternen bekommen keine Runde aus den fertigen tieferen Levels */
     const runden = await Promise.all(Array.from({ length: 12 }, (_, i) => api.startRunde(String(i + 1), 'deutsch', 'd5')))
