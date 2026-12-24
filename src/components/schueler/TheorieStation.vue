@@ -3,6 +3,7 @@
    «Zurück» zeigt den Satz davor nochmals. Zuletzt steht alles auf dem Plakat, das später bei den Zusammenfassungen liegt. Hier wird nichts bewertet. */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Theorie } from '../../api/lernenTheorie'
+import { termStimmt } from '../../api/termEingabe'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import Lernplakat from './Lernplakat.vue'
@@ -50,7 +51,7 @@ function eingeben(e: Event) {
 function pruefen() {
   const f = jetzt.value.frage
   if (!f || !offen.value || !eingabe.value.trim()) return
-  const ok = f.art === 'term' ? termGleich(eingabe.value, f.richtig) : Number(eingabe.value) === Number(f.richtig)
+  const ok = f.art === 'term' ? (f.richtig.includes('n') ? termGleich : termStimmt)(eingabe.value, f.richtig) : Number(eingabe.value) === Number(f.richtig)
   if (ok) { antworten.value[nr.value] = f.richtig; tipp.value = ''; return }
   versuch.value += 1
   wackeln.value = true

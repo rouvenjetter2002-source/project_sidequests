@@ -9,6 +9,7 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
+import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI, type KorbBild } from './lernenSek2L3Zwei'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
@@ -46,7 +47,7 @@ export type TheorieBild =
   /** Würfel aus Kleinwürfeln */
   | WuerfelBild
   /** Einzelne Murmeln und Säcke mit gleich vielen Murmeln */
-  | MurmelBild
+  | MurmelBild | KorbBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -994,6 +995,37 @@ function reihenfolge(a: number, b: number, c: number, niveau: string): Theorie {
   }
 }
 
+function zweiBuchstaben(p: number, q: number, niveau: string): Theorie {
+  const a = [6, 5, 4].find((x) => x !== p && x !== q)!, b = [2, 3, 4, 5].find((x) => x !== p && x !== q && x !== a)!, T = `${p}a+${q}b`
+  const B = (x: number, y: number, mehr: Partial<KorbBild> = {}) => korbBild(HEFT_STIFT, x, y, mehr), hefte = `Hefte: ${p}a`, stifte = `Stifte: ${q}b`
+  return {
+    bildText: 'Preisschilder für ein Heft und einen Stift und ein Einkaufskorb',
+    schritte: [
+      { text: 'Ein Heft kostet a Franken, ein Stift kostet b Franken. Die Preise kennen wir noch nicht.', bild: B(0, 0) },
+      { text: `Im Korb liegen ${p} Hefte. Sie kosten ${p}a Franken.`, bild: B(p, 0, { term: `${p}a` }), tafel: [hefte] },
+      { text: `Dazu kommen ${q} Stifte.`, bild: B(p, q, { term: `${p}a+?` }), tafel: [hefte],
+        frage: term('Die Stifte kosten ', `${q}b`, ' Franken.', 'Ein Stift kostet b Franken. Wie viele Stifte sind es?', 'Ja, jeder Stift kostet b Franken.'), geloest: { bild: B(p, q, { term: T }), tafel: [hefte, stifte] } },
+      { text: `Zusammen sind es ${T} Franken. a und b sind verschiedene Preise, darum bleiben beide Teile stehen.`, bild: B(p, q, { term: T }), tafel: [hefte, stifte, `Zusammen: ${T}`] },
+      { text: `Jetzt sehen wir die Preise: a = ${a} und b = ${b}. Setze für jeden Buchstaben seine Zahl ein.`, bild: B(p, q, { term: T, preise: [a, b] }), tafel: [`${p} ⋅ ${a} + ${q} ⋅ ${b}`],
+        frage: zahl('Alles zusammen kostet ', p * a + q * b, ' Franken.', 'Rechne zuerst die Hefte und die Stifte einzeln. Zähle dann zusammen.', 'Genau, zuerst ⋅ und dann +.'), geloest: { tafel: [`${p} ⋅ ${a} + ${q} ⋅ ${b}`, `= ${p * a} + ${q * b}`, `= ${p * a + q * b}`] } },
+    ],
+    merke: MERKSATZ_ZWEI,
+    plakat: {
+      bilder: [{ bild: B(p, q, { term: T, preise: [a, b] }) }],
+      schritte: [
+        { text: `Schreibe jede Sorte einzeln auf. ${p} Hefte kosten ${p}a, ${q} Stifte kosten ${q}b.`, rechnung: T },
+        { text: `Setze für jeden Buchstaben seine Zahl ein: a = ${a} und b = ${b}.`, rechnung: `${p} ⋅ ${a} + ${q} ⋅ ${b}` },
+        { text: 'Rechne zuerst ⋅, dann +.', rechnung: `${p * a} + ${q * b} = ${p * a + q * b}` },
+      ],
+      spaeter: niveau === 'leicht' ? undefined : [{ text: 'Beim Rückgeld beginnst du mit dem Geld, das du gibst. Alles andere geht weg.', rechnung: `50−${p}a−${q}b` }],
+      fehler: [
+        { nein: `${T} zu ${p + q}ab zusammenzählen.`, ja: `a und b sind verschiedene Preise. ${T} bleibt so stehen.` },
+        { nein: 'Denken, a bedeutet «Heft».', ja: 'a ist eine Zahl: der Preis für ein Heft.' },
+      ],
+    },
+  }
+}
+
 function treppen(n: number, niveau: string): Theorie {
   const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
   const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
@@ -1136,6 +1168,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-9-mehrere-buchstaben': {
     'schritt-1': { titel: 'Was rechne ich zuerst?', erarbeiten: 2, bauen: (s, n) => { const [a, b, c] = s.term!.aufgaben[0].bild.art === 'murmeln' ? s.term!.aufgaben[0].bild.term!.match(/\d+/g)!.map(Number) : [2, 2, 1]; return reihenfolge(a, b, c, n) } },
+    'schritt-2': { titel: 'Warum braucht es zwei Buchstaben?', erarbeiten: 2, bauen: (s, n) => { const k = s.term!.aufgaben[0]; return zweiBuchstaben(...(k.art === 'legen' ? k.ziel : [2, 3] as [number, number]), n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

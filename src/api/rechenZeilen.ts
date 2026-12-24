@@ -1,6 +1,6 @@
 /* Rechnungen Zeile für Zeile ausrechnen: zuerst die Klammern, dann ⋅ und ÷, zuletzt + und −.
    So stimmen die Zeilen in Theorie, Stationen und Tests immer mit der Rechnung überein. */
-export type Stufe = 'klammer' | 'punkt' | 'strich'
+export type Stufe = 'einsetzen' | 'klammer' | 'punkt' | 'strich'
 /** Eine Zeile; neue Zahlen stehen in eckigen Klammern: «2 + 2 ⋅ [4]» */
 export interface RechenZeile { text: string; stufe: Stufe }
 
