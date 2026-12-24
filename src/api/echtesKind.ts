@@ -15,6 +15,7 @@ import type { Api } from './index'
 import type { LektionLauf } from './types'
 import { supabase } from './supabase'
 import { eindeutigeNamen } from './hubSchueler'
+import { meineKlassen } from './schuelerKonto'
 import { hubBildAdressen } from './hubBilder'
 import { tafelNachlesen } from './tafelLive'
 import { ansichtAuftraegeSetzen, ansichtBeitraegeSetzen } from './hubAktuelles'
@@ -292,7 +293,7 @@ interface KameradZeile {
   ausruestung?: Record<string, string | null>
   stand?: { thema: string; sterne: number }[]
 }
-type RangZeileDb = RanglistenRohZeile & { klasse_name: string }
+type RangZeileDb = RanglistenRohZeile & { klasse_name: string; klasse_id?: string }
 
 /** Namen der Mitschüler (für die Duell-Anzeige) */
 const kameradenNamen = new Map<string, string>()
@@ -519,15 +520,19 @@ export function mitEchtemKind(basis: Api): Api {
     async getRangliste(schuelerId, zeitraum, wie) {
       const zeigen = momentaufnahme(schuelerId)
       if (!zeigen && (!echt(schuelerId) || wie.lehrperson)) return basis.getRangliste(schuelerId, zeitraum, wie)
-      const { data, error } = zeigen
-        ? { data: zeitraum === 'letzte30' ? zeigen.rang_letzte30 : zeigen.rang_gesamt, error: null }
-        : await supabase().rpc('hub_kind_rangliste', { p_zeitraum: zeitraum })
+      const [{ data, error }, klassen] = await Promise.all([
+        zeigen
+          ? { data: zeitraum === 'letzte30' ? zeigen.rang_letzte30 : zeigen.rang_gesamt, error: null }
+          : supabase().rpc('hub_kind_rangliste', { p_zeitraum: zeitraum, ...(wie.klasseId ? { p_klasse: wie.klasseId } : {}) }),
+        /* In mehreren Klassen: Das Kind wählt, welche Rangliste es sieht. Klappt das Laden nicht, bleibt es bei der ersten. */
+        zeigen ? [] : meineKlassen().then((l) => l.filter((k) => k.rangliste).map((k) => ({ id: k.id, name: k.name }))).catch(() => []),
+      ])
       if (error || !data) return null
       const alle = data as RangZeileDb[]
       const eintraege = ranglistenEintraege(alle)
       const ich = eintraege.find((e) => e.ich) ?? null
       return {
-        klassen: [], klasseId: 'klasse', klasseName: alle[0]?.klasse_name ?? '', anzahl: eintraege.length,
+        klassen: klassen.length > 1 ? klassen : [], klasseId: alle[0]?.klasse_id ?? 'klasse', klasseName: alle[0]?.klasse_name ?? '', anzahl: eintraege.length,
         eintraege: eintraege.slice(0, 5), ich: ich && ich.platz > 5 ? ich : null,
       }
     },

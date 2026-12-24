@@ -12,6 +12,8 @@ export interface HubSchueler {
   startpasswort: string | null
   /** In welchen Klassen das Kind ist */
   klassen: string[]
+  /** Lehrperson, die das Konto verwaltet, z. B. «M. Keller». Leer = ich selbst. */
+  konto_bei?: string | null
 }
 
 export const VORNAME_MAX = 30
@@ -176,6 +178,7 @@ interface ListenZeile {
   benutzername: string
   startpasswort: string | null
   klassen: string[] | null
+  konto_bei?: string | null
 }
 
 /** Alle eigenen Kinder (klasseId leer) oder nur die Kinder einer Klasse */
@@ -197,7 +200,11 @@ export async function hubPasswortZuruecksetzen(schuelerId: string): Promise<stri
   return antwort.startpasswort
 }
 
+/** Nimmt ein Kind ganz heraus. Das Konto wird nur gelöscht, wenn keine andere Lehrperson das Kind in einer Klasse hat. */
 export async function hubSchuelerLoeschen(schuelerId: string): Promise<void> {
+  const { data: erledigt, error } = await supabase().rpc('hub_schueler_austragen', { p_schueler: schuelerId })
+  if (error) throw new Error(datenbankMeldung(error))
+  if (erledigt) return
   await serverAufruf({ aktion: 'loeschen', schuelerId })
 }
 
@@ -215,6 +222,50 @@ export async function hubKlassenSetzen(schuelerId: string, vorher: string[], nac
     const { error } = await supabase().from('klassen_schueler').delete().eq('schueler_id', schuelerId).in('klasse_id', weg)
     if (error) throw new Error(datenbankMeldung(error))
   }
+}
+
+export interface KlassenAnfrage {
+  id: string
+  vorname: string
+  initial: string
+  /** Lehrperson, die das Konto verwaltet. Leer = ich selbst. */
+  konto_bei: string | null
+}
+
+/** Kinder mit bestehendem Konto, die mit dem Klassen-Code in diese Klasse möchten */
+export async function hubAnfragenLaden(klasseId: string): Promise<KlassenAnfrage[]> {
+  const { data, error } = await supabase().rpc('hub_klassen_anfragen', { p_klasse: klasseId })
+  if (error) throw new Error(datenbankMeldung(error))
+  return (data ?? []) as KlassenAnfrage[]
+}
+
+export async function hubAnfragenBeantworten(klasseId: string, schuelerIds: string[], annehmen: boolean): Promise<void> {
+  const { error } = await supabase().rpc('hub_anfragen_beantworten', { p_klasse: klasseId, p_schueler: schuelerIds, p_annehmen: annehmen })
+  if (error) throw new Error(datenbankMeldung(error))
+}
+
+export interface SperreAnderswo {
+  schueler_id: string
+  bereich: 'sidequests' | 'lernen'
+  lehrperson: string
+}
+
+/** Kinder dieser Klasse, bei denen gerade eine andere Lehrperson gesperrt hat */
+export async function hubSperrenAnderswoLaden(klasseId: string): Promise<SperreAnderswo[]> {
+  const { data, error } = await supabase().rpc('hub_sperren_anderswo', { p_klasse: klasseId })
+  if (error) throw new Error(datenbankMeldung(error))
+  return (data ?? []) as SperreAnderswo[]
+}
+
+/** Ein Satz pro Bereich und Lehrperson: «Bei 3 Schülern hat M. Keller «Sidequests» gesperrt.» */
+export function sperrenAnderswoTexte(liste: SperreAnderswo[]): string[] {
+  const gruppen = new Map<string, { zeile: SperreAnderswo; anzahl: number }>()
+  for (const z of liste) {
+    const schluessel = `${z.bereich}|${z.lehrperson}`
+    gruppen.set(schluessel, { zeile: z, anzahl: (gruppen.get(schluessel)?.anzahl ?? 0) + 1 })
+  }
+  return [...gruppen.values()].map(({ zeile, anzahl }) =>
+    `Bei ${anzahl === 1 ? '1 Schüler' : `${anzahl} Schülern`} hat ${zeile.lehrperson} «${zeile.bereich === 'lernen' ? 'Lernen' : 'Sidequests'}» gesperrt.`)
 }
 
 /** Eine Klassenliste aus einer Datei (CSV aus Excel oder Textdatei) in Zeilen «Nachname, Vorname» umwandeln */
