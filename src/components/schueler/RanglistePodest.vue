@@ -41,9 +41,9 @@ const plaetze = computed(() =>
         <span class="name"><NamenSchrift :text="p.e.spielername" :stil="p.e.namenStil" ruhig /></span>
         <span class="sterne"><img :src="symbolBilder['stern']" alt="Sterne:" />{{ tausender(p.e.sterne) }}</span>
         <span class="neben">
-          <span v-if="p.e.rang" class="neben__rang"><img v-if="p.rangBild" :src="p.rangBild" alt="" />{{ p.e.rang.rang }}</span>
+          <span v-if="p.e.rang" class="neben__rang"><img v-if="p.rangBild" :src="p.rangBild" alt="" /><span>{{ p.e.rang.rang }}<small>{{ p.e.rang.fachName }}</small></span></span>
           <span :aria-label="`Flamme: ${wochenText(p.e.serie)}`"><i class="flamme"><FlammenBild :stufe="flammenStufe(p.e.serie)" ruhig /></i>{{ p.e.serie }}</span>
-          <span :aria-label="`${p.e.coins} Coins`"><AppMuenze :size="18" />{{ tausender(p.e.coins) }}</span>
+          <span :aria-label="`${p.e.coins} Coins`"><AppMuenze :size="24" />{{ tausender(p.e.coins) }}</span>
         </span>
       </span>
     </li>
@@ -70,16 +70,18 @@ const plaetze = computed(() =>
 .sterne { display: flex; align-items: center; gap: 8px; font-size: 38px; line-height: 1.1; font-weight: 800; }
 .sterne img { width: 40px; height: 40px; object-fit: contain; }
 .stufe--1 .sterne { font-size: 48px; }
-.neben { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 17px; font-weight: 700; }
+.neben { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 23px; font-weight: 800; }
 .neben > span { display: inline-flex; align-items: center; gap: 6px; }
 .neben__rang { flex-basis: 100%; }
-.neben__rang img { width: 28px; height: 28px; object-fit: contain; }
-.flamme { display: block; width: 17px; }
+.neben__rang img { width: 44px; height: 44px; object-fit: contain; }
+.neben__rang > span { display: flex; flex-direction: column; line-height: 1.15; }
+.neben small { font-size: 15px; font-weight: 600; color: var(--farbe-text-leise); }
+.flamme { display: block; width: 24px; }
 
 @media (max-width: 820px) {
   .podest { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 14px; }
-  .stufe, .stufe--1 { --karte-hoehe: 112px; flex-direction: column; justify-content: flex-end; gap: 8px; height: 206px; padding: 0 6px 10px; }
-  .stufe--1 { --karte-hoehe: 134px; height: 230px; }
+  .stufe, .stufe--1 { --karte-hoehe: 112px; flex-direction: column; justify-content: flex-end; gap: 6px; height: 250px; padding: 0 6px 10px; }
+  .stufe--1 { --karte-hoehe: 134px; height: 274px; }
   .karte { --rs: 0.4; }
   .nummer { width: 32px; height: 32px; top: -8px; left: -2px; font-size: 18px; }
   .du { top: -8px; right: -2px; padding: 2px 8px; font-size: 12px; }
@@ -87,6 +89,12 @@ const plaetze = computed(() =>
   .name, .stufe--1 .name { max-width: 100%; font-size: 18px; }
   .sterne, .stufe--1 .sterne { gap: 5px; font-size: 22px; }
   .sterne img { width: 22px; height: 22px; }
-  .neben { display: none; }
+  .neben { justify-content: center; gap: 4px 8px; margin-top: 4px; font-size: 14px; }
+  .neben > span { gap: 4px; }
+  .neben__rang { justify-content: center; }
+  .neben__rang img { width: 20px; height: 20px; }
+  .neben small { display: none; }
+  .flamme { width: 13px; }
+  .neben :deep(.muenze) { width: 14px; height: 14px; }
 }
 </style>

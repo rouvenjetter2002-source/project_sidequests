@@ -57,7 +57,7 @@ const weitere = computed(() => props.liste.eintraege.slice(podest.value.length))
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: 88px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
+.rangliste { --rl-hoehe: 78px; --rl-hoehe-oben: 96px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
@@ -109,7 +109,8 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   .spalten > :nth-child(3), .spalten > :nth-child(4), .spalten > :nth-child(5) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
-  .rangliste { --rl-hoehe: 74px; padding-bottom: 28px; }
+  .rangliste { --rl-hoehe: 74px; --rl-hoehe-oben: 88px; padding-bottom: 28px; }
+  .dein { bottom: calc(var(--handy-leiste-abstand) - 16px); }
   .klasse { width: 100%; margin-left: 0; justify-content: space-between; }
 }
 </style>

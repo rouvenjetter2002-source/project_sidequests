@@ -202,7 +202,7 @@ h2 { margin: 6px 0 14px; font-size: 24px; }
   .titel h1 { font-size: 34px; }
   .titel p { font-size: 16px; }
   /* Am Handy erscheint der Einsatz erst, wenn ein Gegner gewählt ist: So bleibt Platz für die Karten */
-  .kasten { bottom: var(--duell-kasten-unten); grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .kasten { bottom: var(--handy-leiste-abstand); grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
   .kasten--wartet { display: none; }
   .einsatz { gap: 16px; }
   .einsatz__titel { display: none; }
