@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Meine Klassen» – Klassen als Kacheln, neue Klasse erstellen, umbenennen, löschen */
 import HubLaden from '../components/hub/HubLaden.vue'
+import HubNamenKreis from '../components/hub/HubNamenKreis.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
@@ -10,7 +11,6 @@ import AppIcon from '../icons/AppIcon.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import AppToggle from '../components/ui/AppToggle.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
 import {
   anzeigename,
   hubKlassenSetzen,
@@ -198,16 +198,21 @@ async function loeschen() {
 /* B) Kinder ohne Klasse: einer Klasse zuteilen oder löschen */
 /** Kinder in allen Klassen zusammen (ein Kind in zwei Klassen zählt einmal) */
 const kinderGesamt = computed(() => (alleKinder.value.length > 0 ? alleKinder.value.filter((k) => k.klassen.length > 0).length : klassen.value.reduce((n, k) => n + k.anzahlSchueler, 0)))
+/** Die Kinder jeder Klasse nach Vorname, für die Kreise auf der Karte */
+const KREISE = 6
+const kinderVon = computed(() => {
+  const karte = new Map<string, HubSchueler[]>()
+  for (const k of [...alleKinder.value].sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH'))) {
+    for (const id of k.klassen) karte.set(id, [...(karte.get(id) ?? []), k])
+  }
+  return karte
+})
 const ohneKlasse = computed(() => alleKinder.value.filter((k) => k.klassen.length === 0).sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH')))
-const klassenOptionen = computed(() => klassen.value.map((k) => ({ wert: k.id, label: k.name })))
-/** Gewählte Klasse pro Kind */
-const zuteilung = ref<Record<string, string>>({})
 const ohneLaeuft = ref<string | null>(null)
 const ohneFehler = ref('')
 
-async function zuteilen(k: HubSchueler) {
-  const klasse = zuteilung.value[k.id]
-  if (!klasse || ohneLaeuft.value) return
+async function zuteilen(k: HubSchueler, klasse: string) {
+  if (ohneLaeuft.value) return
   ohneLaeuft.value = k.id
   ohneFehler.value = ''
   try {
@@ -274,6 +279,10 @@ async function ohneLoeschen() {
           <span aria-hidden="true">·</span>
           Code <span class="kachel__code">{{ klasse.code }}</span>
         </p>
+        <p v-if="kinderVon.get(klasse.id)" class="kreise">
+          <HubNamenKreis v-for="(k, i) in kinderVon.get(klasse.id)!.slice(0, KREISE)" :key="k.id" :vorname="k.vorname" :initial="k.initial" :farbe="(i % 6) + 1" />
+          <span v-if="kinderVon.get(klasse.id)!.length > KREISE" class="kreise__mehr" aria-hidden="true">+{{ kinderVon.get(klasse.id)!.length - KREISE }}</span>
+        </p>
         <RouterLink
           v-if="klasse.anzahlSchueler > 0"
           :to="`/lehrperson/klasse/${klasse.id}/aktivitaet`"
@@ -333,12 +342,10 @@ async function ohneLoeschen() {
         {{ ohneFehler }}
       </p>
       <ul class="ohne__liste">
-        <li v-for="k in ohneKlasse" :key="k.id" class="ohne__zeile">
+        <li v-for="(k, i) in ohneKlasse" :key="k.id" class="ohne__zeile">
+          <HubNamenKreis :vorname="k.vorname" :initial="k.initial" :farbe="(i % 6) + 1" />
           <span class="ohne__name">{{ anzeigename(k) }}<small>{{ k.benutzername }}</small></span>
-          <template v-if="klassenOptionen.length > 0">
-            <AppSelect v-model="zuteilung[k.id]" class="ohne__wahl" :label="`Klasse für ${anzeigename(k)}`" :optionen="klassenOptionen" platzhalter="Klasse wählen" />
-            <AppButton text="Zuteilen" variante="sekundaer" groesse="klein" :gesperrt="!zuteilung[k.id] || !!ohneLaeuft" @click="zuteilen(k)" />
-          </template>
+          <AppMenue v-if="klassen.length > 0" :label="`${anzeigename(k)} einer Klasse zuteilen`" knopf-text="Zuteilen" knopf-art="neben" :punkte="klassen.map((x) => ({ id: x.id, text: x.name }))" @waehle="(id) => zuteilen(k, id)" />
           <AppButton :text="`${anzeigename(k)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" :gesperrt="!!ohneLaeuft" @click="fragOhneLoeschen(k)" />
         </li>
       </ul>
@@ -447,7 +454,6 @@ async function ohneLoeschen() {
   flex-direction: column;
   gap: var(--abstand-3);
   margin-top: var(--abstand-6);
-  max-width: var(--formular-breite);
 }
 
 .ohne__kopf {
@@ -467,12 +473,12 @@ async function ohneLoeschen() {
 }
 
 .ohne__liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--klassenkarte-breite), 1fr));
+  gap: var(--abstand-2) var(--abstand-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
 }
 
 .ohne__zeile {
@@ -480,36 +486,21 @@ async function ohneLoeschen() {
   align-items: center;
   gap: var(--abstand-3);
   padding: var(--abstand-3) var(--abstand-4);
-}
-
-.ohne__zeile + .ohne__zeile {
-  border-top: var(--linie-duenn) solid var(--farbe-linie);
+  border-radius: var(--radius-flaeche);
+  background: var(--flaeche-verlauf);
 }
 
 .ohne__name {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   font-weight: 600;
 }
 
 .ohne__name small {
   font-weight: 400;
   color: var(--farbe-text-leise);
-}
-
-.ohne__wahl {
-  width: 11rem;
-}
-
-/* Die Beschriftung des Auswahlfelds ist nur für Vorlese-Programme (die Zeile zeigt schon den Namen) */
-.ohne__wahl :deep(.feld__label) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .seitenkopf {
@@ -618,6 +609,9 @@ async function ohneLoeschen() {
   font-weight: var(--gewicht-halbfett);
   letter-spacing: var(--abstand-code);
 }
+
+.kreise { display: flex; gap: var(--abstand-1); margin: var(--abstand-4) 0 0; }
+.kreise__mehr { display: grid; place-items: center; min-width: var(--abstand-6); height: var(--abstand-6); padding: 0 var(--abstand-2); border-radius: var(--radius-rund); background: var(--hub-knopf-ruhig); font-size: var(--text-klein); font-weight: var(--gewicht-fett); }
 
 .status {
   position: relative;
