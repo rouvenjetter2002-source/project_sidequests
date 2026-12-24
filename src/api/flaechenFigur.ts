@@ -92,7 +92,7 @@ export const halbEcken = (q: Halb): Z[] => ECKEN[q.e].map(([a, b]): Z => [q.x + 
 
 /* ---------- Umriss mit beschrifteten Seiten ---------- */
 /** Ecken im Uhrzeigersinn. «lab»: Schrift an der Seite, die bei dieser Ecke beginnt */
-export interface FSkizze { ecken: Z[]; lab: [number, string][] }
+export interface FSkizze { ecken: Z[]; lab: [number, string][]; /** Bei dieser Ecke steht das Zeichen für den rechten Winkel */ recht?: number; /** Linien im Innern mit ihrer Länge, zum Beispiel die Diagonalen */ staebe?: { a: Z; b: Z; t: string }[] }
 export const ecken = (l: Z[]): Z[] => seiten(l).map((s) => s.a)
 /** Nummer der Seite, die ganz unten, links oder rechts liegt */
 export function aussen(e: Z[], wo: 'unten' | 'links' | 'rechts'): number {
@@ -138,6 +138,88 @@ export function stuecke(l: Z[], t: string | undefined): Z[][] {
 }
 export const istRechteck = (l: Z[]) => { const m = masse({ ganz: l }); return m.b * m.h === l.length }
 
+/* ---------- Dreiecke auf Gitterpunkten ---------- */
+export const dreieck = (a: Z, b: Z, c: Z) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
+/** Der Punkt auf der Geraden ab, der p am nächsten liegt (Fusspunkt der Höhe) */
+export function fusspunkt(p: Z, a: Z, b: Z): Z {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)
+  return [a[0] + dx * t, a[1] + dy * t]
+}
+/** Zeichen für den rechten Winkel bei p, zwischen den Richtungen nach a und nach b («g»: Seitenlänge) */
+export function rechterWinkel(p: Z, a: Z, b: Z, g: number): string {
+  const r = (q: Z): Z => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[0] - p[0]) / n) * g, ((q[1] - p[1]) / n) * g] }, u = r(a), v = r(b)
+  return `M${p[0] + u[0]} ${p[1] + u[1]}L${p[0] + u[0] + v[0]} ${p[1] + u[1] + v[1]}L${p[0] + v[0]} ${p[1] + v[1]}`
+}
+
+/** Die drei Dreiecke zwischen dem Dreieck und dem Rechteck rundherum, wenn eine Ecke des Dreiecks in einer Ecke des Rechtecks liegt */
+export function eckenRundherum(d: Z[]): { b: number; h: number; teile: Z[][] } | null {
+  const xs = d.map((p) => p[0]), ys = d.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  for (let i = 0; i < 3; i++) {
+    const p = d[i], [q, r] = [d[(i + 1) % 3], d[(i + 2) % 3]]
+    if ((p[0] !== x0 && p[0] !== x1) || (p[1] !== y0 && p[1] !== y1)) continue
+    const gx = p[0] === x0 ? x1 : x0, gy = p[1] === y0 ? y1 : y0
+    for (const [s, t] of [[q, r], [r, q]]) if (s[0] === gx && t[1] === gy) {
+      const teile: Z[][] = [[p, [gx, p[1]], s], [s, [gx, gy], t], [t, [p[0], gy], p]]
+      if (teile.every(([a, b, c]) => dreieck(a, b, c) > 0)) return { b: x1 - x0, h: y1 - y0, teile }
+    }
+  }
+  return null
+}
+
+/* ---------- Vielecke und krumme Ränder ---------- */
+/** Fläche eines Vielecks aus seinen Ecken */
+export const vieleck = (e: Z[]) => Math.abs(e.reduce((n, p, i) => { const q = e[(i + 1) % e.length]; return n + p[0] * q[1] - p[1] * q[0] }, 0)) / 2
+/** So viel vom Kästchen (x, y) liegt im Vieleck: 0 bis 1 */
+export function anteil(rand: Z[], x: number, y: number): number {
+  let l = rand
+  for (const [i, grenze, s] of [[0, x, 1], [0, x + 1, -1], [1, y, 1], [1, y + 1, -1]] as const) {
+    const neu: Z[] = []
+    l.forEach((p, n) => {
+      const q = l[(n + 1) % l.length], dp = (p[i] - grenze) * s, dq = (q[i] - grenze) * s
+      if (dp >= 0) neu.push(p)
+      if (dp >= 0 !== dq >= 0) { const t = dp / (dp - dq); neu.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]) }
+    })
+    l = neu
+    if (!l.length) return 0
+  }
+  return vieleck(l)
+}
+
+/* ---------- Kreise ---------- */
+/** Die Kinder rechnen mit 3.14 */
+export const PI = 3.14
+/** Räumt winzige Rechenfehler des Computers weg */
+export const glatt = (x: number) => Math.round(x * 1e6) / 1e6
+/** Bilder zum Kreis (KreisBild.vue). In einer Erklärung bewegt sich alles erst, wenn die Karte gelöst ist */
+export type FKreis =
+  /** Ein Rad mit Durchmesser d rollt von «von» bis «bis» (1: einmal ganz). Unter der Spur liegen Durchmesser («danach»: Sie kommen erst dann) */
+  | { art: 'rad'; d: string; von: number; bis: number; stuecke: 'da' | 'danach' }
+  /** Aus dem Radius wird der Durchmesser oder umgekehrt */
+  | { art: 'radius'; von: 'Radius' | 'Durchmesser'; lab: string; dann: string }
+  /** Ein Kreis aus n Stücken (0: noch ganz, mit Radius). Sie legen sich zu einem Streifen («da»: Sie liegen schon). r: Höhe, halb: Länge */
+  | { art: 'streifen'; n: number; r: string; halb?: string; da?: boolean }
+  /** Halbkreise mit Durchmesser d und Geraden der Länge l. Danach wird daraus «zu» */
+  | { art: 'bogen'; form: FBogen; zu?: FBogen; d: string; l?: string }
+  /** Zwei runde Pizzas im gleichen Massstab. «innen»: Die kleine ist der Belag der grossen und fällt danach heraus */
+  | { art: 'pizzas'; r: number; R: number; lab: [string, string]; durch?: boolean; innen?: boolean }
+export type FBogen = 'kurve' | 'ganz' | 'beet' | 'bahn'
+
+/* ---------- Zusammenhänge zwischen Seiten, Umfang und Fläche ---------- */
+/** Bilder zu Level 7 (ZusammenhangBild.vue). In einer Erklärung bewegt sich alles erst, wenn die Karte gelöst ist */
+export type FZusammen =
+  /** Gehege b mal h (Meter). «vor»: So sah es auf der Karte davor aus, daraus wächst es beim Öffnen. «platz»: grösste Breite und Höhe, die vorkommen. «mauer»: oben braucht es keinen Zaun. «zaeune»: Zäune im Innern.
+      «tab»: Rechnungen, die schon dastehen, «neu»: kommt danach dazu */
+  | { art: 'gehege'; b: number; h: number; vor?: Z; platz: Z; mauer?: boolean; zaeune?: number; tab?: string[]; neu?: string }
+  /** Kleines und grosses Rechteck (Seiten f-mal so lang) auf dem gleichen Gitter */
+  | { art: 'paar'; b: number; h: number; f: number }
+  /** Kopien des Rechtecks b mal h: zuerst von[0] nebeneinander und von[1] untereinander, danach «bis». lab: Länge oben und links, vorher und nachher */
+  | { art: 'wachsen'; b: number; h: number; von: Z; bis: Z; feld: Z; lab?: [string, string]; dann?: [string, string] }
+  /** Gefärbtes Dreieck im Rechteck, zwei Dreiecke zu einem Punkt, der Rest neben vier Viertelkreisen oder neben einem Halbkreis.
+      «zeigt»: Danach drehen sich gleich grosse Stücke in die Lücken, oder die Viertelkreise werden ein ganzer Kreis. «seitlich»: Die gefärbten Dreiecke liegen links und rechts */
+  | { art: 'schatten'; form: 'dreieck' | 'punkt' | 'viertel' | 'halbkreis'; b: number; h: number; x?: number; y?: number; seitlich?: boolean; zeigt?: boolean; lab: [string, string] }
+  /** Zwei Rechtecke (oder Dreiecke) im gleichen Massstab. «t»: steht darunter, beim hellen erst danach */
+  | { art: 'zwei'; l: { b: number; h: number; t: string }[]; hell: number; dreieck?: boolean }
+
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
 export function ausText(t: string | undefined): FFigur {
@@ -161,7 +243,8 @@ export function skizzeSvg(s: FSkizze): string {
   const xs = s.ecken.map((p) => p[0]), ys = s.ecken.map((p) => p[1]), f = Math.min(30, 300 / Math.max(...xs), 200 / Math.max(...ys)), w = Math.max(...xs) * f + 130, h = Math.max(...ys) * f + 70
   const o = (v: number) => Math.round(v * 10) / 10
   const text = s.lab.map(([i, t]) => { const [x, y] = schriftOrt(s.ecken, i, f); return `<text x="${o(x + 65)}" y="${o(y + 41)}" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>` }).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o(w)} ${o(h)}" width="${o(w * 1.5)}" height="${o(h * 1.5)}"><rect x="0" y="0" width="${o(w)}" height="${o(h)}" rx="10" fill="#1c2946"/><polygon points="${s.ecken.map(([x, y]) => `${o(x * f + 65)},${o(y * f + 35)}`).join(' ')}" fill="#2f6f9f" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>${text}</svg>`
+  const staebe = (s.staebe ?? []).map(({ a, b, t }) => { const quer = a[1] === b[1], x = (n: number) => o(n * f + 65), y = (n: number) => o(n * f + 35); return `<path d="M${x(a[0])} ${y(a[1])}L${x(b[0])} ${y(b[1])}" stroke="#ff7ab8" stroke-width="4"/><text x="${quer ? x(b[0]) + 34 : x(a[0])}" y="${quer ? y(a[1]) + 6 : y(a[1]) - 10}" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>` }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o(w)} ${o(h)}" width="${o(w * 1.5)}" height="${o(h * 1.5)}"><rect x="0" y="0" width="${o(w)}" height="${o(h)}" rx="10" fill="#1c2946"/><polygon points="${s.ecken.map(([x, y]) => `${o(x * f + 65)},${o(y * f + 35)}`).join(' ')}" fill="#2f6f9f" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>${staebe}${text}</svg>`
 }
 /** Zwei Figuren nebeneinander, links vorher und rechts nachher */
 export function vergleichSvg(a: Z[], b: Z[]): string {

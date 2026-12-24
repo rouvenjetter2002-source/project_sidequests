@@ -146,6 +146,14 @@ export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl2-berechnen', stufe: 2, name: 'Umfang, Fläche und fehlende Seiten berechnen', vorlagen: ['flaechen2-zimmer', 'flaechen2-plan'] },
   { id: 'fl3-zerlegen', stufe: 3, name: 'Flächen durch Zerlegen oder Ergänzen berechnen', vorlagen: ['flaechen3-schnitt', 'flaechen3-rahmen'] },
   { id: 'fl3-umfang', stufe: 3, name: 'Den Umfang zusammengesetzter Figuren bestimmen und Veränderungen erkennen', vorlagen: ['flaechen3-treppe', 'flaechen3-schere'] },
+  { id: 'fl4-hoehe', stufe: 4, name: 'Die Höhe erkennen und die Fläche von Parallelogrammen berechnen', vorlagen: ['flaechen4-schieben', 'flaechen4-hoehe'] },
+  { id: 'fl4-dreieck', stufe: 4, name: 'Die Fläche von Dreiecken berechnen und Dreiecke mit gegebener Fläche bauen', vorlagen: ['flaechen4-halb', 'flaechen4-ecke'] },
+  { id: 'fl5-vierecke', stufe: 5, name: 'Die Fläche von Trapez, Rhombus und Drachenviereck berechnen', vorlagen: ['flaechen5-trapez', 'flaechen5-drachen'] },
+  { id: 'fl5-vielecke', stufe: 5, name: 'Vielecke auf dem Gitter berechnen und krumme Flächen schätzen', vorlagen: ['flaechen5-grund', 'flaechen5-insel'] },
+  { id: 'fl6-umfang', stufe: 6, name: 'Den Umfang von Kreisen und Kreisbögen berechnen', vorlagen: ['flaechen6-rad', 'flaechen6-bahn'] },
+  { id: 'fl6-flaeche', stufe: 6, name: 'Die Fläche von Kreisen und Kreisteilen berechnen', vorlagen: ['flaechen6-kreis', 'flaechen6-pizza'] },
+  { id: 'fl7-untersuchen', stufe: 7, name: 'Untersuchen, wie Seiten, Umfang und Fläche zusammenhängen', vorlagen: ['flaechen7-gehege', 'flaechen7-doppelt'] },
+  { id: 'fl7-pruefen', stufe: 7, name: 'Behauptungen prüfen und Flächen geschickt bestimmen', vorlagen: ['flaechen7-immer', 'flaechen7-schatten'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */

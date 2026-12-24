@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Live-Quiz. Starten, Lobby, Fragen, Auswertung, Rangliste. Die Kinder machen auf ihrem Gerät mit. */
+import AppAuswahl from '../components/ui/AppAuswahl.vue'
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
@@ -19,6 +20,7 @@ import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import EmoteTafel from '../components/schueler/EmoteTafel.vue'
+import QuizLicht from '../components/schueler/QuizLicht.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
   quizZusammenstellen,
@@ -277,6 +279,11 @@ async function starten() {
   }
 }
 
+function anzahlWaehlen(id: string) {
+  manuell.value = id === 'eigene'
+  if (!manuell.value) anzahl.value = id
+}
+
 const weiterLaeuft = ref(false)
 const steuerFehler = ref('')
 
@@ -360,6 +367,8 @@ const mitPlatz = computed(() =>
     return { ...t, platz, coins }
   }),
 )
+/* Warteraum: je mehr Kinder, desto kleiner die Kacheln, damit alle ohne Schieben Platz haben */
+const lobbyHoehe = computed(() => (rangliste.value.length <= 6 ? '9.5rem' : rangliste.value.length <= 12 ? '7.6rem' : rangliste.value.length <= 16 ? '6rem' : '5.2rem'))
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 /* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
 const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
@@ -434,7 +443,7 @@ function hauptKlick() {
 }
 /* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
 const emotesAn = ref(true)
-const erklaerungGross = computed(() => stand.value?.frage?.art === 'aufgabe' && !!stand.value.erklaerung && !!stand.value.erklaerungOffen)
+const erklaerungGross = computed(() => !!stand.value?.erklaerung && !!stand.value.erklaerungOffen)
 const emotesAktiv = computed(() => !!stand.value && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerungOffen))
 async function emotesUmschalten() {
   const neu = !emotesAn.value
@@ -499,9 +508,7 @@ watch(
         <div class="schritt">
           <div class="reihe">
             <label for="quiz-klasse"><AppIcon name="personen"/> Klasse</label>
-            <select v-if="klassen.length" id="quiz-klasse" v-model="klasseId" class="auswahl">
-              <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
-            </select>
+            <AppAuswahl v-if="klassen.length" id="quiz-klasse" v-model="klasseId" class="auswahl" :optionen="klassen.map((k) => ({ wert: k.id, label: k.name }))" />
             <RouterLink v-else class="leise" to="/lehrperson/klassen">Zum Spielen zuerst eine Klasse erstellen →</RouterLink>
           </div>
           <template v-if="!fertig">
@@ -523,15 +530,11 @@ watch(
             <template v-else>
               <label class="feld">
                 <span class="feld__name">Kurs</span>
-                <select v-model="kursId" class="auswahl">
-                  <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
-                </select>
+                <AppAuswahl v-model="kursId" class="auswahl" label="Kurs" :optionen="kurse.map((k) => ({ wert: k.id, label: k.name }))" />
               </label>
               <label class="feld">
                 <span class="feld__name">Thema</span>
-                <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
-                  <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
-                </select>
+                <AppAuswahl v-model="themaId" class="auswahl" label="Thema" :gesperrt="themaMitAufgaben.length === 0" :optionen="themaMitAufgaben.map((t) => ({ wert: t.id, label: `${t.name} (${t.anzahlAufgaben} ${t.anzahlAufgaben === 1 ? 'Aufgabe' : 'Aufgaben'})` }))" />
                 <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
               </label>
             </template>
@@ -539,9 +542,7 @@ watch(
           <template v-else>
             <label class="feld">
               <span class="feld__name">Kurs</span>
-              <select v-model="fachId" class="auswahl">
-                <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
-              </select>
+              <AppAuswahl v-model="fachId" class="auswahl" label="Kurs" :optionen="GRUNDKURSE.map((g) => ({ wert: g.id, label: g.name }))" />
             </label>
             <fieldset class="gruppe">
               <legend>Themen · {{ auswahl.length }} ausgewählt</legend>
@@ -567,8 +568,7 @@ watch(
             <strong><AppIcon name="hilfe"/> Fragen</strong>
             <div>
               <div class="chips">
-                <button v-for="o in anzahlOptionen" :key="o.id" type="button" :aria-pressed="!manuell && anzahl===o.id" @click="manuell=false; anzahl=o.id">{{ o.label }}</button>
-                <button v-if="maximum>1" type="button" :aria-pressed="manuell" @click="manuell=true">Eigene</button>
+                <AppPillGroup :model-value="manuell ? 'eigene' : anzahl" :optionen="[...anzahlOptionen, ...(maximum > 1 ? [{ id: 'eigene', label: 'Eigene' }] : [])]" label="Anzahl Fragen" @update:model-value="anzahlWaehlen" />
                 <input v-if="manuell" :value="anzahl" @input="anzahl=($event.target as HTMLInputElement).value" class="auswahl" type="number" aria-label="Eigene Anzahl" min="1" :max="maximum" required />
               </div>
               <p v-if="fertig && Number(anzahl)<fertig.anzahl" class="leise klein">Die Fragen werden zufällig ausgewählt.</p>
@@ -620,7 +620,7 @@ watch(
 
       <Teleport v-else to="body">
         <div data-tafel class="tafel-voll" :class="[`tafel-voll--${stand.status}`, { 'tafel-voll--eilt': eilt }]" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
-          <div class="tafel-voll__licht" aria-hidden="true"><i /><i /><i /></div>
+          <QuizLicht :status="stand.status" />
           <div class="tafel-voll__rand" aria-hidden="true" />
           <header v-if="stand.status !== 'frage' && !(stand.status === 'auswertung' && phase === 'antworten')" class="tafel-voll__kopf">
             <span class="tafel-voll__thema">{{ stand.thema }}</span>
@@ -644,8 +644,8 @@ watch(
             </ol>
           </div>
           <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Schüler ist' : 'Schüler sind' }} dabei</p>
-          <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Schüler, die dabei sind">
-            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" />
+          <TransitionGroup tag="ul" name="kind" class="kinder" :class="{ 'kinder--viele': rangliste.length > 16 }" data-thema="schueler" aria-label="Schüler, die dabei sind">
+            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" :hoehe="lobbyHoehe" :kompakt="rangliste.length > 8" />
           </TransitionGroup>
           <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage{{ mehrZeit ? ', mehr zum Schreiben, Ziehen und Zeichnen' : '' }}</p>
         </div>
@@ -675,7 +675,7 @@ watch(
         <!-- Auswertung an der Tafel: die Frage bleibt stehen, auf Wunsch die Erklärung darunter; erst auf Klick die Rangliste -->
         <template v-else-if="stand.status === 'auswertung' && stand.frage">
           <template v-if="phase === 'antworten'">
-            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der echten Aufgabe bleibt die Frage stehen -->
+            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der Aufgabe bleibt die Frage stehen -->
             <h2 v-if="erklaerungGross" class="erklaerung-frage"><BruchText :text="stand.frage.frage" /></h2>
             <QuizTafelFrage
               v-show="!erklaerungGross"
@@ -703,7 +703,7 @@ watch(
                 <span aria-hidden="true">🔥</span> <strong>{{ e.name }}</strong> hat {{ e.laenge }} in Folge richtig
               </li>
             </ul>
-            <div class="erklaerung-leiste">
+            <div class="erklaerung-leiste" :class="{ 'erklaerung-leiste--offen': erklaerungGross }">
               <AppButton
                 v-if="stand.erklaerung"
                 :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
@@ -822,6 +822,7 @@ watch(
 .reihe { display:grid; grid-template-columns:minmax(14rem,30%) minmax(0,1fr); border-bottom:1px solid var(--farbe-rand); padding-bottom:var(--abstand-4); }
 .reihe strong,.reihe label,summary { font-size:1.15rem; font-weight:var(--gewicht-fett); }
 .reihe :is(strong,label) svg { color:var(--farbe-akzent); }
+.reihe :deep(.pills) { width: 100%; }
 .reihe :deep(.pill) { flex:1; white-space:nowrap; padding-inline:var(--abstand-2); }
 .reihe .chips button { min-width:3rem; flex:1; }
 .reihe .chips .thema { flex:0 1 auto; border:1px solid var(--farbe-akzent); overflow-wrap:anywhere; }
@@ -840,7 +841,7 @@ watch(
   color: var(--farbe-text);
   cursor: pointer;
 }
-.chips button:not(.knopf)[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-an-schatten); }
+.chips button:not(.knopf)[aria-pressed="true"] { background: var(--farbe-menue-aktiv); color: var(--farbe-akzent); box-shadow: inset 0 0 0 var(--linie-duenn) var(--farbe-akzent); }
 summary { cursor: pointer; font-weight: var(--gewicht-halbfett); }
 details > * + * { margin-top: var(--abstand-3); }
 .schritt {
@@ -1092,12 +1093,15 @@ details > * + * { margin-top: var(--abstand-3); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--abstand-3);
 }
+/* Offene Erklärung: der Knopf steht oben rechts neben der Frage, die Erklärung gross in der Mitte */
+.erklaerung-leiste--offen { position: absolute; top: 0; right: 0; }
+.ansicht:has(.erklaerung-leiste--offen) .erklaerung-frage { padding-right: 16rem; }
 
-.erklaerung {
-  width: 100%;
-}
+.erklaerung { display: flex; flex: 1; align-items: center; width: 100%; }
+@media (min-width: 1200px) and (min-height: 780px) { .erklaerung { zoom: 1.45; } }
 
 @media (max-width: 900px) {
   .spiel {
@@ -1112,16 +1116,16 @@ details > * + * { margin-top: var(--abstand-3); }
 }
 
 /* ---------- Lobby ---------- */
-.lobby { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-5); padding: var(--abstand-6) var(--abstand-4); text-align: center; }
-.lobby__hinweis { padding: var(--abstand-5) var(--abstand-6); border-radius: var(--radius-gross); background: var(--farbe-flaeche); border: var(--linie-duenn) solid var(--farbe-rand); }
-.lobby__hinweis h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-seite); }
-.lobby__hinweis ol { display: flex; flex-direction: column; gap: var(--abstand-3); margin: 0; padding: 0; list-style: none; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); text-align: left; }
+.lobby { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); padding: 0; text-align: center; }
+.lobby__hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-3) var(--abstand-6); padding: var(--abstand-4) var(--abstand-6); border-radius: var(--stein-radius); background: var(--quest-rille); }
+.lobby__hinweis h2 { margin: 0; font-size: calc(var(--text-titel) * 1.2); }
+.lobby__hinweis ol { display: flex; flex-wrap: wrap; gap: var(--abstand-3) var(--abstand-6); margin: 0; padding: 0; list-style: none; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); text-align: left; }
 .lobby__hinweis li { display: flex; align-items: center; gap: var(--abstand-4); }
 .lobby__hinweis li span { display: grid; place-items: center; flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-weight: var(--gewicht-fett); }
 .lobby__zahl { margin: 0; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); }
 .lobby__zahl span { font-size: calc(var(--text-seite) * 1.4); font-weight: var(--gewicht-fett); color: var(--farbe-akzent); }
-.kinder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; max-width: 70rem; }
-@media (max-width: 800px) { .kinder { grid-template-columns: minmax(0, 1fr); } }
+.kinder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; }
+.kinder--viele { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: var(--abstand-3); }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
 
@@ -1151,32 +1155,9 @@ details > * + * { margin-top: var(--abstand-3); }
   padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 6rem;
   overflow-y: auto;
   color: #fff;
-  --licht-a: #2b4f9e;
-  --licht-b: #1f7a8c;
-  --licht-c: #5b3a9e;
-  background: #070c1a;
+  background: var(--quiz-grund);
   isolation: isolate;
 }
-.tafel-voll--frage { --licht-a: #1f6fb8; --licht-b: #1a9c8a; --licht-c: #3a56c4; }
-.tafel-voll--auswertung { --licht-a: #8a6a1f; --licht-b: #2f8a5a; --licht-c: #6a3a9e; }
-.tafel-voll--ende { --licht-a: #9e6b1f; --licht-b: #9e3a6b; --licht-c: #3a56c4; }
-.tafel-voll__licht { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.tafel-voll__licht i {
-  position: absolute;
-  width: 60vmax;
-  height: 60vmax;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.4;
-  background: var(--licht-a);
-  transition: background 1.5s;
-  animation: licht-a 26s ease-in-out infinite alternate;
-}
-.tafel-voll__licht i:nth-child(2) { background: var(--licht-b); animation-name: licht-b; animation-duration: 32s; }
-.tafel-voll__licht i:nth-child(3) { background: var(--licht-c); animation-name: licht-c; animation-duration: 38s; }
-@keyframes licht-a { from { left: -20vmax; top: -25vmax; } to { left: 35vw; top: 5vh; } }
-@keyframes licht-b { from { right: -25vmax; top: 10vh; } to { right: 20vw; top: -20vmax; } }
-@keyframes licht-c { from { left: 10vw; bottom: -30vmax; } to { left: 50vw; bottom: -15vmax; } }
 .tafel-voll__rand { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; box-shadow: inset 0 0 8rem 1rem rgba(255, 40, 60, 0.75); transition: opacity 0.6s; }
 .tafel-voll--eilt .tafel-voll__rand { opacity: 1; animation: rand-puls 1s ease-in-out infinite; }
 @keyframes rand-puls { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }

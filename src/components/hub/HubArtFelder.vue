@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Die Felder der 8 weiteren Aufgabenarten im Aufgaben-Editor (Wort, Mehrfachauswahl, Lückentext, Reihenfolge, Gruppen, Verbinden, Zahlenstrahl, Stelle im Bild) */
+import AppAuswahl from '../ui/AppAuswahl.vue'
 import { computed, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
@@ -234,9 +235,7 @@ function stelleSetzen(e: MouseEvent) {
         <AppInput v-model="k.text" :label="`Karte ${i + 1}`" :fehler="fe(`karte.${i}`)" class="breit" />
         <label class="wahl">
           <span class="wahl__name">gehört zu</span>
-          <select v-model="k.gruppe" class="wahl__feld" :aria-label="`Gruppe der Karte ${i + 1}`">
-            <option v-for="(g, gi) in gru.gruppen" :key="gi" :value="gi">{{ g.trim() || `Gruppe ${gi + 1}` }}</option>
-          </select>
+          <AppAuswahl v-model="k.gruppe" class="wahl__feld" :label="`Gruppe der Karte ${i + 1}`" :optionen="gru.gruppen.map((g, gi) => ({ wert: gi, label: g.trim() || `Gruppe ${gi + 1}` }))" />
         </label>
         <button type="button" class="rund" :disabled="gru.karten.length <= GRUPPEN.kartenMin" :aria-label="`Karte ${i + 1} entfernen`" title="Karte entfernen" @click="karteWeg(i)"><AppIcon name="papierkorb" :size="18" /></button>
       </div>

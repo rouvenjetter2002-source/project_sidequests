@@ -201,6 +201,15 @@ const FIGUR_ANZEIGE = computed(() => FIGUR_HOEHE.value * (anim.value?.anzeige ??
 const figurHalb = computed(() => (anim.value ? ((FIGUR_ANZEIGE.value * mass.value * anim.value.breite) / anim.value.hoehe) * (anim.value.halbeBreite ?? 0.5) : 0))
 const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
 const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value.x) - kamera.value : klemmeX(figurPunkt.value.x * mass.value)))
+/** Lage der Figur, auf ganze Bildschirmpunkte gerundet: Zwischen zwei Punkten würde sie beim Laufen unscharf */
+const aufPunkte = (n: number) => Math.round(n * (window.devicePixelRatio || 1)) / (window.devicePixelRatio || 1)
+const figurLage = computed(() => {
+  const a = anim.value
+  if (!a) return { x: 0, y: 0 }
+  const h = FIGUR_ANZEIGE.value * mass.value
+  const oben = (figurPunkt.value.y - FIGUR_ANZEIGE.value * (1 - a.unten) - (istHandy.value ? -2 : -8)) * mass.value
+  return { x: aufPunkte(figurX.value + versatz.value.x - (h * a.breite) / a.hoehe / 2), y: aufPunkte(oben + versatz.value.y) }
+})
 </script>
 
 <template>
@@ -260,7 +269,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       </g>
     </svg>
 
-    <div v-if="anim" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_ANZEIGE * (1 - anim.unten) - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
+    <div v-if="anim" class="figur" :style="{ transform: `translate(${figurLage.x}px, ${figurLage.y}px)` }">
       <FigurLaeufer :anim="anim" :hoehe="FIGUR_ANZEIGE * mass" :frame="frame" :mix="mischung" />
     </div>
 
@@ -361,7 +370,8 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 .fahne-raute { fill: var(--aufg-weg-flaeche); fill-opacity: 0.9; }
 .figur {
   position: absolute;
-  transform: translateX(-50%);
+  left: 0;
+  top: 0;
 }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 .chip {

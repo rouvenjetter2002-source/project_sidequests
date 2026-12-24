@@ -4,6 +4,7 @@
   Finger verschieben und setzen Figuren. Zwei Finger zoomen. Eingabestift und Maus zeichnen.
   Werkzeuge: Auswahl, Hand, Stift, Textmarker, Text, Radierer, Geometrie, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
 */
+import AppAuswahl from '../ui/AppAuswahl.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import HubTafelAuswahl from './HubTafelAuswahl.vue'
 import TafelKarte from './TafelKarte.vue'
@@ -849,16 +850,11 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
     </div>
 
     <div class="buehne">
-      <label v-if="!folgen && !lesemodus" class="hintergrund">
-        <span class="unsichtbar">Hintergrund</span>
-        <AppIcon name="raster" :size="18" class="hintergrund__icon" />
-        <select v-model="hintergrund" class="hintergrund__wahl" title="Hintergrund">
-          <option v-for="h in TAFEL_HINTERGRUENDE" :key="h" :value="h">
-            {{ HINTERGRUND_NAME[h] }}
-          </option>
-        </select>
-        <AppIcon name="pfeil-unten" :size="16" class="hintergrund__pfeil" />
-      </label>
+      <div v-if="!folgen && !lesemodus" class="hintergrund">
+        <AppAuswahl v-model="hintergrund" class="hintergrund__wahl" label="Hintergrund" :optionen="TAFEL_HINTERGRUENDE.map((h) => ({ wert: h, label: HINTERGRUND_NAME[h] }))">
+          <template #vorne><AppIcon name="raster" :size="18" class="hintergrund__icon" /></template>
+        </AppAuswahl>
+      </div>
       <div v-if="!folgen" class="zoom" role="group" aria-label="Zoom">
         <button type="button" title="Verkleinern" aria-label="Verkleinern" :disabled="kamera.zoom <= ZOOM_MIN" @click="zoomen(-0.25)">
           <AppIcon name="minus" :size="18" />
@@ -1385,7 +1381,7 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
 .hintergrund { left: var(--abstand-4); }
 .zoom { right: var(--abstand-4); }
 
-.hintergrund__wahl, .zoom button {
+.zoom button {
   display: grid;
   place-items: center;
   height: var(--tafel-knopf);
@@ -1399,17 +1395,11 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
   cursor: pointer;
 }
 
-.hintergrund__wahl {
-  color-scheme: light;
-  appearance: none;
-  padding: 0 var(--abstand-6) 0 var(--tafel-knopf);
-}
-
-.hintergrund__icon, .hintergrund__pfeil { position: absolute; pointer-events: none; }
-.hintergrund__icon { left: var(--abstand-3); }
-.hintergrund__pfeil { right: var(--abstand-2); }
+/* Auf der weissen Tafel ist auch der Knopf für den Hintergrund hell */
+.hintergrund__wahl :deep(.aw__knopf) { min-height: var(--tafel-knopf); background: transparent; box-shadow: none; color: inherit; font-size: var(--text-klein); }
+.hintergrund__wahl :deep(.aw__knopf:hover) { background: var(--tafel-linie); }
 .zoom button { min-width: var(--tafel-knopf); font-variant-numeric: tabular-nums; }
-.zoom button:hover:not(:disabled), .hintergrund__wahl:hover { background: var(--tafel-linie); }
+.zoom button:hover:not(:disabled) { background: var(--tafel-linie); }
 
 .frage {
   top: 50%;
@@ -1490,11 +1480,8 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
   .hintergrund__icon { display: none; }
   .zoom button { padding-inline: var(--abstand-1); }
   .hintergrund__wahl {
-    padding: 0 var(--abstand-5) 0 var(--abstand-2);
     max-width: calc(100cqw - var(--tafel-knopf) * 4 + var(--abstand-3));
-    text-overflow: ellipsis;
   }
-  .hintergrund__pfeil { right: var(--abstand-1); }
 }
 
 /* Die Zeichenfläche nutzt den Platz unter der Werkzeugleiste. */

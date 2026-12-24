@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppAuswahl from '../components/ui/AppAuswahl.vue'
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { hubKurseLaden, hubThemaLoeschen, hubThemaUmbenennen, quizKopieren, quizOrdnerAnlegen, quizSammlung, quizVerschieben, type QuizKarte, type QuizOrdner } from '../api'
@@ -93,9 +95,7 @@ async function bestaetigen() {
     </header>
     <div class="werkzeuge">
       <label><AppIcon name="suche"/><input v-model="suche" type="search" aria-label="Quiz suchen" placeholder="Quiz suchen"/></label>
-      <select v-model="sortierung" aria-label="Sortierung">
-        <option value="zeit">Zuletzt bearbeitet</option><option value="name">Titel A–Z</option><option value="anzahl">Meiste Fragen</option>
-      </select>
+      <AppAuswahl v-model="sortierung" label="Sortierung" :optionen="[{ wert: 'zeit', label: 'Zuletzt bearbeitet' }, { wert: 'name', label: 'Titel A–Z' }, { wert: 'anzahl', label: 'Meiste Fragen' }]" />
     </div>
     <div class="ordner">
       <button v-if="ordner.length" :aria-pressed="!filter" @click="filter=''">Alle</button>
@@ -105,7 +105,7 @@ async function bestaetigen() {
       <AppButton text="Ordner" icon="plus" variante="sekundaer" @click="oeffnen('Ordner erstellen')"/>
     </div>
     <p v-if="fehler" role="alert">{{ fehler }} <button @click="laden">Erneut versuchen</button></p>
-    <p v-else-if="laedt" role="status">Quiz werden geladen …</p>
+    <HubLaden v-else-if="laedt" text="Quiz werden geladen …" art="karten" :anzahl="4" />
     <p v-else-if="!sichtbar.length">{{ suche ? 'Keine Treffer für diese Suche.' : filter ? 'Dieser Ordner ist leer. Erstelle hier ein Quiz oder verschiebe eines aus «Alle».' : 'Hier findest du deine selbst erstellten Quiz.' }}</p>
     <div v-else class="raster">
       <article v-for="q in sichtbar" :key="q.id">
@@ -122,9 +122,7 @@ async function bestaetigen() {
     <AppModal v-model:offen="offen" :titel="aktion">
       <form class="aktion" @submit.prevent="bestaetigen">
         <p v-if="aktion==='Löschen'">«{{ ziel?.name }}» mit allen Fragen in den Papierkorb verschieben?</p>
-        <select v-else-if="aktion==='Verschieben'" v-model="eingabe" aria-label="Zielordner">
-          <option value="">Ohne Ordner</option><option v-for="o in ordner" :key="o.id" :value="o.id">{{ o.name }}</option>
-        </select>
+        <AppAuswahl v-else-if="aktion==='Verschieben'" v-model="eingabe" label="Zielordner" :optionen="[{ wert: '', label: 'Ohne Ordner' }, ...ordner.map((o) => ({ wert: o.id, label: o.name }))]" />
         <input v-else v-model="eingabe" required maxlength="40" :aria-label="ziel?'Quiztitel':'Ordnername'" :placeholder="ziel?'Quiztitel':'Ordnername'"/>
         <p v-if="dialogFehler" role="alert">{{ dialogFehler }}</p>
         <AppButton :text="aktion" typ="submit" :variante="aktion==='Löschen'?'gefahr':'primaer'" :gesperrt="speichert"/>
@@ -141,11 +139,11 @@ a { justify-self:start; color:var(--farbe-text-leise); text-decoration:none; }
 h1,h2,p { margin:0; }
 h2 { font-size:clamp(1.25rem,2vw,1.65rem); line-height:1.2; overflow-wrap:anywhere; }
 p { color:var(--farbe-text-leise); }
-label,button,input,select,article { color:inherit; background:var(--flaeche-verlauf); border:1px solid var(--farbe-rand); border-radius:var(--radius-flaeche); }
-label,button,input,select { padding:var(--abstand-3) var(--abstand-4); font:inherit; font-weight:var(--gewicht-halbfett); min-height:var(--hoehe-bedienelement); }
+label,button,input,article { color:inherit; background:var(--flaeche-verlauf); border:1px solid var(--farbe-rand); border-radius:var(--radius-flaeche); }
+label,button,input { padding:var(--abstand-3) var(--abstand-4); font:inherit; font-weight:var(--gewicht-halbfett); min-height:var(--hoehe-bedienelement); }
 label { flex:1 1 16rem; color:var(--farbe-text-leise); min-width:0; }
 label input { background:none; border:0; padding:0; min-height:0; flex:1; min-width:0; color:var(--farbe-text); }
-button,select { cursor:pointer; max-width:100%; overflow-wrap:anywhere; }
+button { cursor:pointer; max-width:100%; overflow-wrap:anywhere; }
 button:is(:hover,[aria-pressed=true]),label:focus-within { border-color:var(--farbe-akzent); color:var(--farbe-akzent); }
 .ordner { justify-content:flex-start; }
 .ordner svg { width:2rem; flex:none; }
@@ -155,5 +153,5 @@ article { display:flex; flex-direction:column; gap:var(--abstand-2); padding:var
 footer { margin-top:auto; padding-top:var(--abstand-3); gap:var(--abstand-2); }
 footer > :first-child { margin-right:auto; }
 @media(max-width:64rem) { .raster { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:42rem) { .raster { grid-template-columns:minmax(0,1fr); } .werkzeuge select { width:100%; } }
+@media(max-width:42rem) { .raster { grid-template-columns:minmax(0,1fr); } .werkzeuge .aw { width:100%; } }
 </style>

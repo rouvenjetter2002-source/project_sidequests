@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppAuswahl from '../components/ui/AppAuswahl.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { ANTWORT_MAX, ERKLAERUNG_MAX, FRAGE_MAX, THEMENNAME_MAX, entwurfFehler, entwurfKopie, hubAufgabenLaden, hubAufgabeLoeschen, hubBilderAufraeumen, hubThemaLaden, hubThemaUmbenennen, leererEntwurf, quizFrageSpeichern, type AufgabenEntwurf, type HubThema } from '../api'
@@ -40,9 +41,7 @@ function markieren(i: number) {
     if (e.value.art === 'stimmt') e.value.stimmt = i === 0
   }
 }
-function artWechsel(feld: HTMLSelectElement) {
-  const art = feld.value as AufgabenEntwurf['art']
-  feld.value = e.value.art
+function artWechsel(art: AufgabenEntwurf['art']) {
   if (aktiv.value?.id || schreibt.value) return
   if (art === 'stimmt' && antworten.value.some(Boolean) && !window.confirm('Antworttexte durch «Stimmt» und «Stimmt nicht» ersetzen?')) return
   const alt = e.value
@@ -222,11 +221,7 @@ onBeforeUnmount(() => {
       </article>
       <aside>
         <label>Fragetyp
-          <select :value="e.art" :disabled="!!aktiv.id || schreibt" @change="artWechsel($event.target as HTMLSelectElement)">
-            <option value="auswahl">Eine Antwort</option>
-            <option value="mehrfach">Mehrere Antworten</option>
-            <option value="stimmt">Stimmt / Stimmt nicht</option>
-          </select>
+          <AppAuswahl :model-value="e.art" label="Fragetyp" :gesperrt="!!aktiv.id || schreibt" :optionen="[{ wert: 'auswahl', label: 'Eine Antwort' }, { wert: 'mehrfach', label: 'Mehrere Antworten' }, { wert: 'stimmt', label: 'Stimmt / Stimmt nicht' }]" @update:model-value="(art) => art && artWechsel(art as AufgabenEntwurf['art'])" />
         </label>
         <p>Tippe auf den Kreis neben jeder richtigen Antwort.</p>
         <label>Erklärung (optional)
@@ -251,8 +246,8 @@ aside,article { background:var(--flaeche-verlauf); padding:var(--abstand-4); bor
 aside:first-child { max-height:75vh; overflow:auto; }
 h2,p { margin:0; }
 p,header span,a { color:var(--farbe-text-leise); }
-button.mini,input,textarea,select { font:inherit; font-weight:var(--gewicht-halbfett); color:inherit; background:var(--hub-knopf-ruhig); border:1px solid transparent; border-radius:var(--hub-knopf-radius); padding:var(--abstand-3); }
-button,select { cursor:pointer; }
+button.mini,input,textarea { font:inherit; font-weight:var(--gewicht-halbfett); color:inherit; background:var(--hub-knopf-ruhig); border:1px solid transparent; border-radius:var(--hub-knopf-radius); padding:var(--abstand-3); }
+button { cursor:pointer; }
 button:disabled { opacity:.6; cursor:default; }
 .mini { text-align:left; overflow-wrap:anywhere; }
 .mini[aria-current=true],button:hover { border-color:var(--farbe-akzent); }
@@ -289,7 +284,6 @@ article :deep(.ablage) { flex-direction:row; min-height:var(--hoehe-bedienelemen
 }
 aside:last-child label { font-weight:var(--gewicht-halbfett); gap:var(--abstand-2); }
 aside:last-child p { font-size:var(--text-klein); }
-aside:last-child select:disabled { opacity:1; }
 @media(max-width:64rem) {
   .raster { grid-template-columns:1fr; }
   aside:first-child { flex-direction:row; align-items:center; max-width:100%; }

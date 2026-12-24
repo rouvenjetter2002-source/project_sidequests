@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Kurse» – die 4 Grundkurse (fest) und die eigenen Kurse der Lehrperson */
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppAufklapp from '../components/ui/AppAufklapp.vue'
@@ -270,7 +271,7 @@ async function importieren(ereignis: Event) {
       <input ref="dateiFeld" type="file" accept=".json,application/json" class="nur-vorlesen" tabindex="-1" aria-label="Kurs-Datei wählen" @change="importieren" />
     </div>
     <p v-if="importMeldung" role="status">{{ importMeldung }}</p>
-    <p v-if="laedt" class="leise">Kurse werden geladen …</p>
+    <HubLaden v-if="laedt" text="Kurse werden geladen …" art="karten" :anzahl="4" />
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}

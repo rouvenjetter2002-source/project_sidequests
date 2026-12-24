@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Fortschritt» einer Klasse: das Raster mit allen Kindern, Lektionen und Solo */
+import HubLaden from './HubLaden.vue'
 import { computed, ref, watch } from 'vue'
 import HubFortschrittRaster from './HubFortschrittRaster.vue'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -43,7 +44,7 @@ const kurse = computed(() => [
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
     </p>
-    <p v-else-if="laedt" class="leise">Wird geladen …</p>
+    <HubLaden v-else-if="laedt" text="Wird geladen …" :anzahl="6" />
     <HubFortschrittRaster v-else :klasse="klasse" :kurse="kurse" />
   </section>
 </template>

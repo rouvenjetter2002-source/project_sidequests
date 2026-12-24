@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Kurse» einer Klasse: welche Kurse und Themen sie sieht. Jedes Thema hat zwei Schalter: einen für «Lernen», einen für «Sidequests». */
+import HubLaden from './HubLaden.vue'
 import { computed, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppToggle from '../ui/AppToggle.vue'
@@ -108,7 +109,7 @@ const zeilen = computed(() => mitInhalt.value.map((t) => ({
     <h2>Themen für {{ klasse.name }}</h2>
     <p class="leise">Schalte ein, was die Schüler sehen. «Lernen» und «Sidequests» sind unabhängig.</p>
     <p v-if="fehler" class="meldung" role="alert"><AppIcon name="warnung" :size="18" /> {{ fehler }}</p>
-    <p v-if="laedt" class="leise">Kurse werden geladen …</p>
+    <HubLaden v-if="laedt" text="Kurse werden geladen …" :anzahl="6" />
     <template v-else>
       <AppPillGroup v-model="kurs" :optionen="optionen" label="Kurs wählen" />
       <AppToggle :model-value="an.has(gewaehlt.id)" :label="`Die Klasse sieht den Kurs «${gewaehlt.name}»`" :gesperrt="speichert" @update:model-value="kursSchalten" />

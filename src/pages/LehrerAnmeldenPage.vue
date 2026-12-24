@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import KontoRahmen from '../components/KontoRahmen.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -33,10 +34,8 @@ async function absenden() {
 </script>
 
 <template>
-  <main class="konto-seite">
-    <section class="konto-karte">
+  <KontoRahmen wer="lehrperson">
       <h1>Anmelden</h1>
-      <p class="leise">Für Lehrpersonen</p>
 
       <form class="formular" novalidate @submit.prevent="absenden">
         <AppInput v-model="email" label="E-Mail-Adresse" typ="email" autocomplete="email" pflicht />
@@ -55,8 +54,7 @@ async function absenden() {
         Noch kein Konto?
         <RouterLink to="/lehrperson/registrieren">Konto erstellen</RouterLink>
       </p>
-    </section>
-  </main>
+    </KontoRahmen>
 </template>
 
 <style scoped src="./konto-seite.css"></style>
