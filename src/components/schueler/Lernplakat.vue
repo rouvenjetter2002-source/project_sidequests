@@ -146,6 +146,27 @@ const INHALT: Record<string, Inhalt> = {
       { nein: 'Das Rechteck hat 4 ⋅ 4 Kästchen.', ja: 'Es ist um 1 breiter: 4 ⋅ 5.' },
     ],
   },
+  'tv-6-5-regeln': {
+    titel: 'Welche Regel gilt?',
+    satz: 'Schreibe zuerst auf, was von Zahl zu Zahl dazukommt. Prüfe die Regel an allen Zahlen.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'bogen', platz: 4, reihen: [
+      { name: 'Immer gleich viel dazu', zahlen: [4, 7, 10, 13], dazu: ['+3', '+3', '+3'] },
+      { name: 'Zuwachs um 1 grösser', zahlen: [4, 6, 9, 13], dazu: ['+2', '+3', '+4'] },
+      { name: 'Summe der zwei Zahlen davor', zahlen: [4, 5, 9, 14], dazu: ['+1', '+4', '+5'] },
+      { name: 'Verdoppeln', zahlen: [4, 8, 16, 32], dazu: ['+4', '+8', '+16'] },
+    ] },
+    schritte: [
+      { text: 'Schreibe auf, was von Zahl zu Zahl dazukommt.', rechnung: '+4, +8, +16' },
+      { text: 'Ist es immer gleich viel oder immer um 1 mehr? Sonst vergleiche die Zahlen selbst.', rechnung: '4 ⋅ 2 = 8' },
+      { text: 'Prüfe deine Regel an allen Zahlen.', rechnung: '8 ⋅ 2 = 16' },
+    ],
+    fehler: [
+      { nein: '2, 4, 7, 11: Hier wird verdoppelt.', ja: 'Das stimmt nur für 2 und 4. Es kommen 2, 3 und 4 dazu.' },
+      { nein: '2, 4: Die nächste Zahl ist sicher 6.', ja: 'Zwei Zahlen reichen nicht. Es könnte auch 7 oder 8 sein.' },
+    ],
+  },
   'tv-3-4': {
     titel: 'Reihen als Graph',
     satz: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',
