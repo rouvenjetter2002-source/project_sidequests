@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import type { SpielMarke, WinkelSpiel } from '../../api'
 import { istDreieck, KARTEN_NAMEN, WINKEL_FARBEN } from '../../api/winkelSpiel'
 import { dorthin, rund, type P, type WBogen, type WFigur, type WLinie } from '../../api/winkelFigur'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 import WinkelBild from './WinkelBild.vue'
 
 const props = defineProps<{ spiel: WinkelSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -227,7 +227,7 @@ const laengste = computed(() => (s.value.art === 'wStaebe' ? Math.max(...s.value
           <button v-if="k" type="button" class="ws-karte ws-karte--drin" :disabled="gesperrt" @pointerdown="greif($event, Number(k))" @click="getippt(() => tippKarte(Number(k)))"><template v-if="karten[Number(k)].figur"><b>{{ KARTEN_NAMEN[Number(k)] }}</b><WinkelBild :figur="karten[Number(k)].figur!" klein /></template><template v-else>{{ karten[Number(k)].text }}</template></button>
         </li>
       </ol>
-      <div v-if="zug?.aktiv" class="ws-geist" :style="{ left: `${zug.x}px`, top: `${zug.y}px`, width: `${zug.breite}px` }" aria-hidden="true"><template v-if="karten[zug.teil].figur"><b>{{ KARTEN_NAMEN[zug.teil] }}</b><WinkelBild :figur="karten[zug.teil].figur!" klein /></template><template v-else>{{ karten[zug.teil].text }}</template></div>
+      <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="ws-geist" :style="{ width: `${zug.breite}px`, minHeight: `${zug.hoehe}px`, ...handStil(zug, 0) }" aria-hidden="true"><template v-if="karten[zug.teil].figur"><b>{{ KARTEN_NAMEN[zug.teil] }}</b><WinkelBild :figur="karten[zug.teil].figur!" klein /></template><template v-else>{{ karten[zug.teil].text }}</template></div></Teleport>
     </template>
 
     <template v-else-if="s.art === 'wZahlen'">
@@ -313,7 +313,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ws-platz { display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; min-height: 96px; padding: var(--abstand-1); background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--aufg-chip-rand); border-radius: var(--radius-klein); }
 .ws-plaetze--text .ws-platz { flex-direction: row; gap: var(--abstand-2); min-height: 48px; }
 .ws-nr { flex: none; min-width: 1.4em; text-align: center; font-weight: var(--gewicht-fett); font-size: var(--text-normal); color: var(--aufg-text-klein); }
-.ws-geist { position: fixed; z-index: 50; box-sizing: border-box; padding: var(--abstand-2); transform: translate(-50%, -50%); pointer-events: none; font-size: var(--text-normal); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); }
+.ws-geist { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); box-sizing: border-box; padding: var(--abstand-2); color: var(--aufg-frage-text); pointer-events: none; font-size: var(--text-normal); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); }
 
 .ws-gitter { display: block; width: min(100%, 460px); touch-action: none; cursor: pointer; border-radius: var(--radius); }
 .ws-gitter:focus { outline: none; }

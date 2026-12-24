@@ -6,7 +6,7 @@ import { standMelden, type StandDaten } from '../../composables/stationStand'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Sortieren; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -74,7 +74,7 @@ defineExpose({ richtigEinsetzen })
           </div>
         </div>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="so__karte so__hand" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ jetzt.teile[zug.teil] }}</span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="so__karte so__hand" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ jetzt.teile[zug.teil] }}</span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

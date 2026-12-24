@@ -5,7 +5,7 @@ import { mengeText, trickStaende, type Legen, type TrickStand } from '../../api/
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import BeutelBild from './BeutelBild.vue'
 import TrickFigur from './TrickFigur.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
@@ -82,7 +82,7 @@ defineExpose({ richtigEinsetzen })
       <div class="lt__vorrat" aria-label="Vorrat">
         <button v-for="(v, i) in VORRAT" :key="i" type="button" class="lt__vor" :disabled="!legt" :aria-label="`${mengeText(v)} auf den Tisch legen`" @pointerdown="greif($event, i)" @click="getippt(() => { if (legt) dazu(v) })"><BeutelBild :a="v.a" :b="v.b" /><small>{{ mengeText(v) }}</small></button>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="lt__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%)` }" aria-hidden="true"><BeutelBild :a="VORRAT[zug.teil].a" :b="VORRAT[zug.teil].b" /></span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="lt__hand" :style="handStil(zug, 0)" aria-hidden="true"><BeutelBild :a="VORRAT[zug.teil].a" :b="VORRAT[zug.teil].b" /></span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

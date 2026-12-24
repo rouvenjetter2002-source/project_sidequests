@@ -375,6 +375,11 @@ input[type='date'] {
   font: inherit;
 }
 
+/* Unter 16 px zoomt das iPhone beim Antippen hinein */
+@media (max-width: 760px) {
+  input[type='date'] { font-size: 16px; }
+}
+
 .stand,
 .leise {
   color: var(--farbe-text-leise);

@@ -4,7 +4,7 @@
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (umformSpiel.ts). */
 import { computed, ref } from 'vue'
 import { bauLuecken, nachbarn, umTerm, wegFelder, type SpielMarke, type UmformSpiel } from '../../api'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: UmformSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -224,7 +224,7 @@ const luecke = (zeile: number, stelle: number) => (s.value.art === 'uBauen' ? ba
       <label class="um-ganz" :class="{ 'um-aus': !ein[0] }">Richtig: <input :class="marke(1)" class="um-lang" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :value="ein[1]" :disabled="gesperrt || !ein[0]" aria-label="Die Zeile richtig geschrieben" @input="tippe($event, 1, 'term', 18)" @keydown.enter.prevent="enter" /></label>
     </template>
 
-    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="um-hand" :style="{ minWidth: `${Math.min(zug.breite, 150)}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}<template v-if="s.art === 'uDomino'"><i />{{ s.steine[zug.teil].unten }}</template></span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="um-hand" :style="{ minWidth: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ geist }}<template v-if="s.art === 'uDomino'"><i />{{ s.steine[zug.teil].unten }}</template></span></Teleport>
   </div>
 </template>
 

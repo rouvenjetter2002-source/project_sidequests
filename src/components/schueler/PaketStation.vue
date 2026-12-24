@@ -7,7 +7,7 @@ import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
 import { termGleich } from '../../api/termPruefen'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Auspacken; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -91,7 +91,7 @@ defineExpose({ richtigEinsetzen })
           <span class="pk__leer">{{ auf.length ? 'Was bleibt, ist der Rest links.' : `Latte: ${jetzt.ganz} cm. Ziehe das Paket hierher.` }}</span>
         </div>
       </template>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="pk__paket pk__hand" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ kurzTerm(jetzt.inhalt) }}</span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="pk__paket pk__hand" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ kurzTerm(jetzt.inhalt) }}</span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

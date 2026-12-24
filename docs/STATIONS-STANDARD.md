@@ -82,6 +82,7 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Dafür braucht jede Station mindestens 36 verschiedene Aufgaben. Der Test `src/api/lernenDreissigKinder.test.ts` prüft das für 30 Kinder, alle Schritte und alle Niveaus. Neue Stationen kommen dort automatisch dazu.
 
 ## Ziehen und Handeln (ab Lektion 4)
+- **Die Karte in der Hand** immer mit `useZiehen` und `handStil(zug)` aus `src/components/schueler/ziehen.ts` zeichnen, in `<Teleport to="body">` mit `position: fixed; left: 0; top: 0`. Die Kinderseite wird je nach Fenster verkleinert (CSS «zoom»): Mit eigenen `left`/`top`- oder `translate`-Werten liegt die Karte neben der Maus oder hat die falsche Grösse. Wird das Teil selbst verschoben, die Bewegung durch `massstabBei(el)` teilen.
 - Neue Stationen sollen nicht nur aus Klicken und Eintippen bestehen: ziehen, verschieben, sägen, aufeinanderlegen usw., wo die Handlung den Inhalt zeigt. Nie Ziehen nur zur Zierde.
 - Nicht jede Station zieht gleich. Antippen (und damit die Tastatur) geht immer auch.
 - Vorbild: `LatteStation.vue` (Ziehen mit Maus und Finger, Lücke zeigt den Platz, Wegziehen nimmt weg).

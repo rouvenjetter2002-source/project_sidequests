@@ -9,7 +9,7 @@ import StationFortschritt from './StationFortschritt.vue'
 import WerteTabelle from './WerteTabelle.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Tabelle; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -184,7 +184,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <div v-if="jetzt.art === 'ziehen'" class="ta__lose" role="group" aria-label="Lose Figuren">
         <button v-for="x in lose" :key="x" type="button" class="ta__karte" :disabled="!spielt" :class="{ 'ta__karte--an': gewaehlt === x, 'ta__karte--fort': zug?.aktiv && zug.teil === x }" :style="{ width: karte(x) }" aria-label="Eine lose Figur" @pointerdown="greif($event, x)" @click="getippt(() => { gewaehlt = gewaehlt === x ? null : x; anders() })"><PlaettchenFigur :p="R" :n="x" /></button>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="ta__karte ta__hand" :style="{ width: `${breite(zug.teil) * 0.95 + 24}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><PlaettchenFigur :p="R" :n="zug.teil" /></span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="ta__karte ta__hand" :style="{ width: `${breite(zug.teil) * 0.95 + 24}px`, ...handStil(zug) }" aria-hidden="true"><PlaettchenFigur :p="R" :n="zug.teil" /></span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

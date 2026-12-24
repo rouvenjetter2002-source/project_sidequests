@@ -5,6 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { zelle } from '../../api'
 import type { ErklaerungsBruchSchreiben } from '../../api'
+import { griffVon, handStil, type Griff } from './ziehen'
 
 const props = defineProps<{ daten: ErklaerungsBruchSchreiben; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -133,7 +134,7 @@ function legen(art: 'z' | 'n', platz: 'z' | 'n') {
 }
 
 /* ---------- Karten ziehen (Maus und Finger) ---------- */
-const zug = ref<{ art: 'z' | 'n'; x: number; y: number; bewegt: boolean; startX: number; startY: number } | null>(null)
+const zug = ref<Griff & { art: 'z' | 'n'; bewegt: boolean; startX: number; startY: number } | null>(null)
 const ueberPlatz = ref<'z' | 'n' | null>(null)
 let gerade = false
 function platzUnter(x: number, y: number): 'z' | 'n' | null {
@@ -145,7 +146,7 @@ function zugStart(e: PointerEvent, art: 'z' | 'n') {
   if (platziert.value[art] || (e.pointerType === 'mouse' && e.button !== 0)) return
   /* Ein altes, hängen gebliebenes Ziehen zuerst beenden */
   if (zug.value) zugAufraeumen()
-  zug.value = { art, x: e.clientX, y: e.clientY, bewegt: false, startX: e.clientX, startY: e.clientY }
+  zug.value = { art, ...griffVon(e), bewegt: false, startX: e.clientX, startY: e.clientY }
   /* Der Finger oder die Maus bleibt an der Karte, auch wenn er sie verlässt */
   const el = e.currentTarget as HTMLElement | null
   try { el?.setPointerCapture?.(e.pointerId) } catch { /* nicht schlimm */ }
@@ -383,7 +384,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
 
     <!-- Die Karte, die gerade gezogen wird -->
     <Teleport to="body">
-      <div v-if="zug && zug.bewegt" class="kk kk--geist" :class="zug.art === 'z' ? 'kk--z' : 'kk--n'" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">
+      <div v-if="zug && zug.bewegt" class="kk kk--geist" :class="zug.art === 'z' ? 'kk--z' : 'kk--n'" :style="{ width: `${zug.breite}px`, ...handStil({ ...zug, mass: zug.mass * 1.08 }, -3) }" aria-hidden="true">
         <span class="kk__wort">{{ zug.art === 'z' ? 'Zähler' : 'Nenner' }}</span><span class="kk__text">{{ zug.art === 'z' ? 'gefärbte Teile' : 'alle Teile' }}</span>
       </div>
     </Teleport>
@@ -498,7 +499,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .kk--an { transform: translateY(-5px) scale(1.06); box-shadow: 0 0 0 4px var(--aufg-antwort-e-1), 0 8px 0 rgba(0, 0, 0, 0.25); }
 .kk { touch-action: none; user-select: none; -webkit-user-select: none; }
 .kk--zieht { opacity: 0.35; }
-.kk--geist { position: fixed; z-index: 3000; margin: 0; transform: translate(-50%, -50%) scale(1.08) rotate(-3deg); pointer-events: none; animation: none; box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--aufg-antwort-e-1); }
+.kk--geist { position: fixed; left: 0; top: 0; z-index: 3000; box-sizing: border-box; margin: 0; transition: none; pointer-events: none; animation: none; box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--aufg-antwort-e-1); }
 .feld--darueber { border-color: var(--aufg-antwort-e-1); background: var(--aufg-faerbe-hover); box-shadow: 0 0 0 6px var(--aufg-faerbe-hover); }
 .zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; margin-right: auto; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }
 .zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }

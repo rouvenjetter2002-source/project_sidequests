@@ -4,7 +4,7 @@
 import { computed, ref } from 'vue'
 import { FALLFRAGE, FALLNAMEN, WORTFARBEN, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
 import Bauplan from './Bauplan.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: SpracheSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Nur ansehen (Bild in der Erklärung): ohne Farbwahl */ bild?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -232,7 +232,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </p>
     </div>
 
-    <div v-if="zug?.aktiv" class="sp-geist" :style="{ left: `${zug.x}px`, top: `${zug.y}px`, width: `${zug.breite}px` }" aria-hidden="true">{{ karten[zug.teil] }}</div>
+    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="sp-geist" :style="{ width: `${zug.breite}px`, minHeight: `${zug.hoehe}px`, ...handStil(zug, 0) }" aria-hidden="true">{{ karten[zug.teil] }}</div></Teleport>
   </div>
 </template>
 
@@ -391,7 +391,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-feld { box-sizing: border-box; width: clamp(150px, 46vw, 230px); height: 54px; padding: 0 var(--abstand-2); font: inherit; font-weight: var(--gewicht-halbfett); text-align: center; color: var(--aufg-frage-text); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .sp-feld:focus { outline: var(--linie-mittel) solid var(--aufg-gold-1); }
 .sp-feld:disabled { opacity: 1; }
-.sp-geist { position: fixed; z-index: 50; box-sizing: border-box; padding: var(--abstand-2); transform: translate(-50%, -50%); pointer-events: none; text-align: center; font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); }
+.sp-geist { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); box-sizing: border-box; padding: var(--abstand-2); color: var(--aufg-frage-text); pointer-events: none; text-align: center; display: grid; place-items: center; font-size: clamp(13px, 3.7vw, 20px); font-weight: var(--gewicht-fett); line-height: 1.3; box-shadow: var(--knopf-kopf-schatten); background: var(--aufg-karte); border: var(--linie-mittel) solid var(--aufg-gold-1); border-radius: var(--radius-klein); }
 .sp .sp-richtig { border-color: var(--aufg-richtig); outline-color: var(--aufg-richtig); }
 .sp .sp-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); outline-color: var(--aufg-fast-ring); }
 .sp .sp-loesung { border-color: var(--aufg-richtig); border-style: dashed; outline-color: var(--aufg-richtig); }

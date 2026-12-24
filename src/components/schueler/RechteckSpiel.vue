@@ -5,7 +5,7 @@
 import { computed, ref } from 'vue'
 import { beweisSumme, KORB_NAME, gegenText, schrittText, tabelleFeld, trickStaende, trickWert, umTerm, WIESE, type RechteckSpiel, type SpielMarke } from '../../api'
 import BeetFigur from './BeetFigur.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: RechteckSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -187,7 +187,7 @@ const teilTexte = computed(() => { const x = s.value; return x.art === 'rSchnitt
       </div>
     </template>
 
-    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="rs-hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ geist }}</span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv" data-thema="schueler" class="rs-hand" :style="handStil(zug)" aria-hidden="true">{{ geist }}</span></Teleport>
   </div>
 </template>
 
