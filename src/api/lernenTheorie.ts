@@ -1037,6 +1037,8 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
       { text: 'Die Stäbe ordnen sich nach Farbe. Die ganze Länge bleibt gleich.', bild: stabBild(gut) },
       { text: 'Jetzt kannst du gleiche Stäbe zählen.', bild: stabBild(gut),
         frage: zahl('Von der Länge a sind es ', p, ' Stäbe.', 'Zähle nur die türkisen Stäbe.', 'Genau, nur gleiche Stäbe zählst du zusammen.'), geloest: { tafel: [as] } },
+      ...(niveau !== 'leicht' ? [] : [{ text: 'Genauso zählst du die orangen Stäbe.', bild: stabBild(gut), tafel: [as],
+        frage: zahl('Von der Länge b sind es ', q, ' Stäbe.', 'Zähle nur die orangen Stäbe.', 'Genau, a und b zählst du einzeln.'), geloest: { tafel: [as, bs] } }]),
       { text: `Zusammen sind es ${kurz}. Kürzer geht es nicht, denn a und b sind verschieden lang.`, bild: stabBild(gut, { term: kurz }), tafel: [as, bs] },
       ...(niveau === 'leicht' ? [] : [
         { text: 'Das ist ein neuer Term. Vor dem zweiten a steht ein −.', bild: stabBild(neu, { term: '4a+b−a+b' }) },
