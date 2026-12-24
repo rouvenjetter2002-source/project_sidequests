@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest'
+import { aufgabenPool } from './dummyAufgaben'
+import { eingabeStimmt, erklaerungFuer } from './erklaerungAufgabe'
+import { genauGleich, wirktGleich } from './gleicheAufgabe'
+import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
+import { api } from './index'
+import { lernzielVon, LERNZIELE_TEILER } from './lernziele'
+import { teilerAuswahl, TEILER_NAMEN, TEILER_VORLAGEN } from './teilerAufgaben'
+import { plaettchenPlaetze, type TeilerSpiel } from './teilerSpiel'
+
+const alle = aufgabenPool.filter((a) => a.themaId === 'm14')
+const von = (v: string) => alle.filter((a) => a.vorlage === v).map((a) => ({ a, g: a.schwierigkeit }))
+const art = <A extends TeilerSpiel['art']>(s: unknown, _: A) => s as Extract<TeilerSpiel, { art: A }>
+/** Alle Zahlen eines Textes, auch mit Apostroph */
+const zahlen = (t: string) => (t.replace(/(\d)'(?=\d{3})/g, '$1').match(/\d+/g) ?? []).map(Number)
+/** Unabhängig vom Generator: Teiler durch Ausprobieren */
+const teiler = (n: number) => { const l: number[] = []; for (let i = 1; i <= n; i++) if (Number.isInteger(n / i)) l.push(i); return l }
+const rechtecke = (n: number) => { let r = 0; for (let i = 1; i <= n; i++) for (let j = i; j <= n; j++) if (i * j === n) r++; return r }
+const ohne = (id: string, t: string, w: number) => expect(zahlen(t), `${id} ${t}`).not.toContain(w)
+/** Alle Rechnungen «a ⋅ b = c», «a + b = c» und «a = b ⋅ c + d» in einem Text */
+function falsch(text: string): string | null {
+  const t = text.replace(/(\d)'(?=\d{3})/g, '$1')
+  for (const m of t.matchAll(/(\d+) ([⋅+−÷]) (\d+) = (\d+)/g)) if ((m[2] === '⋅' ? +m[1] * +m[3] : m[2] === '÷' ? +m[1] / +m[3] : m[2] === '−' ? +m[1] - +m[3] : +m[1] + +m[3]) !== +m[4]) return m[0]
+  for (const m of t.matchAll(/(\d+) = (\d+) ⋅ (\d+) \+ (\d+)/g)) if (+m[1] !== +m[2] * +m[3] + +m[4]) return m[0]
+  return null
+}
+
+describe('Teilbarkeit und Primzahlen: Aufbau', () => {
+  it.each([1, 2])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+    const typen = TEILER_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
+    expect(typen).toHaveLength(4); expect(LERNZIELE_TEILER.filter((l) => l.stufe === stufe)).toHaveLength(2)
+    expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
+    for (const v of typen) {
+      expect(TEILER_NAMEN[v], v).toBeTruthy(); expect(typen.every((x) => x.startsWith(`teiler${stufe}-`))).toBe(true)
+      for (const s of [1, 2, 3]) expect(new Set(von(v).filter((x) => x.g === s).map((x) => wirktGleich(x.a))).size, `${v} ${s}`).toBeGreaterThanOrEqual(12)
+    }
+  })
+  it('jede Lösung wird als richtig erkannt, der Start nie', () => {
+    for (const a of alle) {
+      const s = a.spiel!, l = spielLoesung(s)
+      expect(spielBereit(s, l), a.id).toBe(true); expect(pruefeSpiel(s, l).richtig, a.id).toBe(true)
+      expect(spielBereit(s, spielStart(s)), a.id).toBe(false); expect(pruefeSpiel(s, spielStart(s)).richtig, a.id).toBe(false)
+      expect(spielText(s, l), a.id).not.toMatch(/undefined|NaN/)
+    }
+  })
+  it('jede Runde hat 10 verschiedene Aufgaben zu beiden Lernzielen, auch pro Aufgabentyp', async () => {
+    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm14', undefined, (i % 2 + 1) as 1 | 2); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+    for (const v of TEILER_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm14', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
+  })
+  it('Rechnungen in allen Texten stimmen', () => {
+    expect(falsch('3 ⋅ 4 = 13')).not.toBeNull(); expect(falsch('14 = 3 ⋅ 4 + 1')).not.toBeNull()
+    for (const a of alle) {
+      const e = erklaerungFuer(a)!
+      for (const t of [a.frage, ...a.hinweise, a.antworten[0].feedback ?? '', ...e.karten.flatMap((k) => [k.auftrag, k.tipp, k.loesung])]) expect(falsch(t), `${a.id} ${t}`).toBeNull()
+    }
+  })
+  it('kein Tipp nennt die gesuchte Zahl', () => {
+    for (const a of alle) {
+      const s = a.spiel as TeilerSpiel
+      if (s.art !== 'tZahlen') continue
+      s.felder.forEach((f, i) => {
+        for (const x of f.fehler) { const ein = spielLoesung(s); if (s.felder.length > 1) continue; ein[i] = String(x.wert); expect(pruefeSpiel(s, ein).rueck, a.id).toBe(x.text) }
+        for (const t of [s.tipp, ...f.fehler.map((x) => x.text), ...a.hinweise]) if (!zahlen(a.frage).includes(f.wert)) ohne(a.id, t, f.wert)
+      })
+    }
+  })
+  it('Fragen mit vier Antworten: alle verschieden, eine richtig', () => {
+    const l = teilerAuswahl()
+    expect(l.length).toBeGreaterThan(200)
+    for (const a of l) { expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4); expect(a.spiel).toBeUndefined() }
+  })
+})
+
+describe('Teilbarkeit und Primzahlen, Level 1: Lösungen nachrechnen', () => {
+  it('Vielfache fangen', () => {
+    for (const { a, g } of von('teiler1-fangen')) {
+      const z = zahlen(a.frage), k = z[0]
+      if (g === 3) { let w = z[1] + 1; while (w % k) w++; expect(spielLoesung(a.spiel!), a.frage).toEqual([String(w)]); continue }
+      const s = art(a.spiel, 'tTippen'), gut = s.zahlen.filter((x) => Number.isInteger(x / k))
+      expect(spielText(s, spielLoesung(s)), a.frage).toBe(gut.join(', ')); expect(gut.length).toBeGreaterThanOrEqual(2); expect(new Set(s.zahlen).size).toBe(s.zahlen.length)
+      if (g === 1) expect(s.zahlen).toHaveLength(6)
+      else expect([s.zahlen[0], s.zahlen[29], s.zahlen.length]).toEqual([z[1], z[2], 30])
+      const ein = spielLoesung(s); ein[ein.indexOf('x')] = ''
+      expect(pruefeSpiel(s, ein).rueck).toContain('noch mehr')
+      const zuViel = spielLoesung(s), i = zuViel.indexOf(''); zuViel[i] = 'x'
+      expect(pruefeSpiel(s, zuViel).rueck).toContain(`${s.zahlen[i]} kommt`)
+    }
+  })
+  it('Blinklicht: Sekunde für Sekunde nachgezählt', () => {
+    for (const { a, g } of von('teiler1-blinken')) {
+      const [k, , n] = zahlen(a.frage), mal: number[] = []
+      for (let t = 1; t <= 400; t++) if (t % k === 0) mal.push(t)
+      const soll = g === 1 ? mal[n - 1] : g === 2 ? Math.max(...mal.filter((t) => t < n)) : mal.filter((t) => t <= n).length
+      expect(spielLoesung(a.spiel!), a.frage).toEqual([String(soll)])
+    }
+  })
+  it('Rechtecke legen', () => {
+    for (const { a, g } of von('teiler1-rechtecke')) {
+      const z = zahlen(a.frage)
+      if (g === 1) expect(spielLoesung(a.spiel!), a.frage).toEqual([String(z[0] / z[1])])
+      if (g === 2) { const l = spielLoesung(a.spiel!); expect(l.filter(Boolean), a.frage).toHaveLength(rechtecke(z[0])); expect(pruefeSpiel(a.spiel!, l.map((x, i) => (i ? x : ''))).richtig).toBe(false) }
+      if (g === 3) {
+        const l = Array.from({ length: z[1] - z[0] + 1 }, (_, i) => z[0] + i), m = Math.max(...l.map(rechtecke)), s = art(a.spiel, 'tZahlen')
+        expect(l.filter((n) => rechtecke(n) === m), a.frage).toEqual([s.felder[0].wert])
+        for (const n of l) if (n !== s.felder[0].wert) { const r = pruefeSpiel(s, [String(n)]).rueck; expect(r, a.frage).toContain(rechtecke(n) === 1 ? 'nur eine einzige' : `${rechtecke(n)} Rechtecke`) }
+      }
+    }
+  })
+  it('Teiler-Regenbogen', () => {
+    for (const { a, g } of von('teiler1-regenbogen')) {
+      if (g === 2) {
+        const s = art(a.spiel, 'tPaare'), n = zahlen(a.frage)[0], l = spielLoesung(s)
+        expect(spielText(s, l), a.frage).toBe(teiler(n).join(', '))
+        expect(pruefeSpiel(s, l.flatMap((_, i) => (i % 2 ? [] : [l[i + 1], l[i]])).reverse()).richtig, a.id).toBe(true)
+        expect(pruefeSpiel(s, [...l, l[1], l[0]]).rueck, a.id).toContain('zweimal'); expect(pruefeSpiel(s, l.slice(2)).richtig).toBe(false)
+        expect(pruefeSpiel(s, [...l.slice(0, -2), '0', '5']).rueck).toContain('0 ist kein Teiler')
+        continue
+      }
+      const s = art(a.spiel, 'tZahlen'), da = s.bogen!.filter((x) => x !== null), n = g === 1 ? zahlen(a.frage)[0] : s.felder[1].wert
+      expect([...da, ...s.felder.map((f) => f.wert)].sort((x, y) => x - y), a.id).toEqual(teiler(n))
+      if (g === 3) { const [x, y] = spielLoesung(s); expect(pruefeSpiel(s, [y, x]).rueck).toContain('Grösse nach'); expect(pruefeSpiel(s, [x, '1']).rueck).toContain('Eine Zahl stimmt') }
+      /* Eindeutig: Keine andere Zahl bis 300 hat genau diese sichtbaren Teiler vorne */
+      if (g === 3) expect(Array.from({ length: 300 }, (_, i) => i + 1).filter((m) => teiler(m).length === s.bogen!.length && teiler(m).slice(0, da.length).join() === da.join()), a.id).toEqual([n])
+    }
+  })
+  it('Erklärungen: jede Karte ist lösbar, am Schluss kommt die Aufgabe und eine neue', () => {
+    for (const a of alle) {
+      const k = erklaerungFuer(a)!.karten, eigen = k.findIndex((x) => x.titel === 'Deine Aufgabe')
+      expect(eigen, a.id).toBeGreaterThanOrEqual(2); expect(k[k.length - 1].neu, a.id).toBe(true)
+      for (const x of k.slice(0, eigen)) {
+        expect(eingabeStimmt(x, x.richtig), `${a.id} ${x.titel}`).toBe(true); expect(x.auftrag + x.tipp + x.loesung).not.toMatch(/undefined|NaN|Infinity/)
+        if (x.wahl) { expect(x.wahl).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl.length) }
+        else if (!zahlen(x.auftrag).includes(Number(x.richtig))) ohne(a.id, x.tipp.replace(/\d+er-Reihe/g, ''), Number(x.richtig))
+      }
+    }
+  })
+  it('Plättchen: kein Platz doppelt, volle Rechtecke haben keinen Rest', () => {
+    for (let n = 12; n <= 48; n++) for (let r = 0; r <= 10; r++) {
+      const p = plaettchenPlaetze(n, r)
+      expect(p).toHaveLength(n); expect(new Set(p.map((x) => `${x.x}|${x.y}`)).size).toBe(n); expect(p.filter((x) => x.rest)).toHaveLength(r ? n % r : 0)
+    }
+  })
+})
+
+describe('Teilbarkeit und Primzahlen, Level 2: Lösungen nachrechnen', () => {
+  /** Teilbar durch Ausprobieren aller Vielfachen */
+  const geht = (n: number, d: number) => { let v = 0; while (v < n) v += d; return v === n }
+  /** Gewählte Karten und eigene Tipps prüfen */
+  const wahl = (a: (typeof alle)[number], stimmt: (n: number) => boolean, wert: (t: string) => number = (t) => zahlen(t)[0]) => {
+    const s = art(a.spiel, 'tWaehlen'), l = spielLoesung(s)
+    expect(s.karten.filter((k) => k.gut).map((k) => k.text), a.frage).toEqual(s.karten.filter((k) => stimmt(wert(k.text))).map((k) => k.text))
+    expect(new Set(s.karten.map((k) => k.text)).size, a.id).toBe(s.karten.length); expect(l.includes('x'), a.id).toBe(true)
+    s.karten.forEach((k, i) => { if (k.gut) return; expect(k.tipp, a.id).toMatch(/[.?]$/); const ein = l.map((x, j) => (j === i ? 'x' : x)); expect(pruefeSpiel(s, ein).rueck).toBe(k.tipp) })
+  }
+  it('Sortiermaschine', () => {
+    for (const { a, g } of von('teiler2-sortieren')) {
+      if (g === 1) {
+        const s = art(a.spiel, 'tKisten'), l = spielLoesung(s)
+        s.zahlen.forEach((n, i) => expect(l[i], a.id).toBe(geht(n, 2) && geht(n, 5) ? '2' : geht(n, 2) ? '0' : geht(n, 5) ? '1' : '?'))
+        expect(l.slice().sort().join('')).toBe('001122')
+        s.zahlen.forEach((_, i) => ['0', '1', '2'].filter((k) => k !== l[i]).forEach((k) => { const r = pruefeSpiel(s, l.map((x, j) => (j === i ? k : x))); expect(r.richtig).toBe(false); expect(r.rueck).toContain(`${s.zahlen[i]} endet auf`) }))
+      }
+      if (g === 2) { const n = zahlen(a.frage)[0]; wahl(a, (d) => geht(n, d)) }
+      if (g === 3) { const [n = 0, d = 1] = zahlen(a.frage); let r = n; while (r >= d) r -= d; expect(spielLoesung(a.spiel!), a.frage).toEqual([String(r)]) }
+    }
+  })
+  it('Verschmierte Ziffer: alle zehn Ziffern ausprobiert, alle Karten durchgelegt', () => {
+    for (const { a, g } of von('teiler2-fleck')) {
+      const z = zahlen(a.frage)
+      if (g !== 3) {
+        const vorne = Number(a.frage.split('□')[0].replace("'", '')), t = a.frage
+        const stimmt = (x: number) => {
+          const n = vorne * 10 + x
+          if (t.includes('weder')) return !geht(n, 2) && !geht(n, 5)
+          const d = Number(/durch (\d+) teilbar/.exec(t)![1])
+          return geht(n, d) && !(t.includes('nicht durch 10') && geht(n, 10)) && !(t.includes('ungerade') && geht(n, 2)) && !(t.includes('grösser als') && n <= zahlen(t.split('grösser als')[1])[0])
+        }
+        wahl(a, stimmt)
+      } else {
+        const s = art(a.spiel, 'tZiffern'), d = z[z.length - 1], l: number[] = []
+        for (let n = 100; n < 1000; n++) { const c = String(n).split('').map(Number); if (new Set(c).size === 3 && c.every((x) => s.karten.includes(x)) && geht(n, d)) l.push(n) }
+        const w = a.frage.includes('grösste') ? Math.max(...l) : Math.min(...l)
+        expect(spielLoesung(s).join(''), a.frage).toBe(String(w)); expect(z.slice(0, 4)).toEqual(s.karten)
+        for (const n of l) if (n !== w) expect(pruefeSpiel(s, String(n).split('')).rueck, a.id).toContain('Es gibt aber eine')
+        for (const n of l) if (n !== w) ohne(a.id, pruefeSpiel(s, String(n).split('')).rueck, w)
+      }
+    }
+  })
+  it('Abschneiden', () => {
+    for (const { a, g } of von('teiler2-schneiden')) {
+      if (g === 1) {
+        const s = art(a.spiel, 'tSchere'), n = zahlen(a.frage)[0]
+        expect(s.zahl).toBe(n); expect(spielLoesung(s), a.frage).toEqual(['2', geht(n, 4) ? 'ja' : 'nein'])
+        for (const k of ['1', '3']) expect(pruefeSpiel(s, [k, 'ja']).richtig).toBe(false)
+      } else wahl(a, a.frage.includes('nicht durch 50') ? (n) => geht(n, 25) && !geht(n, 50) : (n) => geht(n, zahlen(a.frage)[0]))
+    }
+    const l = von('teiler2-schneiden').filter((x) => x.g === 1).map((x) => spielLoesung(x.a.spiel!)[1])
+    expect(l.filter((x) => x === 'ja').length).toBeGreaterThan(10); expect(l.filter((x) => x === 'nein').length).toBeGreaterThan(10)
+  })
+  it('Schaltjahr: mit dem Kalender des Computers verglichen, Jahre ohne Apostroph', () => {
+    const schalt = (y: number) => new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1
+    for (const { a, g } of von('teiler2-schaltjahr')) {
+      expect(a.frage + a.antworten[0].text + a.antworten[0].feedback + a.hinweise.join(), a.id).not.toMatch(/\d'\d/)
+      if (g !== 2) { wahl(a, schalt); continue }
+      const y = zahlen(a.frage).pop()!, dir = a.frage.includes('nach') ? 1 : -1
+      let w = y + dir; while (!schalt(w)) w += dir
+      expect(spielLoesung(a.spiel!), a.frage).toEqual([String(w)]); expect(w > 2000 && w < 2100).toBe(true)
+    }
+  })
+})

@@ -40,6 +40,13 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'fSchere': return `${k}${formSchluessel({ ganz: s.vorher })}|${formSchluessel({ ganz: s.nachher })}`
     case 'fOrdnen': return `${k}${zahlen(s.karten.map(formSchluessel))}`
     case 'fErgaenzen': return `${k}${formSchluessel(s.a)}|${formSchluessel(s.zu)}`
+    case 'tTippen': return `${k}${s.teiler}|${zahlen(s.zahlen)}`
+    case 'tWaehlen': return `${k}${[...s.karten.map((x) => x.text)].sort().join()}`
+    case 'tKisten': return `${k}${zahlen(s.zahlen)}`
+    case 'tZiffern': return `${k}${zahlen(s.karten)}`
+    case 'tSchere': return `${k}${s.zahl}`
+    case 'tRechtecke': case 'tPaare': return `${k}${s.n}`
+    case 'tZahlen': return `${k}${a.frage}|${(s.bogen ?? []).join()}`
     case 'nThermometer': case 'nFrosch': return `${k}${s.wert}|${s.art === 'nFrosch' ? s.schrift.join() : ''}`
     case 'nLift': case 'nSprung': return `${k}${s.start}|${s.wert}`
     case 'nLegen': return `${k}${s.anzahl}|${s.wert}`
@@ -76,6 +83,7 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
   /* Gleiche Figur oder gleiche Zahlen: für ein Kind dieselbe Aufgabe */
   if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`
+  if (s && /^t[A-Z]/.test(s.art)) return genauGleich(a)
   /* Gleiche Temperatur oder gleicher Platz des Froschs */
   if (s?.art === 'nThermometer' || s?.art === 'nFrosch') return `${a.vorlage}|${s.wert}`
   if (s?.art === 'nHaengen' || s?.art === 'nOrdnen' || s?.art === 'nBauen' || s?.art === 'nLift' || s?.art === 'nSprung' || s?.art === 'nBuchung' || s?.art === 'nLegen' || s?.art === 'nAnzahl' || s?.art === 'nKarten' || s?.art === 'nVerbinden' || s?.art === 'nQuadrat' || s?.art === 'nBeste' || s?.art === 'nKrimi') return genauGleich(a)

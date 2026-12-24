@@ -1,0 +1,33 @@
+# Stufenplan «Teilbarkeit und Primzahlen»
+
+7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Negative Zahlen», orientiert am Lehrplan 21 des Kantons Luzern.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler» und Level 2 «Auf die letzten Ziffern schauen».** Die weiteren Level: 3 Die Quersumme hilft, 4 Primzahlen, 5 Gemeinsame Teiler und Vielfache, 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
+
+Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` und `teilerStufe2.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
+Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden).
+Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie ändern.
+
+| Level | Aufgabentyp | leicht | mittel | schwer |
+|---|---|---|---|---|
+| 1 | Vielfache fangen | sechs Zahlen zum Antippen | alle Vielfachen aus 30 Zahlen | kleinstes Vielfaches über einer Grenze |
+| 1 | Blinklicht | wann blinkt es zum 7. Mal, mit Zeitleiste | letztes Mal vor einer Sekunde | wie oft bis zu einer Sekunde |
+| 1 | Rechtecke legen | Plättchen in gleich langen Reihen | alle Rechtecke sammeln | Zahl mit den meisten Rechtecken finden |
+| 1 | Teiler-Regenbogen | ein Teiler fehlt | alle Teiler als Paare finden | die zwei grössten Teiler fehlen, Zahl unbekannt |
+| 2 | Sortiermaschine | Zahlen in Kisten legen: durch 2, durch 5, durch beide | durch 2, 5, 10, 100, 1'000 | Rest nennen, ohne zu dividieren |
+| 2 | Verschmierte Ziffer | alle passenden letzten Ziffern | mit zwei Bedingungen | aus Karten die grösste oder kleinste Zahl legen |
+| 2 | Abschneiden | mit der Schere das Stück für die 4 abschneiden | alle Zahlen, die durch 4 teilbar sind | durch 25, aber nicht durch 50; durch 50 |
+| 2 | Schaltjahr | Schaltjahre antippen | erstes nach oder letztes vor einem Jahr | Jahre auf 00 mit der 400er-Regel |
+
+## Regeln, die der Test prüft
+- Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
+- Beim Rechteck-Vergleich hat genau eine Zahl die meisten Rechtecke. Jede andere Zahl hat einen eigenen Tipp.
+- Beim Regenbogen mit zwei Lücken passt nur eine Zahl zu den sichtbaren Teilern.
+- Schaltjahre werden mit dem Kalender des Computers verglichen.
+- Kein Tipp und kein Hinweis nennt die Lösung.
+
+## Gut zu wissen
+- Jahreszahlen haben kein Apostroph. Darum lässt `mitTausendern` in `dummyAufgaben.ts` die Vorlage `teiler2-schaltjahr` aus.
+- Die Regel «durch 4 teilbar» gilt nur von 2001 bis 2099 für jedes Jahr, denn 2100 ist kein Schaltjahr. Der Satz steht deshalb in jeder Frage.
+- Ein gedrehtes Rechteck ist das gleiche Rechteck. Darum zählt 3 ⋅ 5 und 5 ⋅ 3 nur einmal. Beim Regenbogen dürfen die zwei Zahlen eines Paars in beliebiger Reihenfolge stehen.
+- Bei einer Quadratzahl steht der mittlere Teiler allein und hat einen kleinen Ring.
+- Rechteck und Bogen gehören zusammen: Die zwei Seiten eines Rechtecks sind die zwei Teiler an einem Bogen.
