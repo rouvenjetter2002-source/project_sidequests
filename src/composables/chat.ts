@@ -1,6 +1,9 @@
 import {ref,shallowRef} from 'vue'
 import type {ChatAnsicht} from '../api'
 export const chatAktiv=ref(false)
+/** Beim Testen als Lehrperson: Die Chat-Knöpfe sind da, öffnen aber nur ein erklärendes Fenster (chatTest) */
+export const chatProbe=ref(false)
+export const chatTest=ref(false)
 export const chatFrage=ref('')
 /** Die Aufgabe mit dem Stand des Kindes (nur Aufgabenseite; Lernschritte schicken ein Bild) */
 export const chatAnsicht=shallowRef<ChatAnsicht>()
