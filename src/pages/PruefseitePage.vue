@@ -27,10 +27,13 @@ const typen = ref<AufgabenTyp[]>([])
 const stand = ref<PruefEintrag[]>([])
 const meldung = ref('')
 
-/* ---- Thema und Aufgabentyp ---- */
+/* ---- Kurs, Thema und Aufgabentyp ---- */
 const themaId = ref('')
 const vorlage = ref('')
-const themen = computed(() => [...new Map(typen.value.map((t) => [t.themaId, t.themaName]))].map(([wert, label]) => ({ wert, label })))
+const kurse = computed(() => [...new Map(typen.value.map((t) => [t.fachId, t.fachName]))].map(([id, label]) => ({ id, label })))
+const kursId = computed(() => typen.value.find((t) => t.themaId === themaId.value)?.fachId ?? '')
+/** Nur die Themen des gewählten Kurses */
+const themen = computed(() => [...new Map(typen.value.filter((t) => t.fachId === kursId.value).map((t) => [t.themaId, t.themaName]))].map(([wert, label]) => ({ wert, label })))
 const imThema = computed(() => typen.value.filter((t) => t.themaId === themaId.value))
 const kurzName = (t: AufgabenTyp) => t.name.replace(/\s*\([^)]*\)\s*$/, '')
 const typ = computed(() => typen.value.find((t) => t.vorlage === vorlage.value))
@@ -48,6 +51,13 @@ function themaWaehlen(id: string) {
   const t = liste.find((x) => !staende.value.get(x.vorlage)?.fertig) ?? liste[0]
   if (t) void typWaehlen(t.vorlage)
 }
+/** Im Kurs beim ersten Thema weitermachen, das noch nicht fertig geprüft ist */
+function kursWaehlen(id: string) {
+  const liste = typen.value.filter((t) => t.fachId === id)
+  const t = liste.find((x) => !staende.value.get(x.vorlage)?.fertig) ?? liste[0]
+  if (t) themaWaehlen(t.themaId)
+}
+const kursModell = computed({ get: () => kursId.value, set: kursWaehlen })
 const themaModell = computed({ get: () => themaId.value, set: themaWaehlen })
 
 /* ---- Stichprobe ---- */
@@ -200,7 +210,8 @@ onMounted(async () => {
   }
   const gewuenscht = typen.value.find((t) => t.vorlage === route.query.vorlage)
   if (gewuenscht) void typWaehlen(gewuenscht.vorlage)
-  else if (typen.value[0]) themaWaehlen(typen.value[0].themaId)
+  else if (typen.value.some((t) => t.themaId === route.query.thema)) themaWaehlen(String(route.query.thema))
+  else if (typen.value[0]) kursWaehlen(typen.value[0].fachId)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', taste)
@@ -227,6 +238,7 @@ onBeforeUnmount(() => {
 
     <div class="spalten">
       <nav class="liste" aria-label="Aufgabentypen">
+        <AppPillGroup v-if="kurse.length > 1" v-model="kursModell" label="Kurs" :optionen="kurse" />
         <AppSelect v-model="themaModell" label="Thema" :optionen="themen" />
         <div class="liste__typen">
           <section v-for="s in stufen" :key="s.nr">
@@ -249,7 +261,7 @@ onBeforeUnmount(() => {
           <AppPillGroup :model-value="String(schwer(aufgabe))" label="Schwierigkeit" :optionen="([1, 2, 3] as const).map((s) => ({ id: String(s), label: SCHWIERIGKEIT_NAME[s], gesperrt: !probe.some((a) => schwer(a) === s) }))" @update:model-value="(s) => zuSchwierigkeit(Number(s) as 1 | 2 | 3)" />
           <AppPillGroup v-model="ansicht" label="Gerät" :optionen="ANSICHTEN" class="rechts" />
         </div>
-        <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" :fach-name="aufgabe?.themaId.startsWith('d') ? 'Deutsch' : 'Mathe'" :thema-name="kurzName(typ)" @blaettern="blaettern" />
+        <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" :fach-name="typ.fachName" :thema-name="kurzName(typ)" @blaettern="blaettern" />
         <div class="zeile">
           <AppButton text="Vorherige Aufgabe" icon="pfeil-links" nur-icon variante="sekundaer" groesse="klein" :gesperrt="nr === 0 || notizOffen" @click="blaettern(-1)" />
           <span class="leise">Probe {{ nr + 1 }} von {{ probe.length }} <template v-if="pool.length > probe.length">(aus {{ tausender(pool.length) }})</template></span>
