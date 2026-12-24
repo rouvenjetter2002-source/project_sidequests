@@ -5,12 +5,14 @@
 import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
 import { alsText, ausText, ecken, masse, randStuecke, rechteck, schnittBei, schnitte, type FFigur, type Z } from '../../api/flaechenFigur'
-import { FIGUR_NAMEN, gezogen, VERGLEICH } from '../../api/flaechenSpiel'
+import { FIGUR_NAMEN, gezogen, PIZZA_WAHL, VERGLEICH } from '../../api/flaechenSpiel'
 import { useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
 import FlaechenLinien from './FlaechenLinien.vue'
 import FlaechenGrund from './FlaechenGrund.vue'
+import FlaechenKreis from './FlaechenKreis.vue'
+import KreisBild from './KreisBild.vue'
 import FlaechenSkizze from './FlaechenSkizze.vue'
 
 const props = defineProps<{ spiel: FlaechenSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -168,7 +170,7 @@ function tippPfeil(e: KeyboardEvent) {
 
 /** Felder bei Grundstück und Insel */
 const grundFelder = computed(() => { const x = s.value; return x.art === 'fGrund' ? [{ name: 'Fläche', einheit: 'm²' }] : x.art !== 'fInsel' ? [] : x.farbig ? [{ name: 'Ganze', einheit: '' }, { name: 'Angeschnittene', einheit: '' }, { name: 'Fläche', einheit: 'Kästchen' }] : [{ name: 'Fläche etwa', einheit: x.pro ? 'km²' : 'Kästchen' }] })
-function dezimal(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^\d.,]/g, '').slice(0, 6); setze(i, el.value) }
+function dezimal(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^\d.,]/g, '').slice(0, 7); setze(i, el.value) }
 const plan = computed(() => {
   const p = s.value.art === 'fRechnen' ? s.value.plan : undefined
   if (!p) return null
@@ -192,7 +194,7 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
 </script>
 
 <template>
-  <div class="fs" @keydown="taste" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
+  <div class="fs" :class="{ 'fs--breit': s.art === 'fRad' || s.art === 'fSchneiden' || s.art === 'fPizza' || (s.art === 'fRechnen' && s.felder.some((f) => f.genau !== undefined)) }" @keydown="taste" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <template v-if="s.art === 'fZahl'">
       <FlaechenFigur class="fs-bild" :figur="s.figur" :b="feld.b" :h="feld.h" :teppich="s.teppich" :teppich-weg="gesperrt" :randbar="s.nachfahren && !gesperrt" @start="randStart" @bewegt="(p) => entlang(p, fahre)">
         <template v-if="s.ameise">
@@ -232,6 +234,7 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
 
     <template v-else-if="s.art === 'fRechnen'">
       <FlaechenSkizze v-if="s.skizze" :skizze="s.skizze" />
+      <KreisBild v-if="s.kreis" :bild="s.kreis" :t="0" />
       <svg v-if="plan" class="fs-plan" :viewBox="`-64 -40 ${plan.bb + 128} ${plan.hh + 52}`" :style="{ '--b': plan.bb + 128 }" role="img" :aria-label="plan.riss ? 'Zerrissener Plan, rechts fehlt ein Stück' : plan.loch ? 'Rahmen mit Öffnung' : 'Plan mit Länge und Breite'">
         <path :d="plan.flaeche" class="fs-planinnen" /><path v-if="plan.netz" :d="plan.netz" class="fs-plannetz" /><path :d="plan.umriss" class="fs-planrand" />
         <text v-if="plan.tb" :x="plan.bb / 2" y="-14">{{ plan.tb }}</text><text v-if="plan.th" x="-34" :y="plan.hh / 2 + 7">{{ plan.th }}</text><text v-if="plan.innen" :x="plan.bb / 2" :y="plan.hh / 2 + 8">{{ plan.innen }}</text>
@@ -264,6 +267,21 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
       <FlaechenGrund :spiel="s" :gesperrt="gesperrt" />
       <div class="fs-zahlen">
         <label v-for="(f, i) in grundFelder" :key="i" class="fs-antwort"><span>{{ f.name }}:</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span>{{ f.einheit }}</span></label>
+      </div>
+    </template>
+
+    <template v-else-if="s.art === 'fRad' || s.art === 'fSchneiden'">
+      <FlaechenKreis :spiel="s" :wert="ein[0] ?? ''" :marke="marken[0] ?? ''" :gesperrt="gesperrt" @setze="(w) => setze(0, w)" />
+      <label class="fs-antwort"><span>{{ s.art === 'fRad' ? 'Spur:' : 'Fläche:' }}</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>{{ s.einheit }}{{ s.art === 'fSchneiden' ? '²' : '' }}</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fPizza'">
+      <div class="fs-zahlen">
+        <label v-for="(n, i) in ['Angebot A', 'Angebot B']" :key="n" class="fs-antwort"><span>{{ n }}:</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span>cm²</span></label>
+      </div>
+      <div class="fs-zeile" role="group" aria-label="Wo bekommst du mehr Pizza?">
+        <b>Mehr Pizza</b>
+        <div class="fs-wahl wahlgruppe"><button v-for="(w, i) in PIZZA_WAHL" :key="w" type="button" class="wahlknopf" :class="[['', 'wahlknopf--b', 'wahlknopf--c'][i], ein[2] === w ? ['wahlknopf--an', marke(2)] : '']" :aria-pressed="ein[2] === w" :disabled="gesperrt" @click="setze(2, w)">{{ w === 'gleich' ? 'beide gleich' : `bei ${w}` }}</button></div>
       </div>
     </template>
 
@@ -330,6 +348,7 @@ input {
   box-sizing: border-box; width: 4em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit;
   background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein);
 }
+.fs--breit input { width: 5.2em; }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 
