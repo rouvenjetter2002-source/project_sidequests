@@ -45,7 +45,7 @@ describe('Vertiefen: Aufgaben nach Niveau', () => {
 })
 
 describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () => {
-  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben']
+  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen']
   for (const id of FERTIG) {
     for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
       it(`${id} (${niveau}): jedes Lernziel hat Aufgaben, und es kommen keine Lernziele anderer Lektionen vor`, async () => {

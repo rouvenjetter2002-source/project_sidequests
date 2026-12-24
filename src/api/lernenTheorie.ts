@@ -10,6 +10,7 @@ import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './ler
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
+import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
 import { aufgeloest, geldSchilder, klammerTerm, MERKSATZ_KLAMMER, packungBild, type PackungBild } from './lernenSek2L3Klammer'
@@ -57,6 +58,8 @@ export type TheorieBild =
   | FigurBild
   /** Quader aus Würfeln */
   | KoerperBild
+  /** Parallelogramm, Dreieck oder Trapez */
+  | SchraegBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1105,6 +1108,42 @@ function umfangGarten(h: number): Theorie {
     },
   }
 }
+/** Schräge Seiten: Ein Stück wandert auf die andere Seite, oder eine zweite gleiche Figur kommt dazu */
+function schraegeStuecke(h: number): Theorie {
+  type Mehr = Parameters<typeof para>[3]
+  const P = (mehr: Mehr = {}) => para('n', { a: 1, z: 0 }, h, mehr), D = (mehr: Mehr = {}) => schraegDreieck('n', { a: 4, z: 0 }, h, { feldZwei: true, ...mehr }), T = (mehr: Mehr = {}) => trapez('n', { a: 1, z: 2 }, { a: 1, z: 0 }, h, { feldZwei: true, ...mehr })
+  const eins = `Parallelogramm: ${h}n`, zwei = `zwei Dreiecke: ${4 * h}n`, eines = `ein Dreieck: ${2 * h}n`, beide = `zwei Trapeze: ${h}(2n+2) = ${2 * h}n+${2 * h}`, trap = `ein Trapez: ${h}n+${h}`
+  return {
+    bildText: 'Figuren mit schrägen Seiten, zuerst ein Parallelogramm, dann ein Dreieck und ein Trapez',
+    schritte: [
+      { text: `Dieses Parallelogramm hat die Grundseite n und die Höhe ${h}. Die Höhe steht senkrecht auf der Grundseite.`, bild: P() },
+      { text: 'Du schneidest der Höhe nach ein schräges Stück ab.', bild: P({ schnitt: true }) },
+      { text: 'Das Stück passt genau an die andere Seite. Jetzt ist es ein Rechteck. Die Fläche ist gleich geblieben.', bild: P({ schnitt: true, verschoben: true }),
+        frage: term('Die Fläche ist ', `${h}n`, '.', `Das Rechteck ist n lang und ${h} breit.`, 'Ja, Grundseite ⋅ Höhe.'), geloest: { tafel: [eins] } },
+      { text: `Dieses Dreieck hat die Grundseite 4n und die Höhe ${h}.`, bild: D() },
+      { text: `Ein zweites gleiches Dreieck dreht sich dazu. Beide zusammen sind ein Parallelogramm mit der Grundseite 4n und der Höhe ${h}.`, bild: D({ zweite: true }), tafel: [zwei] },
+      { text: 'Jetzt brauchst du nur eines der beiden Dreiecke.', bild: D({ zweite: true }), tafel: [zwei],
+        frage: term('Ein Dreieck hat die Fläche ', `${2 * h}n`, '.', `Zwei gleiche Dreiecke sind zusammen ${4 * h}n.`, 'Genau, ein Dreieck ist die Hälfte.'), geloest: { tafel: [zwei, eines] } },
+      { text: 'Das ist ein Trapez. Zwei Seiten sind parallel, die eine ist n+2 lang und die andere n.', bild: T() },
+      { text: 'Auch hier kommt ein zweites gleiches dazu. Die Grundseite ist jetzt n+2 und n zusammen, also 2n+2.', bild: T({ zweite: true }), tafel: [beide] },
+      { text: 'Ein Trapez ist die Hälfte davon.', bild: T({ zweite: true }), tafel: [beide, trap] },
+    ],
+    merke: MERKSATZ_SCHRAEG,
+    plakat: {
+      bilder: [{ name: 'Parallelogramm', bild: P({ schnitt: true, verschoben: true, term: `${h}n` }) }, { name: 'Dreieck', bild: D({ zweite: true, term: `Hälfte von ${4 * h}n: ${2 * h}n` }) }],
+      schritte: [
+        { text: 'Beim Parallelogramm passt das schräge Stück auf die andere Seite. Es wird ein Rechteck.', rechnung: `Grundseite n, Höhe ${h}: ${h}n` },
+        { text: 'Zwei gleiche Dreiecke sind zusammen ein Parallelogramm. Nimm die Hälfte.', rechnung: `Hälfte von ${4 * h}n: ${2 * h}n` },
+        { text: 'Beim Trapez zählst du zuerst die parallelen Seiten zusammen. Dann nimmst du die Hälfte.', rechnung: `${h}(2n+2) = ${2 * h}n+${2 * h}, Hälfte: ${h}n+${h}` },
+      ],
+      spaeter: [{ text: 'Die Höhe steht immer senkrecht auf der Grundseite. Die schräge Seite brauchst du für die Fläche nicht.' }],
+      fehler: [
+        { nein: `Beim Dreieck das Halbieren vergessen: ${4 * h}n.`, ja: `${4 * h}n ist das Parallelogramm. Ein Dreieck ist die Hälfte: ${2 * h}n.` },
+        { nein: 'Mit der schrägen Seite rechnen.', ja: 'Die Höhe steht senkrecht auf der Grundseite.' },
+      ],
+    },
+  }
+}
 /** Rauminhalt: eine Kiste, die mit Scheiben aus Würfeln gefüllt wird */
 function kisteFuellen(b: number, h: number): Theorie {
   const s = b * h, K = (mehr: Parameters<typeof quader>[3] = {}) => quader('n', b, h, mehr), eins = `1 Scheibe: ${b} ⋅ ${h} = ${s}`, alle = `n Scheiben: ${s}n`
@@ -1354,6 +1393,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
     'schritt-2': { titel: 'Zusammenzählen oder abziehen?', erarbeiten: 2, bauen: (s) => { const t = s.figur!.theorie!; return flaecheTeile(t.h, t.s, t.leicht) } },
     'schritt-3': { titel: 'Wie viele Würfel passen hinein?', erarbeiten: 2, bauen: (s) => { const k = s.figur!.raum!; return kisteFuellen(k.b, k.h) } },
+    'schritt-4': { titel: 'Wohin mit dem schrägen Stück?', erarbeiten: 2, bauen: (s) => schraegeStuecke(s.figur!.schraeg!.h) },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
