@@ -69,6 +69,7 @@ const reihe = computed(() => {
 .ud .ud__karte--art3 b { background: var(--wort-pronomen); }
 .ud .ud__karte--art5 b { background: var(--wort-partikel); }
 .ud .ud__karte--art10 b { background: var(--verb-personalform); }
+.ud .ud__karte--art12 b { background: var(--zeit-praesens); }
 .ud .ud__karte--art13 b { background: var(--zeit-praeteritum); }
 .ud .ud__karte--art14 b { background: var(--zeit-perfekt); }
 .ud .ud__karte--art15 b { background: var(--zeit-plusquamperfekt); }
