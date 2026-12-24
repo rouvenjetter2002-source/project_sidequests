@@ -77,7 +77,7 @@ describe('2. Sek, Lektion 2, Schritt 2: Treppen', () => {
     it(`${niveau}: Lernkontrolle neu gezählt, drei Hinweise ohne Lösung`, () => {
       for (const kind of KINDER) {
         const alle = kontrolleBesondere(niveau, kind)
-        expect(alle.map((k) => k.id)).toEqual(niveau === 'leicht' ? ['k1', 'k3'] : ['k1', 'k2', 'k3', 'k4'])
+        expect(alle.map((k) => k.id)).toEqual(niveau === 'leicht' ? ['k1', 'k3', 'k5'] : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'])
         for (const t of alle.filter((k) => k.station?.startsWith('tr')).flatMap((k) => k.teile)) {
           const z = nrn(t.frage).slice(t.frage.startsWith('Eine Treppe hat Reihen mit 1, 2, 3') ? 3 : 0)
           if (t.art === 'term') expect(t.richtig).toBe('n(n+1)')
