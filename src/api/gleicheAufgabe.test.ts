@@ -29,6 +29,10 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
     for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }
   })
   it('fehlt ein Level noch, gibt es keine Aufgaben von einem tieferen Level (sonst gäbe es dafür einen Stern)', async () => {
+    /* Alle Themen haben im Moment alle Level: Für den Test fehlt Level 7 von d5 kurz */
+    const ganz = [...aufgabenPool]
+    aufgabenPool.splice(0, aufgabenPool.length, ...ganz.filter((a) => a.themaId !== 'd5' || a.stufe !== 7))
+    try {
     const r = await api.startRunde('1', 'deutsch', 'd5', undefined, 7)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
     /* Auch ohne gewünschtes Level: Kinder mit mehr Sternen bekommen keine Runde aus den fertigen tieferen Levels */
@@ -36,6 +40,7 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
     const weiter = runden.filter((x) => x && !aufgabenPool.some((a) => a.themaId === 'd5' && a.stufe === x.stufe))
     expect(weiter.length).toBeGreaterThan(0)
     for (const x of weiter) expect(x!.istBonus || x!.bonusIn !== undefined || x!.aufgaben.length === 0).toBe(true) // Wer schon alle Sterne hat, übt nur noch
+    } finally { aufgabenPool.splice(0, aufgabenPool.length, ...ganz) }
   })
   it('auch nicht im Duell und in der Bonusrunde', () => {
     for (const thema of ['m1', 'm2', 'm6', 'm9', 'd1']) {

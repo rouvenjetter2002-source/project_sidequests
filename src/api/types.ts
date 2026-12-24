@@ -250,7 +250,7 @@ export interface RanglistenEintrag {
 export type RanglistenZeitraum = 'gesamt' | 'letzte30'
 
 export interface Rangliste {
-  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (normale Kinder). */
+  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (Kind mit nur einer Klasse). */
   klassen: Klasse[]
   klasseId: Id
   klasseName: string
@@ -1487,6 +1487,8 @@ export interface AufgabenTyp {
   proSchwierigkeit: [number, number, number]
   stufe: Stufe
   fachId: Id
+  /** Name des Kurses, zum Beispiel «Mathe» */
+  fachName: string
   themaId: Id
   themaName: string
   /** Noch keinem Level zugeordnet: kommt nicht im Solo-Modus, nur auf der Testseite und in Lektionen */

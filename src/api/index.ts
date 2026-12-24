@@ -48,6 +48,10 @@ export {
   hubSchuelerErstellen,
   hubPasswortZuruecksetzen,
   hubSchuelerLoeschen,
+  hubAnfragenLaden,
+  hubAnfragenBeantworten,
+  hubSperrenAnderswoLaden,
+  sperrenAnderswoTexte,
   klassenlisteLesen,
   hubSchuelerUmbenennen,
   hubSortierungLaden,
@@ -66,7 +70,7 @@ export {
   passtZurSuche,
   VORNAME_MAX,
 } from './hubSchueler'
-export type { HubSchueler, GelesenerName } from './hubSchueler'
+export type { HubSchueler, GelesenerName, KlassenAnfrage, SperreAnderswo } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
 export { istLernen, mitFachfarbe } from './zuletzt'
 export { heuteSchweiz, bonusTage, bonusText, sterneMax } from './bonus'
@@ -219,8 +223,10 @@ export {
   codeBereinigen,
   kinderPasswortFehler,
   namenVorschlaege,
+  meineKlassen,
+  klasseBeitreten,
 } from './schuelerKonto'
-export type { KlasseZumCode, KlassenKind, AngemeldetesKind } from './schuelerKonto'
+export type { KlasseZumCode, KlassenKind, AngemeldetesKind, MeineKlasse } from './schuelerKonto'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {

@@ -7,7 +7,7 @@ import RanglisteAnsicht from '../components/schueler/RanglisteAnsicht.vue'
 
 const zeitraum = ref<RanglistenZeitraum>('gesamt')
 const liste = ref<Rangliste | null>(null)
-/* Nur die Lehrperson kann die Klasse wechseln */
+/* Wechseln können die Lehrperson und Kinder, die in mehreren Klassen sind */
 const klasseId = ref<Id | undefined>(undefined)
 const laden = async () => {
   liste.value = await api.getRangliste(testSchuelerId.value, zeitraum.value, { lehrperson: lehrpersonModus.value, klasseId: klasseId.value })

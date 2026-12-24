@@ -18,26 +18,26 @@ import { spielKarte } from './wortarten2'
 
 /* ---------- Zeitformen ---------- */
 /** 0 Präsens, 1 Präteritum, 2 Perfekt, 3 Plusquamperfekt, 4 Futur */
-type Zeit = 0 | 1 | 2 | 3 | 4
-const ZEITEN = ['Präsens', 'Präteritum', 'Perfekt', 'Plusquamperfekt', 'Futur'], ALLE: Zeit[] = [0, 1, 2, 3, 4], KUERZEL = 'PTKQF'
+export type Zeit = 0 | 1 | 2 | 3 | 4
+export const ZEITEN = ['Präsens', 'Präteritum', 'Perfekt', 'Plusquamperfekt', 'Futur'], ALLE: Zeit[] = [0, 1, 2, 3, 4], KUERZEL = 'PTKQF'
 /** Die Farbnummern der Zeitformen beginnen hier */
 const FARBE = 12
-const farbe = (z: Zeit) => FARBE + z
-interface Eintrag { x: string; wer: string; p: Person; rest: string; grund: Grund }
-function liesEintrag(t: string): Eintrag { const [x, wer, p, rest, grund = 'h'] = t.split('|'); return { x, wer, p: Number(p) as Person, rest, grund: grund as Grund } }
+export const farbe = (z: Zeit) => FARBE + z
+export interface Eintrag { x: string; wer: string; p: Person; rest: string; grund: Grund }
+export function liesEintrag(t: string): Eintrag { const [x, wer, p, rest, grund = 'h'] = t.split('|'); return { x, wer, p: Number(p) as Person, rest, grund: grund as Grund } }
 const hilfe = (e: Pick<Eintrag, 'grund'>): Hilfsverb => (e.grund === 'h' ? 'haben' : 'sein')
 /** Die zwei Verbteile: «fährt … weg», «ist … weggefahren», «wird … wegfahren». Der zweite kann leer sein */
-function teileIn({ x, p, grund }: Omit<Eintrag, 'wer' | 'rest'>, z: Zeit): [string, string] {
+export function teileIn({ x, p, grund }: Omit<Eintrag, 'wer' | 'rest'>, z: Zeit): [string, string] {
   const [vorn, v] = zerlege(x)
   if (z < 2) return [z ? praeteritum(v, p) : praesens(v, p), vorn]
   return z === 4 ? [WERDEN[p], name(x)] : [(z === 2 ? HEUTE : DAMALS)[hilfe({ grund })][p], partizipVon(x)]
 }
-const formIn = (e: Omit<Eintrag, 'wer' | 'rest'>, z: Zeit) => teileIn(e, z).filter(Boolean).join(' ')
+export const formIn = (e: Omit<Eintrag, 'wer' | 'rest'>, z: Zeit) => teileIn(e, z).filter(Boolean).join(' ')
 
 /** Ein Satz mit seiner Zeitform. teile: Stellen der Verbteile */
 interface Satz { woerter: string[]; teile: number[]; zeit: Zeit }
 const verbVon = (s: Satz) => s.teile.map((i) => nurWort(s.woerter[i]))
-function satzIn(e: Eintrag, z: Zeit): Satz {
+export function satzIn(e: Eintrag, z: Zeit): Satz {
   const [a, b] = teileIn(e, z), vor = e.wer.split(' '), w = [...vor, a, ...(e.rest ? e.rest.split(' ') : []), ...(b ? [b] : [])]
   w[w.length - 1] += '.'
   return { woerter: w, teile: b ? [vor.length, w.length - 1] : [vor.length], zeit: z }
@@ -47,7 +47,7 @@ function liesSatz(t: string, z: Zeit): Satz {
   const roh = t.split(' ')
   return { woerter: roh.map((w) => w.replace(/[{}]/g, '')), teile: roh.flatMap((w, i) => (w[0] === '{' ? [i] : [])), zeit: z }
 }
-const text = (s: Satz) => s.woerter.join(' ')
+export const text = (s: Satz) => s.woerter.join(' ')
 /** Woran sieht man die Zeitform? */
 function woran(s: Satz): string {
   const [a, b] = verbVon(s)
@@ -265,7 +265,7 @@ const HILFSFORMEN = [...HEUTE.haben, ...HEUTE.sein, ...DAMALS.haben, ...DAMALS.s
 const TRENNT = 'Das Verb ist trennbar. Der vordere Teil steht am Schluss.'
 const stelleVon = (e: Eintrag) => stelle(klein(e.wer), e.p, name(e.x), name(e.x), e.grund)
 /** Tipps zur Personalform: das Verb selbst oder das Hilfsverb */
-function ersteTipps(e: Eintrag, z: Zeit): Record<string, string> {
+export function ersteTipps(e: Eintrag, z: Zeit): Record<string, string> {
   const { x, p } = e, [vorn, v] = zerlege(x), form = teileIn(e, z)[0], l: Record<string, string> = {}, da = (t: string, tipp: string) => { l[wortSchluessel(t)] ??= tipp }, WER = 'Die Zeit stimmt. Prüfe die Form: Wer tut es?'
   if (z === 4) Object.assign(l, werdenTipps(p))
   else if (z > 1) {
