@@ -23,10 +23,10 @@ export interface QuizEchteFrage { aufgabe: Aufgabe; sekunden: number; wahl: bool
 export type ZeitFaktor = 1 | 1.5 | 2 | 3
 /** 1 = antippen, 1.5 = eine Zahl oder ein Wort eintippen, 2 = ziehen, ordnen, anmalen, 3 = zeichnen, bauen, mehrere Teile */
 const SPIEL_ZEIT: Record<1.5 | 2 | 3, string[]> = {
-  1.5: ['aSchild', 'fZahl', 'klecks', 'luecke', 'nachbar', 'sForm', 'tausch', 'waage', 'wennLuecke', 'zusammen', 'wZahlen'],
+  1.5: ['aSchild', 'fGrund', 'fZahl', 'klecks', 'luecke', 'nachbar', 'sForm', 'tausch', 'waage', 'wennLuecke', 'zusammen', 'wZahlen'],
   2: ['aAnhaenger', 'fSchere', 'fTippen', 'fLinie', 'fEcke', 'aDetektiv', 'aGruppen', 'aKoerbe', 'auswahl', 'detektiv', 'fOrdnen', 'falsche', 'gleich', 'immer', 'ordnen', 'plan', 'rGegen', 'rKoerbe', 'rPaare', 'rTerm', 'regel', 'rest', 'sKoerbe', 'sFall', 'sLuecken', 'sSatz', 'spruenge', 'uKleckse', 'uKoerbe',
     'uLuecke', 'uQuadrat', 'uRechteck', 'verteilen', 'wDrehen', 'wLegen', 'wMessen', 'wOrdnen', 'wSortieren', 'wStaebe', 'wTippen', 'wenn', 'zeichen', 'ziel', 'ziffern'],
-  3: ['aBudget', 'aErfinden', 'aKlecks', 'aStrahl', 'ausflug', 'bauen', 'endziffer', 'etappen', 'fBauen', 'fErgaenzen', 'fRechnen', 'fSchnitt', 'fSchieben', 'fZiehen', 'fehler', 'feld', 'gitter', 'kasse', 'klammern', 'maschine', 'mauer', 'rBeet', 'rBeweis', 'rFinden',
+  3: ['aBudget', 'aErfinden', 'aKlecks', 'aStrahl', 'ausflug', 'bauen', 'endziffer', 'etappen', 'fBauen', 'fErgaenzen', 'fRechnen', 'fSchnitt', 'fSchieben', 'fTrapez', 'fInsel', 'fZiehen', 'fehler', 'feld', 'gitter', 'kasse', 'klammern', 'maschine', 'mauer', 'rBeet', 'rBeweis', 'rFinden',
     'rKette', 'rLesen', 'rSchnitt', 'rTabelle', 'rTrick', 'rechteck', 'sFamilie', 'sPlan', 'schloss', 'schrumpfen', 'summe', 'symbole', 'tafel', 'uBauen', 'uDomino', 'uHeft', 'uTarnen', 'uWeg', 'wPunkt', 'widerlege', 'zielzahl'],
 }
 const spielZeit = new Map(([1.5, 2, 3] as const).flatMap((f) => SPIEL_ZEIT[f].map((art) => [art, f] as const)))

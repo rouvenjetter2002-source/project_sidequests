@@ -1,9 +1,9 @@
 # Stufenplan «Flächen und Umfang»
 
 7 Level mit je 2 Lernzielen und je 2 Aufgabentypen, aufgebaut wie «Winkel und Konstruktionen», orientiert am Lehrplan 21.
-Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2, 3 und 4**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
+Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2, 3, 4 und 5**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
 
-Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe4.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
+Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe5.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
 Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenLinien.vue` (Dreiecke und Parallelogramme zum Anfassen), `FlaechenBild.vue` und `FlaechenBild4.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`.
 Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie ändern.
 
@@ -25,6 +25,10 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 | 4 | Welche Linie ist die Höhe? | Parallelogramm, 3 Linien | gedrehtes Dreieck, 4 Linien | Höhe ausserhalb des Dreiecks |
 | 4 | Das halbe Rechteck | rechtwinkliges Dreieck mit Bild | Grundseite und Höhe ohne Bild | Höhe aus der Fläche |
 | 4 | Ecke verschieben | AB waagrecht, Fläche gegeben | dazu rechter Winkel bei A | AB schräg |
+| 5 | Trapez verdoppeln | zwei Trapeze zum Parallelogramm schieben | Seiten und Höhe ohne Bild | andere parallele Seite aus der Fläche |
+| 5 | Drachen basteln | Rhombus mit Bild | Drachenviereck ohne Bild | Diagonale aus der Fläche |
+| 5 | Grundstück vermessen | Trennlinie eingezeichnet | selbst zerlegen, 1 oder 2 Dreiecke | schräges Dreieck, Rechteck rundherum |
+| 5 | Insel schätzen | ganze und angeschnittene zählen | selbst schätzen | mit Massstab in km² |
 
 ## Regeln, die der Test prüft
 - Umfang und Fläche werden aus der Figur neu gezählt, nicht vom Generator übernommen.
@@ -37,3 +41,5 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 - Beim gesuchten Einschnitt (Treppenfigur, schwer) ist die Tiefe immer gleich gezeichnet, damit das Bild die Antwort nicht verrät.
 - «Welche Linie ist die Höhe?»: Genau eine Linie steht senkrecht auf der Grundseite. Alle Linien sind mit mindestens 13 Grad Unterschied gut zu unterscheiden.
 - «Ecke verschieben»: Jeder Gitterpunkt mit der verlangten Fläche zählt. Während des Ziehens zeigt das Bild keine Fläche an, das würde die Antwort verraten.
+- «Grundstück vermessen»: Die Hilfslinien des Kindes (`FlaechenGrund.vue`) helfen nur und werden nicht geprüft.
+- «Insel schätzen»: Bei mittel und schwer zählt alles, was höchstens 15 % neben der genauen Fläche liegt. Nur die ganzen Kästchen oder alle als ganze gezählt liegt immer daneben. Die Inseln sind ausgesuchte Würfe (`INSELN` in `flaechenStufe5.ts`).

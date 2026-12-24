@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
 import { eingabeStimmt, erklaerungFuer } from './erklaerungAufgabe'
 import { flaechenAuswahl, FLAECHEN_NAMEN, FLAECHEN_VORLAGEN } from './flaechenAufgaben'
-import { alsText, aussen, ausText, ecken, flaeche, hatLoch, masse, rechteck, seiten, schnittBei, stuecke, umfang, verbunden, dreieck, eckenRundherum, type FFigur, type Z } from './flaechenFigur'
+import { alsText, aussen, ausText, ecken, flaeche, hatLoch, masse, rechteck, seiten, schnittBei, stuecke, umfang, verbunden, dreieck, eckenRundherum, anteil, type FFigur, type Z } from './flaechenFigur'
 import type { FlaechenSpiel, FWunsch } from './flaechenSpiel'
 import { genauGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
@@ -27,7 +27,7 @@ function falsch(t: string): string | null {
 }
 
 describe('Flächen und Umfang: Aufbau', () => {
-  for (const stufe of [1, 2, 3, 4]) it(`Level ${stufe}: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben`, () => {
+  for (const stufe of [1, 2, 3, 4, 5]) it(`Level ${stufe}: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben`, () => {
     const vorlagen = FLAECHEN_VORLAGEN.filter((v) => v.startsWith(`flaechen${stufe}`)), l = alle.filter((a) => vorlagen.includes(a.vorlage!))
     expect(vorlagen).toHaveLength(4)
     expect(LERNZIELE_FLAECHEN.filter((z) => z.stufe === stufe)).toHaveLength(2)
@@ -45,10 +45,10 @@ describe('Flächen und Umfang: Aufbau', () => {
       expect(spielText(s, l), a.id).not.toMatch(/undefined|NaN|–|\?/)
     }
   })
-  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 5 kommt erst noch', async () => {
-    for (const stufe of [1, 2, 3, 4] as const) for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 6 kommt erst noch', async () => {
+    for (const stufe of [1, 2, 3, 4, 5] as const) for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of FLAECHEN_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm7', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
-    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 5)
+    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 6)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
   })
 })
@@ -269,6 +269,56 @@ describe('Flächen und Umfang, Level 4: Lösungen nachrechnen', () => {
   it('Rechteck rundherum: 12 − 4 − 1.5 − 1.5 = 5', () => {
     const r = eckenRundherum([[0, 3], [4, 1], [1, 0]])!
     expect(r.b * r.h).toBe(12); expect(r.teile.map(([a, b, c]) => dreieck(a, b, c)).sort()).toEqual([1.5, 1.5, 4])
+  })
+})
+
+describe('Flächen und Umfang, Level 5: Lösungen nachrechnen', () => {
+  const zahlen = (t: string) => (t.match(/\d+(\.\d+)?/g) ?? []).map(Number)
+  const ohneLoesung = (a: { id: string }, text: string, wert: number) => expect(text, a.id).not.toMatch(new RegExp(`(^|\\D)${wert}(\\D|$)`))
+  const vieleck = (e: Z[]) => Math.abs(e.reduce((n, p, i) => n + p[0] * e[(i + 1) % e.length][1] - p[1] * e[(i + 1) % e.length][0], 0)) / 2
+  it('Trapez verdoppeln: Fläche aus den Ecken, nur der eine Platz ergibt ein Parallelogramm', () => {
+    for (const { a, s } of mit('fTrapez')) {
+      expect(s.wert, a.id).toBe(vieleck([[0, s.h], [s.a, s.h], [s.v + s.c, 0], [s.v, 0]])); expect(s.c < s.a, a.id).toBe(true)
+      expect(pruefeSpiel(s, ['', String(s.wert)]).rueck, a.id).toMatch(/Schiebe zuerst/)
+      for (const o of ['1,0', '-1,0', '0,1', '2,1']) expect(pruefeSpiel(s, [o, String(s.wert)]).rueck, a.id).toMatch(/kein Parallelogramm/)
+      for (const f of s.fehler) { ohneLoesung(a, f.text, s.wert); expect(pruefeSpiel(s, ['0,0', String(f.wert)]).rueck, a.id).toBe(f.text) }
+    }
+  })
+  it('Trapez und Drachen: aus den Zahlen der Frage neu gerechnet', () => {
+    for (const { a, s } of mit('fRechnen').filter((x) => x.a.stufe === 5)) {
+      const z = zahlen(a.frage), w = s.felder[0].wert
+      if (a.vorlage === 'flaechen5-trapez') { if (a.schwierigkeit === 2) expect(w, a.id).toBe(((z[0] + z[1]) / 2) * z[2]); else expect(((w + z[2]) / 2) * z[1], a.id).toBe(z[0]) }
+      else if (a.schwierigkeit === 3) expect((w * z[1]) / 2, a.id).toBe(z[0])
+      else expect(w * 2, a.id).toBe(z[0] * z[1])
+      expect(!!s.skizze, a.id).toBe(a.vorlage === 'flaechen5-drachen' && a.schwierigkeit === 1)
+      if (s.skizze) { const e = s.skizze.ecken, l = e.map((p, i) => Math.hypot(p[0] - e[(i + 1) % 4][0], p[1] - e[(i + 1) % 4][1])); expect(vieleck(e), a.id).toBe(w); expect(new Set(l.map((x) => x.toFixed(6))).size, a.id).toBe(1); s.skizze.staebe!.forEach((x, i) => expect(x.t, a.id).toBe(`${z[i]} dm`)) }
+      for (const f of s.fehler) { ohneLoesung(a, f.text, w); expect(pruefeSpiel(s, [String(f.werte[0])]).rueck, a.id).toBe(f.text) }
+    }
+  })
+  it('Grundstück vermessen: Fläche aus den Ecken, alle Ecken auf Gitterpunkten', () => {
+    for (const { a, s } of mit('fGrund')) {
+      expect(s.wert, a.id).toBe(vieleck(s.ecken)); expect(s.ecken.flat().every((x) => Number.isInteger(x) && x >= 0 && x <= 8), a.id).toBe(true)
+      expect(!!s.teile, a.id).toBe(a.schwierigkeit === 1); expect(!!s.ziehen, a.id).toBe(a.schwierigkeit !== 1)
+      if (a.schwierigkeit === 3) expect(s.ecken, a.id).toHaveLength(3)
+      for (const f of s.fehler) { ohneLoesung(a, f.text, s.wert); expect(pruefeSpiel(s, [String(f.wert)]).rueck, a.id).toBe(f.text) }
+    }
+  })
+  it('Insel schätzen: Halbe zählen liegt nahe bei der genauen Fläche, die typischen Fehler nicht', () => {
+    for (const { a, s } of mit('fInsel')) {
+      const genau = vieleck(s.rand), g = s.ganz.length, t = s.teil.length, pro = s.pro ?? 1, k = g + t / 2
+      expect(t % 2, a.id).toBe(0); expect(s.wert, a.id).toBe(k * pro); expect(Math.abs(k - genau) / genau, a.id).toBeLessThanOrEqual(0.07)
+      expect([...s.ganz, ...s.teil].reduce((n, [x, y]) => n + anteil(s.rand, x, y), 0), a.id).toBeCloseTo(genau, 6)
+      for (const [x, y] of s.ganz) expect(anteil(s.rand, x, y), a.id).toBeCloseTo(1, 4)
+      for (const [x, y] of s.teil) { const n = anteil(s.rand, x, y); expect(n >= 0.03 && n <= 0.97, a.id).toBe(true) }
+      expect(Math.max(...s.rand.map((p) => p[0])) <= 9 && Math.max(...s.rand.map((p) => p[1])) <= 7, a.id).toBe(true)
+      if (s.farbig) {
+        for (const ein of [[g, t, g], [g, t, g + t], [g + 1, t, k], [g, t + 1, k], [t, g, k]]) { const p = pruefeSpiel(s, ein.map(String)); expect(p.richtig, a.id).toBe(false); ohneLoesung(a, p.rueck, k) }
+        continue
+      }
+      expect([s.von, s.bis], a.id).toEqual([Math.ceil(genau * pro * 0.85), Math.floor(genau * pro * 1.15)])
+      for (const [w, ok] of [[s.von, true], [s.bis, true], [s.wert, true], [s.von - 1, false], [s.bis + 1, false], [g * pro, false], [(g + t) * pro, false]] as const) expect(pruefeSpiel(s, [String(w)]).richtig, `${a.id} ${w}`).toBe(ok)
+      if (s.pro) expect(pruefeSpiel(s, [String(k)]).rueck, a.id).toMatch(k < s.von ? /Wie gross ist ein Kästchen/ : /./)
+    }
   })
 })
 

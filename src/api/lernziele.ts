@@ -148,6 +148,8 @@ export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl3-umfang', stufe: 3, name: 'Den Umfang zusammengesetzter Figuren bestimmen und Veränderungen erkennen', vorlagen: ['flaechen3-treppe', 'flaechen3-schere'] },
   { id: 'fl4-hoehe', stufe: 4, name: 'Die Höhe erkennen und die Fläche von Parallelogrammen berechnen', vorlagen: ['flaechen4-schieben', 'flaechen4-hoehe'] },
   { id: 'fl4-dreieck', stufe: 4, name: 'Die Fläche von Dreiecken berechnen und Dreiecke mit gegebener Fläche bauen', vorlagen: ['flaechen4-halb', 'flaechen4-ecke'] },
+  { id: 'fl5-vierecke', stufe: 5, name: 'Die Fläche von Trapez, Rhombus und Drachenviereck berechnen', vorlagen: ['flaechen5-trapez', 'flaechen5-drachen'] },
+  { id: 'fl5-vielecke', stufe: 5, name: 'Vielecke auf dem Gitter berechnen und krumme Flächen schätzen', vorlagen: ['flaechen5-grund', 'flaechen5-insel'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */

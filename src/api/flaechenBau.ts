@@ -6,7 +6,7 @@ import { sammle as wuerfle, von } from './grundStufe1'
 import type { Schwierigkeit } from './types'
 import type { WinkelSpiel } from './winkelSpiel'
 
-/** Bilder zu Parallelogramm und Dreieck (FlaechenBild4.vue). Alles bewegt sich erst, wenn die Karte gelöst ist */
+/** Bilder zu Parallelogramm, Dreieck und weiteren Vielecken (FlaechenBild4.vue). Alles bewegt sich erst, wenn die Karte gelöst ist */
 export type FBild4 =
   /** Parallelogramm mit Schnitt: Danach gleitet das linke Dreieck nach rechts («da»: Es ist schon dort). «kippt»: Danach wird es schräger */
   | { art: 'schieben'; g: number; h: number; v: number; da?: boolean; kippt?: number; lab: [string, string] }
@@ -19,7 +19,15 @@ export type FBild4 =
   /** Danach gleitet C parallel zu AB nach «bis» */
   | { art: 'wandert'; g: number; h: number; v: number; bis: number }
   /** Dreieck im Rechteck. Danach erscheint das Rechteck, oder die Ecken fallen weg («weg») */
-  | { art: 'rundherum'; ecken: Z[]; weg?: boolean }
+  | { art: 'rundherum'; ecken: Z[]; weg?: boolean; /** Ohne die Buchstaben A, B und C */ ohneNamen?: boolean }
+  /** Danach dreht sich ein zweites, gleiches Trapez dazu («da»: Es liegt schon da). lab: Seite unten, Seite oben, Höhe */
+  | { art: 'trapez'; a: number; c: number; h: number; v: number; da?: boolean; lab: [string, string, string] }
+  /** Drachen im Rechteck b mal h, die waagrechte Diagonale liegt bei k. Danach drehen sich die vier Ecken hinein. lab: Breite, Höhe */
+  | { art: 'falten'; b: number; h: number; k: number; /** Danach erscheint nur das Rechteck */ rahmen?: boolean; lab: [string, string] }
+  /** Danach rücken die Teile auseinander («auf»: Sie sind es schon). Der Teil «hell» leuchtet */
+  | { art: 'zerlegt'; teile: Z[][]; hell: number; auf?: boolean }
+  /** Insel: Danach rücken je zwei angeschnittene Kästchen zu einem ganzen zusammen («da»: schon geschehen, «still»: gar nicht) */
+  | { art: 'paaren'; rand: Z[]; ganz: Z[]; teil: Z[]; da?: boolean; still?: boolean }
 
 /** Bilder der Mitmach-Erklärungen. Alles bewegt sich erst, wenn die Karte gelöst ist. */
 export type FBild =

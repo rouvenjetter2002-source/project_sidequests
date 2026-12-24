@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /* Dreiecke und Parallelogramme zum Anfassen: das abgeschnittene Dreieck verschieben («fSchieben»),
-   die Höhe antippen («fLinie»), die Ecke C setzen («fEcke»). Geprüft wird in flaechenSpiel.ts. */
+   ein Trapez an das andere schieben («fTrapez»), die Höhe antippen («fLinie»), die Ecke C setzen («fEcke»). Geprüft wird in flaechenSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
 import { rechterWinkel, type Z } from '../../api/flaechenFigur'
 
-const props = defineProps<{ spiel: Extract<FlaechenSpiel, { art: 'fSchieben' | 'fLinie' | 'fEcke' }>; wert: string; marke: SpielMarke; gesperrt?: boolean }>()
+const props = defineProps<{ spiel: Extract<FlaechenSpiel, { art: 'fSchieben' | 'fTrapez' | 'fLinie' | 'fEcke' }>; wert: string; marke: SpielMarke; gesperrt?: boolean }>()
 const emit = defineEmits<{ setze: [wert: string] }>()
 const s = computed(() => props.spiel)
 const M = 40
@@ -17,6 +17,7 @@ const fest = (x: number, von: number, bis: number) => Math.min(bis, Math.max(von
 const feld = computed(() => {
   const x = s.value
   if (x.art === 'fSchieben') return { b: x.g + x.v + 2, h: x.h + 2, ox: 1, oy: 1, k: M, rand: 4 }
+  if (x.art === 'fTrapez') return { b: x.a + x.c + x.v + 4, h: x.h + 2, ox: 1, oy: 1, k: M, rand: 4 }
   if (x.art === 'fEcke') return { b: x.b, h: x.h, ox: 0, oy: 0, k: M, rand: 28 }
   const l = [...x.ecken, ...x.linien.flatMap((q) => [q.a, q.b]), ...(x.weiter ? [x.weiter] : [])], b = Math.max(...l.map((p) => p[0])), h = Math.max(...l.map((p) => p[1]))
   return { b, h, ox: 0, oy: 0, k: Math.min(46, 340 / b, 300 / h), rand: 38 }
@@ -28,11 +29,14 @@ const svg = ref<SVGSVGElement | null>(null)
 function stelle(e: PointerEvent): Z { const r = svg.value!.getBoundingClientRect(), f = breite.value / r.width, { rand, k, ox, oy } = feld.value; return [((e.clientX - r.left) * f - rand) / k - ox, ((e.clientY - r.top) * f - rand) / k - oy] }
 
 /* ---------- Dreieck verschieben ---------- */
-const ort = computed<Z>(() => (props.wert ? paar(props.wert) : [0, 0]))
+const START: Z = [2, 1]
+const ort = computed<Z>(() => (props.wert ? paar(props.wert) : s.value.art === 'fTrapez' ? START : [0, 0]))
+/** Das zweite Trapez, auf dem Kopf und am richtigen Platz */
+const zweites = computed<Z[]>(() => { const x = s.value; return x.art === 'fTrapez' ? [[x.a, x.h], [x.a + x.c, x.h], [x.a + x.v + x.c, 0], [x.v + x.c, 0]] : [] })
 const zug = ref<{ von: Z; start: Z; jetzt: Z } | null>(null)
 const lage = computed<Z>(() => zug.value?.jetzt ?? ort.value)
-const grenze = (p: Z): Z => { const x = s.value; return x.art === 'fSchieben' ? [fest(p[0], -1, x.g + 1), fest(p[1], -1, 1)] : p }
-const melde = (p: Z) => { const w = p.map(Math.round).join(); if (w !== props.wert && (props.wert || w !== '0,0')) emit('setze', w) }
+const grenze = (p: Z): Z => { const x = s.value; return x.art === 'fSchieben' ? [fest(p[0], -1, x.g + 1), fest(p[1], -1, 1)] : x.art === 'fTrapez' ? [fest(p[0], -2, 3), fest(p[1], -1, 1)] : p }
+const melde = (p: Z) => { const w = p.map(Math.round).join(); if (w !== props.wert && (props.wert || w !== ort.value.join())) emit('setze', w) }
 
 /* ---------- Linie antippen ---------- */
 /** Schilder mit Nummern stehen hinter dem Ende jeder Linie, ausserhalb der Figur */
@@ -68,6 +72,10 @@ function greif(e: PointerEvent) {
     const q: Z = [p[0] - ort.value[0], p[1] - ort.value[1]]
     if (q[0] < -0.6 || q[0] > x.v + 0.6 || q[1] < -0.6 || q[1] > x.h + 0.6) return
     zug.value = { von: ort.value, start: p, jetzt: ort.value }
+  } else if (x.art === 'fTrapez') {
+    const q: Z = [p[0] - ort.value[0], p[1] - ort.value[1]]
+    if (q[0] < Math.min(x.a, x.v + x.c) - 0.6 || q[0] > x.a + x.v + x.c + 0.6 || q[1] < -0.6 || q[1] > x.h + 0.6) return
+    zug.value = { von: ort.value, start: p, jetzt: ort.value }
   } else ecke(p)
   zieht.value = true
   svg.value?.setPointerCapture?.(e.pointerId)
@@ -82,13 +90,14 @@ function pfeil(e: KeyboardEvent) {
   const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, Z>)[e.key], x = s.value
   if (!d || props.gesperrt) return
   e.preventDefault()
-  if (x.art === 'fSchieben') melde(grenze([ort.value[0] + d[0], ort.value[1] + d[1]]))
+  if (x.art === 'fSchieben' || x.art === 'fTrapez') melde(grenze([ort.value[0] + d[0], ort.value[1] + d[1]]))
   else if (x.art === 'fEcke') { const p = c.value ?? ([Math.floor(x.b / 2), Math.floor(x.h / 2)] as Z); ecke(c.value ? [p[0] + d[0], p[1] + d[1]] : p) }
   else { const n = x.linien.length; emit('setze', String(props.wert ? (Number(props.wert) + d[0] + d[1] + n) % n : 0)) }
 }
 const ansage = computed(() => {
   const x = s.value
   if (x.art === 'fSchieben') return `Parallelogramm mit abgeschnittenem Dreieck. Verschiebe das Dreieck mit den Pfeiltasten.${props.wert ? ` Verschoben um ${ort.value[0]} nach rechts und ${ort.value[1]} nach unten.` : ''}`
+  if (x.art === 'fTrapez') return `Zwei gleiche Trapeze. Verschiebe das rosa Trapez mit den Pfeiltasten.${props.wert ? ` Abstand: ${ort.value[0]} nach rechts und ${ort.value[1]} nach unten.` : ''}`
   if (x.art === 'fLinie') return `Figur mit ${x.linien.length} Linien. Wähle mit den Pfeiltasten eine Linie.${props.wert ? ` Gewählt: Linie ${Number(props.wert) + 1}.` : ''}`
   return `Gitter mit den Ecken A und B. Setze C mit den Pfeiltasten.${c.value ? ` C liegt bei ${c.value[0]} nach rechts und ${x.h - c.value[1]} nach oben.` : ''}`
 })
@@ -102,6 +111,12 @@ const ansage = computed(() => {
         <polygon :points="eck([[s.v, 0], [s.g + s.v, 0], [s.g, s.h], [s.v, s.h]])" class="fl-innen" />
         <polygon :points="eck([[0, s.h], [s.v, 0], [s.v, s.h]])" class="fl-luecke" />
         <g :transform="`translate(${lage[0] * M} ${lage[1] * M})`" class="fl-stueck" :class="{ 'fl-stueck--frei': !zug }"><polygon :points="eck([[0, s.h], [s.v, 0], [s.v, s.h]])" /></g>
+      </template>
+
+      <template v-else-if="s.art === 'fTrapez'">
+        <path :d="netz" class="fl-netz" />
+        <polygon :points="eck([[0, s.h], [s.a, s.h], [s.v + s.c, 0], [s.v, 0]])" class="fl-innen" />
+        <g :transform="`translate(${lage[0] * M} ${lage[1] * M})`" class="fl-stueck" :class="{ 'fl-stueck--frei': !zug }"><polygon :points="eck(zweites)" /></g>
       </template>
 
       <template v-else-if="s.art === 'fLinie'">
@@ -121,7 +136,7 @@ const ansage = computed(() => {
       </template>
     </svg>
   </div>
-  <p class="fl-klein" :class="{ 'fl-unsichtbar': gesperrt }">{{ s.art === 'fSchieben' ? 'Ziehe das rosa Dreieck. Ein Kästchen ist 1 cm lang und 1 cm breit.' : s.art === 'fLinie' ? 'Du kannst die Linie oder ihre Nummer antippen.' : 'Tippe einen Punkt an oder ziehe die Ecke C.' }}</p>
+  <p class="fl-klein" :class="{ 'fl-unsichtbar': gesperrt }">{{ s.art === 'fTrapez' ? 'Ziehe das rosa Trapez. Ein Kästchen ist 1 cm lang und 1 cm breit.' : s.art === 'fSchieben' ? 'Ziehe das rosa Dreieck. Ein Kästchen ist 1 cm lang und 1 cm breit.' : s.art === 'fLinie' ? 'Du kannst die Linie oder ihre Nummer antippen.' : 'Tippe einen Punkt an oder ziehe die Ecke C.' }}</p>
 </template>
 
 <style scoped>
