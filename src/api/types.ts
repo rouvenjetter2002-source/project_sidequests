@@ -250,7 +250,7 @@ export interface RanglistenEintrag {
 export type RanglistenZeitraum = 'gesamt' | 'letzte30'
 
 export interface Rangliste {
-  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (normale Kinder). */
+  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (Kind mit nur einer Klasse). */
   klassen: Klasse[]
   klasseId: Id
   klasseName: string

@@ -20,6 +20,7 @@ import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import HandyHinweis from '../components/schueler/HandyHinweis.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import ChatKnopf from '../components/schueler/ChatKnopf.vue'
+import KlasseBeitreten from '../components/schueler/KlasseBeitreten.vue'
 import KontoMenue from '../components/schueler/KontoMenue.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { handyAnzeige, useHandy } from '../composables/handy'
@@ -345,6 +346,7 @@ const hilfeOffen = ref(false)
 watchEffect(() => (chatProbe.value = !chatGesperrt.value && !kind.value && !!start.value && !route.meta.vorschau))
 onBeforeUnmount(() => (chatProbe.value = false))
 const kontoOffen = ref(false)
+const klasseOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
 /* In der Vorschau im Editor: ein Beispiel-Kontostand, wie ihn ein Kind hätte */
@@ -391,7 +393,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </p>
         <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
         <ChatKnopf v-else-if="chatProbe" @click="chatTest = true" />
-        <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
+        <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @klasse="klasseOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
       </div>
     </header>
 
@@ -421,6 +423,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       <PasswortAendern v-if="kind" />
       <p v-else-if="ansichtGewuenscht">Hier ändert der Schüler sein Passwort. In deiner Ansicht geht das nicht.</p>
       <p v-else>Als Test-Kind hast du kein eigenes Passwort.</p>
+    </AppModal>
+
+    <AppModal v-model:offen="klasseOffen" titel="Klasse beitreten">
+      <KlasseBeitreten v-if="kind" />
+      <p v-else>Hier tritt ein Kind mit dem Klassen-Code einer weiteren Klasse bei, auch bei einer anderen Lehrperson. Beim Testen geht das nicht.</p>
     </AppModal>
 
     <!-- Beim Testen gibt es kein echtes Gespräch: Der Knopf erklärt nur, was ein Kind hier sieht -->

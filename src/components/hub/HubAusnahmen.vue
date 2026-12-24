@@ -19,8 +19,8 @@ const zeilen = computed(() => props.schueler.flatMap((s) => {
   const a = props.ausnahmen.find((x) => x.schuelerId === s.id)
   return a ? [{ a, name: anzeigename(s) }] : []
 }))
-/** Wer schon eine Ausnahme hat, wird über «Ändern» bearbeitet */
-const frei = computed(() => props.schueler.filter((s) => !props.ausnahmen.some((a) => a.schuelerId === s.id)))
+/** Wer schon eine Ausnahme hat, wird über «Ändern» bearbeitet. Verwaltet eine andere Lehrperson das Konto, setzt nur sie Ausnahmen. */
+const frei = computed(() => props.schueler.filter((s) => !s.konto_bei && !props.ausnahmen.some((a) => a.schuelerId === s.id)))
 
 const offen = ref(false)
 const bearbeitet = ref('')
@@ -63,7 +63,7 @@ const loeschen = () => ausfuehren(() => hubAusnahmeLoeschen(kinder.value[0]!))
     <AppButton text="Ändern" :aria-label="`Ausnahme für ${z.name} ändern`" variante="sekundaer" groesse="klein" @click="oeffnen(z.a)" />
   </HubEinstellZeile>
   <HubEinstellZeile v-if="frei.length || !zeilen.length" titel="Neue Ausnahme" :text="schueler.length ? 'Für diese Schüler gilt etwas anderes als für die Klasse.' : 'In dieser Klasse sind noch keine Schüler.'">
-    <AppButton v-if="schueler.length" text="Eintragen" aria-label="Neue Ausnahme eintragen" variante="sekundaer" groesse="klein" @click="oeffnen()" />
+    <AppButton v-if="frei.length" text="Eintragen" aria-label="Neue Ausnahme eintragen" variante="sekundaer" groesse="klein" @click="oeffnen()" />
   </HubEinstellZeile>
 
   <AppModal v-model:offen="offen" :titel="bearbeitet ? `Ausnahme für ${bearbeitet}` : 'Neue Ausnahme'">
