@@ -9,6 +9,7 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
+import { geordnet, merksatzFassen, stabBild, stabTerm, type Stab, type StabBild } from './lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI, type KorbBild } from './lernenSek2L3Zwei'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
@@ -47,7 +48,7 @@ export type TheorieBild =
   /** Würfel aus Kleinwürfeln */
   | WuerfelBild
   /** Einzelne Murmeln und Säcke mit gleich vielen Murmeln */
-  | MurmelBild | KorbBild
+  | MurmelBild | KorbBild | StabBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1026,6 +1027,41 @@ function zweiBuchstaben(p: number, q: number, niveau: string): Theorie {
   }
 }
 
+function gleicheFassen(wild: Stab[], niveau: string): Theorie {
+  const gut = geordnet(wild), p = gut.filter((x) => x === 'a').length, q = gut.length - p, lang = stabTerm(wild), kurz = `${p}a+${q}b`, neu: Stab[] = ['a', 'a', 'a', 'a', 'b', 'b']
+  const as = `${stabTerm(gut.slice(0, p))} = ${p}a`, bs = `${stabTerm(gut.slice(p))} = ${q}b`
+  return {
+    bildText: 'Türkise und orange Stäbe liegen hintereinander',
+    schritte: [
+      { text: `Hier liegen ${wild.length} Stäbe hintereinander. Die türkisen sind a lang, die orangen sind b lang.`, bild: stabBild(wild) },
+      { text: 'Die Stäbe ordnen sich nach Farbe. Die ganze Länge bleibt gleich.', bild: stabBild(gut) },
+      { text: 'Jetzt kannst du gleiche Stäbe zählen.', bild: stabBild(gut),
+        frage: zahl('Von der Länge a sind es ', p, ' Stäbe.', 'Zähle nur die türkisen Stäbe.', 'Genau, nur gleiche Stäbe zählst du zusammen.'), geloest: { tafel: [as] } },
+      { text: `Zusammen sind es ${kurz}. Kürzer geht es nicht, denn a und b sind verschieden lang.`, bild: stabBild(gut, { term: kurz }), tafel: [as, bs] },
+      ...(niveau === 'leicht' ? [] : [
+        { text: 'Das ist ein neuer Term. Vor dem zweiten a steht ein −.', bild: stabBild(neu, { term: '4a+b−a+b' }) },
+        { text: 'Das Zeichen vor einem Teil gehört zu ihm. Bei −a geht ein Stab a weg.', bild: stabBild(neu, { term: '4a+b−a+b' }),
+          frage: zahl('Von der Länge a bleiben ', 3, ' Stäbe.', 'Am Anfang sind es 4a. Nimm einen türkisen Stab weg.', 'Ja, das − gehört zum a.'), geloest: { bild: stabBild(neu, { term: '4a+b−a+b', weg: [3] }), tafel: ['4a−a = 3a'] } },
+        { text: 'Zusammen sind es 3a+2b.', bild: stabBild(['a', 'a', 'a', 'b', 'b'], { term: '3a+2b' }), tafel: ['4a−a = 3a', 'b+b = 2b'] },
+      ]),
+    ],
+    merke: merksatzFassen(niveau),
+    plakat: {
+      bilder: [{ bild: stabBild(gut, { term: kurz }) }],
+      schritte: [
+        { text: 'Suche alle Teile mit gleichem Buchstaben.', rechnung: lang },
+        { text: 'Zähle die a zusammen.', rechnung: as },
+        { text: 'Zähle die b zusammen. a und b bleiben getrennt.', rechnung: bs },
+      ],
+      spaeter: niveau === 'leicht' ? undefined : [{ text: 'Das Zeichen vor einem Teil gehört dazu. Es wandert mit.', rechnung: '4a+b−a+b = 3a+2b' }],
+      fehler: [
+        { nein: `${kurz} zu ${p + q}ab zusammenfassen.`, ja: `a und b sind verschieden. ${kurz} bleibt so stehen.` },
+        niveau === 'leicht' ? { nein: '3a+a = 3a schreiben.', ja: 'Ein a ohne Zahl davor zählt auch: 3a+a = 4a.' } : { nein: 'Bei 4a+b−a die a zu 5a zusammenzählen.', ja: 'Vor dem zweiten a steht ein −. 4a−a = 3a.' },
+      ],
+    },
+  }
+}
+
 function treppen(n: number, niveau: string): Theorie {
   const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
   const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
@@ -1169,6 +1205,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-9-mehrere-buchstaben': {
     'schritt-1': { titel: 'Was rechne ich zuerst?', erarbeiten: 2, bauen: (s, n) => { const [a, b, c] = s.term!.aufgaben[0].bild.art === 'murmeln' ? s.term!.aufgaben[0].bild.term!.match(/\d+/g)!.map(Number) : [2, 2, 1]; return reihenfolge(a, b, c, n) } },
     'schritt-2': { titel: 'Warum braucht es zwei Buchstaben?', erarbeiten: 2, bauen: (s, n) => { const k = s.term!.aufgaben[0]; return zweiBuchstaben(...(k.art === 'legen' ? k.ziel : [2, 3] as [number, number]), n) } },
+    'schritt-3': { titel: 'Was darf ich zusammenzählen?', erarbeiten: 2, bauen: (s, n) => { const b = s.term!.aufgaben[0].bild; return gleicheFassen(b.art === 'staebe' ? b.staebe : ['a', 'b', 'a', 'b'], n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

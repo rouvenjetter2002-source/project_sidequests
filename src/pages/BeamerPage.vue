@@ -145,6 +145,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__bild :deep(.tb__term) { font-size: 42px; line-height: 52px; }
 .bm__bild :deep(.tb__wert) { font-size: 30px; line-height: 46px; border-radius: 26px; }
 .bm__bild :deep(.kb) { --ware: 70px; --kb-schrift: 34px; --kb-term: 46px; --kb-klein: 30px; }
+.bm__bild :deep(.sr) { --stab-einheit: 58px; --stab-hoehe: 84px; --stab-schrift: 42px; }
 .bm__bild :deep(.kb__preis) { min-width: 120px; }
 .bm__bild :deep(.tb__zeichen) { width: 40px; font-size: 38px; line-height: 40px; }
 .bm__bild :deep(.fo__zahl) { font-size: 34px; line-height: 40px; }

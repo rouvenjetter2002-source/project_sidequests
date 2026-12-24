@@ -21,6 +21,7 @@ export const ICH_KANN: Record<string, string> = {
   'tv-6-5-regeln': 'Ich kann herausfinden, nach welcher Regel eine Folge wächst.',
   'tv-5-3': 'Ich kann Terme mit Zahlen in der richtigen Reihenfolge berechnen.',
   'tv-7-2-einsetzen': 'Ich kann Terme mit zwei Buchstaben aufschreiben und berechnen.',
+  'tv-7-2-zusammen': 'Ich kann Terme mit zwei Buchstaben zusammenfassen.',
   'tv-7-3': 'Ich kann ausrechnen, wie viele Kleinwürfel ein Würfel hat, und Terme mit n³ schreiben.',
   'tv-3-4': 'Ich kann eine Reihe als Bild, Tabelle, Term und Graph zeigen und die Darstellungen einander zuordnen.',
   'tv-1-5': 'Ich erkenne, ob eine Reihe linear oder quadratisch wächst.',

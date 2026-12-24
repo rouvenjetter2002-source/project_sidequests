@@ -4,7 +4,9 @@
 import { computed } from 'vue'
 import { VORRAT, type TermBilder } from '../../api/lernenSek2L3'
 import KorbAnsicht from './KorbAnsicht.vue'
+import MauerAnsicht from './MauerAnsicht.vue'
 import MurmelSack from './MurmelSack.vue'
+import StabReihe from './StabReihe.vue'
 
 const props = defineProps<{
   bild: TermBilder
@@ -27,8 +29,15 @@ const props = defineProps<{
   /** Korb: eingestellte Preise und Betrag dazu */
   preise?: [number, number]
   betrag?: string
+  /** Stäbe schieben: Reihenfolge, angetippter Stab */
+  reihe?: number[]
+  /** Felder: Karten in jedem Feld als [Nummer, Text] */
+  inFeld?: [number, string][][]
+  /** Mauer: was das Kind schreibt, falsche Steine */
+  steine?: Record<string, string>
+  falscheSteine?: string[]
 }>()
-const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; weg: [sorte: number]; preis: [sorte: number, d: number] }>()
+const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; weg: [sorte: number]; preis: [sorte: number, d: number]; stein: [platz: string, text: string]; enter: [] }>()
 const saecke = computed(() => (props.bild.art === 'murmeln' ? props.bild.teile.reduce((n, t) => n + (t.art === 'sack' ? t.anzahl : 0), 0) : 0))
 const an = computed(() => props.klammern ?? (props.bild.art === 'klammern' ? props.bild.klammern : undefined) ?? [])
 const auf = (i: number) => an.value.includes(i + 1) && !an.value.includes(i - 1)
@@ -40,9 +49,21 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
   <div class="tb" role="group">
     <KorbAnsicht v-if="bild.art === 'korb'" :bild="bild" :still="still" :raus="raus" :ueber="ueber" :preise="preise" :betrag="betrag" @greif="(e, i) => emit('greif', e, i)" @tippe="(i) => emit('tippe', i)" @weg="(i) => emit('weg', i)" @preis="(i, d) => emit('preis', i, d)" />
     <KorbAnsicht v-else-if="bild.art === 'saetze'" :bild="{ art: 'korb', waren: bild.waren, korb: [0, 0] }" nur-schilder still />
-    <p v-else-if="bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
+    <p v-else-if="bild.art === 'mauer' ? bild.term : bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
 
-    <template v-if="bild.art === 'murmeln'">
+    <StabReihe v-if="bild.art === 'staebe'" :bild="bild" :still="still" :reihe="reihe" :gewaehlt="gewaehlt" :ueber="ueber" @greif="(e, i) => emit('greif', e, i)" @tippe="(i) => emit('tippe', i)" />
+    <MauerAnsicht v-else-if="bild.art === 'mauer'" :bild="bild" :steine="steine" :falsch="falscheSteine" @stein="(p, t) => emit('stein', p, t)" @enter="emit('enter')" />
+    <div v-else-if="bild.art === 'felder'" class="tb__felder" :style="{ '--felder': bild.felder.length }">
+      <div v-for="(n, q) in bild.felder" :key="n" class="tb__feld" :class="{ 'tb__feld--ueber': ueber === String(q) }" :data-ziel="q" @click="emit('tippe', q)">
+        <p>{{ n }}</p>
+        <div>
+          <template v-if="inFeld"><button v-for="[k, t] in inFeld[q]" :key="k" type="button" class="tb__teil" :aria-label="`${t} zurücklegen`" @pointerdown="emit('greif', $event, k)" @click.stop="emit('weg', k)">{{ t }}</button></template>
+          <template v-else><span v-for="(t, k) in bild.gelegt?.[q]" :key="k" class="tb__teil">{{ t }}</span></template>
+        </div>
+      </div>
+    </div>
+
+    <template v-else-if="bild.art === 'murmeln'">
       <div class="tb__breit"><div class="tb__murmeln" :style="{ '--saecke': saecke }" :data-ziel="drin === undefined ? undefined : 'sack'">
         <template v-for="(t, k) in bild.teile" :key="k">
           <span v-if="k" class="tb__zeichen">{{ t.art === 'lose' && t.weg ? '−' : '+' }}</span>
@@ -133,6 +154,14 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
 .tb__op:disabled { border-color: transparent; background: none; cursor: default; }
 .tb__op--an:not(:disabled) { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .tb__ziel { text-align: center; font-size: 32px; font-weight: 800; color: var(--aufg-gold-text); }
+/* Felder für die Teile eines Terms */
+.tb__felder { display: grid; grid-template-columns: repeat(var(--felder), minmax(0, 1fr)); gap: 12px; }
+.tb__feld { box-sizing: border-box; min-height: 132px; padding: 8px; border: 2px dashed var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); }
+.tb__feld--ueber { border-color: var(--aufg-gold-1); }
+.tb__feld > p { margin-bottom: 8px; font-size: 18px; font-weight: 800; text-align: center; color: var(--aufg-gold-text); }
+.tb__feld > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tb__teil { box-sizing: border-box; min-width: 62px; height: 44px; padding: 0 10px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: inherit; font: inherit; font-size: 21px; line-height: 40px; font-weight: 800; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+button.tb__teil { cursor: grab; }
 /* Plätze für die Schritte */
 .tb__plaetze { display: grid; gap: 8px; width: min(100%, 360px); margin: 0 auto; padding: 0; list-style: none; }
 .tb__plaetze li { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 10px; }
@@ -158,6 +187,11 @@ button.tb__platz { cursor: grab; }
   .tb__zahl i { width: 10px; }
   .tb__op { width: 40px; height: 44px; margin: 0; font-size: 24px; }
   .tb__ziel { font-size: 26px; }
+  .tb__felder { gap: 6px; }
+  .tb__feld { min-height: 112px; padding: 6px 4px; }
+  .tb__feld > p { margin-bottom: 4px; font-size: 15px; }
+  .tb__feld > div { gap: 5px; }
+  .tb__teil { min-width: 48px; height: 40px; padding: 0 6px; font-size: 17px; line-height: 36px; }
   .tb__plaetze { gap: 6px; }
   .tb__platz { height: 42px; font-size: 18px; }
   .tb__plaetze--saetze li { grid-template-columns: 1fr 112px; gap: 8px; }

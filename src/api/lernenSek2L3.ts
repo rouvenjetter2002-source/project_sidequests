@@ -5,6 +5,7 @@ import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds,
 import type { AufgabeTeil } from './types'
 import { fallen, kombis, NAMEN, verschieden, VON, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleZwei, MERKE_2, STATIONEN_2, ZIEL_ZWEI, type KorbBild, type SaetzeBild, type TermFrage } from './lernenSek2L3Zwei'
+import { kontrolleFassen, MERKE_3, STATIONEN_3, ZIEL_FASSEN, type FasseFrage, type FelderBild, type MauerBild, type StabBild } from './lernenSek2L3Fassen'
 import { einsetzen, ohneMarken, rechenZeilen, rechne, type RechenZeile } from './rechenZeilen'
 
 /** Teile eines Terms als Bild. weg: Diese Murmeln werden weggenommen. innen: so viele Murmeln liegen im Sack (Buchstabe, dazu), ohne diese Angabe ist er zu */
@@ -16,7 +17,7 @@ export interface ZeilenBild { art: 'zeilen'; term: string; wert: string; zeilen:
 export interface KlammerBild { art: 'klammern'; stuecke: string[]; ziel: number; wert?: string; klammern?: number[] }
 /** Term mit nummerierten Plätzen für die Rechenschritte */
 export interface AblaufBild { art: 'ablauf'; term: string; wert?: string; schritte: string[] }
-export type TermBilder = MurmelBild | ZeilenBild | KlammerBild | AblaufBild | KorbBild | SaetzeBild
+export type TermBilder = MurmelBild | ZeilenBild | KlammerBild | AblaufBild | KorbBild | SaetzeBild | StabBild | FelderBild | MauerBild
 
 interface Grund extends StandSchritt { /** Neues Bild: Diese Sätze stehen dann statt der Einleitung darüber */ rede?: string; bild: TermBilder; geloest?: TermBilder }
 export type TermAufgabe = Grund & (
@@ -35,10 +36,18 @@ export type TermAufgabe = Grund & (
   | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
   /** Schritt 2: Waren in den Korb legen. live: Der Term wächst mit */
   | { art: 'legen'; ziel: [number, number]; live: boolean }
-  /** Schritt 2: einen Term mit a und b eintippen */
-  | { art: 'term'; frage: TermFrage }
+  /** Schritt 2: einen Term mit a und b eintippen. FasseFrage (Schritt 3): einen langen Term kurz schreiben */
+  | { art: 'term'; frage: TermFrage | FasseFrage }
   /** Schritt 2: zwei Preise einstellen, bis der Betrag stimmt. live: Der Betrag rechnet mit. anders: nicht dieselben Preise wie vorher */
   | { art: 'preise'; betrag: number; live: boolean; anders?: boolean }
+  /** Schritt 3: gleiche Stäbe nebeneinander schieben */
+  | { art: 'schieben' }
+  /** Schritt 3: Karten in Felder legen (soll: Feld pro Karte) */
+  | { art: 'sortieren'; karten: string[]; soll: number[] }
+  /** Schritt 3: beide Seiten einer Behauptung ausrechnen */
+  | { art: 'seiten'; seiten: [string, string]; richtig: [number, number] }
+  /** Schritt 3: leere Steine einer Mauer ausfüllen */
+  | { art: 'mauer' }
   | { art: 'satz'; muster: string }
 )
 export interface TermStation { rede: string; bildText: string; aufgaben: TermAufgabe[]; lob: string }
@@ -256,13 +265,14 @@ export function buchstabenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}
   return [
     { id: 'schritt-1', lernziel: ZIEL_REIHENFOLGE, titel: 'Reihenfolge beachten', stationen: stationen(STATIONEN_1, ZIEL_REIHENFOLGE), zusammenfassung: [MERKSATZ, 'Steht eine Zahl direkt vor der Klammer, gehört ein ⋅ dazwischen.'] },
     { id: 'schritt-2', lernziel: ZIEL_ZWEI, titel: 'Zwei Buchstaben', stationen: stationen(STATIONEN_2, ZIEL_ZWEI), zusammenfassung: MERKE_2 },
+    { id: 'schritt-3', lernziel: ZIEL_FASSEN, titel: 'Zusammenfassen', stationen: stationen(STATIONEN_3, ZIEL_FASSEN), zusammenfassung: MERKE_3(niveau) },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleBuchstaben(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleReihenfolge(niveau, wurzel, samen, platz ?? 0), ...kontrolleZwei(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleReihenfolge(niveau, wurzel, samen, platz ?? 0), ...kontrolleZwei(niveau, wurzel, samen, platz ?? 0), ...kontrolleFassen(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleReihenfolge(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS2L3|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L3#${samen}`) + platz

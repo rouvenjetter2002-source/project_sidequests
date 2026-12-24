@@ -1,15 +1,18 @@
 <script setup lang="ts">
 /* Stationen der 2. Sek, Lektion «Terme mit mehreren Buchstaben». Schritt 1: Säcke mit Murmeln füllen, Rechenschritte ordnen, den Fehler in einer Rechnung finden, Klammern setzen.
    Schritt 2: Waren in den Korb legen, Terme mit a und b schreiben, Preise einsetzen und passende Preise suchen.
+   Schritt 3: Stäbe zusammenschieben, Teile in Felder sortieren, Behauptungen mit Zahlen prüfen, Zahlenmauer mit Termen.
    Überall wird Zeile für Zeile gerechnet. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { kettenTipp, klammerWert, VORRAT, type TermBilder, type TermStation } from '../../api/lernenSek2L3'
 import { korbTerm, PREIS_MAX, preisLoesungen, preisTipp, termTipp } from '../../api/lernenSek2L3Zwei'
+import { fasseTipp, istGeordnet, mauerTipp, stabTerm } from '../../api/lernenSek2L3Fassen'
 import { stuecke } from '../../api/rechenZeilen'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld, termStimmt } from '../../api/termEingabe'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
+import StabStueck from './StabStueck.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import TermBild from './TermBild.vue'
 import WareBild from './WareBild.vue'
@@ -49,10 +52,20 @@ const gefunden = ref<[number, number][]>(f.z('gefunden', []))
 const sorte = (s: number) => raus.value.filter((x) => Math.floor(x / 10) === s).length
 const korb = computed((): [number, number] => (jetzt.value.bild.art === 'korb' ? jetzt.value.bild.korb : [0, 0]))
 const summe = (p: number[]) => korb.value[0] * p[0] + korb.value[1] * p[1]
-function leeren() { raus.value = []; preise.value = [1, 1]; zahl.value = ''; wahl.value = null; drin.value = 0; ein.value = {}; falschesFeld.value = -1; plaetze.value = {}; gewaehlt.value = null; klammern.value = [] }
-function anders() { tipp.value = ''; falschesFeld.value = -1 }
+/** Stäbe schieben: Reihenfolge der Stäbe (leer: wie am Anfang) */
+const folge = ref<number[]>(f.z('folge', []))
+/** Karten in Feldern: Karte → Feld */
+const feld = ref<Record<number, number>>(f.z('feld', {}))
+/** Mauer: «Reihe-Platz» → Term */
+const steine = ref<Record<string, string>>(f.z('steine', {}))
+const falscheSteine = ref<string[]>([])
+const reihe = computed(() => { const b = jetzt.value.bild; return b.art !== 'staebe' ? [] : folge.value.length ? folge.value : b.staebe.map((_, i) => i) })
+const staebe = computed(() => { const b = jetzt.value.bild; return b.art === 'staebe' ? reihe.value.map((i) => b.staebe[i]) : [] })
+function leeren() { folge.value = []; feld.value = {}; steine.value = {}; falscheSteine.value = []; raus.value = []; preise.value = [1, 1]; zahl.value = ''; wahl.value = null; drin.value = 0; ein.value = {}; falschesFeld.value = -1; plaetze.value = {}; gewaehlt.value = null; klammern.value = [] }
+function anders() { tipp.value = ''; falschesFeld.value = -1; falscheSteine.value = [] }
 const bild = computed((): TermBilder => {
   const a = jetzt.value, b = gemacht.value && a.geloest ? a.geloest : a.bild
+  if (a.art === 'schieben' && b.art === 'staebe' && !gemacht.value) return { ...b, term: stabTerm(staebe.value) }
   if (b.art !== 'korb') return b
   if (a.art === 'legen' && !gemacht.value) return { ...b, korb: [sorte(0), sorte(1)], term: a.live ? korbTerm(sorte(0), sorte(1)) : b.term }
   return a.art === 'preise' && gemacht.value ? { ...b, preise: gefunden.value.at(-1) } : b
@@ -61,13 +74,15 @@ const bild = computed((): TermBilder => {
 /* ---------- Ziehen, Wischen, Tippen ---------- */
 /** Diese Murmeln hat der Finger beim Wischen berührt. Schon die zweite zeigt: Das Kind wischt */
 const beruehrt = ref<string[]>([])
-type Teil = { art: 'murmel' | 'ware' | 'karte' | 'platz' | 'klammer'; i: number }
+type Teil = { art: 'murmel' | 'ware' | 'karte' | 'platz' | 'klammer' | 'stab' | 'teil'; i: number }
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<Teil>({
   darf: () => spielt.value,
   fallen: (t, ziel) => {
     if (t.art === 'murmel') { if (beruehrt.value.length < 2 && ziel === 'sack') lege(1) }
     else if (t.art === 'ware') legeWaren(ziel)
     else if (t.art === 'klammer') { if (ziel !== null) klammereBis(t.i, Number(ziel)) }
+    else if (t.art === 'stab') { if (ziel !== null) schiebeStab(t.i, Number(ziel)) }
+    else if (t.art === 'teil' || jetzt.value.art === 'sortieren') legeTeil(t.i, ziel === null ? null : Number(ziel))
     else if (t.art === 'karte') legeKarte(t.i, ziel === null ? null : Number(ziel))
     else { const k = plaetze.value[t.i]; if (k !== undefined && ziel !== String(t.i)) legeKarte(k, ziel === null ? null : Number(ziel)) }
   },
@@ -99,6 +114,8 @@ function greifTeil(e: PointerEvent, i: number) {
   const art = jetzt.value.art
   if (art === 'fuellen') { beruehrt.value = [`m${i}`]; greif(e, { art: 'murmel', i }) }
   else if (art === 'legen') { if (!raus.value.includes(i)) { beruehrt.value = [`w${i}`]; greif(e, { art: 'ware', i }) } }
+  else if (art === 'schieben') greif(e, { art: 'stab', i })
+  else if (art === 'sortieren') greif(e, { art: 'teil', i })
   else if (art === 'klammern') greif(e, { art: 'klammer', i })
   else if (art === 'ordnen' && plaetze.value[i] !== undefined) greif(e, { art: 'platz', i })
 }
@@ -106,6 +123,8 @@ function tippe(i: number) {
   if (!spielt.value) return
   const a = jetzt.value
   if (a.art === 'fuellen') lege(1)
+  else if (a.art === 'schieben') { if (gewaehlt.value === null) gewaehlt.value = i; else { if (gewaehlt.value !== i) schiebeStab(gewaehlt.value, i); gewaehlt.value = null } }
+  else if (a.art === 'sortieren') { if (gewaehlt.value !== null) legeTeil(gewaehlt.value, i) }
   else if (a.art === 'legen') nimm([i])
   else if (a.art === 'finde') { wahl.value = i; anders() }
   else if (a.art === 'klammern') { if (i % 2) { klammern.value = klammern.value.includes(i) ? klammern.value.filter((x) => x !== i) : [...klammern.value, i].sort((x, y) => x - y); anders() } }
@@ -135,11 +154,27 @@ function legeKarte(k: number, q: number | null) {
   if (q !== null) n[q] = k
   plaetze.value = n; gewaehlt.value = null; anders()
 }
+/** Ein Stab kommt an den Platz eines anderen, die übrigen rutschen nach */
+function schiebeStab(stab: number, ziel: number) {
+  if (!spielt.value || stab === ziel) return
+  const l = [...reihe.value], nach = l.indexOf(ziel)
+  l.splice(l.indexOf(stab), 1); l.splice(nach, 0, stab)
+  folge.value = l; anders()
+}
+function legeTeil(k: number, q: number | null) {
+  if (!spielt.value) return
+  const n = { ...feld.value }
+  if (q === null) delete n[k]; else n[k] = q
+  feld.value = n; gewaehlt.value = null; anders()
+}
+const inFeld = computed(() => { const a = jetzt.value, z = zug.value; return a.art === 'sortieren' && !gemacht.value && a.bild.art === 'felder' ? a.bild.felder.map((_, q) => a.karten.map((t, k): [number, string] => [k, t]).filter(([k]) => feld.value[k] === q && !(z?.aktiv && z.teil.art === 'teil' && z.teil.i === k))) : undefined })
+function schreibeStein(p: string, t: string) { if (spielt.value) { steine.value = { ...steine.value, [p]: bereinigeTermFeld(t) }; anders() } }
 function tippeKarte(k: number) { if (spielt.value) gewaehlt.value = gewaehlt.value === k ? null : k }
-const liegt = (k: number) => Object.values(plaetze.value).includes(k) || (!!zug.value?.aktiv && zug.value.teil.art === 'karte' && zug.value.teil.i === k)
+const liegt = (k: number) => feld.value[k] !== undefined || Object.values(plaetze.value).includes(k) || (!!zug.value?.aktiv && zug.value.teil.art === 'karte' && zug.value.teil.i === k)
 const gelegt = computed(() => { const a = jetzt.value; return a.art === 'ordnen' && spielt.value ? a.richtig.map((_, i) => (plaetze.value[i] === undefined || (zug.value?.aktiv && zug.value.teil.art === 'platz' && zug.value.teil.i === i) ? undefined : a.karten[plaetze.value[i]])) : undefined })
-const inHand = computed(() => { const z = zug.value, a = jetzt.value; return !z?.aktiv || a.art !== 'ordnen' ? '' : z.teil.art === 'karte' ? a.karten[z.teil.i] : a.karten[plaetze.value[z.teil.i]] ?? '' })
+const inHand = computed(() => { const z = zug.value, a = jetzt.value; return z?.aktiv && a.art === 'sortieren' ? a.karten[z.teil.i] : !z?.aktiv || a.art !== 'ordnen' ? '' : z.teil.art === 'karte' ? a.karten[z.teil.i] : a.karten[plaetze.value[z.teil.i]] ?? '' })
 const wareInHand = computed(() => { const z = zug.value, b = jetzt.value.bild; return z?.aktiv && z.teil.art === 'ware' && b.art === 'korb' ? b.waren[Math.floor(z.teil.i / 10)].bild : null })
+const stabInHand = computed(() => { const z = zug.value, b = jetzt.value.bild; return z?.aktiv && z.teil.art === 'stab' && b.art === 'staebe' ? { s: b.staebe[z.teil.i], breite: z.breite } : null })
 const murmelInHand = computed(() => !!zug.value?.aktiv && zug.value.teil.art === 'murmel' && beruehrt.value.length < 2)
 
 /* ---------- Kette ---------- */
@@ -163,6 +198,10 @@ const kannPruefen = computed(() => {
   if (a.art === 'ordnen') return a.richtig.every((_, i) => plaetze.value[i] !== undefined)
   if (a.art === 'klammern' || a.art === 'preise') return true
   if (a.art === 'legen') return raus.value.length > 0
+  if (a.art === 'schieben') return folge.value.length > 0
+  if (a.art === 'sortieren') return a.karten.every((_, k) => feld.value[k] !== undefined)
+  if (a.art === 'seiten') return !!ein.value[0] && !!ein.value[1]
+  if (a.art === 'mauer' && a.bild.art === 'mauer') return a.bild.fehlt.every((p) => !!steine.value[p.join('-')]?.trim())
   return a.art === 'zahl' || a.art === 'term' ? zahl.value !== '' : wahl.value !== null
 })
 const schonDa = (p: number[]) => gefunden.value.some((x) => x[0] === p[0] && x[1] === p[1])
@@ -175,6 +214,10 @@ function loesen() {
   else if (a.art === 'term') zahl.value = a.frage.richtig
   else if (a.art === 'legen') raus.value = a.ziel.flatMap((n, k) => Array.from({ length: n }, (_, i) => k * 10 + i))
   else if (a.art === 'preise') preise.value = [...preisLoesungen(korb.value[0], korb.value[1], a.betrag).find((x) => !schonDa(x))!]
+  else if (a.art === 'schieben' && a.bild.art === 'staebe') { const b = a.bild.staebe; folge.value = [...b.keys()].sort((x, y) => b[x].localeCompare(b[y]) || x - y) }
+  else if (a.art === 'sortieren') feld.value = Object.fromEntries(a.soll.map((q, k) => [k, q]))
+  else if (a.art === 'seiten') ein.value = { 0: String(a.richtig[0]), 1: String(a.richtig[1]) }
+  else if (a.art === 'mauer' && a.bild.art === 'mauer') { const b = a.bild; falscheSteine.value = []; steine.value = Object.fromEntries(b.fehlt.map(([y, x]) => [`${y}-${x}`, b.reihen[y][x]])) }
   else if (a.art === 'kette') ein.value = Object.fromEntries(felder.value.map((x, i) => [i, String(x.soll)]))
   else if (a.art === 'ordnen') plaetze.value = Object.fromEntries(a.richtig.map((k, i) => [i, k]))
   else if (a.art === 'finde') wahl.value = a.falsch
@@ -186,7 +229,27 @@ function pruefen() {
   const a = jetzt.value
   if (a.art === 'fuellen') { if (drin.value === a.richtig) f.richtig(); else f.falsch(a.fallen[drin.value] ?? a.tipp, loesen) }
   else if (a.art === 'zahl') { const w = Number(zahl.value); if (w === a.richtig) f.richtig(); else f.falsch(a.fallen[w] ?? a.tipp, loesen) }
-  else if (a.art === 'term') {
+  else if (a.art === 'term' && 'lang' in a.frage) {
+    const t = fasseTipp(a.frage, zahl.value)
+    if (!t) f.richtig(); else if (t.kurz) tipp.value = t.text; else f.falsch(t.text, loesen)
+  }
+  else if (a.art === 'schieben') { if (istGeordnet(staebe.value)) f.richtig(); else f.falsch(a.tipp, loesen) }
+  else if (a.art === 'sortieren') {
+    const falsch = a.soll.map((_, k) => k).filter((k) => feld.value[k] !== a.soll[k])
+    if (!falsch.length) { f.richtig(); return }
+    feld.value = Object.fromEntries(Object.entries(feld.value).filter(([k]) => !falsch.includes(Number(k))))
+    f.falsch(a.tipp, loesen)
+  }
+  else if (a.art === 'seiten') {
+    const i = a.richtig.findIndex((w, k) => Number(ein.value[k]) !== w)
+    if (i < 0) f.richtig(); else { f.falsch(`${a.seiten[i]} stimmt noch nicht. ${a.tipp}`, loesen); if (spielt.value) falschesFeld.value = i }
+  }
+  else if (a.art === 'mauer' && a.bild.art === 'mauer') {
+    const b = a.bild, l = b.fehlt.map((p) => ({ p: p.join('-'), t: mauerTipp(b, p, steine.value[p.join('-')] ?? '') })).filter((x) => x.t), echt = l.find((x) => !x.t!.kurz)
+    if (!l.length) f.richtig()
+    else { if (echt) f.falsch(echt.t!.text, loesen); else tipp.value = l[0].t!.text; if (spielt.value) falscheSteine.value = l.map((x) => x.p) }
+  }
+  else if (a.art === 'term' && 'waren' in a.frage) {
     if (termStimmt(zahl.value, a.frage.richtig)) { f.richtig(); return }
     const t = termTipp(a.frage, zahl.value)
     if (t.kurz) tipp.value = t.text; else f.falsch(t.text, loesen)
@@ -219,7 +282,7 @@ function pruefen() {
     if (w === a.bild.ziel) f.richtig(); else f.falsch(`So gibt die Rechnung ${String(w).replace('-', '−')}. Es soll ${a.bild.ziel} sein.`, loesen)
   }
 }
-standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, drin: drin.value, ein: ein.value, plaetze: plaetze.value, klammern: klammern.value, raus: raus.value, preise: preise.value, gefunden: gefunden.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, drin: drin.value, ein: ein.value, plaetze: plaetze.value, klammern: klammern.value, raus: raus.value, preise: preise.value, gefunden: gefunden.value, folge: folge.value, feld: feld.value, steine: steine.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -246,9 +309,10 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 
     <section class="st-bild tm__bild" :aria-label="daten.bildText">
       <TermBild
-        :class="{ 'st-wackel': wackeln && !['zahl', 'term', 'kette', 'wahl'].includes(jetzt.art) }" :bild="bild" :aktiv="spielt" :ueber="zug?.aktiv ? zug.ueber : null"
-        :drin="jetzt.art === 'fuellen' && !gemacht ? drin : undefined" :tippbar="jetzt.art === 'finde' && spielt" :gewaehlt="wahl" :klammern="jetzt.art === 'klammern' && !gemacht ? klammern : undefined" :gelegt="gelegt"
-        @greif="greifTeil" @tippe="(i) => getippt(() => tippe(i))" @weg="zurueck" @preis="stelle"
+        :class="{ 'st-wackel': wackeln && !['zahl', 'term', 'kette', 'wahl', 'seiten', 'mauer'].includes(jetzt.art) }" :bild="bild" :aktiv="spielt" :ueber="zug?.aktiv ? zug.ueber : null"
+        :drin="jetzt.art === 'fuellen' && !gemacht ? drin : undefined" :tippbar="jetzt.art === 'finde' && spielt" :gewaehlt="jetzt.art === 'schieben' ? gewaehlt : wahl" :klammern="jetzt.art === 'klammern' && !gemacht ? klammern : undefined" :gelegt="gelegt"
+        @greif="greifTeil" @tippe="(i) => getippt(() => tippe(i))" @weg="(k) => (jetzt.art === 'sortieren' ? getippt(() => (gewaehlt === null ? legeTeil(k, null) : legeTeil(gewaehlt, feld[k]))) : zurueck(k))" @preis="stelle"
+        :reihe="jetzt.art === 'schieben' && !gemacht ? reihe : undefined" :in-feld="inFeld" :steine="jetzt.art === 'mauer' && !gemacht ? steine : undefined" :falsche-steine="falscheSteine" @stein="schreibeStein" @enter="pruefen"
         :raus="jetzt.art === 'legen' && !gemacht ? imRegal : undefined" :preise="jetzt.art === 'preise' && !gemacht ? preise : undefined" :betrag="jetzt.art === 'preise' && jetzt.live && !gemacht ? `${summe(preise)} Franken` : undefined"
       />
     </section>
@@ -280,8 +344,11 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
             <p>{{ a.start }}</p>
             <p v-for="(z, q) in kette" :key="q">= <template v-for="(t, k) in z.teile" :key="k"><input v-if="t.neu" class="st-eingabe" :class="{ 'st-eingabe--falsch': falschesFeld === t.feld }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Zeile ${q + 2}, neue Zahl`" :value="ein[t.feld] ?? ''" @input="ein = { ...ein, [t.feld]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /><template v-else>{{ t.text }}</template></template></p>
           </div>
-          <div v-if="a.art === 'ordnen'" class="tm__karten" role="group" aria-label="Karten">
-            <button v-for="(x, k) in a.karten" :key="k" type="button" class="tm__karte" :class="{ 'tm__karte--fort': liegt(k), 'tm__karte--an': gewaehlt === k }" :disabled="Object.values(plaetze).includes(k)" @pointerdown="greif($event, { art: 'karte', i: k })" @click="getippt(() => tippeKarte(k))">{{ x }}</button>
+          <div v-if="a.art === 'seiten'" class="tm__seiten">
+            <label v-for="(t, k) in a.seiten" :key="t"><span>{{ t }} gibt</span><input class="st-eingabe" :class="{ 'st-eingabe--falsch': falschesFeld === k }" type="text" inputmode="numeric" autocomplete="off" :value="ein[k] ?? ''" @input="ein = { ...ein, [k]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /></label>
+          </div>
+          <div v-if="a.art === 'ordnen' || a.art === 'sortieren'" class="tm__karten" :class="{ 'tm__karten--teile': a.art === 'sortieren' }" role="group" aria-label="Karten">
+            <button v-for="(x, k) in a.karten" :key="k" type="button" class="tm__karte" :class="{ 'tm__karte--fort': liegt(k), 'tm__karte--an': gewaehlt === k }" :disabled="a.art === 'sortieren' ? feld[k] !== undefined : Object.values(plaetze).includes(k)" @pointerdown="greif($event, { art: 'karte', i: k })" @click="getippt(() => tippeKarte(k))">{{ x }}</button>
           </div>
           <div v-if="a.art === 'wahl'" class="tm__wahl wahlgruppe" role="radiogroup">
             <button v-for="(t, k) in a.antworten" :key="k" type="button" class="wahlknopf tm__antwort" :class="[farbe(k), { 'wahlknopf--an': wahl === k }]" role="radio" :aria-checked="wahl === k" @click="wahl = k; anders()">{{ t }}</button>
@@ -298,6 +365,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
     </template>
     <Teleport to="body">
       <span v-if="inHand && zug" class="tm__karte tm__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ inHand }}</span>
+      <span v-if="stabInHand && zug" class="tm__hand" :style="{ width: `${stabInHand.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><StabStueck :sorte="stabInHand.s" /></span>
       <span v-if="wareInHand && zug" class="tm__hand tm__ware" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><WareBild :bild="wareInHand" /></span>
       <span v-if="murmelInHand && zug" class="tm__hand tm__murmel" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true" />
     </Teleport>
@@ -313,6 +381,9 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 .tm__kette .st-eingabe { width: 72px; height: 44px; }
 .tm__karten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tm__karte { box-sizing: border-box; display: grid; place-items: center; min-height: 48px; padding: 4px 12px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 800; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tm__karten--teile { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.tm__seiten { display: grid; gap: 10px; justify-items: start; }
+.tm__seiten label { display: grid; grid-template-columns: minmax(130px, auto) auto; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; color: var(--aufg-frage-text); }
 .tm__karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .tm__karte--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .tm__hand { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
@@ -326,6 +397,8 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
   .tm__kette p:first-child { padding-left: 16px; }
   .tm__kette .st-eingabe { width: 60px; margin: 0 2px; }
   .tm__karten { gap: 8px; }
+  .tm__karten--teile { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
+  .tm__seiten label { font-size: 19px; }
   .tm__karte { padding: 4px 6px; font-size: 16px; }
   .tm__antwort { font-size: 17px; }
 }
