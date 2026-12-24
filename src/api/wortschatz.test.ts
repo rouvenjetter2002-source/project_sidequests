@@ -5,7 +5,8 @@ import { wortartenWeg } from './wortarten'
 
 type Fall = Extract<SpracheSpiel, { art: 'sFall' }>
 type Koerbe = Extract<SpracheSpiel, { art: 'sKoerbe' }>
-const [WAS, ZERLEGEN, VERBINDEN, BEGLEITER] = WORTSCHATZ_VORLAGEN
+const LEVEL1 = WORTSCHATZ_VORLAGEN.filter((v) => v[10] === '1')
+const [WAS, ZERLEGEN, VERBINDEN, BEGLEITER] = LEVEL1
 const von = (v: string, s: number) => wortschatzAufgaben(v).filter((a) => a.schwierigkeit === s)
 const inhalt = (a: { frage: string; spiel?: unknown }) => { const s = a.spiel as Fall | Koerbe | undefined; return !s ? a.frage : s.art === 'sFall' ? s.satz : [...s.karten].sort().join() }
 
@@ -19,8 +20,8 @@ const ART = new Map(Object.entries(HAND).flatMap(([d, t]) => t.split(' ').map((w
 
 describe('Wortschatz und Wortbildung, Level 1', () => {
   it('hat vier Vorlagen mit je 24 verschiedenen Aufgaben pro Schwierigkeit', () => {
-    expect(WORTSCHATZ_VORLAGEN).toHaveLength(4)
-    for (const v of WORTSCHATZ_VORLAGEN) for (const s of [1, 2, 3]) {
+    expect(LEVEL1).toHaveLength(4)
+    for (const v of LEVEL1) for (const s of [1, 2, 3]) {
       const l = von(v, s)
       expect(l, v).toHaveLength(24)
       expect(new Set(l.map(inhalt)).size, `${v} ${s}`).toBe(24)
@@ -79,7 +80,7 @@ describe('Wortschatz und Wortbildung, Level 1', () => {
     }
   })
   it('nimmt die eigene Lösung an, und kein Tipp verrät sie', () => {
-    for (const v of WORTSCHATZ_VORLAGEN) for (const a of wortschatzAufgaben(v)) {
+    for (const v of LEVEL1) for (const a of wortschatzAufgaben(v)) {
       const s = a.spiel as SpracheSpiel | undefined
       if (!s) { for (const x of a.antworten!.slice(1)) expect(x.feedback, a.id).not.toContain(`«${a.antworten![0].text}»`); continue }
       expect(pruefeSpielS(s, spielLoesungS(s)).richtig, a.id).toBe(true)
@@ -88,7 +89,7 @@ describe('Wortschatz und Wortbildung, Level 1', () => {
     }
   })
   it('hat lösbare Erklärungen mit mindestens drei verschiedenen Antworten', () => {
-    for (const v of WORTSCHATZ_VORLAGEN) for (const a of wortschatzAufgaben(v)) for (const k of wortartenWeg(a)!) {
+    for (const v of LEVEL1) for (const a of wortschatzAufgaben(v)) for (const k of wortartenWeg(a)!) {
       if (k.spiel) { const s = k.spiel as SpracheSpiel; expect(pruefeSpielS(s, spielLoesungS(s)).richtig, a.id).toBe(true); continue }
       expect(k.wahl!.length, `${a.id} ${k.titel}`).toBeGreaterThanOrEqual(3)
       expect(new Set(k.wahl).size, `${a.id} ${k.titel}`).toBe(k.wahl!.length)
