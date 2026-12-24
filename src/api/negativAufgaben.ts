@@ -1,6 +1,6 @@
 /*
   Thema «Negative Zahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in negativStufe1.ts bis negativStufe4.ts, die Regeln in negativSpiel.ts.
+  Die Aufgaben stehen in negativStufe1.ts bis negativStufe5.ts, die Regeln in negativSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { NErzeuger, NRoh } from './negativBau'
@@ -9,15 +9,17 @@ import { NEGATIV1 } from './negativStufe1'
 import { NEGATIV2 } from './negativStufe2'
 import { NEGATIV3 } from './negativStufe3'
 import { NEGATIV4 } from './negativStufe4'
+import { NEGATIV5 } from './negativStufe5'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2, ...NEGATIV3, ...NEGATIV4 }
+const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2, ...NEGATIV3, ...NEGATIV4, ...NEGATIV5 }
 export const NEGATIV_VORLAGEN = Object.keys(ERZEUGER)
 export const NEGATIV_NAMEN: Record<string, string> = {
   'negativ1-thermometer': 'Thermometer einstellen', 'negativ1-null': 'Was ist hier null?', 'negativ1-haengen': 'Zahlen aufhängen', 'negativ1-frosch': 'Wo sitzt der Frosch?',
   'negativ2-kaelter': 'Kälter oder wärmer?', 'negativ2-bauen': 'Zahlen bauen', 'negativ2-spiegel': 'Spiegel bei null', 'negativ2-abstand': 'Wie weit ist es?',
   'negativ3-lift': 'Lift fahren', 'negativ3-konto': 'Kontoauszug', 'negativ3-sprung': 'Sprung zeichnen', 'negativ3-halt': 'Halt bei null',
   'negativ4-paare': 'Plus trifft Minus', 'negativ4-mauer': 'Zahlenmauer', 'negativ4-wegnehmen': 'Minus wegnehmen', 'negativ4-gleich': 'Gleiches Ergebnis',
+  'negativ5-reihe': 'Die Reihe geht weiter', 'negativ5-schalter': 'Vorzeichen-Schalter', 'negativ5-maschine': 'Maschine rückwärts', 'negativ5-paar': 'Zwei Zahlen gesucht',
 }
 /** Zahl und Einheit bleiben auf der gleichen Zeile */
 const zusammen = (t: string) => t.replace(/(\d) (?=(°C|cm|m|g|s)(\P{L}|$))/gu, '$1\u00a0')
@@ -64,7 +66,7 @@ export function negativAuswahl(): Aufgabe[] {
       return [{ ...rest, id: `${a.id}-wahl`, bild, richtig: 0, mischen: true, antworten: [wert, ...falsch].map((x, i) => ({ text: zusammen(`${mz(x)}${einheit ? ` ${einheit}` : ''}`), feedback: i ? texte.find((t) => t.wert === x)?.text ?? tipp : a.antworten[0].feedback })) }]
     }
     if (s?.art === 'nFrosch') return fragen(s.wert, '', s.fehler, s.tipp, s.strich || 2, { svg: froschSvg(s), alt: 'Zahlenstrahl mit Frosch' })
-    if (s?.art === 'nZahlen' && s.felder.length === 1 && s.plaettchen?.tut !== 'weg') { const f = s.felder[0]; return fragen(f.wert, f.einheit, [{ wert: -f.wert, text: f.vorzeichen }, ...(f.fehler ?? [])], s.tipp, 1, null) }
+    if (s?.art === 'nZahlen' && s.felder.length === 1 && s.plaettchen?.tut !== 'weg' && s.schalter === undefined) { const f = s.felder[0]; return fragen(f.wert, f.einheit, [{ wert: -f.wert, text: f.vorzeichen }, ...(f.fehler ?? [])], s.tipp, 1, null) }
     return []
   })
 }
