@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Live-Quiz. Starten, Lobby, Fragen, Auswertung, Rangliste. Die Kinder machen auf ihrem Gerät mit. */
+import AppAuswahl from '../components/ui/AppAuswahl.vue'
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
@@ -278,6 +279,11 @@ async function starten() {
   }
 }
 
+function anzahlWaehlen(id: string) {
+  manuell.value = id === 'eigene'
+  if (!manuell.value) anzahl.value = id
+}
+
 const weiterLaeuft = ref(false)
 const steuerFehler = ref('')
 
@@ -502,9 +508,7 @@ watch(
         <div class="schritt">
           <div class="reihe">
             <label for="quiz-klasse"><AppIcon name="personen"/> Klasse</label>
-            <select v-if="klassen.length" id="quiz-klasse" v-model="klasseId" class="auswahl">
-              <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
-            </select>
+            <AppAuswahl v-if="klassen.length" id="quiz-klasse" v-model="klasseId" class="auswahl" :optionen="klassen.map((k) => ({ wert: k.id, label: k.name }))" />
             <RouterLink v-else class="leise" to="/lehrperson/klassen">Zum Spielen zuerst eine Klasse erstellen →</RouterLink>
           </div>
           <template v-if="!fertig">
@@ -526,15 +530,11 @@ watch(
             <template v-else>
               <label class="feld">
                 <span class="feld__name">Kurs</span>
-                <select v-model="kursId" class="auswahl">
-                  <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
-                </select>
+                <AppAuswahl v-model="kursId" class="auswahl" label="Kurs" :optionen="kurse.map((k) => ({ wert: k.id, label: k.name }))" />
               </label>
               <label class="feld">
                 <span class="feld__name">Thema</span>
-                <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
-                  <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
-                </select>
+                <AppAuswahl v-model="themaId" class="auswahl" label="Thema" :gesperrt="themaMitAufgaben.length === 0" :optionen="themaMitAufgaben.map((t) => ({ wert: t.id, label: `${t.name} (${t.anzahlAufgaben} ${t.anzahlAufgaben === 1 ? 'Aufgabe' : 'Aufgaben'})` }))" />
                 <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
               </label>
             </template>
@@ -542,9 +542,7 @@ watch(
           <template v-else>
             <label class="feld">
               <span class="feld__name">Kurs</span>
-              <select v-model="fachId" class="auswahl">
-                <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
-              </select>
+              <AppAuswahl v-model="fachId" class="auswahl" label="Kurs" :optionen="GRUNDKURSE.map((g) => ({ wert: g.id, label: g.name }))" />
             </label>
             <fieldset class="gruppe">
               <legend>Themen · {{ auswahl.length }} ausgewählt</legend>
@@ -570,8 +568,7 @@ watch(
             <strong><AppIcon name="hilfe"/> Fragen</strong>
             <div>
               <div class="chips">
-                <button v-for="o in anzahlOptionen" :key="o.id" type="button" :aria-pressed="!manuell && anzahl===o.id" @click="manuell=false; anzahl=o.id">{{ o.label }}</button>
-                <button v-if="maximum>1" type="button" :aria-pressed="manuell" @click="manuell=true">Eigene</button>
+                <AppPillGroup :model-value="manuell ? 'eigene' : anzahl" :optionen="[...anzahlOptionen, ...(maximum > 1 ? [{ id: 'eigene', label: 'Eigene' }] : [])]" label="Anzahl Fragen" @update:model-value="anzahlWaehlen" />
                 <input v-if="manuell" :value="anzahl" @input="anzahl=($event.target as HTMLInputElement).value" class="auswahl" type="number" aria-label="Eigene Anzahl" min="1" :max="maximum" required />
               </div>
               <p v-if="fertig && Number(anzahl)<fertig.anzahl" class="leise klein">Die Fragen werden zufällig ausgewählt.</p>
@@ -825,6 +822,7 @@ watch(
 .reihe { display:grid; grid-template-columns:minmax(14rem,30%) minmax(0,1fr); border-bottom:1px solid var(--farbe-rand); padding-bottom:var(--abstand-4); }
 .reihe strong,.reihe label,summary { font-size:1.15rem; font-weight:var(--gewicht-fett); }
 .reihe :is(strong,label) svg { color:var(--farbe-akzent); }
+.reihe :deep(.pills) { width: 100%; }
 .reihe :deep(.pill) { flex:1; white-space:nowrap; padding-inline:var(--abstand-2); }
 .reihe .chips button { min-width:3rem; flex:1; }
 .reihe .chips .thema { flex:0 1 auto; border:1px solid var(--farbe-akzent); overflow-wrap:anywhere; }
@@ -843,7 +841,7 @@ watch(
   color: var(--farbe-text);
   cursor: pointer;
 }
-.chips button:not(.knopf)[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-an-schatten); }
+.chips button:not(.knopf)[aria-pressed="true"] { background: var(--farbe-menue-aktiv); color: var(--farbe-akzent); box-shadow: inset 0 0 0 var(--linie-duenn) var(--farbe-akzent); }
 summary { cursor: pointer; font-weight: var(--gewicht-halbfett); }
 details > * + * { margin-top: var(--abstand-3); }
 .schritt {

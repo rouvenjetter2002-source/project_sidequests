@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import AppAuswahl from './AppAuswahl.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 
 export interface Option {
@@ -34,20 +35,7 @@ const beschreibung = computed(
 <template>
   <div class="feld" :class="{ 'feld--fehler': fehler }">
     <label :for="id" class="feld__label">{{ label }}</label>
-    <div class="auswahl">
-      <select
-        :id="id"
-        v-model="wert"
-        class="feld__eingabe auswahl__feld"
-        :disabled="gesperrt"
-        :aria-invalid="fehler ? 'true' : undefined"
-        :aria-describedby="beschreibung"
-      >
-        <option v-if="platzhalter" value="" disabled>{{ platzhalter }}</option>
-        <option v-for="o in optionen" :key="o.wert" :value="o.wert" :disabled="o.gesperrt">{{ o.label }}</option>
-      </select>
-      <AppIcon name="pfeil-unten" :size="18" class="auswahl__pfeil" />
-    </div>
+    <AppAuswahl :id="id" v-model="wert" :optionen="optionen" :platzhalter="platzhalter" :gesperrt="gesperrt" :fehlerhaft="!!fehler" :beschreibung="beschreibung" />
     <p v-if="fehler" :id="fehlerId" class="feld__fehler">
       <AppIcon name="warnung" :size="16" />
       {{ fehler }}
@@ -57,28 +45,3 @@ const beschreibung = computed(
 </template>
 
 <style scoped src="./feld.css"></style>
-<style scoped>
-.auswahl {
-  position: relative;
-}
-
-.auswahl__feld {
-  appearance: none;
-  padding-right: calc(var(--abstand-3) * 2 + 18px);
-  cursor: pointer;
-}
-
-.auswahl__feld option {
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text);
-}
-
-.auswahl__pfeil {
-  position: absolute;
-  top: 50%;
-  right: var(--abstand-3);
-  transform: translateY(-50%);
-  color: var(--farbe-text-leise);
-  pointer-events: none;
-}
-</style>

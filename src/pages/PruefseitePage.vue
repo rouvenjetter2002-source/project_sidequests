@@ -14,6 +14,7 @@ import { tausender } from '../api/zahlAnzeige'
 import AppIcon from '../icons/AppIcon.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import HubKinderFenster from '../components/hub/HubKinderFenster.vue'
 import HubPruefLoesung from '../components/hub/HubPruefLoesung.vue'
@@ -245,12 +246,8 @@ onBeforeUnmount(() => {
 
       <div v-if="aufgabe && typ" class="mitte">
         <div class="zeile">
-          <div class="schwer" role="group" aria-label="Schwierigkeit">
-            <button v-for="s in ([1, 2, 3] as const)" :key="s" type="button" class="pille" :class="{ 'pille--an': schwer(aufgabe) === s }" :aria-pressed="schwer(aufgabe) === s" :disabled="!probe.some((a) => schwer(a) === s)" @click="zuSchwierigkeit(s)">{{ SCHWIERIGKEIT_NAME[s] }}</button>
-          </div>
-          <div class="schwer rechts" role="group" aria-label="Gerät">
-            <button v-for="g in ANSICHTEN" :key="g.id" type="button" class="pille" :class="{ 'pille--an': ansicht === g.id }" :aria-pressed="ansicht === g.id" @click="ansicht = g.id">{{ g.label }}</button>
-          </div>
+          <AppPillGroup :model-value="String(schwer(aufgabe))" label="Schwierigkeit" :optionen="([1, 2, 3] as const).map((s) => ({ id: String(s), label: SCHWIERIGKEIT_NAME[s], gesperrt: !probe.some((a) => schwer(a) === s) }))" @update:model-value="(s) => zuSchwierigkeit(Number(s) as 1 | 2 | 3)" />
+          <AppPillGroup v-model="ansicht" label="Gerät" :optionen="ANSICHTEN" class="rechts" />
         </div>
         <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" :fach-name="aufgabe?.themaId.startsWith('d') ? 'Deutsch' : 'Mathe'" :thema-name="kurzName(typ)" @blaettern="blaettern" />
         <div class="zeile">
@@ -336,7 +333,6 @@ onBeforeUnmount(() => {
 
 .kopf,
 .zeile,
-.schwer,
 .urteil,
 .kopf__rechts {
   display: flex;
@@ -495,34 +491,8 @@ h1 {
   min-width: 0;
 }
 
-.pille {
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid transparent;
-  border-radius: var(--hub-knopf-radius);
-  background: var(--hub-knopf-ruhig);
-  box-shadow: var(--hub-knopf-ruhig-schatten);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
-  cursor: pointer;
-}
-
-.pille--an {
-  border-color: var(--farbe-akzent);
-  background: var(--farbe-akzent-sanft);
-  color: var(--farbe-akzent);
-}
-
-.pille:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .zurueck:focus-visible,
 .typ:focus-visible,
-.pille:focus-visible,
 .link:focus-visible,
 textarea:focus-visible {
   outline: var(--fokus-rahmen);

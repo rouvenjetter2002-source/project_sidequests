@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: ein Thema eines eigenen Kurses mit seinen Aufgaben (Liste und Editor) */
+import AppAuswahl from '../components/ui/AppAuswahl.vue'
 import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -376,10 +377,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
               <AppIcon name="suche" :size="18" />
               <input v-model="suche" type="search" placeholder="Wort suchen" aria-label="Aufgaben durchsuchen" />
             </label>
-            <select v-model="artFilter" class="art-wahl" aria-label="Nach Aufgabenart filtern">
-              <option value="alle">Alle Arten</option>
-              <option v-for="art in vorhandeneArten" :key="art" :value="art">{{ artName(art) }}</option>
-            </select>
+            <AppAuswahl v-model="artFilter" class="art-wahl" label="Aufgabenart" :optionen="[{ wert: 'alle', label: 'Alle Arten' }, ...vorhandeneArten.map((art) => ({ wert: art, label: artName(art) }))]" />
           </div>
           <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Level filtern" class="filter" />
           <p v-if="ordnenFehler" class="meldung" role="alert">{{ ordnenFehler }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppAuswahl from '../ui/AppAuswahl.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { anzahlGruppen, gruppenAnpassen, gruppenNamen, gruppeWechseln, neuEinteilen, plaeneLaden, planLoeschen, planSpeichern, type Gruppenplan, type HubKlasse } from '../../api'
@@ -105,8 +106,7 @@ function einstellung(art: string, n: number) {
   else groesse.value = n
   mischen()
 }
-function modusWechseln(event: Event) {
-  const art = (event.target as HTMLSelectElement).value
+function modusWechseln(art = 'groesse') {
   einstellung(art, art === 'anzahl' ? Math.min(anzahl.value, dabei.value.length) : groesse.value)
 }
 function anwesenheit() {
@@ -278,16 +278,11 @@ function loeschen(id: string) {
         <p v-if="!dabei.length">Niemand anwesend. Wähle oben die anwesenden Schüler aus.</p>
         <div v-show="werkzeug === 'gruppen' && dabei.length" class="gruppen">
           <div v-if="!beamer" class="zeile einstellungen" :inert="arbeitet">
-            <select aria-label="Einteilung nach" :value="modus" @change="modusWechseln">
-              <option value="groesse">Gruppengrösse</option>
-              <option value="anzahl">Anzahl Gruppen</option>
-            </select>
+            <AppAuswahl :model-value="modus" label="Einteilung nach" :optionen="[{ wert: 'groesse', label: 'Gruppengrösse' }, { wert: 'anzahl', label: 'Anzahl Gruppen' }]" @update:model-value="modusWechseln" />
             <div v-if="modus === 'groesse'" class="zeile groessen" role="group" aria-label="Gewünschte Gruppengrösse">
               <button v-for="n in [2,3,4,5,6]" :key="n" :aria-pressed="groesse === n" @click="einstellung('groesse', n)">{{ n }}er</button>
             </div>
-            <select v-else aria-label="Anzahl Gruppen" :value="anzahl" @change="einstellung('anzahl', Number(($event.target as HTMLSelectElement).value))">
-              <option v-for="n in dabei.length" :key="n" :value="n">{{ n }} {{ n === 1 ? 'Gruppe' : 'Gruppen' }}</option>
-            </select>
+            <AppAuswahl v-else :model-value="anzahl" label="Anzahl Gruppen" :optionen="dabei.map((_, i) => ({ wert: i + 1, label: `${i + 1} ${i ? 'Gruppen' : 'Gruppe'}` }))" @update:model-value="(n) => einstellung('anzahl', Number(n))" />
             <AppButton text="Neu mischen" icon="mischen" @click="mischen" />
           </div>
           <p v-if="!beamer && meldung" role="status" class="meldung">{{ meldung }}</p>
@@ -393,7 +388,6 @@ h2 { font-size: var(--text-kachel); }
   box-shadow: var(--hub-knopf-ruhig-schatten);
   color: var(--farbe-text);
 }
-select { color-scheme: dark; color: var(--farbe-text); }
 .groessen [aria-pressed=true], .person[aria-pressed=true], .mitglied[aria-pressed=true] {
   color: var(--farbe-akzent);
   background: var(--farbe-akzent-sanft);
@@ -493,7 +487,7 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   .navigation > .zeile > * { flex: auto; }
   .einstellungen { display: grid; grid-template-columns: minmax(0,1fr) auto; }
   .einstellungen > :last-child { grid-column: 2; grid-row: 1; padding-inline: var(--abstand-2); font-size: var(--text-klein); }
-  .groessen, .einstellungen select + select { grid-column: 1 / -1; }
+  .groessen, .einstellungen .aw + .aw { grid-column: 1 / -1; }
   .groessen button { flex: 1; }
   header .titel { max-width: calc(100% - var(--hoehe-bedienelement)); }
   .titel h2 { font-size: var(--text-titel); }
@@ -503,6 +497,5 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   header .zeile:has(.schliessen:only-child) { display: contents; }
   header .zeile .schliessen { position: absolute; top: var(--abstand-3); right: var(--abstand-3); }
   .navigation .zeile > * { padding-inline: var(--abstand-2); }
-  .einstellungen select { font-size: var(--text-klein); padding-left: var(--abstand-2); }
 }
 </style>
