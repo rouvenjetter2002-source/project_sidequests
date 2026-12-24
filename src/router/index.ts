@@ -13,6 +13,8 @@ declare module 'vue-router' {
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
     fokus?: boolean
+    /** Füllt beim Kind den ganzen Bildschirm, ohne Kopfzeile und Menü (Live-Quiz) */
+    vollbild?: boolean
     /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
     scrollt?: boolean
     /* Kopfleiste nur mit Logo: ohne Menü, Coins und Profil (Startbildschirm «Sidequests oder Lernen») */
@@ -143,7 +145,7 @@ export const router = createRouter({
       children: [
         { path: '', component: () => import('../pages/SchuelerWahlPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true, schlicht: true } },
         { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'start', scrollt: true } },
-        { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true } },
+        { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true, vollbild: true } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse', scrollt: true } },
         /* Vorschau im Editor der Lehrperson (im Fenster rechts neben dem Formular) */
         { path: 'vorschau', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Vorschau', menu: 'kurse', fokus: true, vorschau: true } },

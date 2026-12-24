@@ -444,8 +444,7 @@ function tafel(f: string) {
 </template>
 
 <style scoped>
-/* Glas: dunkler Grund mit weichem Licht in Blau und Violett, darauf durchscheinende Flächen mit feiner Lichtkante.
-   Das Licht sind reine Verläufe (kein Weichzeichnen beim Scrollen), damit es auch auf alten Schulgeräten flüssig bleibt. */
+/* Flach und dunkelblau wie die übrigen Seiten, eigene Nachrichten in Türkis. */
 .chat { --chat-platz: var(--chat-breite); position: fixed; inset: var(--chat-abstand) var(--chat-abstand) var(--chat-abstand) auto; z-index: var(--ebene-seitenfenster); width: var(--chat-platz); height: calc(100dvh - 2 * var(--chat-abstand)); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: var(--chat-radius); overflow: hidden; background: var(--chat-grund); color: var(--farbe-text); box-shadow: var(--chat-schatten); font-family: var(--schrift); font-size: var(--text-normal); font-weight: var(--gewicht-mittel, 500); line-height: 1.4; transition: width 0.34s var(--chat-bewegung); }
 .chat[open] { animation: herein 0.38s var(--chat-bewegung); }
 .chat--seite { --chat-platz: var(--chat-breite-seite); }
@@ -465,7 +464,7 @@ main { animation: von-rechts 0.3s var(--chat-bewegung); }
 .innen { border-radius: inherit; }
 .innen::after { z-index: 3; }
 
-header { display: flex; align-items: center; gap: var(--abstand-3); flex: none; padding: 10px; border-radius: 20px; }
+header { display: flex; align-items: center; gap: var(--abstand-3); flex: none; padding: 10px; border-radius: 10px; }
 .titel { gap: var(--abstand-1); padding: var(--abstand-1) 0 var(--abstand-1) var(--abstand-2); }
 h2 { flex: 1; min-width: 0; font-size: 1.125rem; line-height: 1.2; overflow-wrap: anywhere; }
 .titel h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
@@ -475,19 +474,19 @@ h3 { padding: 0 var(--abstand-2) 10px; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
 button:focus-visible, .liste input:focus-visible, .auch input:focus-visible { outline: var(--fokus-rahmen); outline-offset: 2px; }
-.still { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 13px; }
+.still { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 10px; }
 .still:hover:not(:disabled) { background: var(--chat-flaeche); }
 .zurueck { width: 34px; margin-right: calc(-1 * var(--abstand-1)); }
-.ruhig { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-2); flex: none; min-height: 42px; padding: 0 var(--abstand-4); border-radius: 13px; background: var(--chat-flaeche); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.ruhig { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-2); flex: none; min-height: 42px; padding: 0 var(--abstand-4); border-radius: 10px; background: var(--chat-flaeche); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 
 .liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--abstand-2)); padding: var(--abstand-4) var(--abstand-2) var(--abstand-5); }
-.liste input { width: 100%; min-height: 48px; margin-bottom: var(--abstand-5); padding: 0 var(--abstand-4); border: 0; border-radius: 16px; background: var(--chat-feld); color: inherit; font: inherit; }
+.liste input { width: 100%; min-height: 48px; margin-bottom: var(--abstand-5); padding: 0 var(--abstand-4); border: 0; border-radius: 10px; background: var(--chat-feld); color: inherit; font: inherit; }
 .liste input::placeholder, textarea::placeholder { color: var(--chat-leise); opacity: 1; }
 .liste section + section { margin-top: var(--abstand-5); }
-.zeile { display: flex; align-items: center; gap: var(--abstand-3); width: 100%; padding: 10px var(--abstand-4) 10px 10px; border-radius: 20px; text-align: left; }
+.zeile { display: flex; align-items: center; gap: var(--abstand-3); width: 100%; padding: 10px var(--abstand-4) 10px 10px; border-radius: 10px; text-align: left; }
 .zeile.glas { margin-bottom: 9px; }
 .zeile:not(.glas):hover { background: var(--chat-flaeche); }
-.figur { display: grid; place-items: center; flex: none; overflow: hidden; width: var(--chat-figur); height: var(--chat-figur); border-radius: 13px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-figur-rand); font-size: 1.125rem; font-weight: var(--gewicht-fett); }
+.figur { display: grid; place-items: center; flex: none; overflow: hidden; width: var(--chat-figur); height: var(--chat-figur); border-radius: 10px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-figur-rand); font-size: 1.125rem; font-weight: var(--gewicht-fett); }
 .figur img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .wer { flex: 1; min-width: 0; }
 .kurz { display: block; overflow: hidden; color: var(--chat-leise); font-size: 0.9375rem; white-space: nowrap; text-overflow: ellipsis; }
@@ -504,31 +503,31 @@ button:focus-visible, .liste input:focus-visible, .auch input:focus-visible { ou
 article { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 article.meine { align-items: flex-end; }
 article.neu { animation: steigt 0.36s var(--chat-bewegung); }
-.blase { max-width: min(86%, 520px); padding: 11px 17px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blase { max-width: min(86%, 520px); padding: 11px 17px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meine .glas { background: var(--chat-meine); }
 
-.karte { width: 100%; padding: var(--abstand-2); border-radius: 22px; }
+.karte { width: 100%; padding: var(--abstand-2); border-radius: 10px; }
 .karte--neu { margin-top: auto; animation: steigt 0.36s var(--chat-bewegung); }
 .karte > small { display: block; padding: var(--abstand-2) var(--abstand-3) 0; }
 .karte__frage { padding: 2px var(--abstand-3) var(--abstand-3); font-size: 1.25rem; font-weight: var(--gewicht-fett); line-height: 1.25; letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .karte__frage--lang { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); letter-spacing: 0; line-height: 1.4; }
 .karte__kopf { display: flex; align-items: center; }
 .karte__kopf p { flex: 1; padding-block: var(--abstand-2); }
-.bild { display: block; width: 100%; padding: 0; border-radius: 15px; text-align: left; }
+.bild { display: block; width: 100%; padding: 0; border-radius: 10px; text-align: left; }
 button.bild { cursor: zoom-in; }
 /* Vor dem Senden reicht der Anfang: am Handy würde die hohe Aufgabe sonst den ganzen Chat füllen. Gesendet wird sie ganz */
 .karte--neu .bild { max-height: 230px; overflow: hidden; mask-image: linear-gradient(#000 190px, transparent 230px); }
-.frage { padding: var(--abstand-3); border-radius: 15px; background: var(--chat-feld); font-weight: var(--gewicht-halbfett); white-space: pre-line; }
+.frage { padding: var(--abstand-3); border-radius: 10px; background: var(--chat-feld); font-weight: var(--gewicht-halbfett); white-space: pre-line; }
 .karte__fuss { display: flex; align-items: center; justify-content: flex-end; gap: var(--abstand-1); padding-top: 6px; }
-.umschalten { display: flex; margin-right: auto; padding: 3px; border-radius: 13px; background: var(--chat-mulde); }
+.umschalten { display: flex; margin-right: auto; padding: 3px; border-radius: 10px; background: var(--chat-mulde); }
 .umschalten button { min-height: 36px; padding: 0 var(--abstand-4); border-radius: 10px; color: var(--chat-leise); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); transition: background 0.2s, color 0.2s; }
 .umschalten button[aria-pressed='true'] { background: var(--chat-gewaehlt); color: var(--farbe-text); }
 
 form { flex: none; padding-top: var(--abstand-2); }
 .saetze { display: flex; flex-wrap: wrap; gap: var(--abstand-2); padding: 0 var(--abstand-1) var(--abstand-3); }
-.saetze button { min-height: 42px; padding: 0 var(--abstand-4); border-radius: 14px; font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
+.saetze button { min-height: 42px; padding: 0 var(--abstand-4); border-radius: 10px; font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 .saetze--kind { flex-direction: column; }
-.saetze--kind button { min-height: 48px; border-radius: 16px; font-size: var(--text-normal); text-align: left; }
+.saetze--kind button { min-height: 48px; border-radius: 10px; font-size: var(--text-normal); text-align: left; }
 .auch { display: flex; align-items: center; gap: var(--abstand-3); min-height: 44px; padding: 0 var(--abstand-2) var(--abstand-2); font-size: 0.9375rem; font-weight: var(--gewicht-halbfett); cursor: pointer; }
 .auch input { flex: none; width: 22px; height: 22px; margin: 0; appearance: none; display: grid; place-items: center; border: 1.5px solid var(--chat-leise); border-radius: 7px; background: var(--chat-mulde); cursor: pointer; }
 .auch input:checked { border-color: transparent; background: var(--chat-senden); }
@@ -536,10 +535,10 @@ form { flex: none; padding-top: var(--abstand-2); }
 .gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-2); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
 .anhang { max-width: 100%; margin-bottom: var(--abstand-3); }
 .anhang span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.eingabe { display: flex; align-items: flex-end; gap: var(--abstand-1); padding: 7px; border-radius: 20px; }
+.eingabe { display: flex; align-items: flex-end; gap: var(--abstand-1); padding: 7px; border-radius: 10px; }
 .eingabe:focus-within::after { padding: 2px; background: var(--chat-senden); }
 textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 24px; resize: none; field-sizing: content; }
-.senden { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-senden-schatten); transition: opacity 0.2s; }
+.senden { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-senden-schatten); transition: opacity 0.2s; }
 .fehler { padding: var(--abstand-2); color: var(--farbe-warn); font-size: var(--text-klein); }
 .gross { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; padding: var(--abstand-4); border-radius: inherit; background: var(--chat-grund); animation: auf 0.25s ease; }
 .gross__inhalt { flex: 1; overflow-y: auto; padding-top: var(--abstand-4); }

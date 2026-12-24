@@ -352,7 +352,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </script>
 
 <template>
-  <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
+  <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--vollbild': route.meta.vollbild && kind, 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :class="{ 'seite--eng': eng }" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe(ersteSeite)">
@@ -724,9 +724,12 @@ button:focus-visible {
 }
 /* Bei den Aufgaben ist das Menü unten weg, damit mehr Platz bleibt */
 .aussen--fokus .menue { display: none; }
+/* Live-Quiz: füllt den ganzen Bildschirm. Wer als Lehrperson testet, behält die Kopfzeile für den Rückweg. */
+.aussen--vollbild .kopf { display: none; }
 /* Aufgaben-Seite am Computer: wird der Inhalt länger als das Fenster, scrollt die ganze Seite */
 .aussen--scroll { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .aussen--scroll::-webkit-scrollbar { display: none; }
 .aussen--fokus .inhalt { padding-bottom: 24px; }
+.aussen--vollbild .inhalt { padding: 0; }
 .aussen--scroll .inhalt { flex: 1 0 auto; min-height: auto; }
 </style>

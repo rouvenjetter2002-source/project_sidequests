@@ -4,10 +4,11 @@ import { computed } from 'vue'
 import { BASIS_AUSRUESTUNG, darstellung, quizKindRang } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import NamenSchrift from './NamenSchrift.vue'
 import RahmenLicht from './RahmenLicht.vue'
 
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
-const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean; als?: 'li' | 'span' }>()
+const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null; namen?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean; als?: 'li' | 'span' }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild', 'smaragd', 'diamant']
 const d = computed(() => {
@@ -40,7 +41,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
       </span>
       <RahmenLicht v-if="rahmen" />
     </span>
-    <span class="kachel__name">{{ name }}</span>
+    <span class="kachel__name"><NamenSchrift :text="name" :stil="d.namenStil" ruhig /></span>
     <span v-if="rang" class="rang">
       <img v-if="rangBild" :src="rangBild" alt="" class="rang__bild" />
       <span class="rang__text">
@@ -89,7 +90,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { display: block; width: 100%; height: 100%; object-fit: cover; }
-.kachel__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--hoehe) * 0.25); font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.kachel__name { flex: 1; min-width: 0; padding: 0.12em 0.16em; margin: -0.12em -0.16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--hoehe) * 0.25); font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
 .rang { flex: 0 0 auto; display: flex; align-items: center; gap: var(--abstand-3); }
 .rang__bild { width: calc(var(--hoehe) * 0.62); height: calc(var(--hoehe) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
 .kachel--kompakt .rang__text { display: none; }
@@ -105,5 +106,6 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 .punkte { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; min-width: 6ch; }
 .punkte__zahl { font-size: calc(var(--hoehe) * 0.34); font-weight: 800; color: #ffd45a; }
 .punkte__delta { font-size: calc(var(--hoehe) * 0.2); font-weight: 800; color: #7ff0d6; animation: delta-rein 0.5s ease-out; }
+@media (max-width: 760px) { .kachel--kompakt { gap: 10px; padding: 0 12px 0 8px; } }
 @keyframes delta-rein { from { opacity: 0; transform: translateY(0.4rem); } }
 </style>

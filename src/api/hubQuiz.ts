@@ -35,7 +35,7 @@ export interface QuizTeilnehmer {
   /** Hat bei der aktuellen Frage schon geantwortet */
   beantwortet: boolean
   /** Was das Kind trägt (für die Karte auf der Tafel) */
-  ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }
+  ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null; namen?: string | null }
   /** Sterne pro Thema (für den Rang) */
   stand?: { thema: string; sterne: number }[]
 }
