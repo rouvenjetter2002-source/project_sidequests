@@ -41,7 +41,7 @@ function qPunkte(m: number, z: number, was: 'rand' | 'zusatz'): number[] {
   return l
 }
 const qLeuchte = (m: number) => { const x = b.value; return x.art === 'quadrat' && x.leuchte && !blass(m) && !(x.leuchte === 'rand' && m === 1) ? qPunkte(m, x.zusatz, x.leuchte) : x.art === 'quadrat' ? qPunkte(m, x.zusatz, 'zusatz') : [] }
-const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' && b.value.art !== 'beet' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
+const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' && b.value.art !== 'beet' && b.value.art !== 'wuerfel' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
 /** Alle Figuren im gleichen Massstab, zusammen nie breiter als der Platz (Masse wie in PlaettchenFigur) */
 const figurBreite = (m: number) => { const x = b.value; return ((x.art === 'plaettchen' || x.art === 'tabelle' ? Math.ceil(x.s / 4) : 0) + m) * 24 + 10 }
 const summe = computed(() => nummern.value.reduce((a, m) => a + figurBreite(m), 0))
@@ -100,7 +100,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 
   <GraphFeld v-else-if="b.art === 'graph'" :bild="b" :still="still" />
 
-  <FolgeBild v-else-if="b.art === 'tuerme' || b.art === 'stufen' || b.art === 'bogen'" :bild="b" :still="still" />
+  <FolgeBild v-else-if="b.art === 'tuerme' || b.art === 'stufen' || b.art === 'bogen' || b.art === 'wuerfel'" :bild="b" :still="still" />
 
   <WegBild v-else-if="b.art === 'weg'" :bild="b" :still="still" />
 

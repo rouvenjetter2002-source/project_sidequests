@@ -38,7 +38,7 @@ export const dreieck = (n: number) => (n * (n + 1)) / 2
 export const passtGedreht = (viertel: number) => ((viertel % 4) + 4) % 4 === 2
 /** Terme mit ÷ (auch : oder /) vergleichen: gleicher Wert für mehrere n */
 export function treppenTermGleich(eingabe: string, richtig: string): boolean {
-  const wert = (t: string, n: number) => wertVon(t.toLowerCase().replace(/÷/g, ':').replace(/\^2/g, '²'), { n })
+  const wert = (t: string, n: number) => wertVon(t.toLowerCase().replace(/÷/g, ':').replace(/\^2/g, '²').replace(/\^3/g, '³'), { n })
   return eingabe.toLowerCase().includes('n') && [1, 2, 3, 5, 8].every((n) => Math.abs(wert(eingabe, n) - wert(richtig, n)) < 1e-9)
 }
 
