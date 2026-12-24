@@ -4,6 +4,7 @@ import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
 import { fallen, kombis, verschieden, type Niveau, type Zufall } from './lernenSek2Basis'
+import { kontrolleFlaeche, MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT, STATIONEN_FLAECHE, ZIEL_FLAECHE } from './lernenSek2L4Flaeche'
 import { leseZweiBuchstaben } from './termEingabe'
 
 /* ---------- Figuren ---------- */
@@ -30,14 +31,28 @@ export interface FigurBild {
   /** Ein Stück, das weggeschnitten wird. ganz: die Figur vorher */
   stueck?: Ecke[]
   ganz?: Ecke[]
+  /** Dritter Teil und seine Linie im Innern */
+  drittes?: Ecke[]
+  innen2?: [Ecke, Ecke]
+  /** Die Linien im Innern sind angeschrieben */
+  innenSchrift?: boolean
+  /** Text in einem Teil: Ort und Text (Name oder Fläche) */
+  namen?: [number, number, number, string][]
+  /** Fehlendes Stück, gestrichelt gezeichnet */
+  fehlt?: Ecke[]
+  /** Linien, an denen man schneiden kann */
+  linien?: [Ecke, Ecke][]
   term?: string
   wert?: string
   /** So breit ist die Zeichenfläche mindestens (in Metern) */
   feld?: number
+  feldHoch?: number
 }
+/** Mehrere kleine Figuren, zu jeder gehört eine Karte */
+export interface PaareBild { art: 'paare'; figuren: FigurBild[] }
 /** Nur Angaben, ohne Zeichnung */
 export interface AngabenBild { art: 'angaben'; zeilen: string[] }
-export type FigurBilder = FigurBild | AngabenBild
+export type FigurBilder = FigurBild | AngabenBild | PaareBild
 
 /** So lang ist die offene Seite gezeichnet */
 export const LANG = 8
@@ -90,9 +105,15 @@ export type FigurAufgabe = Grund & (
   | { art: 'klappen'; antworten: string[]; richtig: number; tipps: string[] }
   /** Die Figur in die Länge ziehen, bis der Zaun stimmt */
   | { art: 'ziehen'; richtig: number; zaun: number }
+  /** Schneiden: gut sind diese Linien zusammen */
+  | { art: 'schnitt'; anzahl: number; gut: number[][] }
+  /** Zu jeder Figur die richtige Karte ziehen */
+  | { art: 'paare'; karten: string[]; richtig: number[] }
+  /** Eine Figur mit der Fläche h ⋅ L + c bauen (c < 0: ein Stück fehlt). andere: nicht noch einmal dieselbe */
+  | { art: 'bauen'; L: string; h: number; c: number; wahl: boolean; andere?: boolean }
   | { art: 'satz'; muster: string }
 )
-export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string }
+export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string; /** Zahlen für die Theorie */ theorie?: { h: number; s: number; leicht: boolean } }
 export const ZIEH_MAX = 12
 /** So lang ist der Zaun, wenn die offene Seite n Meter lang ist */
 export const zaunBei = (b: FigurBild, n: number) => { const u = umfangVon(b.ecken); return u.a * n + u.z }
@@ -108,7 +129,7 @@ export function figurTipp(eingabe: string, richtig: string, l: [string, string][
     const teile = t.match(/[^+\-−]+/g) ?? []
     return !/[()]/.test(t) && teile.filter((x) => /[a-z]/i.test(x)).length <= 1 && teile.length <= 2 ? null : { text: 'Das stimmt. Schreibe es noch kürzer.', kurz: true }
   }
-  return { text: l.find(([x]) => { const w = lies(x); return w && gleich(w, e) })?.[1] ?? (e.a !== r.a && r.a === 2 ? `Zähle die langen Seiten noch einmal. Wie oft kommt ${L} vor?` : tipp) }
+  return { text: l.find(([x]) => { const w = lies(x); return w && gleich(w, e) })?.[1] ?? (tipp === RUND && e.a !== r.a ? `Zähle die langen Seiten noch einmal. Wie oft kommt ${L} vor?` : tipp) }
 }
 const RUND = 'Geh der Figur einmal ganz rundherum nach. Jede Seite am Rand zählt genau einmal.'
 const FLAECHE = 'Du hast die Fläche berechnet. Gesucht ist der Weg rundherum.'
@@ -266,13 +287,14 @@ export function flaechenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
   const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, figur: s.bau(zufall(hash(`${kind}|s2l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: ZIEL_UMFANG, titel: 'Umfang', stationen: stationen(STATIONEN_1, ZIEL_UMFANG), zusammenfassung: [MERKSATZ_UMFANG, 'Fehlt bei einem Rechteck eine Ecke, bleibt der Umfang gleich.'] },
+    { id: 'schritt-2', lernziel: ZIEL_FLAECHE, titel: 'Zusammengesetzte Flächen', stationen: stationen(STATIONEN_FLAECHE, ZIEL_FLAECHE), zusammenfassung: [niveau === 'leicht' ? MERKSATZ_FLAECHE_LEICHT : MERKSATZ_FLAECHE] },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleFlaechen(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return kontrolleUmfang(niveau, wurzel, samen, platz ?? 0)
+  return [...kontrolleUmfang(niveau, wurzel, samen, platz ?? 0), ...kontrolleFlaeche(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleUmfang(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS2L4|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L4#${samen}`) + platz, nimm = (l: number[][]) => r.mischen(l)[nr % l.length]
@@ -286,7 +308,7 @@ function kontrolleUmfang(niveau: Niveau, wurzel: string, samen: number, platz: n
   const [h, p, n = 0] = nimm(niveau === 'mittel' ? kombis([[3, 9], [2, 7]], (x, y) => x !== y) : kombis([[3, 9], [2, 6], [5, 12]], (x, y, z) => verschieden(x, y, z)))
   const eins = term(`Ein Rechteck ist ${L} lang und ${h} breit.`, rechteck(L, h), h, { flaeche: { a: h, z: 0 } }, `Beginne mit den zwei kurzen Seiten: ${h} + ${h}.`)
   const rueck = (frage: string, b: FigurBild, w: number, dritter: string): AufgabeTeil => { const u = umfangVon(b.ecken), U = zaunBei(b, w); return { frage: `${frage} Der Umfang ist ${U}. Wie lang ist ${b.L}?`, art: 'zahl', richtig: String(w), etikett: `${b.L} =`, hinweise: [`Wie lang sind alle Seiten ohne ${b.L} zusammen?`, 'Zieh die festen Seiten vom Umfang ab. Der Rest gehört zu zwei langen Seiten.', dritter], fehler: Object.entries(fallen(w, [[U - u.z, `So lang sind beide langen Seiten zusammen. Gesucht ist nur ${b.L}.`], [U / 2, 'Das ist der halbe Umfang. Darin steckt nicht nur eine lange Seite.'], [U - u.z / 2, `Zieh zuerst alle Seiten ohne ${b.L} ab.`]])).map(([antwort, text]) => ({ antwort, text })) } }
-  if (niveau === 'leicht') return [{ id: 'k1', station: 'um1', lernziel: ZIEL_UMFANG, titel: 'Umfang', teile: [eins, { frage: `Der Umfang von einem Garten ist 2${M}+${2 * p}. Wie gross ist der Umfang für ${M} = ${n}?`, art: 'zahl', richtig: String(2 * n + 2 * p), etikett: 'Umfang:', hinweise: [`Was bedeutet 2${M}?`, `Setze die Zahl für ${M} ein. Rechne zuerst ⋅, dann +.`, `Beginne mit 2 ⋅ ${n}.`], fehler: Object.entries(fallen(2 * n + 2 * p, [[n + 2 * p, `2${M} heisst 2 ⋅ ${M}.`], [2 + n + 2 * p, `2${M} heisst 2 ⋅ ${M}, nicht 2 + ${M}.`], [2 * n, 'Das ist erst der erste Teil vom Term.']])).map(([antwort, text]) => ({ antwort, text })) }] }]
+  if (niveau === 'leicht') return [{ id: 'k1', station: 'um1', lernziel: ZIEL_UMFANG, titel: 'Umfang', teile: [eins, { frage: `Der Umfang von einem Garten ist 2${M}+${2 * p}. Wie gross ist der Umfang für ${M} = ${n}?`, art: 'zahl', richtig: String(2 * n + 2 * p), etikett: 'Umfang:', hinweise: [`Was bedeutet 2${M}?`, `Setze die Zahl für ${M} ein. Rechne zuerst ⋅, dann +.`, `Beginne mit 2 ⋅ ${n}.`], fehler: Object.entries(fallen(2 * n + 2 * p, [[n + 2 * p, `Bei 2${M} rechnest du 2 ⋅ ${n}.`], [2 + n + 2 * p, `Bei 2${M} rechnest du ⋅, nicht +.`], [2 * n, 'Das ist erst der erste Teil vom Term.']])).map(([antwort, text]) => ({ antwort, text })) }] }]
   const [h2, q2, h3, w3] = nimm(kombis([[5, 9], [2, 4], [3, 8], [6, 14]], (x, y, z, w) => verschieden(x, y, z, w)))
   if (niveau === 'mittel') return [
     { id: 'k1', station: 'um1', lernziel: ZIEL_UMFANG, titel: 'Umfang als Term', teile: [eins, term(`Ein Rechteck ist ${M} lang und ${p} breit. Direkt daneben liegt ein Quadrat mit der Seite ${p}. Die beiden berühren sich an einer ganzen Seite, und du betrachtest sie als eine einzige Figur.`, anbau(M, p, p, p), p, { innen: p, flaeche: { a: p, z: p * p } }, `Die ganze Figur ist ein Rechteck. Ihre lange Seite ist ${M}+${p}.`)] },

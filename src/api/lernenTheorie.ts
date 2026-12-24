@@ -8,7 +8,8 @@ import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
-import { anbau, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
+import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
+import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
 import { aufgeloest, geldSchilder, klammerTerm, MERKSATZ_KLAMMER, packungBild, type PackungBild } from './lernenSek2L3Klammer'
 import { geordnet, merksatzFassen, stabBild, stabTerm, type Stab, type StabBild } from './lernenSek2L3Fassen'
@@ -1101,6 +1102,42 @@ function umfangGarten(h: number): Theorie {
     },
   }
 }
+/** Fläche: Zimmer mit Nische. Ausser bei leicht danach ein Rechteck, bei dem eine Ecke fehlt */
+function flaecheTeile(h: number, s: number, leicht: boolean): Theorie {
+  const name = (a: string, b: string): Mehr4 => ({ namen: [[0.5, 0, h / 2, a], [1, s / 2, h - s / 2, b]] }), Z = (mehr: Mehr4 = {}) => anbau('n', h, s, s, mehr)
+  const e = h > 4 ? 2 : 1, X = (mehr: Mehr4 = {}) => eckeWeg('x', h, e, e, { fehlt: [[1, -e, 0], [1, 0, 0], [1, 0, e], [1, -e, e]], feld: 8 + s, ...mehr }), t = teil(h, s * s, 'n'), u = teil(h, -e * e, 'x')
+  return {
+    bildText: leicht ? 'Ein Zimmer mit einer Nische, in zwei Farben' : 'Ein Zimmer mit einer Nische, danach ein Rechteck, bei dem eine Ecke fehlt',
+    schritte: [
+      { text: `Dieses Zimmer ist n Meter lang und ${h} Meter breit. Daneben ist eine Nische, ein Quadrat mit der Seite ${s}.`, bild: Z(name('Zimmer', '')) },
+      { text: 'Du suchst die ganze Fläche. Dafür rechnest du jeden Teil einzeln.', bild: Z(name('Zimmer', '')),
+        frage: term('Das Zimmer ohne Nische hat ', `${h}n`, ' Quadratmeter.', 'Rechne Länge ⋅ Breite.', 'Ja, Länge ⋅ Breite.'), geloest: { bild: Z(name(`${h}n`, '')), tafel: [`Zimmer: ${h}n`] } },
+      { text: 'Jetzt kommt die Nische. Sie ist gleich lang wie breit.', bild: Z(name(`${h}n`, '')), tafel: [`Zimmer: ${h}n`],
+        frage: zahl('Die Nische hat ', s * s, ' Quadratmeter.', 'Rechne Seite ⋅ Seite.', 'Genau, Seite ⋅ Seite.'), geloest: { bild: Z(name(`${h}n`, String(s * s))), tafel: [`Zimmer: ${h}n`, `Nische: ${s} ⋅ ${s} = ${s * s}`] } },
+      { text: `Zusammen sind es ${t} Quadratmeter. Kürzer geht es nicht, denn nur ${h}n enthält ein n.`, bild: Z(name(`${h}n`, String(s * s))), tafel: [`Zimmer: ${h}n`, `Nische: ${s} ⋅ ${s} = ${s * s}`, `zusammen: ${t}`] },
+      ...(leicht ? [] : [
+        { text: `Neues Beispiel: Dieses Rechteck ist x lang und ${h} breit. In einer Ecke fehlt ein Quadrat mit der Seite ${e}.`, bild: X() },
+        { text: 'Du rechnest zuerst so, als wäre die Ecke noch da.', bild: X(), tafel: [`ganzes Rechteck: ${h}x`] },
+        { text: `Dann ziehst du die Ecke ab. Übrig bleiben ${u}.`, bild: X(), tafel: [`ganzes Rechteck: ${h}x`, `fehlende Ecke: ${e} ⋅ ${e} = ${e * e}`, `Fläche: ${u}`] },
+      ]),
+    ],
+    merke: leicht ? MERKSATZ_FLAECHE_LEICHT : MERKSATZ_FLAECHE,
+    plakat: {
+      bilder: [{ bild: Z({ ...name(`${h}n`, String(s * s)), term: `Fläche: ${t}` }) }],
+      schritte: [
+        { text: 'Zerschneide die Figur in Rechtecke.' },
+        { text: 'Rechne bei jedem Teil Länge ⋅ Breite.', rechnung: `${h}n und ${s} ⋅ ${s} = ${s * s}` },
+        { text: 'Zähle die Teile zusammen.', rechnung: t },
+      ],
+      ...(leicht ? {} : { spaeter: [{ text: 'Fehlt ein Stück, rechnest du das ganze Rechteck und ziehst das Stück ab.', rechnung: u }] }),
+      fehler: [
+        { nein: `Nur die Seite rechnen: ${teil(h, s, 'n')}.`, ja: `Die Fläche des Quadrats ist ${s} ⋅ ${s} = ${s * s}.` },
+        { nein: `Alles zusammenfassen: ${h + s * s}n.`, ja: `Zahlen mit n und Zahlen ohne n bleiben getrennt: ${t}.` },
+      ],
+    },
+  }
+}
+type Mehr4 = NonNullable<Parameters<typeof anbau>[4]>
 function klammern(k: number, p: number, q: number): Theorie {
   const auf = [{ k, z: [p, q, 0] as [number, number, number], kl: true }], mit = klammerTerm(auf), ohne = aufgeloest(auf), P = (mehr: Partial<PackungBild> = {}) => packungBild(k, p, q, mehr)
   const G = (term: string | undefined, a = 'a', b = 'b'): PackungBild => ({ art: 'packungen', anzahl: 0, innen: [], term, geld: geldSchilder(10, a, b) })
@@ -1281,6 +1318,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
+    'schritt-2': { titel: 'Zusammenzählen oder abziehen?', erarbeiten: 2, bauen: (s) => { const t = s.figur!.theorie!; return flaecheTeile(t.h, t.s, t.leicht) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

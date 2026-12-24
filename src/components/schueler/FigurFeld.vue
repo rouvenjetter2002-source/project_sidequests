@@ -14,8 +14,10 @@ const props = defineProps<{
   /** Eingestellte Länge. Ohne: nicht ziehbar */
   laenge?: number
   aktiv?: boolean
+  /** Gewählte Schnittlinien. Ohne: nicht schneidbar */
+  schnitte?: number[]
 }>()
-const emit = defineEmits<{ seite: [i: number, an: boolean]; klappe: []; laenge: [n: number] }>()
+const emit = defineEmits<{ seite: [i: number, an: boolean]; klappe: []; laenge: [n: number]; schnitt: [i: number, an: boolean] }>()
 const U = 30, RAND = 46
 const b = computed(() => (props.bild.art === 'figur' ? props.bild : null))
 const n = computed(() => props.laenge ?? b.value?.n ?? LANG)
@@ -24,7 +26,8 @@ const y = (e: Ecke) => e[2] * U
 const punkte = (l: Ecke[]) => l.map((e) => `${x(e)},${y(e)}`).join(' ')
 /** Solange das Stück noch da ist, sieht man die ganze Figur */
 const flaeche = computed(() => (!b.value ? [] : b.value.ganz && !props.weg ? b.value.ganz : b.value.ecken))
-const hoch = computed(() => Math.max(...(b.value?.ecken ?? []).map((e) => e[2])) * U)
+const hoch = computed(() => Math.max(...(b.value?.ecken ?? []).map((e) => e[2]), b.value?.feldHoch ?? 0) * U)
+const innenLinien = computed(() => [b.value?.innen, b.value?.innen2].filter((l) => !!l))
 const breit = computed(() => Math.max(...(b.value?.ecken ?? []).map(x), (b.value?.feld ?? 0) * U))
 const kasten = computed(() => `${-RAND} ${-RAND} ${breit.value + 2 * RAND} ${hoch.value + 2 * RAND}`)
 interface Linie { i: number; a: Ecke; e: Ecke; text: string; tx: number; ty: number }
@@ -58,6 +61,19 @@ function start(e: PointerEvent, i: number) {
   svg.value?.setPointerCapture(e.pointerId)
   emit('seite', i, wischt.an)
 }
+/** Schneiden: eine Linie antippen, oder ihr mit Maus oder Finger nachfahren (quer darüber zählt nicht) */
+let schnitt: { zeiger: number; x: number; y: number } | null = null
+function schnittStart(e: PointerEvent) { if (!props.aktiv || !props.schnitte || schnitt) return; schnitt = { zeiger: e.pointerId, x: e.clientX, y: e.clientY }; svg.value?.setPointerCapture(e.pointerId) }
+function schnittEnde(e: PointerEvent) {
+  const s = schnitt
+  if (!s || s.zeiger !== e.pointerId) return
+  schnitt = null
+  const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y), tipp = Math.hypot(dx, dy) < 10
+  if (e.type !== 'pointerup' || !props.aktiv || !props.schnitte) return
+  const i = document.elementsFromPoint((e.clientX + s.x) / 2, (e.clientY + s.y) / 2).map((el) => (el instanceof SVGElement && svg.value?.contains(el) ? el.dataset.schnitt : undefined)).filter((k) => k !== undefined).map(Number)
+    .find((k) => { const l = b.value!.linien![k]; return tipp || (dx > dy) === (l[0][2] === l[1][2]) })
+  if (i !== undefined) emit('schnitt', i, tipp ? !props.schnitte.includes(i) : true)
+}
 function bewegt(e: PointerEvent) {
   if (e.pointerId === zieht) { stelle(e); return }
   if (!wischt || e.pointerId !== wischt.zeiger) return
@@ -68,7 +84,7 @@ function bewegt(e: PointerEvent) {
   if (wischt.da.has(i) || i >= linien.value.length) return
   wischt.da.add(i); emit('seite', i, wischt.an)
 }
-function ende(e: PointerEvent) { if (e.pointerId === wischt?.zeiger) wischt = null; if (e.pointerId === zieht) zieht = -1 }
+function ende(e: PointerEvent) { schnittEnde(e); if (e.pointerId === wischt?.zeiger) wischt = null; if (e.pointerId === zieht) zieht = -1 }
 function greifRand(e: PointerEvent) { if (!props.aktiv || props.laenge === undefined) return; zieht = e.pointerId; svg.value?.setPointerCapture(e.pointerId); e.preventDefault() }
 function stelle(e: PointerEvent) {
   const r = svg.value!.getBoundingClientRect(), wert = Math.round((((e.clientX - r.left) / r.width) * (breit.value + 2 * RAND) - RAND) / U)
@@ -82,13 +98,24 @@ const taste = (i: number) => { if (props.aktiv && props.gang) emit('seite', i, !
   <ul v-if="bild.art === 'angaben'" class="ff__angaben"><li v-for="z in bild.zeilen" :key="z">{{ z }}</li></ul>
   <div v-else-if="b" class="ff" :class="{ 'ff--still': still }">
     <p v-if="b.term || b.wert" class="ff__kopf"><b v-if="b.term" class="ff__term">{{ b.term }}</b><span v-if="b.wert" class="ff__wert">{{ b.wert }}</span></p>
-    <svg ref="svg" class="ff__bild" :class="{ 'ff__bild--wischen': gang || laenge !== undefined }" :viewBox="kasten" :style="{ '--vb': breit + 2 * RAND, '--vh': hoch + 2 * RAND }" @pointermove="bewegt" @pointerup="ende" @pointercancel="ende">
+    <svg ref="svg" class="ff__bild" :class="{ 'ff__bild--wischen': gang || schnitte || laenge !== undefined }" :viewBox="kasten" :style="{ '--vb': breit + 2 * RAND, '--vh': hoch + 2 * RAND }" @pointerdown="schnittStart" @pointermove="bewegt" @pointerup="ende" @pointercancel="ende">
       <polygon class="ff__flaeche" :points="punkte(flaeche)" />
       <polygon v-if="b.beet" class="ff__beet" :points="punkte(b.beet)" />
+      <polygon v-if="b.drittes" class="ff__drittes" :points="punkte(b.drittes)" />
+      <polygon v-if="b.fehlt" class="ff__loch" :points="punkte(b.fehlt)" />
       <line v-if="b.innen" class="ff__innen" :class="{ 'ff__innen--hell': b.hell?.includes(linien.length) || gegangen(linien.length) }" :x1="x(b.innen[0])" :y1="y(b.innen[0])" :x2="x(b.innen[1])" :y2="y(b.innen[1])" />
+      <line v-if="b.innen2" class="ff__innen" :x1="x(b.innen2[0])" :y1="y(b.innen2[0])" :x2="x(b.innen2[1])" :y2="y(b.innen2[1])" />
       <template v-for="l in linien" :key="l.i">
         <line v-if="ohneStueck" class="ff__rand" :class="{ 'ff__rand--hell': b.hell?.includes(l.i) || gegangen(l.i) }" :x1="x(l.a)" :y1="y(l.a)" :x2="x(l.e)" :y2="y(l.e)" />
         <text v-if="schrift(l)" class="ff__text" :class="{ 'ff__text--hell': b.hell?.includes(l.i) || gegangen(l.i) }" :x="l.tx" :y="l.ty">{{ schrift(l) }}</text>
+      </template>
+      <template v-if="b.innenSchrift"><text v-for="(l, i) in innenLinien" :key="`z${i}`" class="ff__text" :x="x(l[0]) - 15" :y="(y(l[0]) + y(l[1])) / 2">{{ Math.abs(l[1][2] - l[0][2]) }}</text></template>
+      <text v-for="(t, i) in b.namen" :key="`n${i}`" class="ff__name" :class="{ 'ff__name--lang': t[3].length > 4 && t[3] !== 'Zimmer' }" :x="(t[0] * n + t[1]) * U" :y="t[2] * U">{{ t[3] }}</text>
+      <template v-if="b.linien">
+        <template v-for="(l, i) in b.linien" :key="`s${i}`">
+          <line class="ff__schnitt" :class="{ 'ff__schnitt--an': schnitte?.includes(i) }" :x1="x(l[0])" :y1="y(l[0])" :x2="x(l[1])" :y2="y(l[1])" />
+          <line v-if="schnitte" class="ff__ziel" :data-schnitt="i" :x1="x(l[0])" :y1="y(l[0])" :x2="x(l[1])" :y2="y(l[1])" role="button" :tabindex="aktiv ? 0 : -1" :aria-pressed="schnitte.includes(i)" :aria-label="`Schnittlinie ${i + 1}`" @keydown.enter="aktiv && emit('schnitt', i, !schnitte.includes(i))" />
+        </template>
       </template>
       <polygon v-if="b.ganz && !weg" class="ff__umriss" :points="punkte(b.ganz)" />
       <g v-if="b.stueck" class="ff__stueck" :class="{ 'ff__stueck--weg': weg }" :style="{ '--weg-x': amRand ? '34px' : '0px' }" :role="aktiv ? 'button' : undefined" :tabindex="aktiv ? 0 : undefined" :aria-label="weg ? 'Stück zurücklegen' : 'Stück wegnehmen'" @click="aktiv && emit('klappe')" @keydown.enter="aktiv && emit('klappe')"><polygon :points="punkte(b.stueck)" /></g>
@@ -112,14 +139,20 @@ const taste = (i: number) => { if (props.aktiv && props.gang) emit('seite', i, !
 .ff__wert { padding: 0 14px; border: 2px solid var(--aufg-gold-rand); border-radius: 18px; font-size: var(--ff-wert, 19px); line-height: 1.6; font-weight: 800; color: var(--aufg-gold-text); }
 /* Alle Figuren im gleichen Massstab, solange sie Platz haben */
 .ff__bild { display: block; width: min(100%, var(--vb) * var(--ff-mass, 1.25px), var(--ff-hoch, 270px) * var(--vb) / var(--vh)); height: auto; overflow: visible; }
-.ff__bild--wischen { touch-action: none; }
+.ff__bild--wischen { touch-action: none; user-select: none; -webkit-user-select: none; }
 .ff__flaeche { fill: color-mix(in srgb, var(--aufg-antwort-a-1) 42%, var(--aufg-karte)); }
 .ff__beet { fill: color-mix(in srgb, var(--aufg-antwort-b-1) 62%, var(--aufg-karte)); }
+.ff__drittes { fill: color-mix(in srgb, var(--aufg-antwort-c-1) 62%, var(--aufg-karte)); }
+.ff__loch { fill: none; stroke: var(--aufg-frage-text); stroke-width: 2.5; stroke-dasharray: 7 6; opacity: 0.6; }
+.ff__schnitt { stroke: var(--aufg-frage-text); stroke-width: 3; stroke-dasharray: 7 7; opacity: 0.75; }
+.ff__schnitt--an { stroke: var(--aufg-gold-1); stroke-width: 7; stroke-dasharray: none; opacity: 1; }
+.ff__name { font-size: 24px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-frage-text); pointer-events: none; }
+.ff__name--lang { font-size: 19px; }
 .ff__rand, .ff__umriss { fill: none; stroke: var(--aufg-frage-text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .ff__rand--hell { stroke: var(--aufg-gold-1); stroke-width: 7; }
 .ff__innen { stroke: var(--aufg-frage-text); stroke-width: 2.5; stroke-dasharray: 7 6; }
 .ff__innen--hell { stroke: var(--aufg-falsch); stroke-width: 5; }
-.ff__text { font-size: 22px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-frage-text); }
+.ff__text { font-size: var(--ff-schrift, 22px); font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--aufg-frage-text); }
 .ff__text--hell { fill: var(--aufg-gold-text); }
 .ff__ziel { stroke: transparent; stroke-width: 30; stroke-linecap: butt; pointer-events: stroke; cursor: pointer; outline: none; }
 .ff__ziel:hover, .ff__ziel:focus-visible { stroke: color-mix(in srgb, var(--aufg-gold-1) 30%, transparent); }

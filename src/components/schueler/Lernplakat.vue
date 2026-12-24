@@ -12,6 +12,7 @@ import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
+import { MERKSATZ_FLAECHE } from '../../api/lernenSek2L4Flaeche'
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
 import { packungBild } from '../../api/lernenSek2L3Klammer'
@@ -135,6 +136,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Zuerst 4 + 2 rechnen, weil es vorne steht.', ja: 'Die 2 gehört zur Klammer. Zuerst Klammer, dann ⋅, dann +.' },
       { nein: 'Bei 3n für n = 4 die Zahl 34 schreiben.', ja: '3n heisst: 3 und n mit ⋅ verbinden. 3 ⋅ 4 = 12.' },
+    ],
+  },
+  'tv-5-4-flaeche': {
+    titel: 'Zusammengesetzte Flächen',
+    satz: MERKSATZ_FLAECHE,
+    chips: [],
+    bild: 'figur',
+    figur: anbau('n', 3, 2, 2, { namen: [[0.5, 0, 1.5, '3n'], [1, 1, 2, '4']], term: 'Fläche: 3n+4' }),
+    schritte: [
+      { text: 'Zerschneide die Figur in Rechtecke.' },
+      { text: 'Rechne bei jedem Teil Länge ⋅ Breite.', rechnung: '3n und 2 ⋅ 2 = 4' },
+      { text: 'Zähle die Teile zusammen.', rechnung: '3n+4' },
+      { text: 'Fehlt ein Stück, rechnest du das ganze Rechteck und ziehst das Stück ab.', rechnung: '3n−4' },
+    ],
+    fehler: [
+      { nein: 'Nur die Seite rechnen: 3n+2.', ja: 'Die Fläche des Quadrats ist 2 ⋅ 2 = 4.' },
+      { nein: 'Alles zusammenfassen: 7n.', ja: 'Zahlen mit n und Zahlen ohne n bleiben getrennt: 3n+4.' },
     ],
   },
   'tv-5-4-umfang': {
