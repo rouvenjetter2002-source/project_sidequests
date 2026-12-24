@@ -4,8 +4,10 @@
   Ab Level 2: ordnen, passende Zahlen antippen, Zahlen aus Karten bauen, den Frosch spiegeln, zwei Zahlen finden.
   Ab Level 3: Lift fahren, eine Buchung bestimmen, einen Sprung zeichnen.
   Ab Level 4: Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen mit gleichem Ergebnis verbinden.
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts bis negativStufe4.ts.
+  Ab Level 5: eine Reihe von Rechnungen fortsetzen, Anzahlen antippen, zwei Karten mit einem Produkt finden.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in NegativSpiel.vue, die Aufgaben stehen in negativStufe1.ts bis negativStufe5.ts.
 */
+import { tausender } from './zahlAnzeige'
 import type { SpielPruefung } from './grundStufe1'
 
 export interface NFehler { wert: number; text: string }
@@ -16,11 +18,13 @@ export interface NSzene { art: 'meer' | 'baum' | 'haus'; oben: number; unten: nu
 /** Plättchen zum Ausprobieren über dem Feld. «paare»: Berühren nimmt ein Paar weg. «weg»: Berühren nimmt ein Plättchen weg.
     «dazu»: So viele Paare braucht es vorher (dann gibt es den Knopf dafür). «nimm»: So viele Minus kommen am Schluss weg */
 export interface NPlaettchen { plus: number; minus: number; tut: 'paare' | 'weg'; dazu?: number; nimm?: number }
+/** Maschine: links geht eine Zahl hinein, rechts kommt eine heraus. null: Diese Zahl ist gesucht */
+export interface NMaschine { rechnung: string; ein: number | null; aus: number | null }
 export type NegativSpiel =
   /** Säule einstellen. «jede»: Jede so vielte Zahl ist angeschrieben. «start»: So steht die Säule am Anfang */
   | { art: 'nThermometer'; von: number; bis: number; jede: number; start: number; wert: number; fehler: NFehler[]; tipp: string }
-  /** «strahl»: Zahlenstrahl mit einem Strich pro Zahl über den Feldern. «sprung»: Dieser Sprung ist schon gemacht. «auszug»: Zeilen eines Kontoauszugs. «mauer»: 3 Steine unten, 2 in der Mitte, 1 oben; in den leeren (null) stehen die Felder der Reihe nach */
-  | { art: 'nZahlen'; szene?: NSzene; strahl?: { von: number; bis: number; schrift: number[]; sprung?: [number, number] }; auszug?: [string, number][]; plaettchen?: NPlaettchen; mauer?: (number | null)[]; felder: NFeld[]; tipp: string }
+  /** «strahl»: Zahlenstrahl mit einem Strich pro Zahl über den Feldern. «sprung»: Dieser Sprung ist schon gemacht. «auszug»: Zeilen eines Kontoauszugs. «mauer»: 3 Steine unten, 2 in der Mitte, 1 oben; in den leeren (null) stehen die Felder der Reihe nach. «reihe»: Rechnungen untereinander, bei null steht ein Feld. «schalter»: So oft schaltet die Lampe um, sie beginnt bei Plus */
+  | { art: 'nZahlen'; szene?: NSzene; strahl?: { von: number; bis: number; schrift: number[]; sprung?: [number, number]; /** Abstand der Striche, sonst 1 */ strich?: number }; auszug?: [string, number][]; plaettchen?: NPlaettchen; mauer?: (number | null)[]; reihe?: [string, number | null][]; schalter?: number; maschine?: NMaschine; felder: NFeld[]; tipp: string }
   /** Antippen, wo die Null ist (nur in den Erklärungen). Die Zeilen stehen von oben nach unten */
   | { art: 'nTippen'; szene?: NSzene; zeilen: string[]; richtig: number; tipp: string }
   /** Wäscheleine mit Haken von «von» bis «bis». «da»: Diese Zahlen hängen schon. Eingaben: pro Kärtchen die Zahl seines Hakens */
@@ -36,7 +40,7 @@ export type NegativSpiel =
   /** Der Frosch sitzt bei «sitzt». Das Kind setzt ihn auf die andere Seite des Spiegels bei der Null */
   | { art: 'nSpiegel'; von: number; bis: number; sitzt: number; wert: number }
   /** Zwei Zahlen finden, die Reihenfolge ist egal. «einzeln»: Tipp, wenn genau eine stimmt */
-  | { art: 'nPaar'; werte: [number, number]; fehler: { werte: [number, number]; text: string }[]; einzeln: string; tipp: string }
+  | { art: 'nPaar'; werte: [number, number]; fehler: { werte: [number, number]; text: string }[]; einzeln: string; tipp: string; /** Gesucht über Produkt und Summe: Der Tipp rechnet mit den eingetippten Zahlen nach */ produkt?: number }
   /** Haus mit einem Stockwerk pro Zahl. Das Kind stellt den Lift ein, am Anfang steht er bei «start» */
   | { art: 'nLift'; von: number; bis: number; start: number; wert: number; fehler: NFehler[]; tipp: string }
   /** Was ist zwischen zwei Kontoständen passiert? Eingaben: «einbezahlt» oder «ausgegeben», Betrag */
@@ -47,9 +51,19 @@ export type NegativSpiel =
   | { art: 'nLegen'; anzahl: number; wert: number }
   /** Rechnungen mit dem gleichen Ergebnis zu Paaren verbinden. Eingaben: pro Karte die Nummer ihres Paars */
   | { art: 'nVerbinden'; karten: { text: string; wert: number; /** Tipp, wenn diese Karte falsch verbunden ist */ tipp?: string }[] }
+  /** «anzahl» Zahlen werden multipliziert. Wie viele davon dürfen negativ sein? Alle passenden Anzahlen antippen. Eingaben: pro Anzahl «x» oder nichts */
+  | { art: 'nAnzahl'; anzahl: number; positiv: boolean }
+  /** Die zwei Karten mit diesem Produkt antippen. Eingaben: pro Karte «x» oder nichts */
+  | { art: 'nKarten'; karten: number[]; produkt: number }
 
-/** Alle Zahlen, die bei «nAuswahl» zur Auswahl stehen */
-export const auswahlZahlen = (s: { von: number; bis: number }): number[] => Array.from({ length: s.bis - s.von + 1 }, (_, i) => s.von + i)
+/** Alle Zahlen, die zum Antippen zur Auswahl stehen */
+export const auswahlZahlen = (s: Extract<NegativSpiel, { art: 'nAuswahl' | 'nAnzahl' | 'nKarten' }>): number[] => {
+  if (s.art === 'nKarten') return s.karten
+  const [von, bis] = s.art === 'nAnzahl' ? [0, s.anzahl] : [s.von, s.bis]
+  return Array.from({ length: bis - von + 1 }, (_, i) => von + i)
+}
+/** Nach einem Rechenzeichen steht eine negative Zahl in Klammern: 5 + (−3) */
+export const klammer = (n: number): string => (n < 0 ? `(${mz(n)})` : String(n))
 /** Zahl mit richtigem Minuszeichen: −4 */
 export const mz = (n: number): string => (n < 0 ? `−${-n}` : String(n))
 /** Eingabe als ganze Zahl: Minus als «−», «-» oder «–», ein Plus davor schadet nicht */
@@ -62,7 +76,7 @@ export function spielStartN(s: NegativSpiel): string[] {
   switch (s.art) {
     case 'nZahlen': return s.felder.map(() => '')
     case 'nHaengen': case 'nOrdnen': return s.karten.map(() => '')
-    case 'nAuswahl': return auswahlZahlen(s).map(() => '')
+    case 'nAuswahl': case 'nAnzahl': case 'nKarten': return auswahlZahlen(s).map(() => '')
     case 'nBauen': return ['', '', '']
     case 'nPaar': case 'nBuchung': return ['', '']
     case 'nSprung': return s.offen ? ['', ''] : ['']
@@ -78,6 +92,8 @@ export function spielLoesungN(s: NegativSpiel): string[] {
     case 'nTippen': return [String(s.richtig)]
     case 'nOrdnen': return [...s.karten].sort((a, b) => a - b).map(mz)
     case 'nAuswahl': return auswahlZahlen(s).map((z) => (z > s.unter && z < s.ueber ? 'x' : ''))
+    case 'nAnzahl': return auswahlZahlen(s).map((n) => ((n % 2 === 0) === s.positiv ? 'x' : ''))
+    case 'nKarten': return s.karten.map((a, i) => (s.karten.some((b, j) => i !== j && a * b === s.produkt) ? 'x' : ''))
     case 'nBauen': return [s.wert < 0 ? '−' : '', ...String(Math.abs(s.wert))]
     case 'nPaar': return s.werte.map(mz)
     case 'nBuchung': return [s.nachher > s.vorher ? 'einbezahlt' : 'ausgegeben', String(Math.abs(s.nachher - s.vorher))]
@@ -87,7 +103,7 @@ export function spielLoesungN(s: NegativSpiel): string[] {
     default: return [mz(s.wert)]
   }
 }
-export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => s.art === 'nAuswahl' ? ein.includes('x') : s.art === 'nLegen' ? ein.some((x) => Number(x) > 0) : s.art === 'nVerbinden' ? ein.every((x) => !!x) : s.art === 'nBauen' ? !!ein[1] && !!ein[2] : s.art === 'nBuchung' ? !!ein[0] && !Number.isNaN(liesGanz(ein[1])) : ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesGanz(x)))
+export const spielBereitN = (s: NegativSpiel, ein: string[]): boolean => s.art === 'nAuswahl' || s.art === 'nAnzahl' ? ein.includes('x') : s.art === 'nKarten' ? ein.filter(Boolean).length === 2 : s.art === 'nLegen' ? ein.some((x) => Number(x) > 0) : s.art === 'nVerbinden' ? ein.every((x) => !!x) : s.art === 'nBauen' ? !!ein[1] && !!ein[2] : s.art === 'nBuchung' ? !!ein[0] && !Number.isNaN(liesGanz(ein[1])) : ein.length === spielStartN(s).length && ein.every((x) => !Number.isNaN(liesGanz(x)))
 export function spielTextN(s: NegativSpiel, ein: string[]): string {
   switch (s.art) {
     case 'nThermometer': return `${ein[0]} °C`
@@ -96,6 +112,8 @@ export function spielTextN(s: NegativSpiel, ein: string[]): string {
     case 'nHaengen': return s.karten.every((k, i) => liesGanz(ein[i]) === k) ? `${s.karten.map(mz).join(', ')} am richtigen Haken` : s.karten.map((k, i) => `${mz(k)} am Haken für ${ein[i]}`).join(', ')
     case 'nOrdnen': return ein.map((x) => `${x} °C`).join(', ')
     case 'nAuswahl': return auswahlZahlen(s).filter((_, i) => ein[i]).map(mz).join(', ')
+    case 'nAnzahl': return ein.flatMap((x, i) => (x ? [String(i)] : [])).join(', ')
+    case 'nKarten': return s.karten.filter((_, i) => ein[i]).map(mz).join(' und ')
     case 'nBauen': return ein.join('')
     case 'nPaar': return ein.join(' und ')
     case 'nFrosch': case 'nSpiegel': return ein[0]
@@ -139,7 +157,24 @@ function pruefePaar(s: Extract<NegativSpiel, { art: 'nPaar' }>, w: number[]): Sp
   /* Zweimal die gleiche Zahl: Nur die erste zählt */
   const marken = w.map((x, i) => ((s.werte as number[]).includes(x) && w.indexOf(x) === i ? 'richtig' as const : 'fast' as const))
   if (gleich(w, s.werte)) return { richtig: true, rueck: '', marken }
+  if (s.produkt !== undefined) {
+    const [a, b] = w, summe = s.werte[0] + s.werte[1], mal = `${mz(a)} ⋅ ${klammer(b)}`, plus = `${mz(a)} + ${klammer(b)}`
+    const rueck = a * b === s.produkt ? `Das Produkt stimmt. Rechne auch die Summe: ${plus} gibt ${mz(a + b)}.`
+      : a * b === -s.produkt ? `Das Produkt ist ${mz(a * b)} und nicht ${mz(s.produkt)}. Haben beide Zahlen das gleiche Vorzeichen?`
+        : a + b === summe ? `Die Summe stimmt. Rechne auch das Produkt: ${mal} gibt ${tausender(a * b)}.` : `Rechne nach: ${mal} gibt ${tausender(a * b)}. Das Produkt soll aber ${mz(s.produkt)} sein.`
+    return { richtig: false, rueck, marken: ['fast', 'fast'] }
+  }
   return { richtig: false, rueck: s.fehler.find((f) => gleich(w, f.werte))?.text ?? (marken.includes('richtig') ? s.einzeln : s.tipp), marken }
+}
+
+function pruefeAnzahl(s: Extract<NegativSpiel, { art: 'nAnzahl' }>, ein: string[]): SpielPruefung {
+  const l = spielLoesungN(s), marken = ein.map((x, i) => (!x ? '' as const : l[i] ? 'richtig' as const : 'fast' as const))
+  if (l.every((x, i) => x === ein[i])) return { richtig: true, rueck: '', marken }
+  return { richtig: false, rueck: marken.includes('fast') ? 'Eine Anzahl passt nicht. Schalte in Gedanken für jede negative Zahl einmal um.' : 'Es fehlt noch etwas. Hast du jede Anzahl geprüft?', marken }
+}
+function pruefeKarten(s: Extract<NegativSpiel, { art: 'nKarten' }>, ein: string[]): SpielPruefung {
+  const [a, b] = s.karten.filter((_, i) => ein[i]), gut = a * b === s.produkt
+  return { richtig: gut, rueck: gut ? '' : `${mz(a)} ⋅ ${klammer(b)} gibt ${tausender(a * b)}. Das Produkt soll aber ${mz(s.produkt)} sein.`, marken: ein.map((x) => (!x ? '' : gut ? 'richtig' : 'fast')) }
 }
 
 function pruefeLegen(s: Extract<NegativSpiel, { art: 'nLegen' }>, ein: string[]): SpielPruefung {
@@ -157,6 +192,8 @@ function pruefeVerbinden(s: Extract<NegativSpiel, { art: 'nVerbinden' }>, ein: s
 /** Stimmt die Eingabe? Wenn nicht: ein Tipp zum Fehler, der die Lösung nicht verrät */
 export function pruefeSpielN(s: NegativSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'nAuswahl') return pruefeAuswahl(s, ein)
+  if (s.art === 'nAnzahl') return pruefeAnzahl(s, ein)
+  if (s.art === 'nKarten') return pruefeKarten(s, ein)
   if (s.art === 'nLegen') return pruefeLegen(s, ein)
   if (s.art === 'nVerbinden') return pruefeVerbinden(s, ein)
   if (s.art === 'nPaar') return pruefePaar(s, ein.map((x) => liesGanz(x)))

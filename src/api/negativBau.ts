@@ -40,6 +40,13 @@ export type NBild =
   | { art: 'plaettchen'; plus: number; minus: number; tut: 'dazu' | 'weg' | 'paare' | 'ruhig'; p?: number; m?: number }
   /** Zahlenmauer wie bei «nZahlen». Danach füllt sich der Stein «neu» und seine Nachbarn leuchten */
   | { art: 'mauer'; steine: (number | null)[]; neu: number; wert: number; /** Diese Steine leuchten */ dabei: number[] }
+  /** Rechnungen untereinander, links die Rechnung, rechts das Ergebnis. Zeilen ab Nummer «ab» erscheinen erst danach. «plus»: Danach steht zwischen den Zeilen, wie viel dazukommt.
+      «zu»: Die Ergebnisse sind zuerst verdeckt. «loch»: Diese Zeile sieht zuerst anders aus. «gut»: Diese Zeile leuchtet am Schluss */
+  | { art: 'tafel'; zeilen: [string, string][]; ab?: number; plus?: string; zu?: boolean; loch?: [number, string]; gut?: number }
+  /** Lampe auf Plus. Danach leuchten die Minus der Rechnung auf («zaehlen»), oder die Lampe schaltet n-mal um. «fertig»: Sie steht schon richtig */
+  | { art: 'schalter'; term: string; n: number; tut: 'zaehlen' | 'schalten' | 'fertig'; /** Der Term erscheint erst nach der Antwort */ zu?: boolean }
+  /** Danach läuft eine Zahl durch die Maschine: vorwärts, oder rückwärts von rechts nach links. «still»: Es läuft nichts, und die gesuchte Zahl bleibt verdeckt */
+  | { art: 'maschine'; rechnung: string; ein: number; aus: number; gesucht: 'ein' | 'aus'; lauf: 'vor' | 'rueck' | 'still' }
 
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }

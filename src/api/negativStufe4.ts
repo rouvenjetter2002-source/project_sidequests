@@ -5,19 +5,18 @@ import type { ErkKarte } from './erklaerungKarte'
 import { von } from './grundStufe1'
 import { feld, sammle, waehle, wk, zahlwort, zk, type NBild, type NErzeuger } from './negativBau'
 import { sicht } from './negativStufe3'
-import { mz, type NFeld } from './negativSpiel'
+import { klammer, mz, type NFeld } from './negativSpiel'
 
-/** Nach dem Rechenzeichen stehen negative Zahlen in Klammern: 5 + (−3). Die Rechnung bricht am Zeilenende nicht um */
-const k = (n: number) => (n < 0 ? `(${mz(n)})` : String(n))
-const term = (a: number, op: '+' | '−', b: number) => `${mz(a)} ${op} ${k(b)}`
-const fest = (t: string) => t.replace(/ /g, '\u00a0')
+export const term = (a: number, op: '+' | '−' | '⋅' | '÷', b: number) => `${mz(a)} ${op} ${klammer(b)}`
+/** Die Rechnung bricht am Zeilenende nicht um */
+export const fest = (t: string) => t.replace(/ /g, '\u00a0')
 const paare = (n: number) => zahlwort(n, 'Paar', 'Paare')
 const minusP = (n: number) => zahlwort(n, 'Minus-Plättchen', 'Minus-Plättchen')
 const plusP = (n: number) => zahlwort(n, 'Plus-Plättchen', 'Plus-Plättchen')
 /** Kommt die Zahl im Text vor? Dann würde der Tipp die Lösung verraten */
-const nennt = (t: string, n: number) => ((t.match(/−?\d+/g) ?? []) as string[]).includes(mz(n))
+export const nennt = (t: string, n: number) => ((t.match(/−?\d+/g) ?? []) as string[]).includes(mz(n))
 /** Tipps, in denen die Lösung stehen würde, fallen weg */
-const sauber = (name: string, wert: number, vorzeichen: string, l: [number, string][]) => feld(name, wert, vorzeichen, l.filter(([, t]) => !nennt(t, wert)))
+export const sauber = (name: string, wert: number, vorzeichen: string, l: [number, string][]) => feld(name, wert, vorzeichen, l.filter(([, t]) => !nennt(t, wert)))
 /** Plättchen einer Zahl: [Plus, Minus] */
 const legt = (n: number): [number, number] => [Math.max(n, 0), Math.max(-n, 0)]
 const pl = (plus: number, minus: number, tut: Extract<NBild, { art: 'plaettchen' }>['tut'], p = 0, m = 0): NBild => ({ art: 'plaettchen', plus, minus, tut, p, m })

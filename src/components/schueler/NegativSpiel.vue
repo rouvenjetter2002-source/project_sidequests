@@ -2,7 +2,8 @@
 /* Handlungen zu «Negative Zahlen»: Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen,
    Zahlen ordnen und bauen, passende Zahlen antippen, den Frosch spiegeln,
    den Lift einstellen, eine Buchung bestimmen, einen Sprung zeichnen,
-   Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen verbinden.
+   Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen verbinden,
+   eine Reihe fortsetzen, die Lampe umschalten, passende Anzahlen oder Karten antippen.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
@@ -12,7 +13,10 @@ import NegativKarten from './NegativKarten.vue'
 import NegativLegen from './NegativLegen.vue'
 import NegativLeine from './NegativLeine.vue'
 import NegativMauer from './NegativMauer.vue'
+import NegativMaschine from './NegativMaschine.vue'
 import NegativPlaettchen from './NegativPlaettchen.vue'
+import NegativReihe from './NegativReihe.vue'
+import NegativSchalter from './NegativSchalter.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativSpiegel from './NegativSpiegel.vue'
 import NegativSprung from './NegativSprung.vue'
@@ -32,8 +36,19 @@ function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLEle
 
 /* ---------- Zahlenfelder ---------- */
 const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' ? [{ name: 'Zahl', einheit: '' }] : []))
-/** Zahlenmauer: Welches Feld steht in diesem Stein? */
+/** Zahlenmauer und Reihe: Welches Feld steht in diesem Stein oder in dieser Zeile? */
 const imStein = (m: (number | null)[], stein: number) => m.slice(0, stein).filter((x) => x === null).length
+const reihe = computed(() => (s.value.art === 'nZahlen' ? s.value.reihe : undefined))
+const inZeile = (zeile: number) => imStein(reihe.value!.map((z) => z[1]), zeile)
+const auswahl = computed(() => (s.value.art === 'nAuswahl' || s.value.art === 'nAnzahl' || s.value.art === 'nKarten' ? auswahlZahlen(s.value) : null))
+/** Bei den Karten sind höchstens zwei gewählt: Die dritte löst die ältere ab */
+const zuletzt = ref(-1)
+function tippe(i: number) {
+  if (props.ein[i]) { setze(i, ''); return }
+  const voll = s.value.art === 'nKarten' && props.ein.filter(Boolean).length === 2
+  emit('aendern', props.ein.map((x, k) => (k === i ? 'x' : voll && k !== zuletzt.value ? '' : x)))
+  zuletzt.value = i
+}
 /* ---------- Thermometer: Vor dem ersten Ziehen steht die Säule irgendwo ---------- */
 const temperatur = computed(() => (s.value.art === 'nThermometer' ? (props.ein[0] ? liesGanz(props.ein[0]) : s.value.start) : 0))
 const grad = (v: number) => { if (props.gesperrt || s.value.art !== 'nThermometer') return; const w = mz(Math.min(s.value.bis, Math.max(s.value.von, v))); if (w !== props.ein[0]) setze(0, w) }
@@ -122,8 +137,8 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       hilfe="Tippe die Karten an oder ziehe sie. Die Minuskarte darf liegen bleiben." @aendern="(e) => emit('aendern', e)"
     />
 
-    <div v-else-if="s.art === 'nAuswahl'" class="ns-auswahl" role="group" aria-label="Zahlen zur Auswahl">
-      <button v-for="(n, i) in auswahlZahlen(s)" :key="n" type="button" class="ns-zahl" :class="[{ 'ns-zahl--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ mz(n) }}</button>
+    <div v-else-if="auswahl" class="ns-auswahl" role="group" aria-label="Zahlen zur Auswahl">
+      <button v-for="(n, i) in auswahl" :key="n" type="button" class="ns-zahl" :class="[{ 'ns-zahl--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="tippe(i)">{{ mz(n) }}</button>
     </div>
 
     <NegativLegen v-else-if="s.art === 'nLegen'" :plus="Number(ein[0])" :minus="Number(ein[1])" :marken="[marke(0), marke(1)]" :gesperrt="gesperrt" @setze="(i, n) => setze(i, String(n))" />
@@ -136,6 +151,16 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       </template>
     </NegativMauer>
 
+    <NegativReihe v-else-if="reihe && s.art === 'nZahlen'" :zeilen="reihe.map((z) => z[0])">
+      <template #rechts="{ zeile }">
+        <template v-if="reihe[zeile][1] !== null">{{ mz(reihe[zeile][1]!) }}</template>
+        <template v-else>
+          <VorzeichenKnopf :model-value="ein[inZeile(zeile)] ?? ''" :name="reihe[zeile][0]" :gesperrt="gesperrt" @update:model-value="(w) => setze(inZeile(zeile), w)" />
+          <input type="text" inputmode="numeric" autocomplete="off" :aria-label="reihe[zeile][0]" :value="ein[inZeile(zeile)]" :disabled="gesperrt" :class="marke(inZeile(zeile))" @input="zahl($event, inZeile(zeile))" />
+        </template>
+      </template>
+    </NegativReihe>
+
     <NegativSpiegel v-else-if="s.art === 'nSpiegel'" :von="s.von" :bis="s.bis" :sitzt="s.sitzt" :wert="ein[0] ? liesGanz(ein[0]) : null" :lebt="!gesperrt" :marke="marke(0)" @setze="(w) => setze(0, mz(w))" />
 
     <template v-else>
@@ -145,7 +170,9 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
         <dt class="ns-neu">Neuer Stand</dt><dd class="ns-neu">?</dd>
       </dl>
       <NegativPlaettchen v-if="s.art === 'nZahlen' && s.plaettchen" v-bind="s.plaettchen" :gesperrt="gesperrt" />
-      <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="1" :schrift="s.strahl.schrift" :boegen="s.strahl.sprung ? [s.strahl.sprung] : []" :froesche="s.strahl.sprung ? [{ x: s.strahl.sprung[1] }] : []" alt="Zahlenstrahl" flach />
+      <NegativSchalter v-if="s.art === 'nZahlen' && s.schalter !== undefined" :n="s.schalter" :gesperrt="gesperrt" />
+      <NegativMaschine v-if="s.art === 'nZahlen' && s.maschine" :rechnung="s.maschine.rechnung" :ein="s.maschine.ein === null ? '?' : mz(s.maschine.ein)" :aus="s.maschine.aus === null ? '?' : mz(s.maschine.aus)" :alt="`Maschine: ${s.maschine.rechnung}`" />
+      <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="s.strahl.strich ?? 1" :schrift="s.strahl.schrift" :boegen="s.strahl.sprung ? [s.strahl.sprung] : []" :froesche="s.strahl.sprung ? [{ x: s.strahl.sprung[1] }] : []" alt="Zahlenstrahl" flach />
       <NegativStrahl v-if="s.art === 'nFrosch'" :von="s.strich ? s.von : s.von - (s.bis - s.von) * 0.06" :bis="s.strich ? s.bis : s.bis + (s.bis - s.von) * 0.06" :strich="s.strich" :schrift="s.schrift" :froesche="[{ x: s.wert }]" flach />
       <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1 }">
         <div v-for="(f, i) in felder" :key="f.name" class="ns-antwort">
