@@ -92,7 +92,7 @@ export const halbEcken = (q: Halb): Z[] => ECKEN[q.e].map(([a, b]): Z => [q.x + 
 
 /* ---------- Umriss mit beschrifteten Seiten ---------- */
 /** Ecken im Uhrzeigersinn. «lab»: Schrift an der Seite, die bei dieser Ecke beginnt */
-export interface FSkizze { ecken: Z[]; lab: [number, string][] }
+export interface FSkizze { ecken: Z[]; lab: [number, string][]; /** Bei dieser Ecke steht das Zeichen für den rechten Winkel */ recht?: number }
 export const ecken = (l: Z[]): Z[] => seiten(l).map((s) => s.a)
 /** Nummer der Seite, die ganz unten, links oder rechts liegt */
 export function aussen(e: Z[], wo: 'unten' | 'links' | 'rechts'): number {
@@ -137,6 +137,34 @@ export function stuecke(l: Z[], t: string | undefined): Z[][] {
   return alle
 }
 export const istRechteck = (l: Z[]) => { const m = masse({ ganz: l }); return m.b * m.h === l.length }
+
+/* ---------- Dreiecke auf Gitterpunkten ---------- */
+export const dreieck = (a: Z, b: Z, c: Z) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
+/** Der Punkt auf der Geraden ab, der p am nächsten liegt (Fusspunkt der Höhe) */
+export function fusspunkt(p: Z, a: Z, b: Z): Z {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)
+  return [a[0] + dx * t, a[1] + dy * t]
+}
+/** Zeichen für den rechten Winkel bei p, zwischen den Richtungen nach a und nach b («g»: Seitenlänge) */
+export function rechterWinkel(p: Z, a: Z, b: Z, g: number): string {
+  const r = (q: Z): Z => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[0] - p[0]) / n) * g, ((q[1] - p[1]) / n) * g] }, u = r(a), v = r(b)
+  return `M${p[0] + u[0]} ${p[1] + u[1]}L${p[0] + u[0] + v[0]} ${p[1] + u[1] + v[1]}L${p[0] + v[0]} ${p[1] + v[1]}`
+}
+
+/** Die drei Dreiecke zwischen dem Dreieck und dem Rechteck rundherum, wenn eine Ecke des Dreiecks in einer Ecke des Rechtecks liegt */
+export function eckenRundherum(d: Z[]): { b: number; h: number; teile: Z[][] } | null {
+  const xs = d.map((p) => p[0]), ys = d.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  for (let i = 0; i < 3; i++) {
+    const p = d[i], [q, r] = [d[(i + 1) % 3], d[(i + 2) % 3]]
+    if ((p[0] !== x0 && p[0] !== x1) || (p[1] !== y0 && p[1] !== y1)) continue
+    const gx = p[0] === x0 ? x1 : x0, gy = p[1] === y0 ? y1 : y0
+    for (const [s, t] of [[q, r], [r, q]]) if (s[0] === gx && t[1] === gy) {
+      const teile: Z[][] = [[p, [gx, p[1]], s], [s, [gx, gy], t], [t, [p[0], gy], p]]
+      if (teile.every(([a, b, c]) => dreieck(a, b, c) > 0)) return { b: x1 - x0, h: y1 - y0, teile }
+    }
+  }
+  return null
+}
 
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
