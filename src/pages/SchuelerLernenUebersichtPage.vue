@@ -127,21 +127,13 @@ const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
 /** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
 const standText = (t: ThemaMitLektionen) => (!t.anzahl ? materialienText(t.materialien) : t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
-const anzahlLektionen = computed(() => alle.value.reduce((a, t) => a + t.anzahl, 0))
 const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefangen, 0))
 </script>
 
 <template>
   <div class="lernen">
-    <header class="hero farbe-tuerkis">
-            <div class="hero__text">
-        <h1>Lernen</h1>
-        <p>Schritt für Schritt verstehen. Du bestimmst das Tempo.</p>
-      </div>
-      <div v-if="geladen && anzahlLektionen" class="hero__stand">
-        <span class="hero__zahl">{{ anzahlAngefangen }} von {{ anzahlLektionen }}</span>
-        <span class="hero__klein">Lektionen angefangen</span>
-      </div>
+    <header class="kopf">
+      <h1>Lernen</h1>
     </header>
 
     <button v-if="weiterFarbig" type="button" class="stein weiter" :class="farbKlasse(weiterFarbig.farbe)" :style="farbStil(weiterFarbig.farbe)" @click="router.push(weiterFarbig.pfad)">
@@ -170,7 +162,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
       <div class="kacheln">
         <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-          <span class="stein__fuss">{{ standText(t) }}</span>
+          <span class="stein__fuss"><span class="thema__stand">{{ standText(t) }}</span><span v-if="t.prozent > 0" class="thema__balken" aria-hidden="true"><span :style="{ width: `${t.prozent}%` }" /></span></span>
         </button>
       </div>
     </section>
@@ -194,63 +186,10 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 28px 0 56px;
+  padding: 12px 0 56px;
 }
 
-.hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  min-height: 190px;
-  padding: 28px 44px;
-  box-sizing: border-box;
-  border-radius: var(--stein-radius);
-  color: var(--farbe-text-hell);
-  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
-  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
-}
-
-.hero__text h1 {
-  margin: 0;
-  font-size: 76px;
-  line-height: 1.05;
-  font-weight: 700;
-  text-shadow: var(--stein-text-schatten);
-}
-
-.hero__text p {
-  margin: 8px 0 0;
-  font-size: 24px;
-  font-weight: 600;
-  opacity: 0.95;
-  text-shadow: var(--stein-text-schatten);
-}
-
-.hero__stand {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 16px 28px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--k3) 84%, #000);
-}
-
-.hero__zahl {
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.hero__klein {
-  font-size: 18px;
-  font-weight: 600;
-  opacity: 0.95;
-}
+.kopf h1 { margin: 0; font-size: 50px; line-height: 1; }
 
 .weiter {
   flex-direction: row;
@@ -361,7 +300,10 @@ h2 {
   gap: 24px;
 }
 
-.thema { min-height: 200px; cursor: pointer; }
+.thema { min-height: 220px; cursor: pointer; }
+.thema__stand { flex: none; }
+.thema__balken { flex: 1; height: 10px; margin-left: 10px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--k3) 55%, #000); }
+.thema__balken span { display: block; height: 100%; border-radius: inherit; background: var(--farbe-text-hell); }
 .thema .stein__name { font-size: 32px; }
 
 @media (max-width: 1100px) {
@@ -369,19 +311,14 @@ h2 {
 }
 
 @media (max-width: 760px) {
-  .lernen { gap: 20px; padding-top: 20px; }
-  .hero { min-height: 0; padding: 22px 22px; gap: 16px; }
-  .hero__text h1 { font-size: 48px; }
-  .hero__text p { font-size: 19px; }
-  .hero__stand { align-self: stretch; flex-direction: row; justify-content: center; gap: 10px; padding: 12px 16px; }
-  .hero__zahl { font-size: 26px; }
-  .hero__klein { font-size: 16px; }
+  .lernen { gap: 20px; padding-top: 8px; }
+  .kopf h1 { font-size: 32px; }
   .weiter { padding: 16px 18px; }
   .weiter__titel { font-size: 26px; }
   .weiter__unter { font-size: 17px; }
   h2 { font-size: 26px; }
-  .kacheln { gap: 14px; }
+  .kacheln { grid-template-columns: 1fr; gap: 14px; }
   .thema { min-height: 128px; }
-  .thema .stein__name { font-size: 20px; }
+  .thema .stein__name { font-size: 26px; }
 }
 </style>
