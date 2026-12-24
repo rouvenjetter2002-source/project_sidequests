@@ -128,7 +128,7 @@ function setzen(i: number, wert: boolean) {
 .cf__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .cf__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
 .cf__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.cf__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
+.cf__option--e { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .cf__option:hover { transform: translateY(-2px); filter: brightness(1.05); }
 .cf__option:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
 .cf__option--gewaehlt { outline: 5px solid var(--aufg-chip-akzent); outline-offset: 3px; }

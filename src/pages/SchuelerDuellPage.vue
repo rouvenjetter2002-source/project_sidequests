@@ -107,14 +107,27 @@ async function herausfordern() {
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }, { name: 'Duell' }]" />
     <header class="titel">
       <h1>Duell</h1>
-      <p>{{ thema.name }} · 10 Aufgaben, richtig und schnell gewinnt</p>
+      <p>10 Aufgaben, richtig und schnell gewinnt</p>
     </header>
 
     <div ref="arena" class="arena-platz">
       <DuellArena :gegner-name="der?.name" :gegner-ausruestung="der?.ausruestung" :unter-ich="`Level ${thema.stufe}`" :unter-gegner="gegnerLevel" />
     </div>
 
-    <section class="kasten" aria-label="Einsatz wählen">
+    <section ref="liste" aria-label="Gegner wählen">
+      <h2>Gegner wählen</h2>
+      <p v-if="!echtesKind" class="hinweis">Als Test-Kind kannst du niemanden herausfordern. Duelle spielen echte Kinder aus einer Klasse.</p>
+      <p v-if="gegner.length === 0" class="hinweis">Noch niemand aus deiner Klasse ist da. Sobald andere Kinder dabei sind, kannst du sie hier herausfordern.</p>
+      <div v-else class="gegner">
+        <button v-for="g in gegner" :key="g.id" type="button" class="g" :class="{ 'g--an': g.id === gewaehlt }" :aria-pressed="g.id === gewaehlt" @click="waehlen(g.id)">
+          <img v-if="bild(g)" :src="bild(g)" alt="" />
+          <FigurPlatzhalter v-else />
+          <b>{{ g.name }}</b>
+        </button>
+      </div>
+    </section>
+
+    <section class="kasten" :class="{ 'kasten--wartet': !der }" aria-label="Einsatz wählen">
       <div v-if="reicht" class="einsatz">
         <span class="einsatz__titel">Einsatz</span>
         <label class="feld" :class="{ 'feld--falsch': einsatz !== '' && !gueltig }">
@@ -136,19 +149,6 @@ async function herausfordern() {
       </p>
       <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     </section>
-
-    <section ref="liste" aria-label="Gegner wählen">
-      <h2>Gegner wählen</h2>
-      <p v-if="!echtesKind" class="hinweis">Als Test-Kind kannst du niemanden herausfordern. Duelle spielen echte Kinder aus einer Klasse.</p>
-      <p v-if="gegner.length === 0" class="hinweis">Noch niemand aus deiner Klasse ist da. Sobald andere Kinder dabei sind, kannst du sie hier herausfordern.</p>
-      <div v-else class="gegner">
-        <button v-for="g in gegner" :key="g.id" type="button" class="g" :class="{ 'g--an': g.id === gewaehlt }" :aria-pressed="g.id === gewaehlt" @click="waehlen(g.id)">
-          <img v-if="bild(g)" :src="bild(g)" alt="" />
-          <FigurPlatzhalter v-else />
-          <b>{{ g.name }}</b>
-        </button>
-      </div>
-    </section>
   </div>
   <div v-else-if="geladen" class="leer-seite">
     <h1>{{ thema ? 'Hier gibt es noch keine Aufgaben' : 'Thema nicht gefunden' }}</h1>
@@ -157,16 +157,16 @@ async function herausfordern() {
 </template>
 
 <style scoped>
-.seite { display: flex; flex-direction: column; gap: 20px; color: var(--farbe-text-hell); }
+.seite { display: flex; flex-direction: column; gap: 16px; color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
 .zurueck { align-self: flex-start; padding: 0; border: 0; background: none; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); }
 .zurueck:hover { color: var(--farbe-text-hell); }
 .titel { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
-.titel h1 { margin: 0; font-size: 44px; line-height: 1; }
+.titel h1 { margin: 0; font-size: 38px; line-height: 1; }
 .titel p { margin: 0; color: var(--farbe-text-leise); font-size: 19px; font-weight: 600; }
 h2 { margin: 6px 0 14px; font-size: 24px; }
 .arena-platz { scroll-margin-top: 90px; }
-.kasten { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 28px; padding: 18px 24px 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+.kasten { position: sticky; bottom: 14px; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 28px; padding: 18px 24px 14px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
 .einsatz { display: flex; align-items: center; gap: 18px; min-width: 0; }
 .einsatz__titel { font-size: 21px; font-weight: 700; }
 .feld { flex: none; display: inline-flex; align-items: center; gap: var(--abstand-2); height: 60px; padding: 0 var(--abstand-4); box-sizing: border-box; border: 2px solid transparent; border-radius: var(--stein-radius); background: var(--quest-rille); cursor: text; }
@@ -193,14 +193,22 @@ h2 { margin: 6px 0 14px; font-size: 24px; }
 .g b { position: absolute; inset: auto 0 0; padding: 28px 10px 9px; background: var(--duell-name-verlauf); font-size: 16px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g--an { outline: 4px solid var(--duell-vs); outline-offset: 2px; }
 .g:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
+@media (min-width: 701px) {
+  /* Etwas niedriger als in der Einladung, damit Gegner und Einsatz ohne Scrollen Platz haben */
+  .arena-platz :deep(.arena) { --bild: 196px; }
+}
 @media (max-width: 700px) {
   .seite { gap: 16px; }
   .titel h1 { font-size: 34px; }
   .titel p { font-size: 16px; }
-  .kasten { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  /* Am Handy erscheint der Einsatz erst, wenn ein Gegner gewählt ist: So bleibt Platz für die Karten */
+  .kasten { bottom: var(--handy-leiste-abstand); grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
+  .kasten--wartet { display: none; }
   .einsatz { gap: 16px; }
   .einsatz__titel { display: none; }
-  .grenze, .fehler { font-size: 15px; text-align: center; }
+  .feld { height: 48px; }
+  .los { min-height: 52px; font-size: 20px; }
+  .grenze, .fehler { font-size: 14px; text-align: center; }
   .gegner { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; }
   .g b { padding: 20px 6px 6px; font-size: 13px; }
 }
