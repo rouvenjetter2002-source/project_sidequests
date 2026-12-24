@@ -6,6 +6,7 @@ import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
+import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
@@ -35,6 +36,8 @@ export type TheorieBild =
   | GraphBild
   /** Türme aus Kästchen: Folgen, bei denen nicht immer gleich viel dazukommt */
   | TurmBild
+  /** Treppe aus Kästchen, auf Wunsch mit einer zweiten, gleichen Treppe */
+  | StufenBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -950,6 +953,40 @@ function fibonacci(a: number, b: number, niveau: string): Theorie {
   }
 }
 
+function treppen(n: number, niveau: string): Theorie {
+  const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
+  const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
+  const summe = `${alle.join(' + ')} = ${D}`, ganz = `${n} ⋅ ${n + 1} = ${R}`, halb = `${R} ÷ 2 = ${D}`
+  return {
+    bildText: 'Eine Treppe aus Kästchen',
+    schritte: [
+      { text: `Das ist eine Treppe mit ${n} Reihen. Jede Reihe ist um 1 Kästchen länger als die Reihe davor.`, bild: B({ zahlen: true }) },
+      { text: 'Neben jeder Reihe steht, wie viele Kästchen sie hat.', bild: B({ zahlen: true }), frage: zahl('Zusammen sind es ', D, ' Kästchen.', 'Zähle die Zahlen neben den Reihen zusammen.', `Ja, es sind ${D} Kästchen.`), geloest: { tafel: [summe] } },
+      { text: 'Bei langen Treppen dauert das lange. Darum legen wir eine zweite, gleiche Treppe daneben.', bild: B({ zweite: 'neben' }), tafel: [summe] },
+      { text: 'Die zweite Treppe dreht sich und passt genau an die erste. Es entsteht ein Rechteck.', bild: B({ zweite: 'daran' }), tafel: [summe] },
+      { text: `Das Rechteck hat ${n} Reihen mit je ${n + 1} Kästchen.`, bild: B({ zweite: 'daran', seiten: [n, n + 1] }), tafel: [summe], frage: zahl('Es hat ', R, ' Kästchen.', 'Rechne mit den zwei Zahlen am Rand. Hier brauchst du ⋅.', 'Genau, das sind beide Treppen zusammen.'), geloest: { tafel: [summe, ganz] } },
+      { text: 'Im Rechteck liegen zwei gleiche Treppen. Eine Treppe ist also die Hälfte davon.', bild: B({ zweite: 'daran', seiten: [n, n + 1] }), tafel: [summe, ganz, halb] },
+    ],
+    merke: 'Zwei gleiche Treppen ergeben ein Rechteck. Rechne das Rechteck aus und nimm die Hälfte.',
+    plakat: {
+      bilder: [{ bild: { art: 'stufen', reihen: n, platz: n, zweite: 'daran', seiten: [n, n + 1] } }],
+      schritte: [
+        { text: `Lege eine zweite, gleiche Treppe daran. Das Rechteck hat ${n} Reihen und ist um 1 Kästchen breiter.`, rechnung: `${n} und ${n + 1}` },
+        { text: 'Rechne das Rechteck aus.', rechnung: ganz },
+        { text: 'Eine Treppe ist die Hälfte davon.', rechnung: halb },
+      ],
+      spaeter: [
+        { text: 'Kommt eine Reihe dazu, hat sie 1 Kästchen mehr als die letzte.', rechnung: `${D} + ${n + 1} = ${dreieck(n + 1)}` },
+        ...(niveau === 'schwer' ? [{ text: 'Für jede Treppe mit n Reihen gilt dieser Term.', rechnung: 'n(n+1) ÷ 2' }] : []),
+      ],
+      fehler: [
+        { nein: `Die Hälfte vergessen: Eine Treppe mit ${n} Reihen hat ${R} Kästchen.`, ja: `${R} Kästchen hat das ganze Rechteck. Teile noch durch 2.` },
+        { nein: `Das Rechteck mit ${n} ⋅ ${n} ausrechnen.`, ja: `Es ist nicht gleich breit wie hoch. Rechne ${ganz}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -986,6 +1023,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-8-besondere-folgen': {
     'schritt-1': { titel: 'Wie entsteht die nächste Zahl?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'tuerme') throw new Error('Türme fehlen'); return fibonacci(b.hoehen[0], b.hoehen[1], n) } },
+    'schritt-2': { titel: 'Wie viele Kästchen hat die Treppe?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'stufen') throw new Error('Treppe fehlt'); return treppen(b.reihen, n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

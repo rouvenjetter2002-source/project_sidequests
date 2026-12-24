@@ -1274,6 +1274,8 @@ export interface AufgabeTeil {
   quadrate?: { bis: number; zusatz?: number }
   /** Bild: ein Graph aus Punkten */
   graph?: import('./lernenSek2Basis').GraphBild
+  /** Bild: eine Treppe aus Kästchen */
+  folge?: import('./lernenSek2L2Treppe').StufenBild
   /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */
   text?: string
   /** Lückentext: pro Lücke Zahl-Eingabe oder Auswahl; Karten: eine Lücke pro Eintrag (ohne Antworten) */
