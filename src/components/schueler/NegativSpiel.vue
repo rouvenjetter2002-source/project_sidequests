@@ -1,19 +1,24 @@
 <script setup lang="ts">
 /* Handlungen zu «Negative Zahlen»: Thermometer einstellen, Zahlen mit Vorzeichen eintippen, die Null antippen, Kärtchen aufhängen, den Frosch ablesen,
    Zahlen ordnen und bauen, passende Zahlen antippen, den Frosch spiegeln,
-   den Lift einstellen, eine Buchung bestimmen, einen Sprung zeichnen.
+   den Lift einstellen, eine Buchung bestimmen, einen Sprung zeichnen,
+   Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen verbinden.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
 import { auswahlZahlen, liesGanz, mz, nurGanz } from '../../api/negativSpiel'
 import NegativHaus from './NegativHaus.vue'
 import NegativKarten from './NegativKarten.vue'
+import NegativLegen from './NegativLegen.vue'
 import NegativLeine from './NegativLeine.vue'
+import NegativMauer from './NegativMauer.vue'
+import NegativPlaettchen from './NegativPlaettchen.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativSpiegel from './NegativSpiegel.vue'
 import NegativSprung from './NegativSprung.vue'
 import NegativStrahl from './NegativStrahl.vue'
 import NegativThermometer from './NegativThermometer.vue'
+import NegativVerbinden from './NegativVerbinden.vue'
 import VorzeichenKnopf from './VorzeichenKnopf.vue'
 import { handStil, useZiehen } from './ziehen'
 
@@ -27,6 +32,8 @@ function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLEle
 
 /* ---------- Zahlenfelder ---------- */
 const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' ? [{ name: 'Zahl', einheit: '' }] : []))
+/** Zahlenmauer: Welches Feld steht in diesem Stein? */
+const imStein = (m: (number | null)[], stein: number) => m.slice(0, stein).filter((x) => x === null).length
 /* ---------- Thermometer: Vor dem ersten Ziehen steht die Säule irgendwo ---------- */
 const temperatur = computed(() => (s.value.art === 'nThermometer' ? (props.ein[0] ? liesGanz(props.ein[0]) : s.value.start) : 0))
 const grad = (v: number) => { if (props.gesperrt || s.value.art !== 'nThermometer') return; const w = mz(Math.min(s.value.bis, Math.max(s.value.von, v))); if (w !== props.ein[0]) setze(0, w) }
@@ -119,6 +126,16 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       <button v-for="(n, i) in auswahlZahlen(s)" :key="n" type="button" class="ns-zahl" :class="[{ 'ns-zahl--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ mz(n) }}</button>
     </div>
 
+    <NegativLegen v-else-if="s.art === 'nLegen'" :plus="Number(ein[0])" :minus="Number(ein[1])" :marken="[marke(0), marke(1)]" :gesperrt="gesperrt" @setze="(i, n) => setze(i, String(n))" />
+    <NegativVerbinden v-else-if="s.art === 'nVerbinden'" :karten="s.karten.map((k) => k.text)" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+
+    <NegativMauer v-else-if="s.art === 'nZahlen' && s.mauer" :steine="s.mauer">
+      <template #leer="{ stein }">
+        <VorzeichenKnopf class="ns-steinknopf" :model-value="ein[imStein(s.mauer, stein)] ?? ''" :name="s.felder[imStein(s.mauer, stein)].name" :gesperrt="gesperrt" @update:model-value="(w) => setze(imStein(s.art === 'nZahlen' ? s.mauer! : [], stein), w)" />
+        <input class="ns-stein" type="text" inputmode="numeric" autocomplete="off" :aria-label="s.felder[imStein(s.mauer, stein)].name" :value="ein[imStein(s.mauer, stein)]" :disabled="gesperrt" :class="marke(imStein(s.mauer, stein))" @input="zahl($event, imStein(s.art === 'nZahlen' ? s.mauer! : [], stein))" />
+      </template>
+    </NegativMauer>
+
     <NegativSpiegel v-else-if="s.art === 'nSpiegel'" :von="s.von" :bis="s.bis" :sitzt="s.sitzt" :wert="ein[0] ? liesGanz(ein[0]) : null" :lebt="!gesperrt" :marke="marke(0)" @setze="(w) => setze(0, mz(w))" />
 
     <template v-else>
@@ -127,6 +144,7 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
         <template v-for="[name, wert] in s.auszug" :key="name"><dt>{{ name }}</dt><dd>{{ mz(wert) }}</dd></template>
         <dt class="ns-neu">Neuer Stand</dt><dd class="ns-neu">?</dd>
       </dl>
+      <NegativPlaettchen v-if="s.art === 'nZahlen' && s.plaettchen" v-bind="s.plaettchen" :gesperrt="gesperrt" />
       <NegativStrahl v-if="s.art === 'nZahlen' && s.strahl" :von="s.strahl.von" :bis="s.strahl.bis" :strich="1" :schrift="s.strahl.schrift" :boegen="s.strahl.sprung ? [s.strahl.sprung] : []" :froesche="s.strahl.sprung ? [{ x: s.strahl.sprung[1] }] : []" alt="Zahlenstrahl" flach />
       <NegativStrahl v-if="s.art === 'nFrosch'" :von="s.strich ? s.von : s.von - (s.bis - s.von) * 0.06" :bis="s.strich ? s.bis : s.bis + (s.bis - s.von) * 0.06" :strich="s.strich" :schrift="s.schrift" :froesche="[{ x: s.wert }]" flach />
       <div class="ns-zahlen" :class="{ 'ns-zahlen--zwei': felder.length > 1 }">
@@ -155,6 +173,9 @@ input {
   box-sizing: border-box; width: 4em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit;
   background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein);
 }
+.ns input.ns-stein { flex: 1 1 0; width: 0; min-width: 0; height: 52px; font-size: 20px; }
+.ns .ns-steinknopf { width: 36px; min-width: 36px; padding: 0; }
+.ns .ns-steinknopf:disabled { display: none; }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ns-auswahl { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); max-width: 640px; }

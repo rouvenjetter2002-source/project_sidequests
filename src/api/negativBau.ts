@@ -36,6 +36,10 @@ export type NBild =
   | { art: 'satz'; von: number; bis: number; schrift: number[]; start: number; ziel: number; vorher?: number }
   /** Danach zeigt ein Pfeil, wohin der Frosch springt */
   | { art: 'richtung'; von: number; bis: number; schrift: number[]; start: number; nach: 1 | -1 }
+  /** Plättchen. Danach fallen p Plus und m Minus herein, fliegen weg, oder alle Paare rücken zusammen und verschwinden */
+  | { art: 'plaettchen'; plus: number; minus: number; tut: 'dazu' | 'weg' | 'paare' | 'ruhig'; p?: number; m?: number }
+  /** Zahlenmauer wie bei «nZahlen». Danach füllt sich der Stein «neu» und seine Nachbarn leuchten */
+  | { art: 'mauer'; steine: (number | null)[]; neu: number; wert: number; /** Diese Steine leuchten */ dabei: number[] }
 
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
