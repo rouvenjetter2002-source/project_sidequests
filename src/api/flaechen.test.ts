@@ -19,7 +19,7 @@ function kanten(l: Z[]): number {
 }
 /** Rechnungen in Texten nachrechnen */
 function falsch(t: string): string | null {
-  for (const m of t.matchAll(/((?:\d+(?:\.\d+)?)(?: [+−⋅:] \d+(?:\.\d+)?)+) = (\d+(?:\.\d+)?)/g)) {
+  for (const m of t.replace(/(\d)'(?=\d{3})/g, '$1').matchAll(/((?:\d+(?:\.\d+)?)(?: [+−⋅:] \d+(?:\.\d+)?)+) = (\d+(?:\.\d+)?)/g)) {
     const w = Function(`return (${m[1].replace(/−/g, '-').replace(/⋅/g, '*').replace(/:/g, '/')})`)() as number
     if (Math.abs(w - Number(m[2])) > 1e-9) return m[0]
   }
@@ -27,7 +27,7 @@ function falsch(t: string): string | null {
 }
 
 describe('Flächen und Umfang: Aufbau', () => {
-  for (const stufe of [1, 2, 3, 4, 5]) it(`Level ${stufe}: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben`, () => {
+  for (const stufe of [1, 2, 3, 4, 5, 6]) it(`Level ${stufe}: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben`, () => {
     const vorlagen = FLAECHEN_VORLAGEN.filter((v) => v.startsWith(`flaechen${stufe}`)), l = alle.filter((a) => vorlagen.includes(a.vorlage!))
     expect(vorlagen).toHaveLength(4)
     expect(LERNZIELE_FLAECHEN.filter((z) => z.stufe === stufe)).toHaveLength(2)
@@ -45,10 +45,10 @@ describe('Flächen und Umfang: Aufbau', () => {
       expect(spielText(s, l), a.id).not.toMatch(/undefined|NaN|–|\?/)
     }
   })
-  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 6 kommt erst noch', async () => {
-    for (const stufe of [1, 2, 3, 4, 5] as const) for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+  it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp; Level 7 kommt erst noch', async () => {
+    for (const stufe of [1, 2, 3, 4, 5, 6] as const) for (let i = 0; i < 6; i++) { const r = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(r!.aufgaben).toHaveLength(10); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of FLAECHEN_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm7', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
-    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 6)
+    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 7)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
   })
 })
@@ -319,6 +319,48 @@ describe('Flächen und Umfang, Level 5: Lösungen nachrechnen', () => {
       for (const [w, ok] of [[s.von, true], [s.bis, true], [s.wert, true], [s.von - 1, false], [s.bis + 1, false], [g * pro, false], [(g + t) * pro, false]] as const) expect(pruefeSpiel(s, [String(w)]).richtig, `${a.id} ${w}`).toBe(ok)
       if (s.pro) expect(pruefeSpiel(s, [String(k)]).rueck, a.id).toMatch(k < s.von ? /Wie gross ist ein Kästchen/ : /./)
     }
+  })
+})
+
+describe('Flächen und Umfang, Level 6: Lösungen nachrechnen', () => {
+  const zahlen = (t: string) => (t.replace(/ Rechne mit .*$/, '').match(/\d+(\.\d+)?/g) ?? []).map(Number)
+  const nah = (a: { id: string }, w: number, soll: number) => expect(Math.abs(w - soll), a.id).toBeLessThan(1e-6)
+  const ohneLoesung = (a: { id: string }, text: string, wert: number) => expect(text, a.id).not.toMatch(new RegExp(`(^|[^\\d.])${String(wert).replace('.', '\\.')}(?![\\d]|\\.\\d)`))
+  /** Gerundet auf eine und zwei Stellen, mit 3.14 oder mit der π-Taste */
+  const auch = (w: number, taste: number) => [w, Number(w.toFixed(1)), Number(taste.toFixed(1)), Number(taste.toFixed(2))]
+  it('Rad abrollen und Kreis zerschneiden, leicht: Umfang und Fläche, zuerst wird abgerollt oder geschnitten', () => {
+    for (const { a, s } of [...mit('fRad'), ...mit('fSchneiden')]) {
+      const [x] = zahlen(a.frage), faktor = s.art === 'fRad' ? x : x * x, fertig = spielLoesung(s)[0]
+      nah(a, s.wert, faktor * 3.14)
+      for (const w of auch(s.wert, faktor * Math.PI)) for (const t of [String(w), String(w).replace('.', ',')]) expect(pruefeSpiel(s, [fertig, t]).richtig, `${a.id} ${t}`).toBe(true)
+      expect(pruefeSpiel(s, [s.art === 'fRad' ? '60' : '16', String(s.wert)]).rueck, a.id).toMatch(/zuerst/)
+      for (const f of s.fehler) { ohneLoesung(a, f.text, s.wert); expect(pruefeSpiel(s, [fertig, String(f.wert)]).rueck, `${a.id} ${f.wert}`).toBe(f.text) }
+    }
+  })
+  it('Zahlen eintippen: aus den Zahlen der Frage neu gerechnet, auch mit der π-Taste', () => {
+    for (const { a, s } of mit('fRechnen').filter((x) => x.a.stufe === 6)) {
+      const z = zahlen(a.frage), f = s.felder[0], art = `${a.vorlage!.slice(10)}${a.schwierigkeit}`
+      const rechne: Record<string, (p: number) => number> = {
+        rad2: (p) => 2 * z[0] * p, rad3: (p) => (z[0] * p * z[1]) / 100, bahn1: (p) => (z[0] * p) / 2, bahn2: (p) => (z[0] * p) / 2 + z[0], bahn3: (p) => 2 * z[0] + z[1] * p,
+        kreis2: (p) => (z[0] / 2) ** 2 * p, kreis3: (p) => Math.sqrt(z[0] / p) * (f.name === 'Radius' ? 1 : 2), pizza1: () => (z[1] / z[0]) ** 2, pizza3: (p) => (z[0] ** 2 - z[1] ** 2) * p,
+      }
+      nah(a, f.wert, rechne[art](3.14))
+      for (const w of auch(f.wert, rechne[art](Math.PI))) expect(pruefeSpiel(s, [String(w)]).richtig, `${a.id} ${w}`).toBe(true)
+      for (const x of s.fehler) { ohneLoesung(a, x.text, f.wert); const p = pruefeSpiel(s, [String(x.werte[0])]); expect(p.richtig, `${a.id} ${x.werte[0]}`).toBe(false); expect(p.rueck, `${a.id} ${x.werte[0]}`).toBe(x.text) }
+      expect(!!s.kreis, a.id).toBe(a.schwierigkeit === 1)
+    }
+  })
+  it('Pizza-Vergleich: beide Flächen und das grössere Angebot, manchmal sind beide gleich gross', () => {
+    const wo = new Map<string, number>(), wort: Record<string, number> = { eine: 1, zwei: 2, drei: 3, vier: 4 }
+    for (const { a, s } of mit('fPizza')) {
+      const l = [...a.frage.matchAll(/: (eine|zwei|drei|vier) Pizzas? mit (?:je )?(\d+)/g)].map((m) => ({ n: wort[m[1]], d: Number(m[2]) })), [fa, fb] = l.map((x) => (x.n * x.d ** 2 * 3.14) / 4), mehr = Math.abs(fa - fb) < 1e-6 ? 'gleich' : fa > fb ? 'A' : 'B', gut = spielLoesung(s)
+      expect(l, a.id).toEqual([s.a, s.b]); nah(a, Number(gut[0]), fa); nah(a, Number(gut[1]), fb); expect(gut[2], a.id).toBe(mehr); wo.set(mehr, (wo.get(mehr) ?? 0) + 1)
+      const taste = [fa, fb].map((x) => ((x * Math.PI) / 3.14).toFixed(1))
+      expect(pruefeSpiel(s, [...taste, mehr]).richtig, a.id).toBe(true)
+      expect(pruefeSpiel(s, [gut[0], gut[1], mehr === 'A' ? 'B' : 'A']).richtig, a.id).toBe(false)
+      for (const [ein, soll] of [[[String((s.a.n * s.a.d ** 2 * 3.14).toFixed(2)), gut[1], mehr], /Durchmesser/], [[gut[0], String((s.b.d * 3.14).toFixed(2)), mehr], /Umfang/], ...(s.a.n > 1 ? [[[String(Number((fa / s.a.n).toFixed(4))), gut[1], mehr], /erst eine Pizza/]] : [])] as [string[], RegExp][]) { const p = pruefeSpiel(s, ein); expect(p.richtig, a.id).toBe(false); expect(p.rueck, `${a.id} ${ein}`).toMatch(soll) }
+    }
+    expect(Math.min(...['A', 'B', 'gleich'].map((x) => wo.get(x) ?? 0))).toBeGreaterThan(3)
   })
 })
 
