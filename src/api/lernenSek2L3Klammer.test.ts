@@ -101,7 +101,7 @@ describe('2. Sek, Lektion 3, Schritt 4: Klammern', () => {
           expect(t.hinweise).toHaveLength(3)
           for (const x of [t.frage, ...t.hinweise!, ...t.fehler!.map((f) => f.text)]) expect(x).not.toMatch(VERBOTEN)
           for (const x of t.hinweise!) expect(x.split(/[ .]/)).not.toContain(richtig)
-          expect(t.fehler!.length).toBeGreaterThanOrEqual(2)
+          expect(t.fehler!.length, t.frage).toBeGreaterThanOrEqual(2)
           for (const f of t.fehler!) expect(termStimmt(f.antwort, richtig), `${t.frage} ${f.antwort}`).toBe(false)
         }
       }

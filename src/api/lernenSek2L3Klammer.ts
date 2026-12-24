@@ -62,6 +62,7 @@ export function klammerTipp(f: KlammerFrage, eingabe: string): { text: string; k
   return { text: `Schau dir alle Teile mit ${z[0] !== r[0] ? 'a' : 'b'} noch einmal an. ${f.klammer.length > 1 ? 'Löse jede Klammer einzeln auf.' : 'Was steht vor der Klammer?'}` }
 }
 
+const BLEIBT = 'Vor dieser Klammer steht kein Minus. Darum bleiben die Zeichen in der Klammer.'
 const MAL = 'Die Zahl vor der Klammer gilt für jeden Teil.', DREHT = 'Steht ein Minus vor der Klammer, dreht jedes Zeichen in der Klammer.'
 export const MERKSATZ_KLAMMER = `${MAL} ${DREHT}`
 const loese = (l: Block[], stufe: 'auf' | 'kurz', mehr: Pick<TermAufgabe, 'bild'> & Partial<Pick<TermAufgabe, 'rede' | 'geloest' | 'text' | 'hinweise'>>, packung = false): TermAufgabe => {
@@ -196,7 +197,9 @@ export function kontrolleKlammer(niveau: Niveau, wurzel: string, samen: number, 
   const r = zufall(hash(`${wurzel}|mischenS2L3d|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L3d#${samen}`) + platz, nimm = (l: number[][]) => r.mischen(l)[nr % l.length]
   const teil = (l: Block[], auftrag: string): AufgabeTeil => {
     const richtig = kurzTerm(l), s = summe(teile(l)), minus = l.find((b) => b.kl && b.k < 0), mal = l.find((b) => b.kl && Math.abs(b.k) > 1)
-    const fehler: [string, string][] = [...klammerFehler(l).map((x): [string, string] => [schreibe(x.summe), x.text]), ...(s[0] + s[1] > 1 ? [[`${s[0] + s[1]}ab`, VERSCHIEDEN] as [string, string]] : [])]
+    const fehler: [string, string][] = [...klammerFehler(l).map((x): [string, string] => [schreibe(x.summe), x.text]), ...(s[0] + s[1] > 1 ? [[`${s[0] + s[1]}ab`, VERSCHIEDEN] as [string, string]] : []),
+      /* Ein Minus in der Klammer dreht ohne Minus davor nicht */
+      ...l.flatMap((b, i): [string, string][] => (b.kl && b.k > 0 && b.z[1] < 0 ? [[schreibe(summe(teile(l.map((x, k) => (k === i ? { ...x, z: [x.z[0], -x.z[1], x.z[2]] as Abc } : x))))), BLEIBT]] : []))]
     return {
       frage: `${auftrag}: ${klammerTerm(l)}`, art: 'term', richtig, etikett: 'Term:',
       hinweise: ['Was steht direkt vor der Klammer?', minus && mal ? MERKSATZ_KLAMMER : minus ? DREHT : MAL, mal ? `Beginne mit ${Math.abs(mal.k)} ⋅ ${Math.abs(mal.z[0])}a.` : `Beginne mit dem ersten Teil in der Klammer: Vor ${ohnePlus(teilText(minus!.z[0], 'a'))} steht jetzt ein −.`],
