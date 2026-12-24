@@ -92,7 +92,7 @@ export const halbEcken = (q: Halb): Z[] => ECKEN[q.e].map(([a, b]): Z => [q.x + 
 
 /* ---------- Umriss mit beschrifteten Seiten ---------- */
 /** Ecken im Uhrzeigersinn. «lab»: Schrift an der Seite, die bei dieser Ecke beginnt */
-export interface FSkizze { ecken: Z[]; lab: [number, string][]; /** Bei dieser Ecke steht das Zeichen für den rechten Winkel */ recht?: number }
+export interface FSkizze { ecken: Z[]; lab: [number, string][]; /** Bei dieser Ecke steht das Zeichen für den rechten Winkel */ recht?: number; /** Linien im Innern mit ihrer Länge, zum Beispiel die Diagonalen */ staebe?: { a: Z; b: Z; t: string }[] }
 export const ecken = (l: Z[]): Z[] => seiten(l).map((s) => s.a)
 /** Nummer der Seite, die ganz unten, links oder rechts liegt */
 export function aussen(e: Z[], wo: 'unten' | 'links' | 'rechts'): number {
@@ -166,6 +166,25 @@ export function eckenRundherum(d: Z[]): { b: number; h: number; teile: Z[][] } |
   return null
 }
 
+/* ---------- Vielecke und krumme Ränder ---------- */
+/** Fläche eines Vielecks aus seinen Ecken */
+export const vieleck = (e: Z[]) => Math.abs(e.reduce((n, p, i) => { const q = e[(i + 1) % e.length]; return n + p[0] * q[1] - p[1] * q[0] }, 0)) / 2
+/** So viel vom Kästchen (x, y) liegt im Vieleck: 0 bis 1 */
+export function anteil(rand: Z[], x: number, y: number): number {
+  let l = rand
+  for (const [i, grenze, s] of [[0, x, 1], [0, x + 1, -1], [1, y, 1], [1, y + 1, -1]] as const) {
+    const neu: Z[] = []
+    l.forEach((p, n) => {
+      const q = l[(n + 1) % l.length], dp = (p[i] - grenze) * s, dq = (q[i] - grenze) * s
+      if (dp >= 0) neu.push(p)
+      if (dp >= 0 !== dq >= 0) { const t = dp / (dp - dq); neu.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]) }
+    })
+    l = neu
+    if (!l.length) return 0
+  }
+  return vieleck(l)
+}
+
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
 export function ausText(t: string | undefined): FFigur {
@@ -189,7 +208,8 @@ export function skizzeSvg(s: FSkizze): string {
   const xs = s.ecken.map((p) => p[0]), ys = s.ecken.map((p) => p[1]), f = Math.min(30, 300 / Math.max(...xs), 200 / Math.max(...ys)), w = Math.max(...xs) * f + 130, h = Math.max(...ys) * f + 70
   const o = (v: number) => Math.round(v * 10) / 10
   const text = s.lab.map(([i, t]) => { const [x, y] = schriftOrt(s.ecken, i, f); return `<text x="${o(x + 65)}" y="${o(y + 41)}" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>` }).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o(w)} ${o(h)}" width="${o(w * 1.5)}" height="${o(h * 1.5)}"><rect x="0" y="0" width="${o(w)}" height="${o(h)}" rx="10" fill="#1c2946"/><polygon points="${s.ecken.map(([x, y]) => `${o(x * f + 65)},${o(y * f + 35)}`).join(' ')}" fill="#2f6f9f" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>${text}</svg>`
+  const staebe = (s.staebe ?? []).map(({ a, b, t }) => { const quer = a[1] === b[1], x = (n: number) => o(n * f + 65), y = (n: number) => o(n * f + 35); return `<path d="M${x(a[0])} ${y(a[1])}L${x(b[0])} ${y(b[1])}" stroke="#ff7ab8" stroke-width="4"/><text x="${quer ? x(b[0]) + 34 : x(a[0])}" y="${quer ? y(a[1]) + 6 : y(a[1]) - 10}" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${t}</text>` }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o(w)} ${o(h)}" width="${o(w * 1.5)}" height="${o(h * 1.5)}"><rect x="0" y="0" width="${o(w)}" height="${o(h)}" rx="10" fill="#1c2946"/><polygon points="${s.ecken.map(([x, y]) => `${o(x * f + 65)},${o(y * f + 35)}`).join(' ')}" fill="#2f6f9f" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>${staebe}${text}</svg>`
 }
 /** Zwei Figuren nebeneinander, links vorher und rechts nachher */
 export function vergleichSvg(a: Z[], b: Z[]): string {

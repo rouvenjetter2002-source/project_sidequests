@@ -26,7 +26,7 @@ watch(() => props.fertig, (f) => {
 const da = ref(false)
 onMounted(() => requestAnimationFrame(() => requestAnimationFrame(() => { da.value = true })))
 onBeforeUnmount(() => cancelAnimationFrame(uhr))
-const bild4 = computed(() => (['schieben', 'drehen', 'lot', 'doppelt', 'wandert', 'rundherum'].includes(props.bild.art) ? (props.bild as FBild4) : null))
+const bild4 = computed(() => (['schieben', 'drehen', 'lot', 'doppelt', 'wandert', 'rundherum', 'trapez', 'falten', 'zerlegt', 'paaren'].includes(props.bild.art) ? (props.bild as FBild4) : null))
 const weich = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2)
 
 /* ---------- Seiten mit Ameise ---------- */

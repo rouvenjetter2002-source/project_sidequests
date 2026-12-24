@@ -2,7 +2,7 @@
   Spielregeln zu «Flächen und Umfang»: Start, Lösung, Text und Prüfung der Handlungen
   (Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen, Rechteck aufziehen, Zahlen berechnen,
   Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen).
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe4.ts.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe5.ts.
 */
 import { alsText, ausText, dreieck, flaeche, hatLoch, istRechteck, masse, stuecke, umfang, verbunden, type FFigur, type FSkizze, type FTeppich, type Z } from './flaechenFigur'
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
@@ -36,6 +36,12 @@ export type FlaechenSpiel =
   | { art: 'fLinie'; ecken: Z[]; grund: [Z, Z]; weiter?: Z; linien: { a: Z; b: Z; tipp: string }[]; richtig: number }
   /** Die Ecke C auf einen Gitterpunkt setzen, bis das Dreieck die verlangte Fläche hat. «recht»: mit rechtem Winkel bei A */
   | { art: 'fEcke'; b: number; h: number; A: Z; B: Z; flaeche: number; recht?: boolean; loesung: string }
+  /** Zwei gleiche Trapeze (parallele Seiten a unten und c oben, Höhe h, oben um v verschoben) zum Parallelogramm schieben, dann die Fläche von einem eintippen. Eingaben: Abstand vom richtigen Platz «x,y», Zahl */
+  | { art: 'fTrapez'; a: number; c: number; h: number; v: number; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
+  /** Grundstück auf dem Gitter: Fläche eintippen. «teile»: eingezeichnete Linien, «ziehen»: Das Kind darf eigene Hilfslinien ziehen */
+  | { art: 'fGrund'; ecken: Z[]; teile?: [Z, Z][]; ziehen?: boolean; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
+  /** Insel mit krummem Rand. «farbig»: ganze und angeschnittene Kästchen zählen, dann die Fläche. Sonst zählt jede Schätzung von «von» bis «bis». «pro»: So viele km² ist ein Kästchen gross */
+  | { art: 'fInsel'; rand: Z[]; ganz: Z[]; teil: Z[]; farbig?: boolean; pro?: number; von: number; bis: number; wert: number }
 
 export const FIGUR_NAMEN = 'ABCDEF'
 export const fehltNoch = (s: Extract<FlaechenSpiel, { art: 'fErgaenzen' }>, ein = '') => flaeche(s.a) - flaeche(s.zu) - flaeche(ausText(ein))
@@ -46,7 +52,7 @@ export const alsZahl = (t = '') => (/^\d+([.,]\d+)?$/.test(t.trim()) ? Number(t.
 export const gezogen = (t = ''): { x: number; y: number; b: number; h: number } | null => { const [x, y, b, h] = t.split(',').map(Number); return t && b > 0 && h > 0 ? { x, y, b, h } : null }
 
 export function spielStartF(s: FlaechenSpiel): string[] {
-  return s.art === 'fSchnitt' || s.art === 'fSchere' || s.art === 'fSchieben' ? ['', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
+  return s.art === 'fSchnitt' || s.art === 'fSchere' || s.art === 'fSchieben' || s.art === 'fTrapez' ? ['', ''] : s.art === 'fInsel' && s.farbig ? ['', '', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungF(s: FlaechenSpiel): string[] {
   switch (s.art) {
@@ -61,9 +67,12 @@ export function spielLoesungF(s: FlaechenSpiel): string[] {
     case 'fTippen': case 'fEcke': return [s.loesung]
     case 'fSchieben': return [`${s.g},0`, String(s.wert)]
     case 'fLinie': return [String(s.richtig)]
+    case 'fTrapez': return ['0,0', String(s.wert)]
+    case 'fGrund': return [String(s.wert)]
+    case 'fInsel': return s.farbig ? [s.ganz.length, s.teil.length, s.wert].map(String) : [String(s.wert)]
   }
 }
-export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || ((s.art === 'fSchnitt' || s.art === 'fSchieben') && i === 1) ? !Number.isNaN(alsZahl(x)) : x !== ''))
+export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || s.art === 'fGrund' || s.art === 'fInsel' || ((s.art === 'fSchnitt' || s.art === 'fSchieben' || s.art === 'fTrapez') && i === 1) ? !Number.isNaN(alsZahl(x)) : x !== ''))
 export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
   switch (s.art) {
     case 'fZahl': return `${ein[0]} ${s.einheit}`
@@ -73,6 +82,9 @@ export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
     case 'fRechnen': return s.felder.map((f, i) => `${s.felder.length > 1 ? `${f.name}: ` : ''}${ein[i] || '?'} ${f.einheit}`).join(', ')
     case 'fSchnitt': { const n = stuecke(s.figur, ein[0]).length; return `${n} ${n === 1 ? 'Stück' : 'Stücke'}, Fläche ${ein[1]} cm²` }
     case 'fSchieben': return `Dreieck verschoben, Fläche ${ein[1]} cm²`
+    case 'fTrapez': return `Trapez verschoben, Fläche ${ein[1]} cm²`
+    case 'fGrund': return `${ein[0]} m²`
+    case 'fInsel': return s.farbig ? `${ein[0]} ganze, ${ein[1]} angeschnittene, Fläche ${ein[2]} Kästchen` : `etwa ${ein[0]} ${s.pro ? 'km²' : 'Kästchen'}`
     case 'fLinie': return `Linie ${Number(ein[0]) + 1}`
     case 'fEcke': { const [x, y] = ein[0].split(',').map(Number); return `C bei (${x}, ${s.h - y})` }
     case 'fSchere': return `Umfang: ${ein[0]}, Fläche: ${ein[1]}`
@@ -156,6 +168,25 @@ export function pruefeSpielF(s: FlaechenSpiel, ein: string[]): SpielPruefung {
       if (ein[0] !== `${s.g},0`) return falsch(ein[0] ? 'Es ist noch kein Rechteck. Schau, wo die Lücke ist.' : 'Schiebe zuerst das Dreieck an seinen neuen Platz.', 0)
       const w = alsZahl(ein[1])
       return w === s.wert ? gut : { richtig: false, marken: ['richtig', 'fast'], rueck: s.fehler.find((f) => f.wert === w)?.text ?? s.tipp }
+    }
+    case 'fTrapez': {
+      if (ein[0] !== '0,0') return falsch(ein[0] ? 'Es ist noch kein Parallelogramm. Die schrägen Seiten müssen genau aneinanderliegen.' : 'Schiebe zuerst das rosa Trapez an das blaue.', 0)
+      const w = alsZahl(ein[1])
+      return w === s.wert ? gut : { richtig: false, marken: ['richtig', 'fast'], rueck: s.fehler.find((f) => f.wert === w)?.text ?? s.tipp }
+    }
+    case 'fGrund': { const w = alsZahl(ein[0]); return w === s.wert ? gut : falsch(s.fehler.find((f) => f.wert === w)?.text ?? s.tipp, 0) }
+    case 'fInsel': {
+      const w = ein.map(alsZahl), g = s.ganz.length, t = s.teil.length
+      if (s.farbig) {
+        const ok = [w[0] === g, w[1] === t, w[2] === s.wert]
+        if (ok.every(Boolean)) return gut
+        const rueck = !ok[0] && !ok[1] ? 'Zähle zuerst die blauen Kästchen, dann die rosa Kästchen.' : !ok[0] ? 'Zähle die ganzen Kästchen nach. Sie sind blau.' : !ok[1] ? 'Zähle die angeschnittenen Kästchen nach. Sie sind rosa.'
+          : w[2] === g ? 'Du hast nur die ganzen Kästchen gezählt. Auch die angeschnittenen gehören dazu.' : w[2] === g + t ? 'Du hast die angeschnittenen als ganze gezählt. Zwei davon ergeben zusammen etwa ein ganzes.' : 'Zwei angeschnittene Kästchen zählen als ein ganzes.'
+        return { richtig: false, marken: ok.map((x): SpielMarke => (x ? 'richtig' : 'fast')), rueck }
+      }
+      if (w[0] >= s.von && w[0] <= s.bis) return gut
+      if (s.pro && w[0] * s.pro >= s.von && w[0] * s.pro <= s.bis) return falsch('So viele Kästchen sind es ungefähr. Wie gross ist ein Kästchen?', 0)
+      return falsch(w[0] < s.von ? 'Das ist zu wenig. Hast du auch die angeschnittenen Kästchen gezählt?' : 'Das ist zu viel. Zähle angeschnittene Kästchen nur halb.', 0)
     }
     case 'fLinie': return ein[0] === String(s.richtig) ? gut : falsch(s.linien[Number(ein[0] || -1)]?.tipp ?? 'Tippe eine Linie an.', 0)
     case 'fEcke': {
