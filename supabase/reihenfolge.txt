@@ -106,3 +106,4 @@
 20270217_runde_nachsenden.sql
 20270218_aktivitaet_alle_coins.sql
 20270219_lernen_schalter.sql
+20270220_kurs_bereiche.sql
