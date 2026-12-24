@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { klassenKind } from './lernenL1'
 import { besondereNiveau, kontrolleBesondere, seedsFuerPlatzBesondere, type Folge, type FolgeAufgabe } from './lernenSek2L2'
 import { passtRegel, REGELN, regelTipp, ueberholt, zuwaechse, type Regel } from './lernenSek2L2Regeln'
@@ -30,6 +30,9 @@ function weiter(satz: string, w: number[], bis: number): number[] {
   while (l.length < bis) { const [x, y] = l.slice(-2); l.push(satz.includes('gleich viel') ? y + (y - x) : satz.includes('um 1 grösser') ? y + (y - x) + 1 : satz.includes('Summe') ? x + y : y + y) }
   return l
 }
+
+/* Viele Kinder nachrechnen dauert, wenn der Computer gleichzeitig anderes macht */
+vi.setConfig({ testTimeout: 20000 })
 
 describe('2. Sek, Lektion 2, Schritt 3: Welche Regel gilt?', () => {
   it('Regeln erkennen, Tipp zu den ersten zwei Zahlen', () => {

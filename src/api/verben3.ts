@@ -17,8 +17,8 @@ const PERFEKT = 14
 
 /* ---------- Formen ---------- */
 /** Vorderer Teil und Verb: an+rufen → ['an', 'rufen'] */
-const zerlege = (x: string): [string, string] => { const i = x.indexOf('+'); return i < 0 ? ['', x] : [x.slice(0, i), x.slice(i + 1)] }
-const name = (x: string) => x.replace('+', '')
+export const zerlege = (x: string): [string, string] => { const i = x.indexOf('+'); return i < 0 ? ['', x] : [x.slice(0, i), x.slice(i + 1)] }
+export const name = (x: string) => x.replace('+', '')
 export const partizipVon = (x: string) => { const [vorn, v] = zerlege(x); return `${vorn}${partizip(v)}` }
 /** «ich rufe», «er ruft an»: im Hauptsatz steht der vordere Teil am Schluss */
 const FORMEN = { haben: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'], sein: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'] } as const
@@ -193,7 +193,7 @@ export function partizipTippen(s: Schwierigkeit): Roh[] {
 
 /* ---------- 3. haben oder sein? ---------- */
 /** o: anderer Ort, v: Veränderung, b: bleiben und sein, h: nichts davon */
-type Grund = 'o' | 'v' | 'b' | 'h'
+export type Grund = 'o' | 'v' | 'b' | 'h'
 /** Satz|Person|Infinitiv|Grund */
 const HILFSVERB = [`
 Er □ nach Hause gegangen.|2|gehen|o
@@ -269,12 +269,12 @@ Der Dieb □ aus dem Fenster gestiegen. Die Polizei □ ihn gesehen.|2|steigen|o
 Ich □ zur Bäckerei gelaufen. Dort □ ich Brot gekauft.|0|laufen|o|0|kaufen|h
 Die Suppe □ kalt geworden. Niemand □ sie probiert.|2|werden|v|2|probieren|h`]
 interface Stelle { p: Person; /** Wer es tut, wie mitten im Satz: «er», «die Kinder» */ wer: string; verb: string; /** So heisst das Verb in den Tipps. Ist das Partizip gesucht, steht hier der Infinitiv */ part: string; grund: Grund; hilfe: Hilfsverb; form: string }
-const stelle = (wer: string, p: number, verb: string, part: string, grund: Grund): Stelle => { const hilfe = grund === 'h' ? 'haben' : 'sein'; return { wer: mitte(wer).replace('Niemand', 'niemand'), p: p as Person, verb, part, grund, hilfe, form: FORMEN[hilfe][p] } }
+export const stelle = (wer: string, p: number, verb: string, part: string, grund: Grund): Stelle => { const hilfe = grund === 'h' ? 'haben' : 'sein'; return { wer: mitte(wer).replace('Niemand', 'niemand'), p: p as Person, verb, part, grund, hilfe, form: FORMEN[hilfe][p] } }
 /** Wer tut es? «Dort □ wir gebadet» → wir */
 const werIn = (satz: string) => { const [vor, nach] = satz.split(' □ '); return /^(Dort|Dann|Oben)$/.test(vor) ? nach.split(' ')[0] : vor }
-const pruefe = (x: Stelle) => (x.grund === 'b' ? `Prüfe «${x.part}»: «${x.verb}» ist eine Ausnahme. Sprich den Satz mit beiden Wörtern laut.` : `Prüfe «${x.part}»: Geht es bei «${x.wer}» um einen anderen Ort oder eine Veränderung?`)
+export const pruefe = (x: Stelle) => (x.grund === 'b' ? `Prüfe «${x.part}»: «${x.verb}» ist eine Ausnahme. Sprich den Satz mit beiden Wörtern laut.` : `Prüfe «${x.part}»: Geht es bei «${x.wer}» um einen anderen Ort oder eine Veränderung?`)
 const PERSON = 'Das Hilfsverb stimmt. Prüfe die Form: Wer tut es?'
-const warum = (x: Stelle) => ({ o: 'anderer Ort, darum «sein»', v: 'Veränderung, darum «sein»', b: 'steht immer mit «sein»', h: `bei «${x.wer}» kein anderer Ort und keine Veränderung, darum «haben»` }[x.grund])
+export const warum = (x: Stelle) => ({ o: 'anderer Ort, darum «sein»', v: 'Veränderung, darum «sein»', b: 'steht immer mit «sein»', h: `bei «${x.wer}» kein anderer Ort und keine Veränderung, darum «haben»` }[x.grund])
 function hilfsTipps(x: Stelle): Record<string, string> {
   const l: Record<string, string> = {}, andere = x.hilfe === 'haben' ? 'sein' : 'haben'
   for (const f of FORMEN[andere]) l[f] = pruefe(x)
