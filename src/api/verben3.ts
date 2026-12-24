@@ -28,14 +28,14 @@ const HILFSVERBEN = ['haben', 'sein'] as const
 const regelmaessig = (v: string) => `${ohneGe(v) ? '' : 'ge'}${stammVon(v)}${mitE(v)}t`
 
 /** Was gehört zu diesem Verb? Gilt, wenn das Kind etwas anderes schreibt */
-function partizipEigen(x: string): string {
+export function partizipEigen(x: string): string {
   const [vorn, v] = zerlege(x)
   if (vorn) return 'Das Verb ist trennbar. «ge» steht zwischen den zwei Teilen.'
   if (ohneGe(v)) return 'Dieses Verb bekommt kein «ge». Prüfe auch die Endung.'
   if (!unregelmaessig(v)) return 'Dieses Verb ist regelmässig. Das Partizip endet auf «-t».'
   return partizip(v).endsWith('en') ? 'Dieses Verb ist unregelmässig. Das Partizip endet auf «-en».' : 'Dieses Verb ist unregelmässig. Der Vokal ändert sich.'
 }
-function partizipTipps(x: string, hilfe: string): Record<string, string> {
+export function partizipTipps(x: string, hilfe: string): Record<string, string> {
   const [vorn, v] = zerlege(x), l: Record<string, string> = {}, da = (t: string, tipp: string) => { l[wortSchluessel(t)] ??= tipp }, soll = partizip(v), st = stammVon(v)
   const statt = `Nach «${hilfe}» steht hier das Partizip.`
   da(name(x), `Das ist der Infinitiv. ${statt}`)
@@ -58,7 +58,7 @@ function partizipTipps(x: string, hilfe: string): Record<string, string> {
   return l
 }
 /** Drei Formen zur Auswahl: das Partizip und zwei typische Fehler */
-function dreiFormen(x: string): string[] {
+export function dreiFormen(x: string): string[] {
   const [vorn, v] = zerlege(x), soll = partizipVon(x), rest = partizip(v).slice(2)
   const l = vorn ? [`ge${vorn}${rest}`, `${vorn}${praeteritum(v)}`] : ohneGe(v) ? [`ge${soll}`, praeteritum(v)] : unregelmaessig(v) ? [regelmaessig(v), praeteritum(v)] : [praesens(v, 2), praeteritum(v)]
   return [soll, ...l].sort()
