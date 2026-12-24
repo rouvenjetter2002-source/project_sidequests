@@ -6,6 +6,7 @@ import type { AufgabeTeil } from './types'
 import { fallen, kombis, verschieden, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleFlaeche, MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT, STATIONEN_FLAECHE, ZIEL_FLAECHE } from './lernenSek2L4Flaeche'
 import { kontrolleRaum, MERKSATZ_RAUM, STATIONEN_RAUM, ZIEL_RAUM, type KoerperBild, type QuaderMass } from './lernenSek2L4Raum'
+import { kontrolleSchraeg, MERKSATZ_SCHRAEG, STATIONEN_SCHRAEG, ZIEL_SCHRAEG, type MehrereBild, type SchraegBild } from './lernenSek2L4Schraeg'
 import { leseZweiBuchstaben } from './termEingabe'
 
 /* ---------- Figuren ---------- */
@@ -53,7 +54,7 @@ export interface FigurBild {
 export interface PaareBild { art: 'paare'; figuren: FigurBild[] }
 /** Nur Angaben, ohne Zeichnung */
 export interface AngabenBild { art: 'angaben'; zeilen: string[] }
-export type FigurBilder = FigurBild | AngabenBild | PaareBild | KoerperBild
+export type FigurBilder = FigurBild | AngabenBild | PaareBild | KoerperBild | SchraegBild | MehrereBild
 
 /** So lang ist die offene Seite gezeichnet */
 export const LANG = 8
@@ -117,9 +118,15 @@ export type FigurAufgabe = Grund & (
   | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
   /** Breite und Höhe einer Kiste mit dem Rauminhalt c ⋅ L wählen. fest: Dieser Quader steht schon da. andere: nicht noch einmal dieselbe */
   | { art: 'kiste'; L: string; c: number; fest?: QuaderMass; andere?: boolean }
+  /** Das schräge Stück frei an den richtigen Ort ziehen */
+  | { art: 'schieben' }
+  /** Eine Linie der Figur antippen */
+  | { art: 'hoehe'; richtig: number; tipps: string[] }
+  /** Zwei von vier Figuren antippen */
+  | { art: 'zwei'; richtig: number[] }
   | { art: 'satz'; muster: string }
 )
-export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string; /** Zahlen für die Theorie */ theorie?: { h: number; s: number; leicht: boolean }; raum?: QuaderMass }
+export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string; /** Zahlen für die Theorie */ theorie?: { h: number; s: number; leicht: boolean }; raum?: QuaderMass; schraeg?: { h: number } }
 export const ZIEH_MAX = 12
 /** So lang ist der Zaun, wenn die offene Seite n Meter lang ist */
 export const zaunBei = (b: FigurBild, n: number) => { const u = umfangVon(b.ecken); return u.a * n + u.z }
@@ -161,7 +168,7 @@ const umfang = (b: FigurBild, mehr: TermMehr = {}): FigurAufgabe => {
   const r = umfangTerm(b.ecken, b.L), h = Math.max(...b.ecken.map((e) => e[2])), { innen, flaeche, fehlt, bild, ...x } = mehr, m = seiten(b.ecken)
   return { art: 'term', bild: bild ?? b, geloest: ganzAngeschrieben(b, `Umfang: ${r}`), text: 'Schreibe den Umfang als Term, so kurz wie möglich.', richtig: r, fallen: umfangFallen(b.ecken, b.L, h, { innen, flaeche, fehlt }), tipp: RUND, hinweise: ['Welche Seiten gehören zum Rand?', `Wie oft kommt ${b.L} am Rand vor? Zähle danach alle Zahlen zusammen.`], danach: `${m.map((s) => teil(s.a, s.z, b.L)).join('+')} = ${r}`, ...x }
 }
-const gehen = (b: FigurBild, mehr: { rede?: string } = {}): FigurAufgabe => ({ art: 'gehen', bild: b, geloest: ganzAngeschrieben(b, gangTerm(b, b.ecken.map((_, i) => i))), text: 'Fahre dem Rand nach oder tippe jede Seite an, die zum Umfang gehört.', tipp: 'Es fehlt noch eine Seite. Geh einmal ganz rundherum.', hinweise: ['Beginne in einer Ecke und geh rundherum, bis du wieder dort bist.', ...(b.innen ? ['Eine Linie im Bild liegt im Innern. Die gehört nicht zum Rand.'] : [])], danach: `Alle Seiten: ${gangTerm(b, b.ecken.map((_, i) => i))}`, ...mehr })
+const gehen = (b: FigurBild, mehr: { rede?: string } = {}): FigurAufgabe => ({ art: 'gehen', bild: b, geloest: ganzAngeschrieben(b, gangTerm(b, b.ecken.map((_, i) => i))), text: 'Fahre dem Rand nach oder tippe jede Seite an, die zum Umfang gehört.', tipp: 'Es fehlt noch eine Seite. Geh einmal ganz rundherum.', hinweise: ['Beginne in einer Ecke und geh rundherum, bis du wieder dort bist.', ...(b.innen ? ['Eine Linie im Bild liegt im Innern. Die gehört nicht zum Rand.'] : ['Wie viele Seiten hat die Figur? Zähle, wie viele du schon gewählt hast.'])], danach: `Alle Seiten: ${gangTerm(b, b.ecken.map((_, i) => i))}`, ...mehr })
 
 const buchstabe = (r: Zufall) => r.wahl(['a', 'x', 'n'])
 /* ═══════ Station 1: Einmal rundherum (gleicher Garten wie die Theorie) ═══════ */
@@ -289,19 +296,21 @@ const STATIONEN_1: Plan[] = [
   { id: 'um4', titel: 'Wie lang ist der Garten?', bau: laenge },
 ]
 export const ZIEL_UMFANG = 'tv-5-4-umfang'
+const saetze = (t: string) => t.split('. ').map((x, i, l) => (i < l.length - 1 ? `${x}.` : x))
 export function flaechenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, figur: s.bau(zufall(hash(`${kind}|s2l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: ZIEL_UMFANG, titel: 'Umfang', stationen: stationen(STATIONEN_1, ZIEL_UMFANG), zusammenfassung: [MERKSATZ_UMFANG, 'Fehlt bei einem Rechteck eine Ecke, bleibt der Umfang gleich.'] },
-    { id: 'schritt-2', lernziel: ZIEL_FLAECHE, titel: 'Zusammengesetzte Flächen', stationen: stationen(STATIONEN_FLAECHE, ZIEL_FLAECHE), zusammenfassung: [niveau === 'leicht' ? MERKSATZ_FLAECHE_LEICHT : MERKSATZ_FLAECHE] },
-    { id: 'schritt-3', lernziel: ZIEL_RAUM, titel: 'Rauminhalt', stationen: stationen(STATIONEN_RAUM, ZIEL_RAUM), zusammenfassung: [MERKSATZ_RAUM] },
+    { id: 'schritt-2', lernziel: ZIEL_FLAECHE, titel: 'Zusammengesetzte Flächen', stationen: stationen(STATIONEN_FLAECHE, ZIEL_FLAECHE), zusammenfassung: niveau === 'leicht' ? [MERKSATZ_FLAECHE_LEICHT, 'Zahlen mit und ohne Buchstaben bleiben getrennt.'] : saetze(MERKSATZ_FLAECHE) },
+    { id: 'schritt-3', lernziel: ZIEL_RAUM, titel: 'Rauminhalt', stationen: stationen(STATIONEN_RAUM, ZIEL_RAUM), zusammenfassung: saetze(MERKSATZ_RAUM) },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: ZIEL_SCHRAEG, titel: 'Dreieck, Parallelogramm, Trapez', stationen: stationen(STATIONEN_SCHRAEG, ZIEL_SCHRAEG), zusammenfassung: saetze(MERKSATZ_SCHRAEG) }]),
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleFlaechen(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleUmfang(niveau, wurzel, samen, platz ?? 0), ...kontrolleFlaeche(niveau, wurzel, samen, platz ?? 0), ...kontrolleRaum(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleUmfang(niveau, wurzel, samen, platz ?? 0), ...kontrolleFlaeche(niveau, wurzel, samen, platz ?? 0), ...kontrolleRaum(niveau, wurzel, samen, platz ?? 0), ...kontrolleSchraeg(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleUmfang(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS2L4|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L4#${samen}`) + platz, nimm = (l: number[][]) => r.mischen(l)[nr % l.length]
