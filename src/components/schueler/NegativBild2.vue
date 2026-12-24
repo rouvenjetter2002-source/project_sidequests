@@ -85,7 +85,7 @@ const NAMEN = ['Vorzeichen', 'Zehner', 'Einer']
   <NegativStrahl v-else :von="bild.von - (bild.bis - bild.von) * 0.06" :bis="bild.bis + (bild.bis - bild.von) * 0.06" :strich="0" :schrift="bild.schrift" alt="Zahlenstrahl mit einer Strecke bis zur Null">
     <template #default="{ x }">
       <path v-if="lauf > 0" :d="`M${x(bild.a)} 84H${x(bild.a + (bild.b - bild.a) * lauf)}`" class="n2-balken" />
-      <text v-if="lauf > 0" :x="(x(bild.a) + x(bild.b)) / 2" y="66" class="n2-text">{{ Math.round((bild.b - bild.a) * lauf) }}</text>
+      <text v-if="lauf > 0 && !bild.still" :x="(x(bild.a) + x(bild.b)) / 2" y="66" class="n2-text">{{ Math.round(Math.abs(bild.b - bild.a) * lauf) }}</text>
     </template>
   </NegativStrahl>
 </template>

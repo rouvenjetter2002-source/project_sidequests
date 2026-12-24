@@ -144,6 +144,8 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz1-strahl', stufe: 1, name: 'Negative Zahlen auf dem Zahlenstrahl ablesen und eintragen', vorlagen: ['negativ1-haengen', 'negativ1-frosch'] },
   { id: 'nz2-ordnen', stufe: 2, name: 'Ganze Zahlen vergleichen und ordnen', vorlagen: ['negativ2-kaelter', 'negativ2-bauen'] },
   { id: 'nz2-gegenzahl', stufe: 2, name: 'Gegenzahlen finden und Abstände bestimmen', vorlagen: ['negativ2-spiegel', 'negativ2-abstand'] },
+  { id: 'nz3-aendern', stufe: 3, name: 'Veränderungen mit negativen Zahlen berechnen', vorlagen: ['negativ3-lift', 'negativ3-konto'] },
+  { id: 'nz3-sprung', stufe: 3, name: 'Eine positive Zahl addieren oder subtrahieren, auch über die Null', vorlagen: ['negativ3-sprung', 'negativ3-halt'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */

@@ -29,7 +29,13 @@ export type NBild =
   /** Danach klappt der Zahlenstrahl bei der Null zusammen und die Zahl landet auf ihrer Gegenzahl */
   | { art: 'falten'; zahl: number }
   /** Danach wächst die Strecke von a nach b */
-  | { art: 'strecke'; a: number; b: number; von: number; bis: number; schrift: number[] }
+  | { art: 'strecke'; a: number; b: number; von: number; bis: number; schrift: number[]; /** Ohne Zahl über der Strecke, wenn sie die Lösung verraten würde */ still?: boolean }
+  /** Danach fährt der Lift von «start» nach «ziel» */
+  | { art: 'lift'; von: number; bis: number; start: number; ziel: number }
+  /** Danach macht der Frosch einen grossen Sprung. «vorher»: Von dort ist er schon hergesprungen */
+  | { art: 'satz'; von: number; bis: number; schrift: number[]; start: number; ziel: number; vorher?: number }
+  /** Danach zeigt ein Pfeil, wohin der Frosch springt */
+  | { art: 'richtung'; von: number; bis: number; schrift: number[]; start: number; nach: 1 | -1 }
 
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
