@@ -58,7 +58,9 @@ export type ErkBild =
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
   | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean; /** Text auf dem Schild, wenn es passt (sonst die Wortart) */ schild?: string; /** Das Kind wählt das Wort: Vorher steht nur «?» da */ raten?: boolean; /** Das Kind sucht das Wort im Satz: Nach der Antwort leuchtet es auf */ finde?: boolean; /** Bild über dem Satz */ svg?: string; alt?: string }
   /** Wörter aus zwei Teilen: Nach der Antwort leuchtet der hintere Teil. weg: Der vordere gleitet zusätzlich weg */
-  | { art: 'wortteile'; /** Der zweite Teil leuchtet auf. Ein dritter steht dahinter («r-u-fe») */ zeilen: ([string, string] | [string, string, string])[]; weg?: boolean }
+  | { art: 'wortteile'; /** Der zweite Teil leuchtet auf. Ein dritter steht dahinter («r-u-fe») */ zeilen: ([string, string] | [string, string, string])[]; weg?: boolean; /** Die Teile rücken nach der Antwort auseinander */ auf?: boolean; /** Der vordere Teil leuchtet auf statt der hintere */ vorne?: boolean }
+  /** Wortbildung: Karten gleiten zu einem Wort zusammen. weg und vor fallen weg, fuge steht danach zwischen den ersten zwei. davor: Dieser Begleiter bleibt */
+  | { art: 'wortbau'; teile: { t: string; vor?: string; weg?: string }[]; fuge?: string; davor?: string; ganz?: string }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
