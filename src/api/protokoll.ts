@@ -3,7 +3,7 @@
   Gespeichert wird die Aufgabe so, wie das Kind sie gesehen hat, und jeder Versuch.
 */
 import { supabase } from './supabase'
-import { LERNZIELE, lernzielVon } from './lernziele'
+import { lernzielVon, zielName } from './lernziele'
 import { gesuchterStrich, teilstriche, type BildStelleDb, type GruppenDb, type LueckenDb, type MehrfachDb, type ReihenfolgeDb, type StrahlDb, type VerbindenDb, type WortDb } from './arten'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from './hoelzchen'
 import { spielLoesung } from './grundSpiel'
@@ -103,7 +103,7 @@ export function ergebnisText(e: Pick<ProtokollEintrag, 'art' | 'ergebnis' | 'hin
 /** Zu welchem Lernziel der Eintrag gehört (bei der Lernkontrolle steht es als «lz:…» in der Vorlage) */
 export function lernzielTitel(e: Pick<ProtokollEintrag, 'vorlage'> | undefined): string | null {
   const v = e?.vorlage ?? ''
-  if (v.startsWith('lz:')) return LERNZIELE.find((z) => z.id === v.slice(3))?.name ?? null
+  if (v.startsWith('lz:')) return zielName(v.slice(3)) ?? null
   return lernzielVon(v || undefined)?.name ?? null
 }
 

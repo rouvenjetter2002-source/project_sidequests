@@ -69,6 +69,7 @@ const reihe = computed(() => {
 .ud .ud__karte--art3 b { background: var(--wort-pronomen); }
 .ud .ud__karte--art5 b { background: var(--wort-partikel); }
 .ud .ud__karte--art10 b { background: var(--verb-personalform); }
+.ud .ud__karte--art13 b { background: var(--zeit-praeteritum); }
 .ud .ud__karte--von4 .ud__vorn { box-sizing: border-box; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
 .ud__fest { box-sizing: border-box; display: flex; align-items: center; min-height: 54px; padding: 0 var(--abstand-4); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }

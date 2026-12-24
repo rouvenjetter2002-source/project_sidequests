@@ -6,7 +6,7 @@
 import { aufgabenPool } from './dummyAufgaben'
 import { alltagTerm } from './alltagSpiel'
 import { fuerKindAusgeblendet } from './dummy'
-import { lernzielVon } from './lernziele'
+import { gehoertZu } from './lernziele'
 import { zufall } from './plaettchen'
 import type { Aufgabe, AufgabeLegen, PlaettchenReihen, Schwierigkeit } from './types'
 import { gegenText, KORB_NAME, tabelleFeld } from './rechteckSpiel'
@@ -132,7 +132,7 @@ export function dossierUebungen(lernziele: string[], samen: string, kindId = '')
   const z = zufall(samenAus(samen))
   const benutzt = new Set<string>()
   return lernziele.map((ziel) => {
-    const vorrat = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === ziel && !fuerKindAusgeblendet(kindId, a.themaId, a.id, 'lernen'))
+    const vorrat = aufgabenPool.filter((a) => gehoertZu(a, ziel) && !fuerKindAusgeblendet(kindId, a.themaId, a.id, 'lernen'))
       .flatMap((a) => { const d = fuerPapier(a); return d ? [{ d, vorlage: a.vorlage ?? '' }] : [] })
     const seite: { d: DossierAufgabe; vorlage: string }[] = []
     for (const stufe of [1, 1, 2, 2, 3, 3] as const) {

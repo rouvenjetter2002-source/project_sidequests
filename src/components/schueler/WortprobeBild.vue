@@ -12,7 +12,7 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
 </script>
 
 <template>
-  <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still, 'wp--nur-bild': nurBild }">
+  <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still, 'wp--nur-bild': nurBild, 'wp--finde': bild.finde, 'wp--gefunden': bild.finde && fertig }">
     <img v-if="svg" class="wp-bild" :src="svg" :alt="bild.alt ?? ''" />
     <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.raten ? '?' : bild.wort }}</p>
     <p v-if="!nurBild" class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
@@ -32,6 +32,8 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
 .wp-satz > span:empty { display: none; }
 .wp-luecke { box-sizing: border-box; padding: var(--abstand-2) var(--abstand-3); min-width: 90px; border: var(--linie-mittel) dashed var(--farbe-art, var(--aufg-gold-rand)); border-radius: var(--radius-klein); transition: border-color 0.3s 0.6s, color 0.3s 0.6s; }
 .wp--fertig .wp-luecke { border-style: solid; color: var(--farbe-art, inherit); }
+.wp--finde .wp-luecke { min-width: 0; font-weight: inherit; padding-inline: var(--abstand-1); border-color: transparent; }
+.wp--gefunden .wp-luecke { border: var(--linie-mittel) solid var(--farbe-art); color: var(--farbe-art); }
 .wp-schild { font-size: var(--text-normal); font-weight: var(--gewicht-fett); color: var(--farbe-art); opacity: 0; transition: opacity 0.3s 0.7s; }
 .wp--fertig .wp-schild { opacity: 1; }
 .wp-art--0 { --farbe-art: var(--wort-nomen); }
@@ -43,6 +45,8 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
 .wp-art--9 { --farbe-art: var(--fall-genitiv); }
 .wp-art--10 { --farbe-art: var(--verb-personalform); }
 .wp-art--11 { --farbe-art: var(--verb-infinitiv); }
+.wp-art--12 { --farbe-art: var(--zeit-praesens); }
+.wp-art--13 { --farbe-art: var(--zeit-praeteritum); }
 .wp-nein { --farbe-art: var(--aufg-falsch); }
 @media (prefers-reduced-motion: reduce) { .wp * { transition: none; } }
 </style>

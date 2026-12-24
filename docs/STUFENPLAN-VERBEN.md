@@ -1,6 +1,6 @@
 # Stufenplan «Verben und Zeitformen»
 
-Stand: Lernziele freigegeben am 23.12.2026. Level 1 ist gebaut (`docs/VERBEN-STUFE-1.md`).
+Stand: Lernziele freigegeben am 23.12.2026. Level 1 ist gebaut (`docs/VERBEN-STUFE-1.md`). Level 2 ist gebaut (`docs/VERBEN-STUFE-2.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/1JwQNg7duhEGUcGtFGvgwc
 
 | Level | Lernziel A | Lernziel B |
