@@ -115,7 +115,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 
     <template v-else-if="s.art === 'sPlan'">
       <p v-if="!gesperrt" class="sp-klein">{{ s.tabelle ? 'Ziehe die Karten in die Zeilen. Oder tippe zuerst die Karte an und dann die Zeile.' : s.satz ? 'Ziehe die Karten in die Lücken. Oder tippe zuerst die Karte an und dann die Lücke.' : `Ziehe die Karten auf die ${s.da ? 'freien ' : ''}Felder. Oder tippe zuerst die Karte an und dann das Feld.` }}</p>
-      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da || s.satz || s.tabelle }">
+      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da || s.satz || s.tabelle || s.bau }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
       <p v-if="s.satz" class="sp-form sp-form--lang">
@@ -135,11 +135,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
           </span>
         </div>
       </div>
-      <div v-else class="sp-plan" :class="`sp-plan--${s.plan.length}`">
+      <div v-else class="sp-plan" :class="[`sp-plan--${s.plan.length}`, { 'sp-plan--bau': s.bau }]">
         <div v-if="s.da" class="sp-korb sp-planfeld sp-planfeld--da" :class="`sp-art--${s.da.art}`" :style="{ order: s.da.art }"><span class="sp-korbname">{{ WORTFARBEN[s.da.art] }}</span><b class="sp-karte sp-karte--drin">{{ s.da.wort }}</b></div>
         <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" :style="s.da ? { order: a } : undefined" @click="tippKorb(f)">
-          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da">{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
-          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ s.da ? karten[planKarte(f)] : gross(karten[planKarte(f)], f) }}</button>
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da && !s.bau">{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
+          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ s.da || s.bau ? karten[planKarte(f)] : gross(karten[planKarte(f)], f) }}</button>
         </div>
       </div>
     </template>
@@ -183,16 +183,19 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
           <span v-else>{{ w }}</span>
         </template>
       </p>
-      <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross, 'sp-satz--teile': satz.bausteine, 'sp-satz--buchstaben': satz.bausteine === 'buchstaben' }">
-        <button
-          v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
-          :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': mitKlammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': mitKlammer && gesperrt }]"
-          :style="{ '--nr': i - ersterTeil }" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)"
-        >
-          <span>{{ wortText(w, i) }}</span>
-          <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small>
-          <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] || 'gewählt' }}</span>
-        </button>
+      <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross, 'sp-satz--teile': satz.bausteine, 'sp-satz--reihen': satz.reihen, 'sp-satz--buchstaben': satz.bausteine === 'buchstaben' }">
+        <template v-for="(w, i) in satz.woerter" :key="i">
+          <i v-if="i && satz.reihen?.includes(i)" class="sp-umbruch" aria-hidden="true" />
+          <button
+            type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
+            :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': mitKlammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': mitKlammer && gesperrt }]"
+            :style="{ '--nr': i - ersterTeil }" @pointerdown="strichAn($event, i)" @click="tasteWort($event, i)"
+          >
+            <span>{{ wortText(w, i) }}</span>
+            <small aria-hidden="true"><i v-if="satz.vor?.[i]" class="sp-vor" :class="{ 'sp-vor--da': gesperrt }">{{ satz.vor[i] }}</i>{{ wortFarbe(i) ? wortBuchstabe(Number(wortFarbe(i))) : '' }}</small>
+            <span v-if="wortFarbe(i)" class="sp-lesen">{{ WORTFARBEN[Number(wortFarbe(i))] || 'gewählt' }}</span>
+          </button>
+        </template>
       </div>
     </div>
 
@@ -273,7 +276,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-planfeld { flex: 0 1 140px; min-height: 104px; border-width: 3px; }
 .sp-planfeld .sp-korbname { font-size: clamp(13px, 3.6vw, 17px); }
 .sp .sp-planfeld .sp-karte--drin { font-size: clamp(13px, 3.7vw, 17px); }
-@media (max-width: 700px) { .sp-plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .sp-plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .sp-plan--bau { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sp-planfeld--da { border-style: solid; }
 .sp-planfeld--da .sp-karte { display: grid; place-items: center; }
 .sp-planfeld .sp-korbname { text-align: center; }
@@ -385,6 +388,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-satz--buchstaben .sp-wort { flex: 1 1 0; min-width: 0; max-width: 46px; min-height: 58px; padding: 0; border-radius: var(--radius-klein); }
 .sp-satz--buchstaben .sp-wort small { display: none; }
 .sp .sp-satz--buchstaben .sp-wort.sp-richtig, .sp .sp-satz--buchstaben .sp-wort.sp-fast, .sp .sp-satz--buchstaben .sp-wort.sp-loesung { outline-width: 2px; outline-offset: 0; }
+.sp-satz--reihen { flex-wrap: wrap; }
+.sp-satz--reihen .sp-umbruch { height: 0; }
 .sp-satz--klammer { row-gap: var(--abstand-5); padding-bottom: var(--abstand-3); }
 .sp-wort { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 62px; min-height: 68px; padding: var(--abstand-1) var(--abstand-3); font: inherit; font-size: clamp(17px, 4.7vw, 24px); font-weight: var(--gewicht-fett); line-height: 1.25; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; transition: background 0.35s ease, color 0.35s ease; }
 .sp-wort:disabled { opacity: 1; }

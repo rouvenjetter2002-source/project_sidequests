@@ -2,10 +2,12 @@
 /* Stationen der 2. Sek, Lektion «Flächen und Volumen». Schritt 1 (Umfang): den Rand abfahren, fehlende Seiten finden, Ecken wegnehmen, einen Garten passend zum Zaun ziehen.
    Schritt 2 (Flächen): zerschneiden, auf zwei Wegen rechnen, Terme zu Figuren ziehen, selbst eine Figur bauen.
    Schritt 3 (Rauminhalt): eine Kiste mit Scheiben füllen, die falsche Zeile finden, eine passende Kiste wählen.
+   Schritt 4 (Dreieck, Parallelogramm, Trapez): ein schräges Stück frei verschieben, eine zweite Figur dazuholen, die Höhe antippen, zwei gleich grosse Figuren finden.
    Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { bauBreite, bauFigur, bauLoesung, bauStellen, bauTerm, bauTipp, BAU_MAX, schonGebaut, type Bau } from '../../api/lernenSek2L4Flaeche'
 import { gleicheKiste, kisteBild, kisteLoesung, kisteTipp, KISTE_MAX, quader, type QuaderMass } from '../../api/lernenSek2L4Raum'
+import { BUCHSTABEN, gezeichnet } from '../../api/lernenSek2L4Schraeg'
 import { figurTipp, gangTerm, zaunBei, type FigurBilder, type FigurStation } from '../../api/lernenSek2L4'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld } from '../../api/termEingabe'
@@ -13,6 +15,7 @@ import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
 import FigurFeld from './FigurFeld.vue'
 import KoerperFeld from './KoerperFeld.vue'
+import SchraegFeld from './SchraegFeld.vue'
 import { handStil, useZiehen } from './ziehen'
 import StationFortschritt from './StationFortschritt.vue'
 
@@ -53,7 +56,13 @@ const KISTE: QuaderMass = { b: 2, h: 1 }
 const kiste = ref<QuaderMass>(f.z('kiste', { ...KISTE }))
 /** Aufgabe → passende Kiste */
 const kisten = ref<Record<number, QuaderMass>>(f.z('kisten', {}))
-function leeren() { scheiben.value = 0; kiste.value = { ...KISTE }; schnitte.value = []; plaetze.value = {}; gewaehlt.value = null; bau.value = { ...BAU }; eingabe.value = ''; wahl.value = null; gang.value = []; weg.value = false; probiert.value = false; laenge.value = START }
+/** Ort vom schrägen Stück, neben seinem alten Platz */
+const ort = ref(f.z('ort', { x: 0, y: 0 }))
+/** Gewählte Linie, −1 = keine */
+const linie = ref(f.z('linie', -1))
+/** Gewählte Figuren, die älteste zuerst */
+const paar = ref<number[]>(f.z('paar', []))
+function leeren() { ort.value = { x: 0, y: 0 }; linie.value = -1; paar.value = []; scheiben.value = 0; kiste.value = { ...KISTE }; schnitte.value = []; plaetze.value = {}; gewaehlt.value = null; bau.value = { ...BAU }; eingabe.value = ''; wahl.value = null; gang.value = []; weg.value = false; probiert.value = false; laenge.value = START }
 function anders() { tipp.value = '' }
 const bild = computed((): FigurBilder => {
   const a = jetzt.value
@@ -80,6 +89,9 @@ function schneide(i: number, an: boolean) {
   schnitte.value = an ? [...l, i].slice(-a.anzahl) : l; anders()
 }
 const HAND = -1
+/** Die dritte Figur ersetzt die älteste */
+function waehlePaar(i: number) { if (spielt.value && jetzt.value.art === 'zwei') { paar.value = paar.value.includes(i) ? paar.value.filter((x) => x !== i) : [...paar.value, i].slice(-2); anders() } }
+const grundseite = () => { const b = jetzt.value.bild; return b.art === 'schraeg' ? gezeichnet(b, b.g) : 0 }
 function scheibe(d: number) { const a = jetzt.value; if (!spielt.value || a.art !== 'fuellen' || a.bild.art !== 'koerper') return; scheiben.value = Math.min(a.bild.n, Math.max(0, scheiben.value + d)); anders() }
 function stelleKiste(neu: Partial<QuaderMass>) { if (spielt.value) { kiste.value = { ...kiste.value, ...neu }; anders() } }
 function baue(neu: Partial<Bau>) { if (spielt.value) { bau.value = bauStellen(bau.value, neu); anders() } }
@@ -109,6 +121,9 @@ const kannPruefen = computed(() => {
   if (a.art === 'wahl') return wahl.value !== null
   if (a.art === 'schnitt') return schnitte.value.length === a.anzahl
   if (a.art === 'paare') return Object.keys(plaetze.value).length === a.richtig.length
+  if (a.art === 'schieben') return Math.hypot(ort.value.x, ort.value.y) > 0.3
+  if (a.art === 'hoehe') return linie.value >= 0
+  if (a.art === 'zwei') return paar.value.length === 2
   if (a.art === 'klappen') return wahl.value !== null && probiert.value
   return eingabe.value.trim() !== ''
 })
@@ -125,6 +140,9 @@ function loesen() {
   else if (a.art === 'fuellen') scheiben.value = a.anzahl
   else if (a.art === 'wahl') wahl.value = a.richtig
   else if (a.art === 'kiste') kiste.value = kisteLoesung(a.c, kistenVorher())
+  else if (a.art === 'schieben') ort.value = { x: grundseite(), y: 0 }
+  else if (a.art === 'hoehe') linie.value = a.richtig
+  else if (a.art === 'zwei') paar.value = [...a.richtig]
   else if (a.art === 'klappen') { wahl.value = a.richtig; weg.value = true; probiert.value = true }
 }
 /** Figuren aus den Aufgaben davor */
@@ -166,9 +184,12 @@ function pruefen() {
     else if (a.andere && kistenVorher().some((x) => gleicheKiste(x, kiste.value))) tipp.value = 'Diese Kiste hattest du schon. Nimm zwei andere Zahlen, nicht nur vertauschte.'
     else { merkeKiste(); f.richtig() }
   }
+  else if (a.art === 'schieben') { if (ort.value.x === grundseite() && ort.value.y === 0) f.richtig(); else f.falsch(a.tipp, loesen) }
+  else if (a.art === 'hoehe') { if (linie.value === a.richtig) f.richtig(); else f.falsch(a.tipps[linie.value] || a.tipp, loesen) }
+  else if (a.art === 'zwei') { if (a.richtig.every((i) => paar.value.includes(i))) f.richtig(); else f.falsch(a.tipp, loesen) }
   else if (a.art === 'klappen') { if (wahl.value === a.richtig) { weg.value = true; f.richtig() } else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
 }
-standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gang: gang.value, weg: weg.value, probiert: probiert.value, laenge: laenge.value, schnitte: schnitte.value, plaetze: plaetze.value, bau: bau.value, gebaut: gebaut.value, scheiben: scheiben.value, kiste: kiste.value, kisten: kisten.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gang: gang.value, weg: weg.value, probiert: probiert.value, laenge: laenge.value, schnitte: schnitte.value, plaetze: plaetze.value, bau: bau.value, gebaut: gebaut.value, scheiben: scheiben.value, kiste: kiste.value, kisten: kisten.value, ort: ort.value, linie: linie.value, paar: paar.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -198,6 +219,17 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
         </div>
       </div>
       <KoerperFeld v-else-if="bild.art === 'koerper'" :class="{ 'st-wackel': wackeln && (jetzt.art === 'fuellen' || jetzt.art === 'kiste') }" :bild="bild" :aktiv="spielt && jetzt.art === 'fuellen'" :ueber="zug?.aktiv && zug.ueber === 'kiste'" @greif="greif($event, HAND)" @dazu="getippt(() => scheibe(1))" @weg="getippt(() => scheibe(-1))" />
+      <SchraegFeld
+        v-else-if="bild.art === 'schraeg'" :class="{ 'st-wackel': wackeln && (jetzt.art === 'schieben' || jetzt.art === 'hoehe') }" :bild="bild" :aktiv="spielt"
+        :ort="jetzt.art === 'schieben' && !gemacht ? ort : undefined" :weg="jetzt.art === 'klappen' ? weg : undefined" :linie="jetzt.art === 'hoehe' && !gemacht ? linie : undefined"
+        @ort="(o) => { if (spielt) { ort = o; anders() } }" @klappe="klappe" @linie="(i) => { if (spielt) { linie = i; anders() } }"
+      />
+      <div v-else-if="bild.art === 'mehrere'" class="fs__mehrere" :class="{ 'st-wackel': wackeln && jetzt.art === 'zwei' }">
+        <p v-if="bild.term" class="fs__mterm">{{ bild.term }}</p>
+        <button v-for="(b, i) in bild.figuren" :key="i" type="button" class="fs__eine" :class="{ 'fs__eine--an': gemacht || jetzt.art !== 'zwei' ? bild.hell?.includes(i) : paar.includes(i) }" :disabled="!spielt || jetzt.art !== 'zwei'" :aria-pressed="paar.includes(i)" :aria-label="`Figur ${BUCHSTABEN[i]}`" @click="waehlePaar(i)">
+          <b class="fs__nummer">{{ BUCHSTABEN[i] }}</b><SchraegFeld class="fs__viertel" :bild="b" still />
+        </button>
+      </div>
       <FigurFeld
         v-else
         :class="{ 'st-wackel': wackeln && (jetzt.art === 'gehen' || jetzt.art === 'schnitt' || jetzt.art === 'bauen' || jetzt.art === 'ziehen') }" :bild="bild" :aktiv="spielt"
@@ -283,6 +315,12 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 .fs__platz--voll, .fs__karte { border-style: solid; background: var(--st-tafel); }
 .fs__platz--voll:not(:disabled), .fs__karte { cursor: grab; }
 .fs__platz--ueber, .fs__karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+.fs__mehrere { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.fs__mterm { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 22px; font-weight: 800; color: var(--aufg-frage-text); }
+.fs__eine { display: grid; align-content: space-between; min-width: 0; padding: 8px; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: transparent; font: inherit; text-align: left; }
+.fs__eine:not(:disabled) { cursor: pointer; }
+.fs__eine--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); outline: 2px solid var(--aufg-gold-1); }
+.fs__viertel { --ff-mass: 0.8px; --ff-hoch: 130px; --ff-schrift: 34px; }
 .fs__karten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fs__karte--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .fs__hand { position: fixed; left: 0; top: 0; z-index: 60; min-width: 110px; pointer-events: none; border-color: var(--aufg-gold-1); }
@@ -302,6 +340,9 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
   .fs__paar { grid-template-columns: minmax(0, 1fr) 84px; gap: 2px 8px; }
   .fs__nummer { grid-column: 2; align-self: end; font-size: 14px; }
   .fs__klein { grid-column: 1; grid-row: 1 / span 2; --ff-hoch: 88px; --ff-schrift: 32px; }
+  .fs__mehrere { gap: 6px; }
+  .fs__eine { padding: 4px 6px; }
+  .fs__viertel { --ff-hoch: 92px; --ff-schrift: 44px; }
   .fs__platz { grid-column: 2; align-self: start; }
   .fs__platz { min-height: 44px; padding: 4px; font-size: 17px; }
   .fs__stellen { grid-template-columns: minmax(0, 1fr) 44px 26px 44px; gap: 6px; font-size: 15px; line-height: 1.2; }

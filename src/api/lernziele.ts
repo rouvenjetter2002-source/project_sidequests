@@ -221,6 +221,8 @@ export const LERNZIELE_WORTSCHATZ: Lernziel[] = [
   { id: 'ws1-bilden', stufe: 1, name: 'Zusammengesetzte Nomen bilden', vorlagen: ['wortschatz1-verbinden', 'wortschatz1-begleiter'] },
   { id: 'ws2-erkennen', stufe: 2, name: 'Vorsilbe, Stamm und Nachsilbe erkennen', vorlagen: ['wortschatz2-bausteine', 'wortschatz2-probe'] },
   { id: 'ws2-bilden', stufe: 2, name: 'Wörter mit Vorsilben und Nachsilben bilden', vorlagen: ['wortschatz2-vorsilbe', 'wortschatz2-nachsilbe'] },
+  { id: 'ws3-erkennen', stufe: 3, name: 'Wortfamilien erkennen', vorlagen: ['wortschatz3-fremd', 'wortschatz3-stamm'] },
+  { id: 'ws3-brauchen', stufe: 3, name: 'Das passende Wort einer Wortfamilie brauchen', vorlagen: ['wortschatz3-passend', 'wortschatz3-bauen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
@@ -282,6 +284,7 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-5-4-flaeche', eltern: 'tv-5-4', name: 'Die Fläche einer Figur aus mehreren Teilen als Term schreiben', passt: (v) => v === 'figur-flaeche' || v === 'figur-wert' },
   { id: 'tv-5-4-raum', eltern: 'tv-5-4', name: 'Den Rauminhalt von Quadern als Term schreiben', passt: (v) => v === 'figur-raum' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },
+  { id: 'tv-6-4-schraeg', eltern: 'tv-6-4', name: 'Die Fläche von Dreieck, Parallelogramm und Trapez als Term schreiben', passt: (v) => v === 'flaeche-formen' },
   { id: 'tv-6-5-fibonacci', eltern: 'tv-6-5', name: 'Die Fibonacci-Folge weiterführen und fehlende Zahlen finden', passt: (v, s) => v === 'folgen-fibonacci' || (v === 'folgen-pruefen' && s === 1) },
   { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },
   { id: 'tv-6-5-regeln', eltern: 'tv-6-5', name: 'Erkennen, nach welcher Regel eine Folge wächst', passt: (v) => v === 'folgen-unterscheiden' },
