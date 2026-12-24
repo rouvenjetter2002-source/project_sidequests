@@ -33,6 +33,7 @@ import { faelleAufgaben, FAELLE_VORLAGEN } from './faelle'
 import { verbenAufgaben, VERBEN_VORLAGEN } from './verben'
 import { wortschatzAufgaben, WORTSCHATZ_VORLAGEN } from './wortschatz'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
+import { teilerAufgaben, TEILER_VORLAGEN } from './teilerAufgaben'
 import { negativAufgaben, NEGATIV_VORLAGEN } from './negativAufgaben'
 import { flaechenAufgaben, FLAECHEN_VORLAGEN } from './flaechenAufgaben'
 import { winkelAufgaben, WINKEL_VORLAGEN } from './winkelAufgaben'
@@ -46,6 +47,7 @@ const pools: [string, Aufgabe[]][] = [
   ...WORTSCHATZ_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortschatzAufgaben(v)]),
   ...WORTARTEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortartenAufgaben(v)]),
   ...WINKEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, winkelAufgaben(v)]),
+  ...TEILER_VORLAGEN.map((v): [string, Aufgabe[]] => [v, teilerAufgaben(v)]),
   ...NEGATIV_VORLAGEN.map((v): [string, Aufgabe[]] => [v, negativAufgaben(v)]),
   ...FLAECHEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, flaechenAufgaben(v)]),
   ...[...new Set(bruchDazuAufgaben().map((a) => a.vorlage!))].map((v): [string, Aufgabe[]] => [`${v} (neu)`, bruchDazuAufgaben().filter((a) => a.vorlage === v)]),
