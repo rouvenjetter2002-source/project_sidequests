@@ -64,6 +64,11 @@ const bestePlatz = computed(() => {
   const liste = punkteStand.value?.beste ?? []
   return liste.map((b) => ({ ...b, platz: 1 + liste.filter((x) => x.punkte > b.punkte).length }))
 })
+/* Das eigene Kind in der Liste: nur wenn Platz und Punkte eindeutig sind */
+const istIch = (b: { platz: number; punkte: number }) => {
+  const m = punkteStand.value
+  return !!m && b.platz === m.rang && b.punkte === m.punkte && bestePlatz.value.filter((x) => x.platz === b.platz).length === 1
+}
 const ichUnten = computed(() => !!punkteStand.value && punkteStand.value.rang > (punkteStand.value.beste?.length ?? 0))
 
 /* Platz vor der aktuellen Frage: so sieht das Kind in der Auswertung, ob es aufgestiegen ist */
@@ -332,7 +337,7 @@ watch(
           <div v-if="bestePlatz.length && !erklaertJetzt" class="rang">
             <h2 class="rang__titel">Rangliste</h2>
             <ol class="beste beste--karten" aria-label="Die Besten">
-              <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" :hoehe="kachelHoehe" kompakt />
+              <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" :class="{ 'beste__du': istIch(b) }" :hoehe="kachelHoehe" kompakt />
               <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ punkteStand?.rang }}</span> Du <span class="beste__punkte">{{ tausender(punkteStand?.punkte ?? 0) }}</span></li>
             </ol>
           </div>
@@ -680,6 +685,9 @@ watch(
   .leiste .coinchip { order: 2; height: 42px; font-size: 18px; padding: 0 10px; }
 }
 
+/* Das bin ich: gleiche Umrandung wie in der Rangliste */
+.beste__du { outline: 3px solid var(--rl-ich-rand); outline-offset: 2px; }
+
 /* ---------- Ganzer Bildschirm ---------- */
 .quiz { position: relative; z-index: 0; flex: 1; background: var(--quiz-grund); }
 .quiz > .warte, .quiz > .meldung { margin: 24px; }
@@ -688,6 +696,7 @@ watch(
 /* Platz, damit die Emotes unten nichts verdecken */
 .quiz--emotes .karte { padding-bottom: 112px; }
 .kopf { align-items: center; }
+@media (min-width: 1000px) and (min-height: 700px) { .erklaerung { display: flex; flex: 1; align-items: center; zoom: 1.35; } }
 .raus { flex: none; padding: 9px 16px; border-radius: var(--stein-radius); background: var(--quest-rille); color: inherit; font-size: 17px; font-weight: 700; text-decoration: none; }
 .mitte { flex: 1; justify-content: center; gap: 20px; }
 @media (min-width: 761px) {

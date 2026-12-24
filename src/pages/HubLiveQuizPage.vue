@@ -363,6 +363,8 @@ const mitPlatz = computed(() =>
     return { ...t, platz, coins }
   }),
 )
+/* Warteraum: je mehr Kinder, desto kleiner die Kacheln, damit alle ohne Schieben Platz haben */
+const lobbyHoehe = computed(() => (rangliste.value.length <= 6 ? '9.5rem' : rangliste.value.length <= 12 ? '7.6rem' : rangliste.value.length <= 16 ? '6rem' : '5.2rem'))
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 /* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
 const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
@@ -647,8 +649,8 @@ watch(
             </ol>
           </div>
           <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Schüler ist' : 'Schüler sind' }} dabei</p>
-          <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Schüler, die dabei sind">
-            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" />
+          <TransitionGroup tag="ul" name="kind" class="kinder" :class="{ 'kinder--viele': rangliste.length > 16 }" data-thema="schueler" aria-label="Schüler, die dabei sind">
+            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" :hoehe="lobbyHoehe" :kompakt="rangliste.length > 8" />
           </TransitionGroup>
           <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage{{ mehrZeit ? ', mehr zum Schreiben, Ziehen und Zeichnen' : '' }}</p>
         </div>
@@ -706,7 +708,7 @@ watch(
                 <span aria-hidden="true">🔥</span> <strong>{{ e.name }}</strong> hat {{ e.laenge }} in Folge richtig
               </li>
             </ul>
-            <div class="erklaerung-leiste">
+            <div class="erklaerung-leiste" :class="{ 'erklaerung-leiste--offen': erklaerungGross }">
               <AppButton
                 v-if="stand.erklaerung"
                 :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
@@ -1095,12 +1097,15 @@ details > * + * { margin-top: var(--abstand-3); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--abstand-3);
 }
+/* Offene Erklärung: der Knopf steht oben rechts neben der Frage, die Erklärung gross in der Mitte */
+.erklaerung-leiste--offen { position: absolute; top: 0; right: 0; }
+.ansicht:has(.erklaerung-leiste--offen) .erklaerung-frage { padding-right: 16rem; }
 
-.erklaerung {
-  width: 100%;
-}
+.erklaerung { display: flex; flex: 1; align-items: center; width: 100%; }
+@media (min-width: 1200px) and (min-height: 780px) { .erklaerung { zoom: 1.45; } }
 
 @media (max-width: 900px) {
   .spiel {
@@ -1115,16 +1120,16 @@ details > * + * { margin-top: var(--abstand-3); }
 }
 
 /* ---------- Lobby ---------- */
-.lobby { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-5); padding: var(--abstand-6) var(--abstand-4); text-align: center; }
-.lobby__hinweis { padding: var(--abstand-5) var(--abstand-6); border-radius: var(--radius-gross); background: var(--farbe-flaeche); border: var(--linie-duenn) solid var(--farbe-rand); }
-.lobby__hinweis h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-seite); }
-.lobby__hinweis ol { display: flex; flex-direction: column; gap: var(--abstand-3); margin: 0; padding: 0; list-style: none; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); text-align: left; }
+.lobby { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); padding: 0; text-align: center; }
+.lobby__hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-3) var(--abstand-6); padding: var(--abstand-4) var(--abstand-6); border-radius: var(--stein-radius); background: var(--quest-rille); }
+.lobby__hinweis h2 { margin: 0; font-size: calc(var(--text-titel) * 1.2); }
+.lobby__hinweis ol { display: flex; flex-wrap: wrap; gap: var(--abstand-3) var(--abstand-6); margin: 0; padding: 0; list-style: none; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); text-align: left; }
 .lobby__hinweis li { display: flex; align-items: center; gap: var(--abstand-4); }
 .lobby__hinweis li span { display: grid; place-items: center; flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-weight: var(--gewicht-fett); }
 .lobby__zahl { margin: 0; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); }
 .lobby__zahl span { font-size: calc(var(--text-seite) * 1.4); font-weight: var(--gewicht-fett); color: var(--farbe-akzent); }
-.kinder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; max-width: 70rem; }
-@media (max-width: 800px) { .kinder { grid-template-columns: minmax(0, 1fr); } }
+.kinder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; }
+.kinder--viele { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: var(--abstand-3); }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
 
