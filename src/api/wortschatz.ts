@@ -1,5 +1,5 @@
 /*
-  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md). Level 2 steht in wortschatz2.ts.
+  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md). Level 2 steht in wortschatz2.ts, Level 3 in wortschatz3.ts.
   Jedes Wort ist von Hand ausgewählt. Nicht dabei: Wörter mit zwei möglichen Artikeln (Erdbeerjoghurt), Wörter, die es mit und ohne
   Verbindungsbuchstaben gibt (Bahnhofuhr, Bahnhofsuhr), wenn das Kind sie bilden muss, und Teile, die heute nichts mehr sagen (Himbeere).
 */
@@ -10,6 +10,7 @@ import type { Aufgabe, Schwierigkeit } from './types'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { spielKarte } from './wortarten2'
 import { antippen, ERZEUGER2, NAMEN2 } from './wortschatz2'
+import { ERZEUGER3, NAMEN3 } from './wortschatz3'
 
 type Tipps = Record<string, string>
 const DER = ['der', 'die', 'das']
@@ -461,8 +462,8 @@ function derDieDas(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas, ...ERZEUGER2 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas, ...ERZEUGER2, ...ERZEUGER3 }
 export const WORTSCHATZ_VORLAGEN = Object.keys(ERZEUGER)
-export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?', ...NAMEN2 }
+export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?', ...NAMEN2, ...NAMEN3 }
 /** Alle Aufgaben einer Vorlage */
 export const wortschatzAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd10', Number(vorlage[10]) as Aufgabe['stufe'], ERZEUGER[vorlage])
