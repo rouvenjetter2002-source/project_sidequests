@@ -64,12 +64,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
     schwer: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
   }, '2. Sek') },
-  /* Fertig gebaut: Die Lehrperson entscheidet, wann die Kinder sie sehen */
   { ...lektion('m6-9-mehrere-buchstaben', 'Terme mit mehreren Buchstaben', 'Du rechnest Terme in der richtigen Reihenfolge aus und lernst Terme mit zwei Buchstaben kennen.', {
     leicht: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen'],
     mittel: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
     schwer: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
-  }, '2. Sek'), inArbeit: true },
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
