@@ -8,6 +8,8 @@ import AppAuswahl from '../ui/AppAuswahl.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import HubTafelAuswahl from './HubTafelAuswahl.vue'
 import TafelKarte from './TafelKarte.vue'
+import ChatAufgabe from '../ChatAufgabe.vue'
+import ChatBild from '../ChatBild.vue'
 import HubEchteAufgabe from './HubEchteAufgabe.vue'
 import HubTafelFiguren from './HubTafelFiguren.vue'
 import HubTafelTinte from './HubTafelTinte.vue'
@@ -70,7 +72,7 @@ import {
 
 import HubLiveTeilen from './HubLiveTeilen.vue'
 import type { TafelBild } from '../../api'
-const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean; lesemodus?: Kamera }>()
+const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean; lesemodus?: Kamera; ohneBeamer?: boolean; naeher?: boolean }>()
 const emit = defineEmits<{ zeichnen: [strich: TafelStrich] }>()
 const teile = defineModel<TafelTeil[]>('teile', { required: true })
 const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
@@ -139,7 +141,7 @@ const platzierung = ref<TafelAufgabe>()
 const karte = computed(() => platzierung.value ?? aufgabe.value)
 /** Ganze Aufgaben werden in fester Breite gezeichnet und dann auf die Karte verkleinert */
 const ECHT_BREITE = 1040
-const kartenBreite = computed(() => (karte.value?.echt ? ECHT_BREITE : (karte.value?.breite ?? 1)))
+const kartenBreite = computed(() => (karte.value?.echt || (karte.value?.chat && 'datei' in karte.value.chat) ? ECHT_BREITE : (karte.value?.breite ?? 1)))
 const kartenStil = computed(() => {
   const k = karte.value, a = sicht.value
   if (!k) return undefined
@@ -225,7 +227,7 @@ function zurMitte() {
 function startAnsicht(): Kamera {
   if (!props.lesemodus) return startKamera()
   const hoehe = blatt.value?.querySelector<HTMLElement>('.tafelkarte')?.offsetHeight
-  return kameraFuerAlles(props.lesemodus, teile.value, groesse.value.w, groesse.value.h, hoehe && karte.value && (hoehe * karte.value.breite) / kartenBreite.value)
+  return kameraFuerAlles(props.lesemodus, teile.value, groesse.value.w, groesse.value.h, hoehe && karte.value && (hoehe * karte.value.breite) / kartenBreite.value, props.naeher)
 }
 
 /* ---------- Ändern mit Rückgängig ---------- */
@@ -840,7 +842,7 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
       <HubTafelAuswahl v-if="!folgen && !lesemodus" :hat-aufgabe="!!aufgabe" :voll="!aufgabe && teile.length >= TEILE_MAX" @einsetzen="einsetzen" />
       <HubLiveTeilen v-if="klasseId" :klasse="klasseId" :bild="{ teile, hintergrund, sicht }"
         @striche="neu => aendern([...teile, ...neu])" />
-      <AppButton v-if="!folgen && !lesemodus"
+      <AppButton v-if="!folgen && !lesemodus && !ohneBeamer"
         class="beamerknopf"
         :variante="vollbild ? 'sekundaer' : 'primaer'"
         :icon="vollbild ? 'vollbild-aus' : 'vollbild'"
@@ -1057,7 +1059,9 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
 
         <!-- Die Aufgabe liegt als gewöhnliche Seite zwischen Papier und Tinte. In einem «foreignObject» verschiebt Safari ihre Teile. -->
         <div v-if="karte" ref="kartenFeld" class="tafelkarte" :style="kartenStil">
-          <HubEchteAufgabe v-if="karte.echt" :key="karte.id" :aufgabe="karte.echt" karte />
+          <ChatAufgabe v-if="karte.chat && 'ansicht' in karte.chat" :key="karte.id" :ansicht="karte.chat.ansicht" gross ohne-knoepfe />
+          <ChatBild v-else-if="karte.chat" :key="karte.id" class="tafelkarte__bild" :quelle="karte.chat.datei" />
+          <HubEchteAufgabe v-else-if="karte.echt" :key="karte.id" :aufgabe="karte.echt" karte />
           <TafelKarte v-else :inhalt="karte" />
         </div>
 
@@ -1137,6 +1141,8 @@ const tinte = computed(() => teile.value.filter((t): t is TafelStrich | TafelTex
 }
 
 .tafelkarte { position: absolute; top: 0; left: 0; transform-origin: 0 0; cursor: move; user-select: none; }
+/* Das Bild kommt aus dem Chat und füllt die Karte */
+.tafelkarte .tafelkarte__bild { width: 100%; }
 .tafelkopf { position: relative; flex-wrap: wrap; }
 .tafelkopf, .beamerklasse {
   display: flex;

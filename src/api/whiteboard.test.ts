@@ -95,6 +95,9 @@ describe('Whiteboard', () => {
     const strich = (punkte: number[]) => ({ art: 'strich' as const, id: 's', farbe: 'blau' as const, dicke: 1 as const, punkte })
     const innen = [strich([100, 100, 400, 300])]
     expect(kameraFuerAlles(startKamera(), innen, 390, 700)).toEqual(startKamera())
+    const nah = kameraFuerAlles(startKamera(), innen, 390, 700, 0, true)
+    expect(nah.zoom).toBeGreaterThan(1)
+    expect(nah.zoom).toBeLessThanOrEqual(2)
     const aussen = [strich([-140, 100, 1500, 300])]
     const k = kameraFuerAlles(startKamera(), aussen, 390, 700)
     const a = ausschnitt(k, 390, 700)

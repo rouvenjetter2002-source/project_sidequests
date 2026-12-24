@@ -493,7 +493,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           </div>
         </div>
         <!-- In der Theorie gibt es das Plakat noch nicht: Es zeigt schon die Antworten auf ihre Fragen und kommt am Schluss -->
-        <LernHilfe v-model="plakatOffen" class="lek__hilfe" :plakat="plakatStation" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
+        <LernHilfe v-model="plakatOffen" class="lek__hilfe" :plakat="plakatStation" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl, .lek__seite--station .ts" />
         </div>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
