@@ -5,7 +5,9 @@ import { computed } from 'vue'
 import { VORRAT, type TermBilder } from '../../api/lernenSek2L3'
 import KorbAnsicht from './KorbAnsicht.vue'
 import MauerAnsicht from './MauerAnsicht.vue'
+import GeldSchilder from './GeldSchilder.vue'
 import MurmelSack from './MurmelSack.vue'
+import PackungAnsicht from './PackungAnsicht.vue'
 import StabReihe from './StabReihe.vue'
 
 const props = defineProps<{
@@ -36,6 +38,10 @@ const props = defineProps<{
   /** Mauer: was das Kind schreibt, falsche Steine */
   steine?: Record<string, string>
   falscheSteine?: string[]
+  /** Packungen: Nummern der offenen */
+  offen?: number[]
+  /** Zeichen einstellen: was das Kind gewählt hat */
+  dreh?: Record<number, string>
 }>()
 const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; weg: [sorte: number]; preis: [sorte: number, d: number]; stein: [platz: string, text: string]; enter: [] }>()
 const saecke = computed(() => (props.bild.art === 'murmeln' ? props.bild.teile.reduce((n, t) => n + (t.art === 'sack' ? t.anzahl : 0), 0) : 0))
@@ -49,9 +55,16 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
   <div class="tb" role="group">
     <KorbAnsicht v-if="bild.art === 'korb'" :bild="bild" :still="still" :raus="raus" :ueber="ueber" :preise="preise" :betrag="betrag" @greif="(e, i) => emit('greif', e, i)" @tippe="(i) => emit('tippe', i)" @weg="(i) => emit('weg', i)" @preis="(i, d) => emit('preis', i, d)" />
     <KorbAnsicht v-else-if="bild.art === 'saetze'" :bild="{ art: 'korb', waren: bild.waren, korb: [0, 0] }" nur-schilder still />
-    <p v-else-if="bild.art === 'mauer' ? bild.term : bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
+    <p v-else-if="bild.art === 'mauer' || bild.art === 'packungen' ? bild.term : bild.art === 'paare' ? false : bild.art !== 'klammern' || bild.wert" class="tb__kopf"><b v-if="bild.art !== 'klammern' && bild.art !== 'paare'" class="tb__term">{{ bild.term ?? '?' }}</b><span v-if="bild.wert" class="tb__wert">{{ bild.wert }}</span></p>
 
     <StabReihe v-if="bild.art === 'staebe'" :bild="bild" :still="still" :reihe="reihe" :gewaehlt="gewaehlt" :ueber="ueber" @greif="(e, i) => emit('greif', e, i)" @tippe="(i) => emit('tippe', i)" />
+    <PackungAnsicht v-else-if="bild.art === 'packungen'" :bild="bild" :still="still" :offen="offen" @tippe="(i) => emit('tippe', i)" />
+    <template v-else-if="bild.art === 'dreher'">
+      <GeldSchilder v-if="bild.geld" :schilder="bild.geld" />
+      <p class="tb__dreher">
+        <span v-for="(t, i) in bild.teile" :key="i"><template v-if="i"><button v-if="dreh" type="button" class="tb__op" :class="{ 'tb__op--leer': !dreh[i - 1] }" :disabled="!aktiv" :aria-label="`Zeichen vor ${t}: ${dreh[i - 1] ?? 'noch leer'}`" @click="emit('tippe', i - 1)">{{ dreh[i - 1] ?? '?' }}</button><b v-else class="tb__vz">{{ bild.zeichen?.[i - 1] ?? '?' }}</b></template>{{ t }}</span>
+      </p>
+    </template>
     <MauerAnsicht v-else-if="bild.art === 'mauer'" :bild="bild" :steine="steine" :falsch="falscheSteine" @stein="(p, t) => emit('stein', p, t)" @enter="emit('enter')" />
     <div v-else-if="bild.art === 'felder'" class="tb__felder" :style="{ '--felder': bild.felder.length }">
       <div v-for="(n, q) in bild.felder" :key="n" class="tb__feld" :class="{ 'tb__feld--ueber': ueber === String(q) }" :data-ziel="q" @click="emit('tippe', q)">
@@ -102,12 +115,12 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
       <p class="tb__ziel">= {{ bild.ziel }}</p>
     </template>
 
-    <ol v-else-if="bild.art === 'ablauf' || bild.art === 'saetze'" class="tb__plaetze" :class="{ 'tb__plaetze--saetze': bild.art === 'saetze' }">
+    <ol v-else-if="bild.art === 'ablauf' || bild.art === 'saetze' || bild.art === 'paare'" class="tb__plaetze" :class="{ 'tb__plaetze--saetze': bild.art === 'saetze', 'tb__plaetze--paare': bild.art === 'paare' }">
       <li v-for="(s, i) in bild.schritte" :key="i" :data-ziel="i" @click="emit('tippe', i)">
-        <span v-if="bild.art === 'saetze'" class="tb__satz">{{ s }}</span>
+        <span v-if="bild.art !== 'ablauf'" class="tb__satz">{{ s }}</span>
         <span v-else class="tb__nr">{{ i + 1 }}</span>
         <button v-if="gelegt" type="button" class="tb__platz" :class="{ 'tb__platz--leer': !gelegt[i], 'tb__platz--ueber': ueber === String(i) }" :aria-label="gelegt[i] ? `${gelegt[i]} zurücklegen` : `Platz ${i + 1}`" @pointerdown="emit('greif', $event, i)">{{ gelegt[i] ?? '' }}</button>
-        <span v-else-if="bild.art === 'saetze'" class="tb__platz" :class="{ 'tb__platz--leer': !bild.terme }">{{ bild.terme?.[i] }}</span>
+        <span v-else-if="bild.art !== 'ablauf'" class="tb__platz" :class="{ 'tb__platz--leer': !bild.terme }">{{ bild.terme?.[i] }}</span>
         <span v-else class="tb__platz" :class="{ 'tb__platz--leer': !s }">{{ s }}</span>
       </li>
     </ol>
@@ -162,6 +175,11 @@ const innen = (t: { innen?: [number, number] }): [number, number] | undefined =>
 .tb__feld > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .tb__teil { box-sizing: border-box; min-width: 62px; height: 44px; padding: 0 10px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: inherit; font: inherit; font-size: 21px; line-height: 40px; font-weight: 800; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }
 button.tb__teil { cursor: grab; }
+.tb__dreher { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 0; font-size: 30px; font-weight: 800; }
+.tb__dreher > span { display: flex; align-items: center; }
+.tb__dreher .tb__op { margin: 0 5px; }
+.tb__vz { width: 54px; text-align: center; color: var(--aufg-gold-text); }
+.tb__op--leer { border-style: dashed; background: var(--aufg-faerbe-leer); color: var(--aufg-gold-text); }
 /* Plätze für die Schritte */
 .tb__plaetze { display: grid; gap: 8px; width: min(100%, 360px); margin: 0 auto; padding: 0; list-style: none; }
 .tb__plaetze li { display: grid; grid-template-columns: 36px 1fr; align-items: center; gap: 10px; }
@@ -171,6 +189,9 @@ button.tb__platz { cursor: grab; }
 .tb__plaetze--saetze { width: min(100%, 640px); }
 .tb__plaetze--saetze li { grid-template-columns: 1fr 150px; gap: 14px; }
 .tb__satz { font-size: 18px; line-height: 23px; font-weight: 700; }
+.tb__plaetze--paare { width: min(100%, 440px); }
+.tb__plaetze--paare li { grid-template-columns: 1fr 160px; }
+.tb__plaetze--paare .tb__satz { font-size: 22px; font-weight: 800; }
 .tb__platz--leer { border-style: dashed; background: var(--aufg-faerbe-leer); cursor: pointer; }
 .tb__platz--ueber { border-color: var(--aufg-gold-1); }
 @media (max-width: 760px) {
@@ -194,6 +215,10 @@ button.tb__platz { cursor: grab; }
   .tb__teil { min-width: 48px; height: 40px; padding: 0 6px; font-size: 17px; line-height: 36px; }
   .tb__plaetze { gap: 6px; }
   .tb__platz { height: 42px; font-size: 18px; }
+  .tb__dreher { font-size: 25px; }
+  .tb__vz { width: 36px; }
+  .tb__plaetze--paare li { grid-template-columns: 1fr 104px; gap: 8px; }
+  .tb__plaetze--paare .tb__satz { font-size: 17px; }
   .tb__plaetze--saetze li { grid-template-columns: 1fr 112px; gap: 8px; }
   .tb__plaetze--saetze .tb__platz { padding: 0 4px; font-size: 16px; }
   .tb__satz { font-size: 15px; line-height: 19px; }
