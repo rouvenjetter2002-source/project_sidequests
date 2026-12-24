@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import KontoRahmen from '../components/KontoRahmen.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -62,8 +63,7 @@ async function absenden() {
 </script>
 
 <template>
-  <main class="konto-seite">
-    <section class="konto-karte">
+  <KontoRahmen>
       <template v-if="mailGeschickt">
         <h1>Fast geschafft</h1>
         <p>
@@ -122,8 +122,7 @@ async function absenden() {
           <RouterLink to="/lehrperson/anmelden">Anmelden</RouterLink>
         </p>
       </template>
-    </section>
-  </main>
+    </KontoRahmen>
 </template>
 
 <style scoped src="./konto-seite.css"></style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import KontoRahmen from '../components/KontoRahmen.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -48,8 +49,7 @@ async function absenden() {
 </script>
 
 <template>
-  <main class="konto-seite">
-    <section class="konto-karte">
+  <KontoRahmen>
       <template v-if="zustand === 'pruefen'">
         <h1>Neues Passwort</h1>
         <p class="leise">Einen Moment …</p>
@@ -100,8 +100,7 @@ async function absenden() {
           <AppButton :text="laeuft ? 'Einen Moment …' : 'Passwort speichern'" typ="submit" :gesperrt="laeuft" />
         </form>
       </template>
-    </section>
-  </main>
+    </KontoRahmen>
 </template>
 
 <style scoped src="./konto-seite.css"></style>
