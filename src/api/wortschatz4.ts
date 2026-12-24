@@ -179,9 +179,9 @@ bauen=ein Haus machen
 holen=etwas herbringen`).map((t) => { const i = t.indexOf('='); return [t.slice(0, i), t.slice(i + 1)] }))
 
 /* ---------- Gemeinsame Karten der Erklärung ---------- */
-const satzMit = (satz: string, wort: string) => satz.replace('□', wort)
+export const satzMit = (satz: string, wort: string) => satz.replace('□', wort)
 const um = (satz: string): [string, string] => { const [a, b] = satz.split('□'); return [a, b] }
-const bild = (modus: Bild['modus'], satz: string, alt: string, neu = ''): Bild => ({ art: 'bedeutung', modus, satz: um(satz), alt, neu })
+export const bild = (modus: Bild['modus'], satz: string, alt: string, neu = ''): Bild => ({ art: 'bedeutung', modus, satz: um(satz), alt, neu })
 /** Zuerst fragen, was das Wort in diesem Satz bedeutet */
 const sinnKarte = (satz: string, alt: string, sinn: string, andere: string[]): ErkKarte =>
   wahlKarte('Die Bedeutung', `Was bedeutet «${alt}» in diesem Satz?`, bild('lesen', satz, alt), [sinn, ...andere].sort(), sinn, 'Lies den ganzen Satz. Was ist hier gemeint?', `«${gross(alt)}» heisst hier: ${sinn}.`)
@@ -375,13 +375,13 @@ stets|Er ist □ pünktlich.|jedes Mal|immer jederzeit|manchmal=Manchmal heisst:
 berühmt|Die Sängerin ist □.|von vielen Leuten gekannt|bekannt prominent|jung=Jung heisst: noch nicht alt;krank=Krank ist, wer zum Beispiel Fieber hat`
 const ERSETZ_HINWEISE: Roh['hinweise'] = ['Lies den Satz. Was bedeutet das Wort hier?', 'Setze das neue Wort ein und lies den Satz laut. Er muss fast das Gleiche bedeuten.', 'Ein Beispiel mit anderen Wörtern: «Der Film ist toll» und «Der Film ist super» bedeuten das Gleiche.']
 /** Tipps zu bestimmten Eingaben. Richtige Wörter bekommen nie einen Tipp */
-function tippListe(richtig: string[], paare: [string | undefined, string][]): Tipps {
+export function tippListe(richtig: string[], paare: [string | undefined, string][]): Tipps {
   const gut = richtig.map(wortSchluessel), t: Tipps = {}
   for (const [w, tipp] of paare) if (w && !gut.includes(wortSchluessel(w))) t[wortSchluessel(w)] ??= tipp
   return t
 }
-const ohneUmlaut = (w: string) => w.replace(/[äöüÄÖÜ]/g, (c) => ({ ä: 'a', ö: 'o', ü: 'u', Ä: 'A', Ö: 'O', Ü: 'U' })[c]!)
-const UMLAUTTIPP = 'Fast. Schau dir den Vokal genau an.'
+export const ohneUmlaut = (w: string) => w.replace(/[äöüÄÖÜ]/g, (c) => ({ ä: 'a', ö: 'o', ü: 'u', Ä: 'A', Ö: 'O', Ü: 'U' })[c]!)
+export const UMLAUTTIPP = 'Fast. Schau dir den Vokal genau an.'
 /** Eine Lücke im Satz, darüber steht der alte Satz mit dem unterstrichenen Wort. Nomen schreibt man gross */
 const einsetzen = (satz: string, alt: string, richtig: string[], verb: Tipps, eigen: string): SpracheSpiel =>
   ({ art: 'sFall', oben: satzMit(satz, alt), unter: alt, satz, grund: [alt], ohneGrund: true, richtig: [richtig[0]], mehr: [richtig.slice(1)], verb: [verb], eigen: [eigen], ...(gross(richtig[0]) === richtig[0] ? { genau: true } : {}) })
