@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { createSSRApp } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import HubStationenUebersicht from './HubStationenUebersicht.vue'
 import type { LernenZeile } from '../../api/hubLernen'
+
+/* Das Auswahlmenü zeichnet seine Liste erst beim Öffnen. Hier steht sie offen da, damit der Test sieht, was zur Wahl steht. */
+vi.mock('../ui/AppAuswahl.vue', () => ({
+  default: { props: ['optionen'], render(this: { optionen: { label: string }[] }) { return h('ul', this.optionen.map((o) => h('li', o.label))) } },
+}))
 
 const zeile = (id: string, stationen: LernenZeile['stationen']): LernenZeile => ({
   schuelerId: id, lektion: 'm6-1-figurenfolgen-terme', niveau: 'mittel', checkin: 'fertig', checkinErgebnis: {}, kontrolleErgebnis: {},
