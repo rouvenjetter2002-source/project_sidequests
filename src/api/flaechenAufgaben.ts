@@ -1,6 +1,6 @@
 /*
   Thema «Flächen und Umfang»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe6.ts, die Regeln in flaechenSpiel.ts, die Figuren in flaechenFigur.ts.
+  Die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe7.ts, die Regeln in flaechenSpiel.ts, die Figuren in flaechenFigur.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { FErzeuger, FRoh } from './flaechenBau'
@@ -12,11 +12,12 @@ import { FLAECHEN3 } from './flaechenStufe3'
 import { FLAECHEN4 } from './flaechenStufe4'
 import { FLAECHEN5 } from './flaechenStufe5'
 import { FLAECHEN6 } from './flaechenStufe6'
+import { FLAECHEN7 } from './flaechenStufe7'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { tausender } from './zahlAnzeige'
 import { spielLoesungW, spielTextW } from './winkelSpiel'
 
-const ERZEUGER: Record<string, FErzeuger> = { ...FLAECHEN1, ...FLAECHEN2, ...FLAECHEN3, ...FLAECHEN4, ...FLAECHEN5, ...FLAECHEN6 }
+const ERZEUGER: Record<string, FErzeuger> = { ...FLAECHEN1, ...FLAECHEN2, ...FLAECHEN3, ...FLAECHEN4, ...FLAECHEN5, ...FLAECHEN6, ...FLAECHEN7 }
 export const FLAECHEN_VORLAGEN = Object.keys(ERZEUGER)
 export const FLAECHEN_NAMEN: Record<string, string> = {
   'flaechen1-rand': 'Ameise am Rand', 'flaechen1-gehege': 'Gehege bauen', 'flaechen1-boden': 'Unter dem Teppich', 'flaechen1-gleich': 'Gleich viel Platz',
@@ -25,6 +26,7 @@ export const FLAECHEN_NAMEN: Record<string, string> = {
   'flaechen4-schieben': 'Schneiden und schieben', 'flaechen4-hoehe': 'Welche Linie ist die Höhe?', 'flaechen4-halb': 'Das halbe Rechteck', 'flaechen4-ecke': 'Ecke verschieben',
   'flaechen5-trapez': 'Trapez verdoppeln', 'flaechen5-drachen': 'Drachen basteln', 'flaechen5-grund': 'Grundstück vermessen', 'flaechen5-insel': 'Insel schätzen',
   'flaechen6-rad': 'Rad abrollen', 'flaechen6-bahn': 'Rennbahn', 'flaechen6-kreis': 'Kreis zerschneiden', 'flaechen6-pizza': 'Pizza-Vergleich',
+  'flaechen7-gehege': 'Das grösste Gehege', 'flaechen7-doppelt': 'Alles doppelt', 'flaechen7-immer': 'Immer, manchmal, nie', 'flaechen7-schatten': 'Schattenflächen',
 }
 /** Grosse Zahlen mit Apostroph, auch mit Stellen nach dem Punkt: 1'133.54 */
 const gross = (t: string) => t.replace(/(?<![\d.,'])\d{4,}/g, (z) => tausender(Number(z)))
@@ -63,7 +65,8 @@ export const flaechenBauart = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|$
 export function flaechenAuswahl(): Aufgabe[] {
   return FLAECHEN_VORLAGEN.flatMap((v) => flaechenAufgaben(v)).flatMap((a): Aufgabe[] => {
     const { spiel: s, ...rest } = a
-    if (s?.art === 'fRechnen' && s.felder.length === 1) {
+    /* Schattenflächen brauchen ihr Bild */
+    if (s?.art === 'fRechnen' && s.felder.length === 1 && !s.zusammen) {
       const f = s.felder[0], falsch = [...new Set([...s.fehler.map((x) => x.werte[0]!), f.wert + 2, f.wert - 1, f.wert + 1].map(glatt))].filter((x) => x > 0 && x !== f.wert).slice(0, 3)
       return [{ ...rest, id: `${a.id}-wahl`, bild: s.skizze ? { svg: skizzeSvg(s.skizze), alt: 'Figur mit Längen' } : null, richtig: 0, mischen: true, antworten: [f.wert, ...falsch].map((x, i) => ({ text: gross(`${x} ${f.einheit}`), feedback: i ? s.fehler.find((e) => e.werte[0] === x)?.text ?? s.tipp : a.antworten[0].feedback })) }]
     }

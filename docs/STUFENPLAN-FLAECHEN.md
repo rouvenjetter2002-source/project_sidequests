@@ -1,10 +1,10 @@
 # Stufenplan «Flächen und Umfang»
 
 7 Level mit je 2 Lernzielen und je 2 Aufgabentypen, aufgebaut wie «Winkel und Konstruktionen», orientiert am Lehrplan 21.
-Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2, 3, 4, 5 und 6**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
+Freigegeben am 23.12.2026. **Alle 7 Level sind gebaut.** Jedes wurde zuerst beschrieben, dann von der Lehrperson freigegeben und erst danach gebaut.
 
-Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe6.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
-Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenLinien.vue` (Dreiecke und Parallelogramme zum Anfassen), `FlaechenBild.vue` und `FlaechenBild4.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`, `FlaechenKreis.vue` (Rad abrollen, Kreis zerschneiden), `KreisBild.vue` (alle Bilder mit Kreisen).
+Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe7.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
+Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenLinien.vue` (Dreiecke und Parallelogramme zum Anfassen), `FlaechenBild.vue` und `FlaechenBild4.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`, `FlaechenKreis.vue` (Rad abrollen, Kreis zerschneiden), `KreisBild.vue` (alle Bilder mit Kreisen), `FlaechenGehege.vue` (Gehege an der Ecke ziehen), `ZusammenhangBild.vue` (alle Bilder zu Level 7).
 Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -33,6 +33,10 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 | 6 | Rennbahn | halber Bogen mit Bild | Bogen und gerade Seite | zwei Geraden und zwei Halbkreise |
 | 6 | Kreis zerschneiden | in 8, 16 und 32 Stücke schneiden | vom Durchmesser aus | rückwärts zu Radius oder Durchmesser |
 | 6 | Pizza-Vergleich | wie viel mal so gross | zwei Angebote vergleichen | Rand ohne Belag |
+| 7 | Das grösste Gehege | an der Ecke ziehen und ausprobieren | an einer Mauer | mit Zäunen im Innern |
+| 7 | Alles doppelt | beide Seiten wachsen, mit Bild | nur eine Seite wächst | Quadrat: von der Fläche zum Umfang |
+| 7 | Immer, manchmal, nie | Karten in Körbe legen | ein Gegenbeispiel eintippen | ein passendes Beispiel und ein Gegenbeispiel |
+| 7 | Schattenflächen | Dreieck im Rechteck | Punkt im Rechteck, zwei Dreiecke | Rest neben Viertelkreisen oder Halbkreis |
 
 ## Regeln, die der Test prüft
 - Umfang und Fläche werden aus der Figur neu gezählt, nicht vom Generator übernommen.
@@ -48,3 +52,6 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 - «Grundstück vermessen»: Die Hilfslinien des Kindes (`FlaechenGrund.vue`) helfen nur und werden nicht geprüft.
 - «Insel schätzen»: Bei mittel und schwer zählt alles, was höchstens 15 % neben der genauen Fläche liegt. Nur die ganzen Kästchen oder alle als ganze gezählt liegt immer daneben. Die Inseln sind ausgesuchte Würfe (`INSELN` in `flaechenStufe5.ts`).
 - Kreis (Level 6, `flaechenStufe6.ts`): Gerechnet wird mit π ≈ 3.14. Das Ergebnis mit der π-Taste zählt auch, ebenso auf mindestens eine Stelle nach dem Punkt gerundet (`kreisZahlen`).
+- «Das grösste Gehege», leicht: Das Ziehen hilft nur beim Ausprobieren und wird nicht geprüft. Es zählt nur die eingetippte Fläche. Der Test probiert alle möglichen Gehege durch.
+- «Immer, manchmal, nie»: Bei mittel und schwer zählt jedes Rechteck, das passt, auch mit Dezimalzahlen. Die 12 Behauptungen für die Karten stehen in `BEHAUPTUNGEN` (`flaechenStufe7.ts`), der Test prüft ihren Korb mit vielen Beispielen.
+- Schattenflächen kommen nicht im Quiz vor, weil sie ihr Bild brauchen.

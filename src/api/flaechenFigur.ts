@@ -204,6 +204,22 @@ export type FKreis =
   | { art: 'pizzas'; r: number; R: number; lab: [string, string]; durch?: boolean; innen?: boolean }
 export type FBogen = 'kurve' | 'ganz' | 'beet' | 'bahn'
 
+/* ---------- Zusammenhänge zwischen Seiten, Umfang und Fläche ---------- */
+/** Bilder zu Level 7 (ZusammenhangBild.vue). In einer Erklärung bewegt sich alles erst, wenn die Karte gelöst ist */
+export type FZusammen =
+  /** Gehege b mal h (Meter). «vor»: So sah es auf der Karte davor aus, daraus wächst es beim Öffnen. «platz»: grösste Breite und Höhe, die vorkommen. «mauer»: oben braucht es keinen Zaun. «zaeune»: Zäune im Innern.
+      «tab»: Rechnungen, die schon dastehen, «neu»: kommt danach dazu */
+  | { art: 'gehege'; b: number; h: number; vor?: Z; platz: Z; mauer?: boolean; zaeune?: number; tab?: string[]; neu?: string }
+  /** Kleines und grosses Rechteck (Seiten f-mal so lang) auf dem gleichen Gitter */
+  | { art: 'paar'; b: number; h: number; f: number }
+  /** Kopien des Rechtecks b mal h: zuerst von[0] nebeneinander und von[1] untereinander, danach «bis». lab: Länge oben und links, vorher und nachher */
+  | { art: 'wachsen'; b: number; h: number; von: Z; bis: Z; feld: Z; lab?: [string, string]; dann?: [string, string] }
+  /** Gefärbtes Dreieck im Rechteck, zwei Dreiecke zu einem Punkt, der Rest neben vier Viertelkreisen oder neben einem Halbkreis.
+      «zeigt»: Danach drehen sich gleich grosse Stücke in die Lücken, oder die Viertelkreise werden ein ganzer Kreis. «seitlich»: Die gefärbten Dreiecke liegen links und rechts */
+  | { art: 'schatten'; form: 'dreieck' | 'punkt' | 'viertel' | 'halbkreis'; b: number; h: number; x?: number; y?: number; seitlich?: boolean; zeigt?: boolean; lab: [string, string] }
+  /** Zwei Rechtecke (oder Dreiecke) im gleichen Massstab. «t»: steht darunter, beim hellen erst danach */
+  | { art: 'zwei'; l: { b: number; h: number; t: string }[]; hell: number; dreieck?: boolean }
+
 /* ---------- Text und Liste: So merkt sich das Spiel gefärbte Kästchen («2,1;3,1;0,2h») ---------- */
 export const alsText = (f: FFigur) => [...f.ganz.map((p) => k(...p)), ...(f.halb ?? []).map((q) => `${q.x},${q.y}h`)].join(';')
 export function ausText(t: string | undefined): FFigur {
