@@ -24,9 +24,9 @@ export type SpracheSpiel =
       belege: die Probe pro Wort. fallen: Tipp, wenn ein Wort fälschlich zum Verb gezählt wird. vor: Artikel, der nach der Lösung vor das Wort gleitet. klammer: verbindet die Verbteile */
   | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean; /** Partikeln und Verben: Tipp, wenn noch Wörter fehlen */ fehlt?: string; /** Mia: Das Kind weiss nicht, wie viele Fehler es sind */ offen?: boolean; /** Die «Wörter» sind ganze Sätze, darüber steht dieser Bauplan */ plan?: number[];
       /** Der Satz ist kleingeschrieben: Beim Antippen wird der erste Buchstabe gross */ gross?: boolean; /** Bogen vom ersten zum zweiten Wort, wächst nach der Lösung */ bogen?: [number, number]; /** Mehrere Sätze mit je einem Wort zum Anmalen: der Text davor und danach */ saetze?: [string, string][];
-      /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[]; /** Fälle: der ganze Satzteil, zu dem jedes Wort gehört («den Brief»), leer beim Rest */ teile?: string[]; /** Mia und die Zeitformen: In welchem Satz steht jedes Wort? */ satzNr?: number[]; /** Die «Wörter» sind Bausteine oder Buchstaben eines einzigen Worts. Teile ohne Farbe (Endung) lassen sich nicht anmalen */ bausteine?: 'stuecke' | 'buchstaben' }
+      /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[]; /** Fälle: der ganze Satzteil, zu dem jedes Wort gehört («den Brief»), leer beim Rest */ teile?: string[]; /** Mia und die Zeitformen: In welchem Satz steht jedes Wort? */ satzNr?: number[]; /** Die «Wörter» sind Bausteine oder Buchstaben eines einzigen Worts. Teile ohne Farbe (Endung) lassen sich nicht anmalen */ bausteine?: 'stuecke' | 'buchstaben'; /** Bausteine von mehreren Wörtern: Hier beginnt jedes Wort, es steht auf einer eigenen Zeile */ reihen?: number[] }
   /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
-  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Falltabelle: Die Felder sind vier Zeilen, eine pro Fall */ tabelle?: boolean; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[] }
+  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Falltabelle: Die Felder sind vier Zeilen, eine pro Fall */ tabelle?: boolean; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[]; /** Aus den Karten entsteht ein einziges Wort */ bau?: boolean }
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
@@ -80,8 +80,9 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sFamilie') return luecken(s).map((f, i) => `${WORTFARBEN[f.art]}: ${ein[i]}`).join(' | ')
   if (s.art === 'sPlan' && (s.da || s.tabelle)) return aufFeld(s, ein).map((k, f) => `${WORTFARBEN[s.plan[f]]}: ${s.karten[k] ?? '–'}`).join(' | ')
   if (s.art === 'sPlan' && s.satz) return fuelle(s.satz, aufFeld(s, ein).map((k, f) => (f || !s.satz!.startsWith('□') ? s.karten[k] ?? '' : mitGross(s.karten[k] ?? '–'))))
-  if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(' '); return `${t[0].toUpperCase()}${t.slice(1)}` }
+  if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(s.bau ? '' : ' '); if (s.bau) return t; return `${t[0].toUpperCase()}${t.slice(1)}` }
   if (s.art === 'sSatz') {
+    if (s.reihen) return s.reihen.map((a, k) => s.woerter.filter((_, i) => i >= a && i < (s.reihen![k + 1] ?? s.woerter.length) && ein[i]).join('') || '–').join(', ')
     if (s.plan) return s.woerter.filter((_, i) => ein[i]).join(' | ')
     if (s.gross) return s.woerter.filter((_, i) => ein[i] && !s.fest?.[i]).map((x) => mitGross(nurWort(x))).join(', ')
     if (s.worte) return s.woerter.map((w, i) => (ein[i] ? w.replace('□', s.worte![Number(ein[i])]) : w)).join(' ')
@@ -197,6 +198,7 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
       return nein(zeilenTipp(falsch.indexOf(true)), ein.map((x): SpielMarke => (falsch[Number(x)] ? 'fast' : 'richtig')))
     }
     const f = da.findIndex((k, i) => s.arten[k] !== s.plan[i])
+    if (s.bau && f >= 0) return nein(s.plan[f] === 18 ? `«${s.karten[da[f]]}» ist nicht der Stamm. Welcher Teil sagt, worum es geht?` : `«${s.karten[da[f]]}» ist der Stamm. Lege ihn auf das Feld «Stamm».`, ein.map((_, k): SpielMarke => (k === da[f] ? 'fast' : '')))
     const fremd = s.fallen ? da.find((k) => s.fallen![k]) : undefined
     if (fremd !== undefined) return nein(s.fallen![fremd], ein.map((_, k): SpielMarke => (k === fremd ? 'fast' : '')))
     if (s.da) return nein('Die Wörter gehören zur Familie. Aber welche Wortart steht auf dem Feld? Tausche sie.', ein.map((x): SpielMarke => (x ? 'fast' : '')))
@@ -210,9 +212,18 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   return nein(f?.text ?? (s.schwach && /te$/.test(e) ? `«${ein[0].trim()}» sagt man nicht. ${s.schwach}` : s.tipp), ['fast'])
 }
 
+/** Der Stamm in mehreren Wörtern: Tipp zum ersten Wort, das nicht stimmt */
+function familienTipp(s: SatzSpiel, ein: string[], soll: string[], i: number): string {
+  if (i >= 0 && s.fallen) return s.fallen[i]
+  const k = i >= 0 ? i : ein.findIndex((x, j) => x !== soll[j]), von = s.reihen!.filter((a) => a <= k).at(-1)!, bis = s.reihen!.find((a) => a > k) ?? s.woerter.length
+  const wort = `«${s.woerter.slice(von, bis).join('')}»`, etwas = ein.some((x, j) => j >= von && j < bis && x && soll[j])
+  if (i < 0) return etwas ? `In ${wort} ist der Stamm noch zu kurz.` : `In ${wort} hat der Stamm noch keine Farbe.`
+  return etwas ? `In ${wort} ist der Stamm zu lang. Vergleiche mit den anderen Wörtern.` : `In ${wort} stimmt der Stamm noch nicht. Vergleiche mit den anderen Wörtern.`
+}
 /** Vorsilbe (17), Stamm (18), Nachsilbe (19): Tipp zum ersten Fehler, ohne die Lösung */
 function bausteinTipp(s: SatzSpiel, ein: string[], soll: string[]): string {
   const i = ein.findIndex((x, k) => x !== '' && x !== soll[k])
+  if (s.reihen) return familienTipp(s, ein, soll, i)
   if (i < 0) return s.bausteine === 'buchstaben' ? 'Bis hier stimmt es. Male jeden Buchstaben an.' : 'Ein Baustein hat noch keine Farbe.'
   const [ist, war] = [Number(ein[i]), Number(soll[i])]
   if (s.bausteine === 'stuecke') return war === 18 ? `Prüfe «${s.woerter[i]}»: Sagt dieser Teil, worum es geht?` : `«${s.woerter[i]}» steht ${war === 17 ? 'vor' : 'hinter'} dem Stamm. ${ist === 18 ? 'Welcher Teil sagt, worum es geht?' : 'Welcher Name passt dazu?'}`

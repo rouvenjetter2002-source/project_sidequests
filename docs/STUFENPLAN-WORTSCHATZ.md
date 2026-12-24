@@ -1,6 +1,6 @@
 # Stufenplan «Wortschatz und Wortbildung»
 
-Stand: Lernziele freigegeben am 24.12.2026. Level 1 ist gebaut (`docs/WORTSCHATZ-STUFE-1.md`). Level 2 ist gebaut (`docs/WORTSCHATZ-STUFE-2.md`).
+Stand: Lernziele freigegeben am 24.12.2026. Level 1 ist gebaut (`docs/WORTSCHATZ-STUFE-1.md`). Level 2 ist gebaut (`docs/WORTSCHATZ-STUFE-2.md`). Level 3 ist gebaut (`docs/WORTSCHATZ-STUFE-3.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/Xuag1bknGLzCZtxYqu7TMq
 
 | Level | Thema |
