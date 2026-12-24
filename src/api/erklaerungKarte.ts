@@ -13,6 +13,7 @@ import type { UmformBild } from './erklaerungUmform'
 import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
 import type { FBild } from './flaechenBau'
+import type { TBild } from './teilerBau'
 import type { NBild } from './negativBau'
 import type { HoelzchenForm } from './hoelzchen'
 import type { SpracheSpiel } from './spracheSpiel'
@@ -53,6 +54,8 @@ export type ErkBild =
   | { art: 'flaechen'; f: FBild }
   /** Negative Zahlen: Thermometer, Höhen über und unter der Null, Zahlenstrahl */
   | { art: 'negativ'; n: NBild }
+  /** Teilbarkeit: Lampen bei den Vielfachen, Sprünge, Plättchen in Reihen, Teiler-Regenbogen */
+  | { art: 'teiler'; t: TBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */

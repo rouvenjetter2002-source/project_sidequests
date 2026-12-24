@@ -1,0 +1,46 @@
+/* Gemeinsame Helfer für die Aufgaben zu «Teilbarkeit und Primzahlen». */
+import type { ErkKarte } from './erklaerungKarte'
+import { sammle as wuerfle, von } from './grundStufe1'
+import type { TeilerSpiel, TFehler } from './teilerSpiel'
+import type { Schwierigkeit } from './types'
+
+/** Bilder der Mitmach-Erklärungen (TeilerBild.vue). Alles bewegt sich erst, wenn die Karte gelöst ist */
+export type TBild =
+  /** Lampen bei den Vielfachen ab «ab»-mal k. Danach geht die nächste an. «grenze»: Dort endet die Aufgabe */
+  | { art: 'reihe'; k: number; ab: number; da: number; grenze?: number }
+  /** Zahlenstrahl ab 0. «gross»: Danach (oder vorher, wenn «klein» da ist) springt ein grosser Bogen zu gross ⋅ k. «klein»: Danach folgen so viele kleine Schritte bis kurz vor «ziel» */
+  | { art: 'sprung'; k: number; gross: number; ziel: number; klein?: number }
+  /** Stück Zahlenstrahl zwischen zwei Vielfachen. Danach leuchtet x auf */
+  | { art: 'zwischen'; a: number; b: number; x: number }
+  /** Danach ordnen sich die Plättchen vom Haufen in Reihen. «erste»: Nur das erste Plättchen jeder Reihe fällt an seinen Platz */
+  | { art: 'platten'; n: number; reihen: number; erste?: boolean }
+  /** Teiler-Regenbogen. Danach füllt sich die Lücke «neu», und ihr Bogen leuchtet. «hell»: Dieser Bogen leuchtet danach (Nummer von aussen) */
+  | { art: 'bogen'; zahlen: number[]; zu: number[]; neu?: number; hell?: number }
+
+export interface TRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel: TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
+export type TErzeuger = (s: Schwierigkeit) => TRoh[]
+
+const bild = (t: TBild): ErkKarte['bild'] => ({ art: 'teiler', t })
+/** Schritt der Erklärung: eine Zahl eintippen */
+export const zk = (titel: string, auftrag: string, label: string, n: number, tipp: string, weg: string, b: TBild): ErkKarte => ({ titel, auftrag, bild: bild(b), label, art: 'zahl', richtig: String(n), tipp, loesung: weg, lob: weg })
+/** Schritt der Erklärung: eine Antwort antippen */
+export const wk = (titel: string, auftrag: string, wahl: string[], richtig: string, tipp: string, weg: string, b: TBild): ErkKarte => ({ titel, auftrag, bild: bild(b), label: '', art: 'wahl', wahl, richtig, tipp, loesung: weg, lob: weg })
+
+export type Zufall = Parameters<typeof von>[0]
+/** Würfelt Aufgaben, jede nur einmal («schluessel») */
+export function sammle(samen: number, wurf: (z: Zufall, i: number) => (TRoh & { schluessel: string }) | null): TRoh[] {
+  const da = new Set<string>()
+  return wuerfle<TRoh>(samen, (z, i) => {
+    const r = wurf(z, i)
+    if (!r || da.has(r.schluessel)) return null
+    da.add(r.schluessel)
+    const { schluessel, ...roh } = r
+    void schluessel
+    let k: ErkKarte[] | null = null
+    return { ...roh, schritte: () => (k ??= r.schritte()) }
+  }, 4000)
+}
+/** Typische Fehler: nie die Lösung selbst und jede Zahl nur einmal */
+export const fehler = (wert: number, l: [number, string][]): TFehler[] => l.filter(([w], i) => w > 0 && w !== wert && l.findIndex((x) => x[0] === w) === i).map(([w, text]) => ({ wert: w, text }))
+export const waehle = <T,>(z: Zufall, l: readonly T[]): T => l[von(z, 0, l.length - 1)]
+export function mische<T>(z: Zufall, l: readonly T[]): T[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = von(z, 0, i);[a[i], a[j]] = [a[j], a[i]] } return a }
