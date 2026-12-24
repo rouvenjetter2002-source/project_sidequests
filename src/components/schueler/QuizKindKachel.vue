@@ -105,5 +105,6 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 .punkte { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; min-width: 6ch; }
 .punkte__zahl { font-size: calc(var(--hoehe) * 0.34); font-weight: 800; color: #ffd45a; }
 .punkte__delta { font-size: calc(var(--hoehe) * 0.2); font-weight: 800; color: #7ff0d6; animation: delta-rein 0.5s ease-out; }
+@media (max-width: 760px) { .kachel--kompakt { gap: 10px; padding: 0 12px 0 8px; } }
 @keyframes delta-rein { from { opacity: 0; transform: translateY(0.4rem); } }
 </style>
