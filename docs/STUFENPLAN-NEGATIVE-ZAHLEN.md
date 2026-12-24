@@ -1,10 +1,10 @@
 # Stufenplan «Negative Zahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Flächen und Umfang», orientiert am Lehrplan 21.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Unter null», Level 2 «Vergleichen und spiegeln», Level 3 «Über die Null rechnen», Level 4 «Plus und minus mit negativen Zahlen» und Level 5 «Mal und geteilt».** Jedes weitere Level wird zuerst beschrieben, dann von der Lehrperson freigegeben und erst danach gebaut.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Unter null», Level 2 «Vergleichen und spiegeln», Level 3 «Über die Null rechnen», Level 4 «Plus und minus mit negativen Zahlen», Level 5 «Mal und geteilt» und Level 6 «Dezimalzahlen, Brüche und mehrere Rechnungen».** Jedes weitere Level wird zuerst beschrieben, dann von der Lehrperson freigegeben und erst danach gebaut.
 
-Dateien (alle in `src/api`): Spielregeln `negativSpiel.ts`, Karten der Erklärungen `negativBau.ts`, Aufgaben `negativStufe1.ts` bis `negativStufe5.ts`, Zusammenbau `negativAufgaben.ts`, Prüfung `negativ.test.ts`.
-Bausteine (in `src/components/schueler`): `NegativSpiel.vue` (Aufgabe), `NegativBild.vue` bis `NegativBild5.vue` (Erklärung), `NegativReihe.vue` (Rechnungen untereinander), `NegativLampe.vue` und `NegativSchalter.vue` (Vorzeichen-Lampe), `NegativMaschine.vue` (Rechenmaschine), `NegativKarten.vue` (Karten ordnen oder zu einer Zahl legen), `NegativSpiegel.vue` (Frosch spiegeln), `NegativHaus.vue` (Haus mit Lift), `NegativSprung.vue` (Start und Landung setzen), `NegativBrett.vue` (Plus- und Minus-Plättchen), `NegativPlaettchen.vue` (Plättchen wegnehmen), `NegativLegen.vue` (Zahl legen), `NegativMauer.vue` (Zahlenmauer), `NegativVerbinden.vue` (Rechnungen zu Paaren), `NegativThermometer.vue`, `NegativSkala.vue` (senkrechte Skala), `NegativStrahl.vue` (Zahlenstrahl mit Frosch), `NegativLeine.vue` (Wäscheleine), `VorzeichenKnopf.vue`.
+Dateien (alle in `src/api`): Spielregeln `negativSpiel.ts`, Karten der Erklärungen `negativBau.ts`, Aufgaben `negativStufe1.ts` bis `negativStufe6.ts`, Zusammenbau `negativAufgaben.ts`, Prüfung `negativ.test.ts`.
+Bausteine (in `src/components/schueler`): `NegativSpiel.vue` (Aufgabe), `NegativBild.vue` bis `NegativBild6.vue` (Erklärung), `NegativSetzen.vue` und `NegativLupe.vue` (Frosch auf Dezimalzahlen und Brüche setzen, mit Lupe), `NegativZahl.vue` (Zahl oder Bruch in einer Zeichnung), `NegativReihe.vue` (Rechnungen untereinander), `NegativLampe.vue` und `NegativSchalter.vue` (Vorzeichen-Lampe), `NegativMaschine.vue` (Rechenmaschine), `NegativKarten.vue` (Karten ordnen oder zu einer Zahl legen), `NegativSpiegel.vue` (Frosch spiegeln), `NegativHaus.vue` (Haus mit Lift), `NegativSprung.vue` (Start und Landung setzen), `NegativBrett.vue` (Plus- und Minus-Plättchen), `NegativPlaettchen.vue` (Plättchen wegnehmen), `NegativLegen.vue` (Zahl legen), `NegativMauer.vue` (Zahlenmauer), `NegativVerbinden.vue` (Rechnungen zu Paaren), `NegativThermometer.vue`, `NegativSkala.vue` (senkrechte Skala), `NegativStrahl.vue` (Zahlenstrahl mit Frosch), `NegativLeine.vue` (Wäscheleine), `VorzeichenKnopf.vue`.
 Die Sterne hängen am Thema `m13` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -29,6 +29,10 @@ Die Sterne hängen am Thema `m13` und an der Nummer des Levels. Beides darf nie 
 | 5 | Vorzeichen-Schalter | zwei Zahlen, mit Lampe | drei Zahlen, ohne Lampe | passende Anzahlen antippen oder fehlende Zahl |
 | 5 | Maschine rückwärts | Eingang gesucht, mit Maschine | dividieren, ohne Bild | fehlende Zahl vor oder nach dem Teilen |
 | 5 | Zwei Zahlen gesucht | zwei Karten mit einem Produkt | Produkt und Summe gegeben | grössere Zahlen, auch zwei negative |
+| 6 | Lupe auf den Zahlenstrahl | Striche in Halben | Stück vergrössern, Zehntel | ein Bruch und eine Dezimalzahl, Striche in Vierteln |
+| 6 | Dazwischen | vier Zahlen ordnen | ordnen mit Hundertsteln | Dezimalzahl zwischen zwei Grenzen |
+| 6 | Wetterstation | wärmer oder kälter, mit Thermometer | Unterschied über die Null | Durchschnitt |
+| 6 | Was kommt zuerst? | ersten Schritt antippen, dann rechnen | mit Klammer | Bruch mal Klammer oder Dezimalzahlen |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
@@ -39,6 +43,8 @@ Die Sterne hängen am Thema `m13` und an der Nummer des Levels. Beides darf nie 
 ## Gut zu wissen
 - Level 4 erklärt alles mit Plättchen: Ein Plus und ein Minus ergeben zusammen null. Eine negative Zahl nach dem Rechenzeichen steht in Klammern: 5 + (−3).
 - Level 5 begründet «minus mal minus gibt plus» mit einer Reihe von Rechnungen: Das Ergebnis wächst von Zeile zu Zeile gleich viel, auch über die Null. Danach zählt die Lampe die Minus: Jedes Minus schaltet um.
+- Level 6: Dezimalzahlen zählen mit Punkt und mit Komma (`liesDez`). Gezeigt wird immer der Punkt. Gerechnet wird mit `rund`, damit keine Rechenfehler des Computers sichtbar werden. Brüche stehen im Text als `−{3|4}` und haben überall einen Bruchstrich.
+- Bei «Dazwischen» (schwer) gilt jede Zahl zwischen den Grenzen, die Lösung zeigt nur ein Beispiel.
 - Die Plättchen und die Lampe über dem Feld sind nur zum Ausprobieren. Geprüft wird die eingetippte Zahl.
 - Gezeigt wird immer das richtige Minuszeichen «−». Beim Eintippen zählt auch der Bindestrich.
 - Viele Handy-Tastaturen haben bei Zahlen kein Minus. Darum steht neben jedem Zahlenfeld dieses Themas der Knopf «+/−» (`VorzeichenKnopf.vue`).

@@ -5,35 +5,37 @@ import { genauGleich, wirktGleich } from './gleicheAufgabe'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText } from './grundSpiel'
 import { lernzielVon, LERNZIELE_NEGATIV } from './lernziele'
 import { negativAuswahl, NEGATIV_NAMEN, NEGATIV_VORLAGEN } from './negativAufgaben'
-import { auswahlZahlen, liesGanz, mz, nurGanz, wechsle, type NegativSpiel } from './negativSpiel'
+import { auswahlZahlen, klammer, liesDez, liesGanz, mz, nurDez, nurGanz, ohneBruch, rund, wechsle, type NegativSpiel } from './negativSpiel'
 import { api } from './index'
 
 const alle = aufgabenPool.filter((a) => a.themaId === 'm13')
 const mit = <A extends NegativSpiel['art']>(art: A) => alle.filter((a) => a.spiel?.art === art).map((a) => ({ a, s: a.spiel as Extract<NegativSpiel, { art: A }> }))
 /** Alle Zahlen eines Textes, auch negative */
-const zahlen = (t: string) => (t.match(/−?\d+/g) ?? []).map(liesGanz)
+const zahlen = (t: string) => (ohneBruch(t).match(/−?\d+(?:\.\d+)?/g) ?? []).map((x) => liesDez(x))
 /** Ein Tipp nennt die Lösung nicht */
 const ohneLoesung = (id: string, text: string, wert: number) => expect(zahlen(text), `${id} ${text}`).not.toContain(wert)
 /** Ohne feste Leerzeichen */
 const glatt = (t: string) => t.replace(/\u00a0/g, ' ')
 /** Rechnungen in Texten nachrechnen */
 function falsch(t: string): string | null {
-  const Z = '(?:−?\\d+|\\(−\\d+\\))'
-  for (const m of glatt(t).matchAll(new RegExp(`(?<![+−⋅÷:] |[\\d.−(□])(${Z}(?: [+−⋅÷:] ${Z})+) = (−?\\d+)(?!\\d|\\.\\d| [+−⋅÷:])`, 'g'))) {
+  const D = '\\d+(?:\\.\\d+)?', Z = `(?:−?${D}|\\(−${D}\\))`
+  /* Eine Rechnung in Klammern ist zuerst eine Zahl: −2 ⋅ (5 − 9) */
+  const innen = (x: string) => x.replace(new RegExp(`\\((${D}) − (${D})\\)`, 'g'), (_, a, b) => klammer(rund(Number(a) - Number(b))))
+  for (const m of innen(ohneBruch(glatt(t))).matchAll(new RegExp(`(?<![+−⋅÷:] |[\\d.−(□])(${Z}(?: [+−⋅÷:] ${Z})+) = (−?${D})(?!\\d|\\.\\d| [+−⋅÷:])`, 'g'))) {
     /* Zuerst mal und geteilt, dann plus und minus */
-    const [erste, ...rest] = m[1].replace(/[()]/g, '').split(/ (?=[+−⋅÷:] )/), glieder = [liesGanz(erste)]
-    for (const x of rest) { const n = liesGanz(x.slice(2)), k = glieder.length - 1; if (x[0] === '⋅') glieder[k] *= n; else if (x[0] === '+' || x[0] === '−') glieder.push(x[0] === '+' ? n : -n); else glieder[k] /= n }
-    if (glieder.reduce((x, y) => x + y, 0) !== liesGanz(m[2])) return m[0]
+    const [erste, ...rest] = m[1].replace(/[()]/g, '').split(/ (?=[+−⋅÷:] )/), glieder = [liesDez(erste)]
+    for (const x of rest) { const n = liesDez(x.slice(2)), k = glieder.length - 1; if (x[0] === '⋅') glieder[k] *= n; else if (x[0] === '+' || x[0] === '−') glieder.push(x[0] === '+' ? n : -n); else glieder[k] /= n }
+    if (rund(glieder.reduce((x, y) => x + y, 0)) !== liesDez(m[2])) return m[0]
   }
   return null
 }
 
 describe('Negative Zahlen: Aufbau', () => {
   it('das Nachrechnen der Texte erkennt Fehler', () => {
-    for (const t of ['2 ⋅ 5 ⋅ 5 = 50.', '−3 ⋅ (−4) = 12', '3 − 8 = −5', '3 + 2 ⋅ (−4) = −5', '−36 ÷ (−9) = 4']) expect(falsch(t), t).toBeNull()
-    for (const t of ['2 ⋅ 5 ⋅ 5 = 40.', '−3 ⋅ (−4) = −12', '3 − 8 = 5', '−36 ÷ (−9) = −4']) expect(falsch(t), t).not.toBeNull()
+    for (const t of ['2 ⋅ 5 ⋅ 5 = 50.', '−3 ⋅ (−4) = 12', '3 − 8 = −5', '3 + 2 ⋅ (−4) = −5', '−36 ÷ (−9) = 4', '−2 ⋅ (5 − 9) + 3 = 11.', '0.5 ⋅ (−7) − 1.5 = −5', '−{1|2} ⋅ (4 − 10) = 3', '2.4 + 3.8 = 6.2.']) expect(falsch(t), t).toBeNull()
+    for (const t of ['2 ⋅ 5 ⋅ 5 = 40.', '−3 ⋅ (−4) = −12', '3 − 8 = 5', '−36 ÷ (−9) = −4', '−2 ⋅ (5 − 9) + 3 = −5.', '0.5 ⋅ (−7) − 1.5 = −4.25', '−{1|2} ⋅ (4 − 10) = −3', '2.4 + 3.8 = 6.1.']) expect(falsch(t), t).not.toBeNull()
   })
-  it.each([1, 2, 3, 4, 5])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+  it.each([1, 2, 3, 4, 5, 6])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
     const typen = NEGATIV_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
     expect(typen).toHaveLength(4); expect(LERNZIELE_NEGATIV.filter((l) => l.stufe === stufe)).toHaveLength(2)
     expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
@@ -51,13 +53,16 @@ describe('Negative Zahlen: Aufbau', () => {
     }
   })
   it('jede Runde hat 10 verschiedene Aufgaben, auch pro Aufgabentyp', async () => {
-    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, (i % 5 + 1) as 1 | 2 | 3 | 4 | 5); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm13', undefined, (i % 6 + 1) as 1 | 2 | 3 | 4 | 5 | 6); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of NEGATIV_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm13', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
   })
   it('Eingabe: jedes Minuszeichen gilt, der Knopf wechselt das Vorzeichen', () => {
     for (const t of ['−4', '-4', '–4', ' -4 ']) expect(liesGanz(t)).toBe(-4)
     expect(liesGanz('+4')).toBe(4); for (const t of ['', '−', '4-', '−−4']) expect(liesGanz(t), t).toBeNaN()
     expect(nurGanz('-1a2')).toBe('−12'); expect(nurGanz('5-')).toBe('5'); expect(wechsle('5')).toBe('−5'); expect(wechsle('−5')).toBe('5'); expect(wechsle('')).toBe('−')
+    for (const t of ['−0.5', '-0,5', '–.5', ' -0.50 ']) expect(liesDez(t), t).toBe(-0.5)
+    for (const t of ['', '−', '.', '1.2.3', '2-']) expect(liesDez(t), t).toBeNaN()
+    expect(nurDez('-1,2a5')).toBe('−1,25'); expect(nurDez('1.2.3')).toBe('1.23'); expect(nurDez('-')).toBe('−'); expect(nurDez('.5')).toBe('.5')
   })
 })
 
@@ -123,7 +128,7 @@ describe('Negative Zahlen, Level 2: Lösungen nachrechnen', () => {
     }
   })
   it('Ordnen: Jeder Tausch zweier Karten gibt einen passenden Tipp', () => {
-    for (const { a, s } of mit('nOrdnen')) {
+    for (const { a, s } of mit('nOrdnen').filter(({ s }) => !s.zahlen)) {
       const l = spielLoesung(s), z = l.map(liesGanz)
       expect(z.every((x, i) => !i || z[i - 1] < x) && new Set(z).size === 5, a.id).toBe(true)
       expect(pruefeSpiel(s, [...l].reverse()).rueck).toMatch(/bei der wärmsten Temperatur begonnen/)
@@ -364,6 +369,64 @@ describe('Negative Zahlen, Level 5: Lösungen nachrechnen', () => {
       expect(passt, a.frage).toEqual([[x, y]]); expect(pruefeSpiel(s, [mz(y), mz(x)]).richtig).toBe(true)
       expect(pruefeSpiel(s, [mz(-x), mz(-y)]).rueck, a.id).toMatch(/^Das Produkt stimmt/); expect(pruefeSpiel(s, [mz(-x), mz(y)]).rueck, a.id).toMatch(/^Das Produkt ist .* gleiche Vorzeichen\?$/); expect(pruefeSpiel(s, [mz(x - 1), mz(y + 1)]).rueck, a.id).toMatch(/^Die Summe stimmt/)
     }
+  })
+})
+
+describe('Negative Zahlen, Level 6: Lösungen nachrechnen', () => {
+  type Zahlen = Extract<NegativSpiel, { art: 'nZahlen' }>
+  const von = (v: string, s: number) => alle.filter((a) => a.vorlage === v && a.schwierigkeit === s)
+  /** Rechnet einen Term mit Klammern, Punkt vor Strich */
+  const rechne = (t: string): number => {
+    const x = ohneBruch(glatt(t)).replace(/−/g, '-').replace(/⋅/g, '*').replace(/÷/g, '/')
+    expect(x).toMatch(/^[-\d.*/+() ]+$/)
+    return rund(Number(new Function(`return ${x}`)()))
+  }
+  const tippsPassen = (id: string, s: Zahlen) => s.felder.forEach((f) => {
+    for (const t of [s.tipp, f.vorzeichen, ...(f.fehler ?? []).map((x) => x.text)]) ohneLoesung(id, t, f.wert)
+    for (const x of f.fehler ?? []) if (x.wert !== -f.wert) expect(pruefeSpiel(s, [mz(x.wert)]).rueck, id).toBe(x.text)
+    expect(pruefeSpiel(s, [mz(f.wert).replace('.', ',')]).richtig, id).toBe(true)
+  })
+  it('Lupe: Ziele aus dem Text neu bestimmt, sie liegen auf einem Strich', () => {
+    for (const { a, s } of mit('nSetzen')) {
+      const z = zahlen(a.frage), l = spielLoesung(s); expect(s.ziele.map((x) => x.wert), a.frage).toEqual(z); expect(s.ziele.map((x) => ohneBruch(x.name))).toEqual(z.map(mz)); expect(!!s.lupe).toBe(a.schwierigkeit === 2)
+      for (const w of z) { expect(w > s.von && w < s.bis, a.id).toBe(true); expect(Number.isInteger(rund((w - s.von) / s.strich)), a.id).toBe(true) }
+      if (s.lupe) {
+        expect(Number(liesGanz(l[0])) < z[0] && z[0] < liesGanz(l[0]) + 1).toBe(true)
+        for (let k = s.von; k < s.bis; k++) if (k !== liesGanz(l[0])) { const r = pruefeSpiel(s, [mz(k), mz(k)]); expect(r.richtig).toBe(false); expect(r.rueck, a.id).toBe(`Hier liegen die Zahlen zwischen ${mz(k)} und ${mz(k + 1)}. Ist ${mz(z[0])} kleiner oder grösser als ${mz(k < z[0] ? k + 1 : k)}?`) }
+      } else for (let w = s.von; w <= s.bis; w = rund(w + s.strich)) s.ziele.forEach((_, i) => { if (w !== z[i]) { const r = pruefeSpiel(s, l.map((x, j) => (j === i ? mz(w) : x))); expect(r.richtig, a.id).toBe(false); expect(zahlen(r.rueck)[0], `${a.id} ${r.rueck}`).toBe(w) } })
+    }
+  })
+  it('Dazwischen: Reihenfolge und Grenzen', () => {
+    for (const { a, s } of mit('nOrdnen').filter(({ s }) => s.zahlen)) {
+      const l = spielLoesung(s).map((x) => liesDez(x)); expect(l.every((x, i) => !i || l[i - 1] < x), a.id).toBe(true); expect(s.karten).not.toEqual(l)
+      expect(pruefeSpiel(s, [...l].reverse().map(mz)).rueck).toMatch(/grössten Zahl begonnen/); expect(pruefeSpiel(s, [l[1], l[0], l[2], l[3]].map(mz)).rueck, a.id).toMatch(a.schwierigkeit === 1 ? /^Denk an das Thermometer/ : /^(Denk an das Thermometer|Schreibe beide Zahlen)/)
+      expect(spielText(s, spielLoesung(s))).not.toContain('°C')
+    }
+    expect(mit('nDazwischen').length).toBeGreaterThanOrEqual(24)
+    for (const { a, s } of mit('nDazwischen')) {
+      const [u, o] = zahlen(a.frage), geht = (w: number) => pruefeSpiel(s, [mz(rund(w))]); expect([s.unter, s.ueber], a.frage).toEqual([u, o]); expect(u < o && s.wert > u && s.wert < o, a.id).toBe(true)
+      for (const w of [u + 0.01, o - 0.01, s.wert]) expect(geht(w).richtig, a.id).toBe(true)
+      for (const [w, t] of [[u - 0.1, /ist kleiner als/], [o + 0.01, /ist grösser als|positiv/], [-s.wert, /positiv/], [u, /Grenze|gleich gross/], [o, /Grenze|gleich gross/]] as const) { expect(geht(w).richtig, a.id).toBe(false); expect(geht(w).rueck, a.id).toMatch(t) }
+    }
+  })
+  it('Wetterstation: aus dem Text neu gerechnet', () => {
+    for (const g of [1, 2, 3]) for (const a of von('negativ6-wetter', g)) {
+      const s = a.spiel as Zahlen, z = zahlen(a.frage), soll = g === 1 ? z[0] + (a.frage.includes('kälter') ? -z[1] : z[1]) : g === 2 ? Math.abs(z[0] - z[1]) : z.reduce((x, y) => x + y, 0) / z.length
+      expect(s.felder[0].wert, a.frage).toBe(rund(soll)); tippsPassen(a.id, s)
+      if (g === 1) { expect(s.thermo!.wert).toBe(z[0]); expect(Math.abs(soll) <= 8 && Math.sign(soll) !== Math.sign(z[0])).toBe(true) }
+      if (g === 2) expect(a.frage.includes('kälter') ? z[0] > z[1] : z[0] < z[1], a.frage).toBe(true)
+      if (g === 3) { expect(z).toHaveLength(a.frage.includes('vier') ? 4 : 3); expect(z.filter((x) => x > 0)).toHaveLength(1) }
+    }
+  })
+  it('Was kommt zuerst: Punkt vor Strich, Klammer zuerst', () => {
+    for (const { a, s } of mit('nZuerst')) {
+      const t = glatt(a.frage).split('aus: ')[1]; expect(s.wert, a.frage).toBe(rechne(t)); expect(s.teile[s.richtig]).toMatch(/[⋅÷]/); expect(s.teile[1 - s.richtig]).not.toMatch(/[⋅÷]/)
+      for (const x of [s.tipp, s.teilTipp, s.vorzeichen, ...s.fehler.map((f) => f.text)]) ohneLoesung(a.id, x, s.wert)
+      for (const f of s.fehler) expect(pruefeSpiel(s, [String(s.richtig), mz(f.wert)]).rueck).toBe(f.text)
+      expect(pruefeSpiel(s, [String(1 - s.richtig), mz(s.wert)])).toMatchObject({ richtig: false, rueck: s.teilTipp }); expect(spielBereit(s, ['', '4'])).toBe(false)
+    }
+    for (const g of [2, 3]) for (const a of von('negativ6-zuerst', g)) { const s = a.spiel as Zahlen; expect(s.felder[0].wert, a.frage).toBe(rechne(a.frage.match(/Rechne (.+)\.$/)![1])); tippsPassen(a.id, s) }
+    expect(von('negativ6-zuerst', 3).filter((a) => a.frage.includes('{')).length).toBeGreaterThanOrEqual(12)
   })
 })
 

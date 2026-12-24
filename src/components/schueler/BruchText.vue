@@ -4,7 +4,7 @@ import { computed } from 'vue'
 
 const props = defineProps<{ text: string }>()
 
-type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nenner: string }
+type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nenner: string; /** Vorzeichen: Es bleibt immer beim Bruch stehen */ minus: boolean }
 
 /* Kurze Rechnungen («35 ⋅ 45», «3 + 4 = 7») bleiben auf einer Zeile. Lange brechen vor einem Rechenzeichen um, nie dahinter. */
 const RECHNUNG = /[\d()][\d.'²³()]*(?: [⋅·:+−×=<>] [\d()?][\d.'²³()]*)+/g
@@ -18,8 +18,9 @@ const teile = computed<Teil[]>(() => {
   let ende = 0
   for (const treffer of props.text.matchAll(muster)) {
     const start = treffer.index ?? 0
-    if (start > ende) ergebnis.push({ art: 'text', text: props.text.slice(ende, start) })
-    ergebnis.push({ art: 'bruch', zaehler: treffer[1], nenner: treffer[2] })
+    const davor = props.text.slice(ende, start), minus = /(^|[\s(])−$/.test(davor), text = minus ? davor.slice(0, -1) : davor
+    if (text) ergebnis.push({ art: 'text', text })
+    ergebnis.push({ art: 'bruch', zaehler: treffer[1], nenner: treffer[2], minus })
     ende = start + treffer[0].length
   }
   if (ende < props.text.length) ergebnis.push({ art: 'text', text: props.text.slice(ende) })
@@ -31,11 +32,11 @@ const teile = computed<Teil[]>(() => {
   <span class="bruchtext">
     <template v-for="(t, i) in teile" :key="i">
       <span v-if="t.art === 'text'" class="bruchtext__text">{{ fest(t.text) }}</span>
-      <span v-else class="bruch" role="math" :aria-label="`${t.zaehler} durch ${t.nenner}`">
+      <span v-else class="bruchtext__zahl"><span v-if="t.minus" aria-hidden="true">−</span><span class="bruch" role="math" :aria-label="`${t.minus ? 'minus ' : ''}${t.zaehler} durch ${t.nenner}`">
         <span class="bruch__oben">{{ t.zaehler }}</span>
         <span class="bruch__strich" />
         <span class="bruch__unten">{{ t.nenner }}</span>
-      </span>
+      </span></span>
     </template>
   </span>
 </template>
@@ -47,6 +48,9 @@ const teile = computed<Teil[]>(() => {
 }
 .bruchtext__text {
   display: inline;
+}
+.bruchtext__zahl {
+  white-space: nowrap;
 }
 .bruch {
   display: inline-flex;

@@ -4,10 +4,12 @@
    den Lift einstellen, eine Buchung bestimmen, einen Sprung zeichnen,
    Plättchen legen und wegnehmen, eine Zahlenmauer ausfüllen, Rechnungen verbinden,
    eine Reihe fortsetzen, die Lampe umschalten, passende Anzahlen oder Karten antippen.
+   ab Level 6 auch Dezimalzahlen und Brüche: Frösche setzen, eine Zahl dazwischen finden, den ersten Rechenschritt antippen.
    Die Regeln stehen in negativSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { NegativSpiel, SpielMarke } from '../../api'
-import { auswahlZahlen, liesGanz, mz, nurGanz } from '../../api/negativSpiel'
+import { auswahlZahlen, liesGanz, mz, nurDez, nurGanz } from '../../api/negativSpiel'
+import BruchText from './BruchText.vue'
 import NegativHaus from './NegativHaus.vue'
 import NegativKarten from './NegativKarten.vue'
 import NegativLegen from './NegativLegen.vue'
@@ -17,6 +19,7 @@ import NegativMaschine from './NegativMaschine.vue'
 import NegativPlaettchen from './NegativPlaettchen.vue'
 import NegativReihe from './NegativReihe.vue'
 import NegativSchalter from './NegativSchalter.vue'
+import NegativSetzen from './NegativSetzen.vue'
 import NegativSkala from './NegativSkala.vue'
 import NegativSpiegel from './NegativSpiegel.vue'
 import NegativSprung from './NegativSprung.vue'
@@ -31,11 +34,13 @@ const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `ns-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => emit('aendern', props.ein.map((x, k) => (k === i ? wert : x)))
-function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = nurGanz(el.value); setze(i, el.value) }
+/** Hier darf das Kind auch Dezimalzahlen eintippen */
+const dezimal = computed(() => s.value.art === 'nDazwischen' || s.value.art === 'nZuerst' || (s.value.art === 'nZahlen' && !!s.value.dezimal))
+function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = dezimal.value ? nurDez(el.value) : nurGanz(el.value); setze(i, el.value) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
 
 /* ---------- Zahlenfelder ---------- */
-const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' ? [{ name: 'Zahl', einheit: '' }] : []))
+const felder = computed(() => (s.value.art === 'nZahlen' ? s.value.felder : s.value.art === 'nPaar' ? [{ name: 'Erste Zahl', einheit: '' }, { name: 'Zweite Zahl', einheit: '' }] : s.value.art === 'nFrosch' || s.value.art === 'nDazwischen' ? [{ name: 'Zahl', einheit: '' }] : []))
 /** Zahlenmauer und Reihe: Welches Feld steht in diesem Stein oder in dieser Zeile? */
 const imStein = (m: (number | null)[], stein: number) => m.slice(0, stein).filter((x) => x === null).length
 const reihe = computed(() => (s.value.art === 'nZahlen' ? s.value.reihe : undefined))
@@ -129,7 +134,7 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
     </template>
 
     <NegativKarten
-      v-else-if="s.art === 'nOrdnen'" :karten="s.karten.map(mz)" einheit="°C" :plaetze="s.karten.map((_, i, l) => (i === 0 ? 'am kältesten' : i === l.length - 1 ? 'am wärmsten' : ''))" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt"
+      v-else-if="s.art === 'nOrdnen'" :karten="s.karten.map(mz)" reihe :einheit="s.zahlen ? undefined : '°C'" :plaetze="s.karten.map((_, i, l) => (i === 0 ? (s.art === 'nOrdnen' && s.zahlen ? 'die kleinste' : 'am kältesten') : i === l.length - 1 ? (s.art === 'nOrdnen' && s.zahlen ? 'die grösste' : 'am wärmsten') : ''))" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt"
       hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', e)"
     />
     <NegativKarten
@@ -163,7 +168,19 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
 
     <NegativSpiegel v-else-if="s.art === 'nSpiegel'" :von="s.von" :bis="s.bis" :sitzt="s.sitzt" :wert="ein[0] ? liesGanz(ein[0]) : null" :lebt="!gesperrt" :marke="marke(0)" @setze="(w) => setze(0, mz(w))" />
 
+    <NegativSetzen v-else-if="s.art === 'nSetzen'" :spiel="s" :ein="ein" :marken="marken.map((_, i) => marke(i))" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <template v-else-if="s.art === 'nZuerst'">
+      <div class="wahlgruppe ns-richtungen" role="group" aria-label="Was rechnest du zuerst?">
+        <button v-for="(t, i) in s.teile" :key="t" type="button" class="wahlknopf ns-richtung" :class="[{ 'wahlknopf--b': i, 'wahlknopf--an': ein[0] === String(i) }, ein[0] === String(i) ? marke(0) : '']" :disabled="gesperrt" :aria-pressed="ein[0] === String(i)" @click="setze(0, String(i))"><BruchText :text="t" /></button>
+      </div>
+      <div class="ns-antwort">
+        <label for="ns-ergebnis">Ergebnis:</label><VorzeichenKnopf :model-value="ein[1] ?? ''" name="Ergebnis" :gesperrt="gesperrt" @update:model-value="(w) => setze(1, w)" />
+        <input id="ns-ergebnis" type="text" inputmode="decimal" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="zahl($event, 1)" />
+      </div>
+    </template>
+
     <template v-else>
+      <NegativThermometer v-if="s.art === 'nZahlen' && s.thermo" v-bind="s.thermo" />
       <NegativSkala v-if="s.art === 'nZahlen' && s.szene" :szene="s.szene" masse />
       <dl v-if="s.art === 'nZahlen' && s.auszug" class="ns-auszug" aria-label="Kontoauszug">
         <template v-for="[name, wert] in s.auszug" :key="name"><dt>{{ name }}</dt><dd>{{ mz(wert) }}</dd></template>
@@ -178,7 +195,7 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
         <div v-for="(f, i) in felder" :key="f.name" class="ns-antwort">
           <label :for="`ns-feld-${i}`">{{ f.name }}:</label>
           <VorzeichenKnopf :model-value="ein[i] ?? ''" :name="f.name" :gesperrt="gesperrt" @update:model-value="(w) => setze(i, w)" />
-          <input :id="`ns-feld-${i}`" type="text" inputmode="numeric" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /><span>{{ f.einheit }}</span>
+          <input :id="`ns-feld-${i}`" type="text" :inputmode="dezimal ? 'decimal' : 'numeric'" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /><span>{{ f.einheit }}</span>
         </div>
       </div>
     </template>

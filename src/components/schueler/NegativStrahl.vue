@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /* Zahlenstrahl mit Strichen, Zahlen und Fröschen. «boegen»: Sprünge, die schon gemacht sind */
 import { computed } from 'vue'
-import { mz } from '../../api/negativSpiel'
+import { mz, rund } from '../../api/negativSpiel'
 
 const props = defineProps<{ von: number; bis: number; strich: number; schrift: number[]; froesche?: { x: number; hoch?: number; blass?: boolean }[]; boegen?: [number, number][]; /** Ohne Platz für Sprünge */ flach?: boolean; alt?: string }>()
 const B = 560, R = 34
 const x = (v: number) => R + ((v - props.von) / (props.bis - props.von)) * (B - 2 * R)
-const striche = computed(() => (props.strich ? Array.from({ length: Math.round((props.bis - props.von) / props.strich) + 1 }, (_, i) => props.von + i * props.strich) : props.schrift))
+const striche = computed(() => (props.strich ? Array.from({ length: Math.round((props.bis - props.von) / props.strich) + 1 }, (_, i) => rund(props.von + i * props.strich)) : props.schrift))
 defineExpose({ x })
 </script>
 
