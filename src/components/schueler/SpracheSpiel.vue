@@ -103,7 +103,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <div class="sp-karten" :class="{ 'sp-karten--lang': karten.some((k) => k.length > 10) }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
       </div>
-      <div class="sp-koerbe" :class="`sp-koerbe--${s.koerbe.length}`">
+      <div class="sp-koerbe" :class="[`sp-koerbe--${s.koerbe.length}`, { 'sp-koerbe--lang': s.koerbe.length === 3 && s.karten.some((k) => /[^\s]{12}/.test(k)) }]">
         <div v-for="(name, j) in s.koerbe" :key="j" class="sp-korb" :class="[farbe(j), { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(j) }]" :data-ziel="j" @click="tippKorb(j)">
           <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name.replace(/(?<=.)pronomen$/, '\u00ADpronomen') }}<small v-if="s.hilfe">{{ s.hilfe[j] }}</small></button>
           <template v-for="(k, i) in karten" :key="i">
@@ -262,6 +262,13 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-korbname:disabled { opacity: 1; cursor: default; }
 .sp-karte--drin { width: 100%; min-height: 44px; font-size: clamp(11px, 3vw, 16px); border-color: var(--farbe-art, var(--aufg-gold-rand)); }
 .sp-koerbe--2 .sp-karte--drin, .sp-koerbe--4 .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
+/* Lange Wörter haben auf dem Handy in drei schmalen Körben keinen Platz: Die Körbe liegen dann untereinander */
+@media (max-width: 700px) {
+  .sp-koerbe--lang { grid-template-columns: minmax(0, 1fr); }
+  .sp-koerbe--lang .sp-korb { position: relative; justify-content: center; min-height: 58px; padding-left: 64px; }
+  .sp-koerbe--lang .sp-korbname { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; }
+  .sp-koerbe--lang .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
+}
 .sp-plan { display: flex; justify-content: center; gap: var(--abstand-2); width: 100%; }
 .sp-planfeld { flex: 0 1 140px; min-height: 104px; border-width: 3px; }
 .sp-planfeld .sp-korbname { font-size: clamp(13px, 3.6vw, 17px); }
