@@ -12,6 +12,7 @@ import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
+import { stabBild } from '../../api/lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
@@ -148,6 +149,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '2a+3b zu 5ab zusammenzählen.', ja: 'a und b sind verschiedene Preise. 2a+3b bleibt so stehen.' },
       { nein: 'Denken, a bedeutet «Heft».', ja: 'a ist eine Zahl: der Preis für ein Heft.' },
+    ],
+  },
+  'tv-7-2-zusammen': {
+    titel: 'Zusammenfassen',
+    satz: 'Fasse nur gleiche Buchstaben zusammen. Das Zeichen vor einem Teil gehört dazu.',
+    chips: [],
+    bild: 'term',
+    term: stabBild(['a', 'a', 'a', 'b', 'b'], { term: '3a+2b' }),
+    schritte: [
+      { text: 'Suche alle Teile mit gleichem Buchstaben.', rechnung: '4a+b−a+b' },
+      { text: 'Fasse die a zusammen. Vor dem zweiten a steht ein −.', rechnung: '4a−a = 3a' },
+      { text: 'Fasse die b zusammen.', rechnung: 'b+b = 2b' },
+      { text: 'a und b bleiben getrennt.', rechnung: '3a+2b' },
+    ],
+    fehler: [
+      { nein: '3a+2b zu 5ab zusammenfassen.', ja: 'a und b sind verschieden. 3a+2b bleibt so stehen.' },
+      { nein: 'Bei 4a+b−a die a zu 5a zusammenzählen.', ja: 'Vor dem zweiten a steht ein −. 4a−a = 3a.' },
     ],
   },
   'tv-6-5-fibonacci': {
