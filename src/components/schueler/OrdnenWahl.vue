@@ -249,7 +249,7 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 .karte--f1 { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .karte--f2 { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .karte--f3 { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
-.karte--f4 { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
+.karte--f4 { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
 .karte:not(:disabled):not(.karte--zieht):hover { transform: rotate(var(--dreh, 0deg)) translateY(-3px); filter: brightness(1.06); }
 .karte:disabled { cursor: default; }
 .karte:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 3px; }
