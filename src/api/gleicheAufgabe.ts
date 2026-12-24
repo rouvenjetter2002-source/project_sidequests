@@ -40,6 +40,8 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'fSchere': return `${k}${formSchluessel({ ganz: s.vorher })}|${formSchluessel({ ganz: s.nachher })}`
     case 'fOrdnen': return `${k}${zahlen(s.karten.map(formSchluessel))}`
     case 'fErgaenzen': return `${k}${formSchluessel(s.a)}|${formSchluessel(s.zu)}`
+    case 'nThermometer': case 'nFrosch': return `${k}${s.wert}|${s.art === 'nFrosch' ? s.schrift.join() : ''}`
+    case 'nHaengen': return `${a.vorlage}|${s.schritt}|${zahlen(s.karten)}`
     case 'sKoerbe': return `${k}${zahlen(s.karten)}${s.satz ? s.satz.map((x) => x.t).join(' ') : ''}`
     case 'sPlan': return `${k}${s.satz ?? ''}${zahlen(s.karten)}`
     case 'sForm': return `${k}${s.reihe.join()}`
@@ -63,6 +65,9 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
   /* Gleiche Figur oder gleiche Zahlen: für ein Kind dieselbe Aufgabe */
   if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`
+  /* Gleiche Temperatur oder gleicher Platz des Froschs */
+  if (s?.art === 'nThermometer' || s?.art === 'nFrosch') return `${a.vorlage}|${s.wert}`
+  if (s?.art === 'nHaengen') return genauGleich(a)
   if (s?.art === 'fOrdnen') return `${a.vorlage}|${zahlen(s.karten.map(flaeche))}|${zahlen(s.karten.map(formSchluessel))}`
   if (s?.art === 'fBauen' || s?.art === 'fZiehen' || s?.art === 'fRechnen' || s?.art === 'fErgaenzen' || s?.art === 'fSchnitt' || s?.art === 'fSchere' || s?.art === 'fTippen' || s?.art === 'fSchieben' || s?.art === 'fLinie' || s?.art === 'fEcke' || s?.art === 'fTrapez' || s?.art === 'fGrund' || s?.art === 'fInsel' || s?.art === 'fRad' || s?.art === 'fSchneiden' || s?.art === 'fPizza' || s?.art === 'fGehege' || s?.art === 'fBeispiel') return genauGleich(a)
   if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sLuecken' || s?.art === 'sFall' || s?.art === 'sSatz' || s?.art === 'sPlan' || s?.art === 'sFamilie') return genauGleich(a)
