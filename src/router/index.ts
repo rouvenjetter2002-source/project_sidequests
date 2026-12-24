@@ -155,6 +155,7 @@ export const router = createRouter({
         { path: 'lektion/:lektionId/:niveau?', redirect: (to) => `/schueler/lernen/${[to.params.lektionId, to.params.niveau].filter(Boolean).join('/')}` },
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'lernen/:lektionId/:niveau?', component: () => import('../pages/SchuelerLernenPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true } },
+        { path: 'soundcheck/:kursId/:ansicht(song)?', component: () => import('../pages/SchuelerSoundcheckPage.vue'), meta: { titel: 'Soundcheck', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },
         { path: 'fortschritt', redirect: '/schueler/kurse' },
         { path: 'fortschritt/:fachId/:themaId', component: () => import('../pages/SchuelerThemaFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'kurse', scrollt: true } },
