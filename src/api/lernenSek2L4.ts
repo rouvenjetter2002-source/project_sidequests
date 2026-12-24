@@ -5,6 +5,7 @@ import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds,
 import type { AufgabeTeil } from './types'
 import { fallen, kombis, verschieden, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleFlaeche, MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT, STATIONEN_FLAECHE, ZIEL_FLAECHE } from './lernenSek2L4Flaeche'
+import { kontrolleRaum, MERKSATZ_RAUM, STATIONEN_RAUM, ZIEL_RAUM, type KoerperBild, type QuaderMass } from './lernenSek2L4Raum'
 import { leseZweiBuchstaben } from './termEingabe'
 
 /* ---------- Figuren ---------- */
@@ -52,7 +53,7 @@ export interface FigurBild {
 export interface PaareBild { art: 'paare'; figuren: FigurBild[] }
 /** Nur Angaben, ohne Zeichnung */
 export interface AngabenBild { art: 'angaben'; zeilen: string[] }
-export type FigurBilder = FigurBild | AngabenBild | PaareBild
+export type FigurBilder = FigurBild | AngabenBild | PaareBild | KoerperBild
 
 /** So lang ist die offene Seite gezeichnet */
 export const LANG = 8
@@ -111,9 +112,14 @@ export type FigurAufgabe = Grund & (
   | { art: 'paare'; karten: string[]; richtig: number[] }
   /** Eine Figur mit der Fläche h ⋅ L + c bauen (c < 0: ein Stück fehlt). andere: nicht noch einmal dieselbe */
   | { art: 'bauen'; L: string; h: number; c: number; wahl: boolean; andere?: boolean }
+  /** So viele Scheiben in die Kiste legen, jede hat «je» Würfel */
+  | { art: 'fuellen'; anzahl: number; je: number }
+  | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
+  /** Breite und Höhe einer Kiste mit dem Rauminhalt c ⋅ L wählen. fest: Dieser Quader steht schon da. andere: nicht noch einmal dieselbe */
+  | { art: 'kiste'; L: string; c: number; fest?: QuaderMass; andere?: boolean }
   | { art: 'satz'; muster: string }
 )
-export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string; /** Zahlen für die Theorie */ theorie?: { h: number; s: number; leicht: boolean } }
+export interface FigurStation { rede: string; bildText: string; aufgaben: FigurAufgabe[]; lob: string; /** Zahlen für die Theorie */ theorie?: { h: number; s: number; leicht: boolean }; raum?: QuaderMass }
 export const ZIEH_MAX = 12
 /** So lang ist der Zaun, wenn die offene Seite n Meter lang ist */
 export const zaunBei = (b: FigurBild, n: number) => { const u = umfangVon(b.ecken); return u.a * n + u.z }
@@ -288,13 +294,14 @@ export function flaechenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
   return [
     { id: 'schritt-1', lernziel: ZIEL_UMFANG, titel: 'Umfang', stationen: stationen(STATIONEN_1, ZIEL_UMFANG), zusammenfassung: [MERKSATZ_UMFANG, 'Fehlt bei einem Rechteck eine Ecke, bleibt der Umfang gleich.'] },
     { id: 'schritt-2', lernziel: ZIEL_FLAECHE, titel: 'Zusammengesetzte Flächen', stationen: stationen(STATIONEN_FLAECHE, ZIEL_FLAECHE), zusammenfassung: [niveau === 'leicht' ? MERKSATZ_FLAECHE_LEICHT : MERKSATZ_FLAECHE] },
+    { id: 'schritt-3', lernziel: ZIEL_RAUM, titel: 'Rauminhalt', stationen: stationen(STATIONEN_RAUM, ZIEL_RAUM), zusammenfassung: [MERKSATZ_RAUM] },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleFlaechen(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleUmfang(niveau, wurzel, samen, platz ?? 0), ...kontrolleFlaeche(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleUmfang(niveau, wurzel, samen, platz ?? 0), ...kontrolleFlaeche(niveau, wurzel, samen, platz ?? 0), ...kontrolleRaum(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleUmfang(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS2L4|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L4#${samen}`) + platz, nimm = (l: number[][]) => r.mischen(l)[nr % l.length]

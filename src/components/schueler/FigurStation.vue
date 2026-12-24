@@ -1,15 +1,18 @@
 <script setup lang="ts">
 /* Stationen der 2. Sek, Lektion «Flächen und Volumen». Schritt 1 (Umfang): den Rand abfahren, fehlende Seiten finden, Ecken wegnehmen, einen Garten passend zum Zaun ziehen.
    Schritt 2 (Flächen): zerschneiden, auf zwei Wegen rechnen, Terme zu Figuren ziehen, selbst eine Figur bauen.
+   Schritt 3 (Rauminhalt): eine Kiste mit Scheiben füllen, die falsche Zeile finden, eine passende Kiste wählen.
    Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { bauBreite, bauFigur, bauLoesung, bauStellen, bauTerm, bauTipp, BAU_MAX, schonGebaut, type Bau } from '../../api/lernenSek2L4Flaeche'
+import { gleicheKiste, kisteBild, kisteLoesung, kisteTipp, KISTE_MAX, quader, type QuaderMass } from '../../api/lernenSek2L4Raum'
 import { figurTipp, gangTerm, zaunBei, type FigurBilder, type FigurStation } from '../../api/lernenSek2L4'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld } from '../../api/termEingabe'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
 import FigurFeld from './FigurFeld.vue'
+import KoerperFeld from './KoerperFeld.vue'
 import { handStil, useZiehen } from './ziehen'
 import StationFortschritt from './StationFortschritt.vue'
 
@@ -45,12 +48,19 @@ const BAU: Bau = { h: 2, p: 1, q: 1, weg: false }
 const bau = ref<Bau>(f.z('bau', { ...BAU }))
 /** Aufgabe → fertige Figur */
 const gebaut = ref<Record<number, Bau>>(f.z('gebaut', {}))
-function leeren() { schnitte.value = []; plaetze.value = {}; gewaehlt.value = null; bau.value = { ...BAU }; eingabe.value = ''; wahl.value = null; gang.value = []; weg.value = false; probiert.value = false; laenge.value = START }
+const scheiben = ref(f.z('scheiben', 0))
+const KISTE: QuaderMass = { b: 2, h: 1 }
+const kiste = ref<QuaderMass>(f.z('kiste', { ...KISTE }))
+/** Aufgabe → passende Kiste */
+const kisten = ref<Record<number, QuaderMass>>(f.z('kisten', {}))
+function leeren() { scheiben.value = 0; kiste.value = { ...KISTE }; schnitte.value = []; plaetze.value = {}; gewaehlt.value = null; bau.value = { ...BAU }; eingabe.value = ''; wahl.value = null; gang.value = []; weg.value = false; probiert.value = false; laenge.value = START }
 function anders() { tipp.value = '' }
 const bild = computed((): FigurBilder => {
   const a = jetzt.value
   if (a.art === 'bauen') { const g = gemacht.value ? gebaut.value[Math.min(nr.value, aufgaben.length - 1)] ?? bau.value : bau.value; return { ...bauFigur(g, a.L), term: gemacht.value ? `Fläche: ${bauTerm(g, a.L)}` : undefined } }
+  if (a.art === 'kiste') { const k = (gemacht.value && kisten.value[Math.min(nr.value, aufgaben.length - 1)]) || kiste.value; return { ...kisteBild(a.L, k, a.fest), term: gemacht.value ? `Rauminhalt: ${a.c + (a.fest ? a.fest.b * a.fest.h : 0)}${a.L}` : undefined } }
   if (gemacht.value) return a.geloest ?? a.bild
+  if (a.art === 'fuellen' && a.bild.art === 'koerper') return { ...a.bild, scheiben: scheiben.value, term: scheiben.value === 1 ? '1 Scheibe' : `${scheiben.value} Scheiben` }
   if (a.bild.art !== 'figur') return a.bild
   if (a.art === 'gehen') return { ...a.bild, term: gang.value.length ? gangTerm(a.bild, gang.value) : 'Noch keine Seite' }
   if (a.art === 'ziehen') return { ...a.bild, term: `Zaun: ${zaunBei(a.bild, laenge.value)} Meter` }
@@ -69,10 +79,13 @@ function schneide(i: number, an: boolean) {
   /* Eine Linie zu viel: Die älteste geht wieder weg */
   schnitte.value = an ? [...l, i].slice(-a.anzahl) : l; anders()
 }
+const HAND = -1
+function scheibe(d: number) { const a = jetzt.value; if (!spielt.value || a.art !== 'fuellen' || a.bild.art !== 'koerper') return; scheiben.value = Math.min(a.bild.n, Math.max(0, scheiben.value + d)); anders() }
+function stelleKiste(neu: Partial<QuaderMass>) { if (spielt.value) { kiste.value = { ...kiste.value, ...neu }; anders() } }
 function baue(neu: Partial<Bau>) { if (spielt.value) { bau.value = bauStellen(bau.value, neu); anders() } }
 
 /* ---------- Karten zu den Figuren ziehen oder antippen ---------- */
-const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => spielt.value, fallen: (k, ziel) => lege(k, ziel === null ? null : Number(ziel)) })
+const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () => spielt.value, fallen: (k, ziel) => k === HAND ? (ziel === 'kiste' ? scheibe(1) : undefined) : lege(k, ziel === null ? null : Number(ziel)) })
 function lege(k: number, ziel: number | null) {
   const p = Object.fromEntries(Object.entries(plaetze.value).filter(([i, x]) => x !== k && Number(i) !== ziel).map(([i, x]) => [Number(i), x]))
   if (ziel !== null) p[ziel] = k
@@ -91,7 +104,9 @@ const kannPruefen = computed(() => {
   const a = jetzt.value
   if (!spielt.value) return false
   if (a.art === 'gehen') return gang.value.length > 0
-  if (a.art === 'ziehen' || a.art === 'bauen') return true
+  if (a.art === 'ziehen' || a.art === 'bauen' || a.art === 'kiste') return true
+  if (a.art === 'fuellen') return scheiben.value > 0
+  if (a.art === 'wahl') return wahl.value !== null
   if (a.art === 'schnitt') return schnitte.value.length === a.anzahl
   if (a.art === 'paare') return Object.keys(plaetze.value).length === a.richtig.length
   if (a.art === 'klappen') return wahl.value !== null && probiert.value
@@ -107,10 +122,15 @@ function loesen() {
   else if (a.art === 'schnitt') schnitte.value = [...a.gut[0]]
   else if (a.art === 'paare') plaetze.value = { ...a.richtig }
   else if (a.art === 'bauen') bau.value = bauLoesung(a.h, a.c, vorher())
+  else if (a.art === 'fuellen') scheiben.value = a.anzahl
+  else if (a.art === 'wahl') wahl.value = a.richtig
+  else if (a.art === 'kiste') kiste.value = kisteLoesung(a.c, kistenVorher())
   else if (a.art === 'klappen') { wahl.value = a.richtig; weg.value = true; probiert.value = true }
 }
 /** Figuren aus den Aufgaben davor */
 const vorher = () => Object.entries(gebaut.value).filter(([i]) => Number(i) < nr.value).map(([, b]) => b)
+const kistenVorher = () => Object.entries(kisten.value).filter(([i]) => Number(i) < nr.value).map(([, k]) => k)
+const merkeKiste = () => { kisten.value = { ...kisten.value, [nr.value]: { ...kiste.value } } }
 const merkeBau = () => { gebaut.value = { ...gebaut.value, [nr.value]: { ...bau.value } } }
 function pruefen() {
   if (!kannPruefen.value) return
@@ -138,9 +158,17 @@ function pruefen() {
     else if (a.andere && schonGebaut(bau.value, vorher())) tipp.value = 'Diese Figur hattest du schon. Nimm für Rechteck 2 andere Seiten, nicht nur vertauschte.'
     else { merkeBau(); f.richtig() }
   }
+  else if (a.art === 'fuellen') { if (scheiben.value === a.anzahl) f.richtig(); else f.falsch(scheiben.value < a.anzahl ? `Das sind erst ${scheiben.value * a.je} Würfel. Es braucht noch mehr.` : `Das sind schon ${scheiben.value * a.je} Würfel. Das ist zu viel.`, loesen) }
+  else if (a.art === 'wahl') { if (wahl.value === a.richtig) f.richtig(); else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
+  else if (a.art === 'kiste') {
+    const t = kisteTipp(kiste.value, a.c, a.L)
+    if (t) f.falsch(a.fest ? t.replace('Der Rauminhalt', 'Der Rauminhalt von Quader B') : t, () => { loesen(); merkeKiste() })
+    else if (a.andere && kistenVorher().some((x) => gleicheKiste(x, kiste.value))) tipp.value = 'Diese Kiste hattest du schon. Nimm zwei andere Zahlen, nicht nur vertauschte.'
+    else { merkeKiste(); f.richtig() }
+  }
   else if (a.art === 'klappen') { if (wahl.value === a.richtig) { weg.value = true; f.richtig() } else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
 }
-standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gang: gang.value, weg: weg.value, probiert: probiert.value, laenge: laenge.value, schnitte: schnitte.value, plaetze: plaetze.value, bau: bau.value, gebaut: gebaut.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gang: gang.value, weg: weg.value, probiert: probiert.value, laenge: laenge.value, schnitte: schnitte.value, plaetze: plaetze.value, bau: bau.value, gebaut: gebaut.value, scheiben: scheiben.value, kiste: kiste.value, kisten: kisten.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -149,6 +177,9 @@ function richtigEinsetzen() {
   if (a.art === 'satz') { satz.value = a.muster; muster.value = true } else loesen()
 }
 defineExpose({ richtigEinsetzen })
+/** Die Scheibe in der Hand, so gross wie im Bild */
+const handScheibe = computed(() => { const a = jetzt.value; if (a.art !== 'fuellen' || a.bild.art !== 'koerper') return null; const { b, h } = a.bild.teile[0]; return { ...quader('', b, h, { n: 1, alle: true }), teile: [{ b, h }] } })
+function kisteSatz(k: QuaderMass, L: string, fest?: QuaderMass) { return `${fest ? 'Quader B: ' : ''}${k.b}\u00a0breit und ${k.h}\u00a0hoch: ${k.b}\u00a0⋅\u00a0${k.h}\u00a0=\u00a0${k.b * k.h}, also ${k.b * k.h}${L}` }
 const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 </script>
 
@@ -166,6 +197,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
           <button type="button" class="fs__platz" :class="{ 'fs__platz--voll': karteBei(i), 'fs__platz--ueber': zug?.aktiv && zug.ueber === String(i) }" :data-ziel="i" :disabled="!spielt" :aria-label="karteBei(i) ? `Figur ${i + 1}: ${karteBei(i)}` : `Platz bei Figur ${i + 1}`" @pointerdown="plaetze[i] !== undefined && greif($event, plaetze[i])" @click="getippt(() => tippePlatz(i))">{{ karteBei(i) || '?' }}</button>
         </div>
       </div>
+      <KoerperFeld v-else-if="bild.art === 'koerper'" :class="{ 'st-wackel': wackeln && (jetzt.art === 'fuellen' || jetzt.art === 'kiste') }" :bild="bild" :aktiv="spielt && jetzt.art === 'fuellen'" :ueber="zug?.aktiv && zug.ueber === 'kiste'" @greif="greif($event, HAND)" @dazu="getippt(() => scheibe(1))" @weg="getippt(() => scheibe(-1))" />
       <FigurFeld
         v-else
         :class="{ 'st-wackel': wackeln && (jetzt.art === 'gehen' || jetzt.art === 'schnitt' || jetzt.art === 'bauen' || jetzt.art === 'ziehen') }" :bild="bild" :aktiv="spielt"
@@ -193,7 +225,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
           </template>
           <p v-else class="st-satz st-fest">{{ satz }}</p>
         </template>
-        <p v-else-if="ausgang[i] !== 'offen'" class="st-satz">{{ a.art === 'bauen' && gebaut[i] ? `${bauTerm(gebaut[i], a.L)}: Rechteck 2 ${gebaut[i].weg ? 'fehlt' : 'kommt dazu'}, ${gebaut[i].p}\u00a0⋅\u00a0${gebaut[i].q}\u00a0=\u00a0${gebaut[i].p * gebaut[i].q}` : a.danach }}</p>
+        <p v-else-if="ausgang[i] !== 'offen'" class="st-satz">{{ a.art === 'bauen' && gebaut[i] ? `${bauTerm(gebaut[i], a.L)}: Rechteck 2 ${gebaut[i].weg ? 'fehlt' : 'kommt dazu'}, ${gebaut[i].p}\u00a0⋅\u00a0${gebaut[i].q}\u00a0=\u00a0${gebaut[i].p * gebaut[i].q}` : a.art === 'kiste' && kisten[i] ? kisteSatz(kisten[i], a.L, a.fest) : a.danach }}</p>
         <template v-else-if="i === nr">
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="eingabe" @input="eingabe = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
           <p v-if="a.art === 'term'" class="st-satz">Term: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dein Term" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
@@ -211,6 +243,17 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
               <button type="button" class="st-knopf st-knopf--zweit" :aria-label="`${z[1]} grösser`" :disabled="bau[z[0]] >= z[2]" @click="baue({ [z[0]]: bau[z[0]] + 1 })">+</button>
             </div>
           </div>
+          <div v-if="a.art === 'kiste'" class="fs__bau">
+            <div v-for="z in ([['b', 'Breite'], ['h', 'Höhe']] as const)" :key="z[0]" class="fs__stellen">
+              <span>{{ a.fest ? `Quader B: ${z[1]}` : z[1] }}</span>
+              <button type="button" class="st-knopf st-knopf--zweit" :aria-label="`${z[1]} kleiner`" :disabled="kiste[z[0]] <= 1" @click="stelleKiste({ [z[0]]: kiste[z[0]] - 1 })">−</button>
+              <b>{{ kiste[z[0]] }}</b>
+              <button type="button" class="st-knopf st-knopf--zweit" :aria-label="`${z[1]} grösser`" :disabled="kiste[z[0]] >= KISTE_MAX" @click="stelleKiste({ [z[0]]: kiste[z[0]] + 1 })">+</button>
+            </div>
+          </div>
+          <div v-if="a.art === 'wahl'" class="fs__wahl wahlgruppe" role="radiogroup">
+            <button v-for="(t, k) in a.antworten" :key="k" type="button" class="wahlknopf fs__antwort" :class="[farbe(k), { 'wahlknopf--an': wahl === k }]" role="radio" :aria-checked="wahl === k" @click="wahl = k; anders()">{{ t }}</button>
+          </div>
           <div v-if="a.art === 'klappen'" class="fs__wahl wahlgruppe" role="radiogroup">
             <button v-for="(t, k) in a.antworten" :key="k" type="button" class="wahlknopf fs__antwort" :class="[farbe(k), { 'wahlknopf--an': wahl === k }]" role="radio" :aria-checked="wahl === k" :disabled="!probiert" @click="wahl = k; anders()">{{ t }}</button>
           </div>
@@ -225,6 +268,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
     <Teleport to="body"><span v-if="zug?.aktiv && jetzt.art === 'paare'" class="fs__karte fs__hand" :style="handStil(zug)" aria-hidden="true">{{ jetzt.karten[zug.teil] }}</span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv && handScheibe" class="fs__scheibe" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true"><KoerperFeld :bild="handScheibe" still ohne-schrift /></span></Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>
 </template>
@@ -242,6 +286,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 .fs__karten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fs__karte--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .fs__hand { position: fixed; left: 0; top: 0; z-index: 60; min-width: 110px; pointer-events: none; border-color: var(--aufg-gold-1); }
+.fs__scheibe { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
 .fs__bau { display: grid; gap: 10px; }
 .fs__art { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fs__art .st-knopf { width: 100%; padding-inline: 8px; }

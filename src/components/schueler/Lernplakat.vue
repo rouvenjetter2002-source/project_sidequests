@@ -13,8 +13,10 @@ import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
 import { MERKSATZ_FLAECHE } from '../../api/lernenSek2L4Flaeche'
+import { MERKSATZ_RAUM, quader, type KoerperBild } from '../../api/lernenSek2L4Raum'
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
+import KoerperFeld from './KoerperFeld.vue'
 import { packungBild } from '../../api/lernenSek2L3Klammer'
 import { stabBild } from '../../api/lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
@@ -32,7 +34,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur'; figur?: FigurBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'koerper'; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -153,6 +155,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Nur die Seite rechnen: 3n+2.', ja: 'Die Fläche des Quadrats ist 2 ⋅ 2 = 4.' },
       { nein: 'Alles zusammenfassen: 7n.', ja: 'Zahlen mit n und Zahlen ohne n bleiben getrennt: 3n+4.' },
+    ],
+  },
+  'tv-5-4-raum': {
+    titel: 'Rauminhalt',
+    satz: MERKSATZ_RAUM,
+    chips: [],
+    bild: 'koerper',
+    koerper: quader('n', 3, 2, { text: '6n', hell: true, term: 'Rauminhalt: 6n' }),
+    schritte: [
+      { text: 'Rechne die Würfel einer Scheibe: Breite ⋅ Höhe.', rechnung: '3 ⋅ 2 = 6' },
+      { text: 'Der Quader ist n lang. Das sind n Scheiben mit je 6 Würfeln.', rechnung: '6n' },
+      { text: 'Kennst du die Länge, setzt du sie ein: n = 5.', rechnung: '6 ⋅ 5 = 30' },
+      { text: 'Bei zwei Quadern rechnest du jeden einzeln.', rechnung: '6n+4n = 10n' },
+    ],
+    fehler: [
+      { nein: 'Länge, Breite und Höhe zusammenzählen: n+5.', ja: 'Beim Rauminhalt rechnest du ⋅: 6n.' },
+      { nein: 'Die Länge zur Scheibe dazuzählen: n+6.', ja: 'Jede der n Scheiben hat 6 Würfel: 6n.' },
     ],
   },
   'tv-5-4-umfang': {
@@ -660,6 +679,7 @@ const inhalt = computed<Inhalt>(() => {
         </div>
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
+        <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
         <div v-else-if="inhalt.term" class="lp__theorie" role="group" aria-label="Murmeln und Säcke"><TermBild :bild="inhalt.term" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
