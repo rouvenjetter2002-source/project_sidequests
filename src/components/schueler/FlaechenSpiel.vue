@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Spiel-Aufgaben zu «Flächen und Umfang»: Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen,
-   Rechteck aufziehen, Zahlen berechnen, Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen.
+   Rechteck aufziehen, Zahlen berechnen, Figur zerschneiden, Dreiecke und Parallelogramme (FlaechenLinien.vue), vorher und nachher vergleichen, Kästchen wegnehmen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in flaechenSpiel.ts). */
 import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
@@ -9,6 +9,8 @@ import { FIGUR_NAMEN, gezogen, VERGLEICH } from '../../api/flaechenSpiel'
 import { useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
+import FlaechenLinien from './FlaechenLinien.vue'
+import FlaechenGrund from './FlaechenGrund.vue'
 import FlaechenSkizze from './FlaechenSkizze.vue'
 
 const props = defineProps<{ spiel: FlaechenSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -164,6 +166,8 @@ function tippPfeil(e: KeyboardEvent) {
   if (p) nimmWeg([p[0] + d[0], p[1] + d[1]]); else setze(0, s.value.figur[0].join())
 }
 
+/** Felder bei Grundstück und Insel */
+const grundFelder = computed(() => { const x = s.value; return x.art === 'fGrund' ? [{ name: 'Fläche', einheit: 'm²' }] : x.art !== 'fInsel' ? [] : x.farbig ? [{ name: 'Ganze', einheit: '' }, { name: 'Angeschnittene', einheit: '' }, { name: 'Fläche', einheit: 'Kästchen' }] : [{ name: 'Fläche etwa', einheit: x.pro ? 'km²' : 'Kästchen' }] })
 function dezimal(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = el.value.replace(/[^\d.,]/g, '').slice(0, 6); setze(i, el.value) }
 const plan = computed(() => {
   const p = s.value.art === 'fRechnen' ? s.value.plan : undefined
@@ -249,6 +253,18 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
       </div>
       <div class="fs-hilfe" :class="{ 'fs-unsichtbar': gesperrt }"><p class="fs-klein">Ziehe mit dem Finger oder der Maus einen Schnitt durch die Figur.</p><button type="button" class="fs-knopf" :disabled="!ein[0] || gesperrt" @click="setze(0, '')">Schnitte löschen</button></div>
       <label class="fs-antwort"><span>Fläche:</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>cm²</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fSchieben' || s.art === 'fTrapez' || s.art === 'fLinie' || s.art === 'fEcke'">
+      <FlaechenLinien :spiel="s" :wert="ein[0] ?? ''" :marke="marken[0] ?? ''" :gesperrt="gesperrt" @setze="(w) => setze(0, w)" />
+      <label v-if="s.art === 'fSchieben' || s.art === 'fTrapez'" class="fs-antwort"><span>{{ s.art === 'fTrapez' ? 'Ein Trapez:' : 'Fläche:' }}</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>cm²</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fGrund' || s.art === 'fInsel'">
+      <FlaechenGrund :spiel="s" :gesperrt="gesperrt" />
+      <div class="fs-zahlen">
+        <label v-for="(f, i) in grundFelder" :key="i" class="fs-antwort"><span>{{ f.name }}:</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="dezimal($event, i)" /><span>{{ f.einheit }}</span></label>
+      </div>
     </template>
 
     <template v-else-if="s.art === 'fSchere'">

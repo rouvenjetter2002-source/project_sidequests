@@ -2,9 +2,10 @@
 /* Bilder der Mitmach-Erklärungen zu «Flächen und Umfang» (Daten: FBild in flaechenBau.ts).
    «fertig»: Die Karte ist gelöst. Erst dann läuft die Ameise, rollt sich der Rand ab, rücken Kästchen zusammen oder ordnen sich zu Reihen. */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { FBild } from '../../api/flaechenBau'
+import type { FBild, FBild4 } from '../../api/flaechenBau'
 import { flaeche, halbEcken, innen, masse, randStuecke, rechteck, schriftOrt, seiten, type FFigur, type FSeite, type Z } from '../../api/flaechenFigur'
 import AmeiseBild from './AmeiseBild.vue'
+import FlaechenBild4 from './FlaechenBild4.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
 
 const props = defineProps<{ bild: FBild; fertig: boolean }>()
@@ -25,6 +26,7 @@ watch(() => props.fertig, (f) => {
 const da = ref(false)
 onMounted(() => requestAnimationFrame(() => requestAnimationFrame(() => { da.value = true })))
 onBeforeUnmount(() => cancelAnimationFrame(uhr))
+const bild4 = computed(() => (['schieben', 'drehen', 'lot', 'doppelt', 'wandert', 'rundherum', 'trapez', 'falten', 'zerlegt', 'paaren'].includes(props.bild.art) ? (props.bild as FBild4) : null))
 const weich = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2)
 
 /* ---------- Seiten mit Ameise ---------- */
@@ -259,6 +261,8 @@ const gruppen = computed(() => {
       <g :transform="schnipp.ort" :opacity="schnipp.matt"><rect v-for="p in schnipp.stueck" :key="p.join()" :x="p[0] * M" :y="p[1] * M" :width="M" :height="M" class="fb-stueck" :class="{ 'fb-stueck--weg': !schnipp.neu || schnipp.ort !== 'translate(0 0)' }" /></g>
       <path v-if="schnipp.alt" :d="schnipp.alt" class="fb-rand" :opacity="schnipp.altMatt" /><path v-if="schnipp.neu" :d="schnipp.neu" class="fb-rand fb-rand--zwei" :opacity="schnipp.neuMatt" />
     </FlaechenFigur>
+
+    <FlaechenBild4 v-else-if="bild4" :bild="bild4" :t="weich(lauf)" />
 
     <ul v-else class="fb-gruppen" :class="{ 'fb-gruppen--viele': gruppen.length > 2, 'fb-gruppen--eine': gruppen.length === 1 }">
       <li v-for="g in gruppen" :key="g.name" class="fb-gruppe" :class="{ 'fb-gruppe--muster': g.name === 'Muster' && gruppen.length > 2 }">
