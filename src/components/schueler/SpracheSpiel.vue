@@ -64,7 +64,7 @@ const gewaehlteFarbe = ref(0)
 const farbe1 = computed(() => (satz.value?.farben.includes(gewaehlteFarbe.value) ? gewaehlteFarbe.value : satz.value?.farben[0] ?? 0))
 const pinsel = computed(() => String(farbe1.value))
 /** Darf man dieses Wort anmalen? Bei Mia nur die angemalten, schon fertige Wörter nie */
-const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && !(satz.value.gross && i === 0) && (!satz.value.nur || satz.value.nur.includes(i)) && (!satz.value.mia || satz.value.mia[i] !== '')
+const malbar = (i: number) => !!satz.value && !props.gesperrt && !satz.value.fest?.[i] && !(satz.value.gross && i === 0) && (!satz.value.nur || satz.value.nur.includes(i)) && (!satz.value.mia || satz.value.mia[i] !== '') && !(satz.value.bausteine && satz.value.richtig[i] === '')
 const wortFarbe = (i: number) => { const x = satz.value!; return x.einzeln ? (props.gesperrt && props.ein[i] && props.marken[i] ? x.richtig[i] : x.mia![i]) : props.ein[i] }
 const ersterTeil = computed(() => satz.value?.bogen?.[0] ?? satz.value?.richtig.indexOf('1') ?? -1), letzterTeil = computed(() => satz.value?.bogen?.[1] ?? satz.value?.richtig.lastIndexOf('1') ?? -1)
 const mitKlammer = computed(() => !!satz.value && !!(satz.value.klammer || satz.value.bogen))
@@ -157,7 +157,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
         <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ WORTFARBEN[f] }}</template></button>
       </div>
       <Bauplan v-if="satz.plan" :plan="satz.plan" />
-      <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.worte ? 'Wähle ein Wort. Tippe dann die Lücken an oder wische darüber.' : satz.einzeln ? 'Tippe ein Wort an.' : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
+      <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.worte ? 'Wähle ein Wort. Tippe dann die Lücken an oder wische darüber.' : satz.einzeln ? 'Tippe ein Wort an.' : satz.bausteine ? (satz.farben.length > 1 ? `Wähle eine Farbe. Tippe dann ${satz.bausteine === 'buchstaben' ? 'Buchstaben' : 'Bausteine'} an oder wische darüber.` : 'Tippe an oder wische darüber.') : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
       <div v-if="satz.saetze" class="sp-zeilen">
         <p v-for="(z, i) in satz.saetze" :key="i" class="sp-zeile">
           <span v-if="z[0]">{{ z[0] }}</span>
@@ -183,7 +183,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
           <span v-else>{{ w }}</span>
         </template>
       </p>
-      <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross }">
+      <div v-else class="sp-satz" :class="{ 'sp-satz--klammer': mitKlammer, 'sp-satz--bogen': satz.bogen, 'sp-satz--gross': satz.gross, 'sp-satz--teile': satz.bausteine, 'sp-satz--buchstaben': satz.bausteine === 'buchstaben' }">
         <button
           v-for="(w, i) in satz.woerter" :key="i" type="button" class="sp-wort" :data-wort="i" :disabled="gesperrt || !malbar(i)" :aria-pressed="ein[i] !== ''"
           :class="[wortFarbe(i) ? `sp-art--${wortFarbe(i)} sp-wort--an` : '', marke(i), { 'sp-wort--gewaehlt': satz.einzeln && ein[i], 'sp-wort--innen': mitKlammer && i >= ersterTeil && i <= letzterTeil, 'sp-wort--erst': i === ersterTeil, 'sp-wort--letzt': i === letzterTeil, 'sp-wort--zu': mitKlammer && gesperrt }]"
@@ -213,7 +213,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="s.art === 'sFall' && s.endung" class="sp-reihe">
-      <p class="sp-form sp-form--lang sp-form--endung"><template v-for="(w, i) in endungWorte" :key="i"><span v-if="w.nr < 0">{{ w.vor }}</span><span v-else class="sp-endwort">{{ w.vor }}<input class="sp-feld sp-feld--endung" :class="marke(w.nr)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" :aria-label="`Endung von «${w.vor}»`" :value="ein[w.nr]" :disabled="gesperrt" @input="setze(w.nr, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ w.nach }}</span></template></p>
+      <p class="sp-form sp-form--lang sp-form--endung"><template v-for="(w, i) in endungWorte" :key="i"><span v-if="w.nr < 0">{{ w.vor }}</span><span v-else class="sp-endwort">{{ w.vor }}<input class="sp-feld sp-feld--endung" :class="marke(w.nr)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" :aria-label="w.vor ? `Endung von «${w.vor}»` : `Vorsilbe vor «${w.nach}»`" :value="ein[w.nr]" :disabled="gesperrt" @input="setze(w.nr, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ w.nach }}</span></template></p>
     </div>
 
     <div v-else-if="s.art === 'sFall'" class="sp-reihe">
@@ -317,6 +317,9 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--14 { --farbe-art: var(--zeit-perfekt); }
 .sp-art--15 { --farbe-art: var(--zeit-plusquamperfekt); }
 .sp-art--16 { --farbe-art: var(--zeit-futur); }
+.sp-art--17 { --farbe-art: var(--baustein-vorsilbe); }
+.sp-art--18 { --farbe-art: var(--baustein-stamm); }
+.sp-art--19 { --farbe-art: var(--baustein-nachsilbe); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
@@ -375,6 +378,13 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-farbe { min-height: 48px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 20px); font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--farbe-art) 85%, var(--aufg-frage-text)) 0 57%, var(--farbe-art) 57.2%); border: 0; border-radius: var(--radius-klein); box-shadow: 0 4px 0 color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }
 .sp-farbe--an { outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }
 .sp-satz { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-2); width: 100%; }
+/* Bausteine eines Worts liegen dicht nebeneinander, Buchstaben passen auch auf dem Handy in eine Reihe */
+.sp-satz--teile { flex-wrap: nowrap; gap: var(--abstand-1); }
+.sp-satz--teile .sp-wort:disabled:not(.sp-wort--an) { border-style: dashed; color: var(--aufg-klein-text, inherit); }
+.sp-satz--buchstaben { gap: 2px; }
+.sp-satz--buchstaben .sp-wort { flex: 1 1 0; min-width: 0; max-width: 46px; min-height: 58px; padding: 0; border-radius: var(--radius-klein); }
+.sp-satz--buchstaben .sp-wort small { display: none; }
+.sp .sp-satz--buchstaben .sp-wort.sp-richtig, .sp .sp-satz--buchstaben .sp-wort.sp-fast, .sp .sp-satz--buchstaben .sp-wort.sp-loesung { outline-width: 2px; outline-offset: 0; }
 .sp-satz--klammer { row-gap: var(--abstand-5); padding-bottom: var(--abstand-3); }
 .sp-wort { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 62px; min-height: 68px; padding: var(--abstand-1) var(--abstand-3); font: inherit; font-size: clamp(17px, 4.7vw, 24px); font-weight: var(--gewicht-fett); line-height: 1.25; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; transition: background 0.35s ease, color 0.35s ease; }
 .sp-wort:disabled { opacity: 1; }
