@@ -3,6 +3,7 @@
   Fortschritt einer Klasse als Raster: Zeilen = Kinder. «Üben»: ein Kästchen pro Thema. «Lernen»: ein Kästchen pro Lektion,
   ein Klick auf den Namen der Lektion zeigt Niveau, Grundlagen und Lernkontrolle einzeln.
 */
+import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HubStationenUebersicht from './HubStationenUebersicht.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -326,7 +327,7 @@ function tippWeg() {
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
     </p>
-    <p v-else-if="laedt || themenLaden || !wahlGeladen" class="leise">Wird geladen …</p>
+    <HubLaden v-else-if="laedt || themenLaden || !wahlGeladen" text="Wird geladen …" :anzahl="6" />
     <AppLeer v-else-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
     <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Schüler" text="Füge im Reiter «Schüler» welche hinzu. Dann siehst du hier, wie weit sie sind." />
     <AppLeer v-else-if="themen.length === 0" icon="raute" titel="Dieses Fach hat noch keine Themen" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: ein Thema eines eigenen Kurses mit seinen Aufgaben (Liste und Editor) */
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
@@ -315,7 +316,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       {{ kurs ? `Alle Themen in ${kurs.name}` : 'Alle Themen' }}
     </RouterLink>
 
-    <p v-if="laedt" class="leise">Thema wird geladen …</p>
+    <HubLaden v-if="laedt" text="Thema wird geladen …" />
     <p v-else-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}

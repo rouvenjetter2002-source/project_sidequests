@@ -160,6 +160,10 @@
   --radius-flaeche: 10px;
   --schatten-flaeche: 0 4px 0 #0b1322;
   --schatten-flaeche-hover: 0 6px 0 #0b1322;
+  /* Platzhalter beim Laden (HubLaden.vue) */
+  --hub-laden-zeile: 52px;
+  --hub-laden-karte: 280px;
+  --hub-laden-karte-hoehe: 150px;
   /* Knöpfe im Lehrer-Hub: Hauptknopf türkis, alle anderen ruhig blau */
   --hub-knopf-flaeche: linear-gradient(112deg, #8af3dc 0 57%, #66e3c6 57.2%);
   --hub-knopf-schatten: 0 4px 0 #26806d;
