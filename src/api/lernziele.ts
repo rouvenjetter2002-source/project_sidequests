@@ -160,6 +160,8 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
 export const LERNZIELE_TEILER: Lernziel[] = [
   { id: 'tp1-vielfache', stufe: 1, name: 'Vielfache einer Zahl finden', vorlagen: ['teiler1-fangen', 'teiler1-blinken'] },
   { id: 'tp1-teiler', stufe: 1, name: 'Alle Teiler einer Zahl finden', vorlagen: ['teiler1-rechtecke', 'teiler1-regenbogen'] },
+  { id: 'tp2-endziffer', stufe: 2, name: "Teilbarkeit durch 2, 5, 10, 100 und 1'000 erkennen", vorlagen: ['teiler2-sortieren', 'teiler2-fleck'] },
+  { id: 'tp2-endstueck', stufe: 2, name: 'Teilbarkeit durch 4, 25 und 50 erkennen', vorlagen: ['teiler2-schneiden', 'teiler2-schaltjahr'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */

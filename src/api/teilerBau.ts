@@ -16,6 +16,8 @@ export type TBild =
   | { art: 'platten'; n: number; reihen: number; erste?: boolean }
   /** Teiler-Regenbogen. Danach füllt sich die Lücke «neu», und ihr Bogen leuchtet. «hell»: Dieser Bogen leuchtet danach (Nummer von aussen) */
   | { art: 'bogen'; zahlen: number[]; zu: number[]; neu?: number; hell?: number }
+  /** Ziffern einer Zahl. Danach leuchten die letzten «hinten» Ziffern. «weg»: Das vordere Stück wird abgeschnitten und fliegt weg */
+  | { art: 'ziffern'; zahl: number; hinten: number; weg?: boolean }
 
 export interface TRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel: TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type TErzeuger = (s: Schwierigkeit) => TRoh[]
