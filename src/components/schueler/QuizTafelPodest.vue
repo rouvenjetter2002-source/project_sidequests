@@ -77,7 +77,7 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); cancelAnimationFrame(raf) 
 .pod__leer { margin: 0; font-size: 1.6rem; opacity: 0.75; }
 .pod__rest { width: 100%; max-width: 84rem; }
 .pod__rest h3 { margin: 0 0 0.4rem; font-size: 1.3rem; color: #b8c7e0; }
-.pod__rest ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.4rem 0.8rem; margin: 0; padding: 0; list-style: none; font-size: 1.3rem; }
+.pod__rest ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.4rem 0.8rem; margin: 0; padding: 0; list-style: none; font-size: 1.3rem; }
 .pod__rest li { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.3rem 0.8rem; border-radius: 0.7rem; background: rgba(255, 255, 255, 0.07); }
 .pod__nr { min-width: 2rem; color: #a9b8cf; font-weight: 700; }
 .pod__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
