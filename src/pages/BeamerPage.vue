@@ -140,6 +140,11 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__bild :deep(.bf--4 .bf__karte) { font-size: 30px; }
 .bm__bild :deep(.bf--4 .bf__bogen small) { font-size: 24px; line-height: 30px; }
 .bm__bild :deep(.bf__name) { font-size: 26px; }
+.bm__bild :deep(.tb) { --sack-max: 150px; --sack-schrift: 32px; --rand: 220px; }
+.bm__bild :deep(.tb__gruppe > b) { line-height: 40px; }
+.bm__bild :deep(.tb__term) { font-size: 42px; line-height: 52px; }
+.bm__bild :deep(.tb__wert) { font-size: 30px; line-height: 46px; border-radius: 26px; }
+.bm__bild :deep(.tb__zeichen) { width: 40px; font-size: 38px; line-height: 40px; }
 .bm__bild :deep(.fo__zahl) { font-size: 34px; line-height: 40px; }
 .bm__bild :deep(.gf) { max-width: none; }
 .bm__bild :deep(.gf__bild) { max-width: min(100%, 64vh); }
