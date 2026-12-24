@@ -23,7 +23,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 </script>
 
 <template>
-  <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3 && !leer, 'zeile--ich': eintrag.ich, 'zeile--leer': leer }">
+  <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3 && !leer, 'zeile--ich': eintrag.ich, 'zeile--leer': leer, [`zeile--p${eintrag.platz}`]: eintrag.platz <= 3 && !leer }">
     <img v-if="bild" :src="bild" alt="" class="zeile__bild" />
     <span v-else class="zeile__schlicht" />
     <span class="zeile__abdunkeln" />
@@ -41,6 +41,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
       <span class="namen">
         <span class="name" :class="{ 'name--stil': eintrag.namenStil !== 'schlicht' }"><NamenSchrift :text="eintrag.spielername" :stil="eintrag.namenStil" ruhig /></span>
         <span class="neben" aria-hidden="true">
+          <span v-if="eintrag.rang" class="neben__wert neben__rang"><img v-if="rangBild" :src="rangBild" alt="" />{{ eintrag.rang.rang }}</span>
           <span class="neben__wert"><span class="neben__flamme"><FlammenBild :stufe="flammenStufe(eintrag.serie)" ruhig /></span>{{ eintrag.serie }}</span>
           <span class="neben__wert"><AppMuenze :size="14" />{{ tausender(eintrag.coins) }}</span>
         </span>
@@ -87,10 +88,15 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   border-radius: var(--stein-radius);
   margin-bottom: 4px;
   background: var(--farbe-flaeche);
-  box-shadow: 0 6px 0 var(--stein-ruhig-kante);
+  box-shadow: 0 6px 0 var(--rl-kante, var(--stein-ruhig-kante));
   list-style: none;
   overflow: visible;
 }
+/* Die besten drei sind höher und haben eine Kante in Gold, Silber oder Bronze */
+.zeile--top { --rl-hoehe: var(--rl-hoehe-oben); }
+.zeile--p1 { --rl-kante: var(--rl-gold-2); }
+.zeile--p2 { --rl-kante: var(--rl-silber-2); }
+.zeile--p3 { --rl-kante: var(--rl-bronze-2); }
 .zeile--ich { z-index: 1; box-shadow: 0 0 0 3px var(--rl-ich-rand), 0 8px 0 1px var(--aufg-knopf-kante); }
 .zeile.zeile--ich .zeile__abdunkeln { background: linear-gradient(90deg, var(--rl-ich-tint) 0%, var(--rl-zeile) 70%); }
 .zeile--ich .platz { background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
@@ -150,8 +156,8 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .rang { display: flex; align-items: center; gap: 12px; }
 .rang__bild { width: calc(var(--rl-hoehe, 74px) * 0.62); height: calc(var(--rl-hoehe, 74px) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
 .rang__text { display: flex; flex-direction: column; line-height: 1.15; }
-.rang__name { font-size: calc(var(--rl-hoehe, 74px) * 0.31); font-weight: 800; }
-.rang__fach { font-size: calc(var(--rl-hoehe, 74px) * 0.22); font-weight: 600; color: var(--farbe-text-leise); }
+.rang__name { font-size: 25px; font-weight: 800; }
+.rang__fach { font-size: 17px; font-weight: 600; color: var(--farbe-text-leise); }
 .rang__leer { font-size: 15px; color: var(--farbe-text-leise); }
 .sterne { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-right: 26px; }
 .sterne__bild { width: calc(var(--rl-hoehe, 74px) * 0.5); height: calc(var(--rl-hoehe, 74px) * 0.5); object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
@@ -159,9 +165,11 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 
 @media (max-width: 820px) {
   .rang, .wert { display: none; }
-  .neben { display: flex; gap: 12px; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--farbe-text-leise); }
+  .neben { display: flex; gap: 10px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--farbe-text-leise); }
   .neben__wert { display: inline-flex; align-items: center; gap: 4px; }
   .neben__flamme { width: 12px; display: block; }
+  .neben__rang { color: var(--farbe-text); }
+  .neben__rang img { width: 20px; height: 20px; object-fit: contain; }
   .spieler { gap: 8px; }
   .name { font-size: calc(var(--rl-hoehe, 74px) * 0.26); }
   .du { padding: 2px 8px; font-size: 12px; }
