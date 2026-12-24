@@ -1,6 +1,6 @@
 /*
   Thema «Negative Zahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in negativStufe1.ts bis negativStufe6.ts, die Regeln in negativSpiel.ts.
+  Die Aufgaben stehen in negativStufe1.ts bis negativStufe7.ts, die Regeln in negativSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { NErzeuger, NRoh } from './negativBau'
@@ -11,9 +11,10 @@ import { NEGATIV3 } from './negativStufe3'
 import { NEGATIV4 } from './negativStufe4'
 import { NEGATIV5 } from './negativStufe5'
 import { NEGATIV6 } from './negativStufe6'
+import { NEGATIV7 } from './negativStufe7'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2, ...NEGATIV3, ...NEGATIV4, ...NEGATIV5, ...NEGATIV6 }
+const ERZEUGER: Record<string, NErzeuger> = { ...NEGATIV1, ...NEGATIV2, ...NEGATIV3, ...NEGATIV4, ...NEGATIV5, ...NEGATIV6, ...NEGATIV7 }
 export const NEGATIV_VORLAGEN = Object.keys(ERZEUGER)
 export const NEGATIV_NAMEN: Record<string, string> = {
   'negativ1-thermometer': 'Thermometer einstellen', 'negativ1-null': 'Was ist hier null?', 'negativ1-haengen': 'Zahlen aufhängen', 'negativ1-frosch': 'Wo sitzt der Frosch?',
@@ -22,6 +23,7 @@ export const NEGATIV_NAMEN: Record<string, string> = {
   'negativ4-paare': 'Plus trifft Minus', 'negativ4-mauer': 'Zahlenmauer', 'negativ4-wegnehmen': 'Minus wegnehmen', 'negativ4-gleich': 'Gleiches Ergebnis',
   'negativ5-reihe': 'Die Reihe geht weiter', 'negativ5-schalter': 'Vorzeichen-Schalter', 'negativ5-maschine': 'Maschine rückwärts', 'negativ5-paar': 'Zwei Zahlen gesucht',
   'negativ6-lupe': 'Lupe auf den Zahlenstrahl', 'negativ6-dazwischen': 'Dazwischen', 'negativ6-wetter': 'Wetterstation', 'negativ6-zuerst': 'Was kommt zuerst?',
+  'negativ7-quadrat': 'Magisches Quadrat', 'negativ7-beste': 'Das beste Ergebnis', 'negativ7-immer': 'Immer, manchmal, nie', 'negativ7-krimi': 'Vorzeichen-Krimi',
 }
 /** Zahl und Einheit bleiben auf der gleichen Zeile */
 const zusammen = (t: string) => t.replace(/(\d) (?=(°C|cm|m|g|s)(\P{L}|$))/gu, '$1\u00a0')

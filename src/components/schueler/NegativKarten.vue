@@ -4,11 +4,13 @@
 import { computed } from 'vue'
 import { handStil, useZiehen } from './ziehen'
 
-const props = defineProps<{ karten: string[]; einheit?: string; /** Kleine Karten nebeneinander, auch ohne Einheit */ reihe?: boolean; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; hilfe: string }>()
+const props = defineProps<{ karten: string[]; einheit?: string; /** Kleine Karten nebeneinander, auch ohne Einheit */ reihe?: boolean; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; /** Rechenzeichen zwischen den Plätzen */ op?: string; hilfe: string }>()
 const emit = defineEmits<{ aendern: [ein: string[]] }>()
 const klein = computed(() => !!props.einheit || !!props.reihe)
 const passt = (k: string, i: number) => !props.vorzeichen || (k === '−') === (i === 0)
 const text = (k: string) => (props.einheit ? `${k}\u00a0${props.einheit}` : k)
+/** Nach einem Rechenzeichen steht eine negative Zahl in Klammern */
+const imPlatz = (k: string, i: number) => (props.op && i && k.startsWith('−') ? `(${k})` : text(k))
 const liegt = computed(() => new Set(props.ein.filter(Boolean)))
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<string>({ darf: () => !props.gesperrt, fallen: (k, ziel) => (ziel === null ? weg(k) : lege(k, Number(ziel))) })
 function weg(k: string) { if (!props.gesperrt && liegt.value.has(k)) emit('aendern', props.ein.map((x) => (x === k ? '' : x))) }
@@ -26,11 +28,12 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
     <div class="nk2-vorrat" role="group" aria-label="Karten">
       <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
     </div>
-    <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': klein }" :style="{ '--n': plaetze.length }">
+    <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': klein, 'nk2-plaetze--op': op }" :style="{ '--n': plaetze.length }">
       <li v-for="(p, i) in plaetze" :key="i" :data-ziel="i" class="nk2-platz" :class="{ 'nk2-platz--ueber': zug?.aktiv && zug.ueber === String(i) && passt(zug.teil, i) }">
-        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': klein, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : text(ein[i])} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))">{{ text(ein[i]) }}</button>
+        <span v-if="op && i" class="nk2-op">{{ op }}</span>
+        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': klein, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : text(ein[i])} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))">{{ imPlatz(ein[i], i) }}</button>
         <span v-else class="nk2-leer" :class="marken[i]" aria-label="Leerer Platz" role="img" />
-        <span class="nk2-name">{{ p }}</span>
+        <span v-if="!op" class="nk2-name">{{ p }}</span>
       </li>
     </ol>
     <p class="nk2-hilfe" :class="{ 'nk2-unsichtbar': gesperrt }">{{ hilfe }}</p>
@@ -54,6 +57,9 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 .nk2-leer { box-sizing: border-box; width: 72px; height: 72px; border: var(--linie-mittel) dashed var(--aufg-chip-rand); border-radius: var(--radius-klein); }
 .nk2-plaetze--reihe .nk2-leer { width: 84px; height: 60px; }
 .nk2-name { min-height: 1.3em; font-size: var(--text-normal); color: var(--aufg-text-klein); text-align: center; }
+.nk2-plaetze--op { gap: var(--abstand-5); }
+.nk2-plaetze--op .nk2-platz { position: relative; }
+.nk2-op { position: absolute; right: 100%; top: 0; display: flex; align-items: center; justify-content: center; width: var(--abstand-5); height: 60px; font-size: 24px; font-weight: var(--gewicht-fett); }
 .nk2-hilfe { margin: 0; text-align: center; font-size: var(--text-normal); color: var(--aufg-text-klein); }
 .nk2-unsichtbar { visibility: hidden; }
 .nk2-blass { opacity: 0.35; }
@@ -67,6 +73,8 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
   .nk2-vorrat .nk2-karte--schmal { width: 72px; }
   .nk2-plaetze--reihe { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--abstand-1); width: 100%; }
   .nk2-plaetze--reihe .nk2-leer, .nk2-plaetze--reihe .nk2-karte { width: 100%; font-size: 15px; }
+  .nk2-plaetze--op { grid-template-columns: repeat(var(--n), minmax(0, 84px)); gap: var(--abstand-5); }
+  .nk2-plaetze--op .nk2-karte { font-size: 20px; }
   .nk2-plaetze--reihe .nk2-name { font-size: var(--text-klein); }
 }
 </style>

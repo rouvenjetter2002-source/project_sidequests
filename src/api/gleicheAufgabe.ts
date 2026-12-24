@@ -46,6 +46,9 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'nVerbinden': return `${k}${zahlen(s.karten.map((x) => x.text))}`
     case 'nAnzahl': return `${k}${s.anzahl}|${s.positiv}`
     case 'nKarten': return `${k}${zahlen(s.karten)}|${s.produkt}`
+    case 'nQuadrat': return `${a.vorlage}|${zahlen(s.zahlen)}|${s.fragtSumme ?? ''}`
+    case 'nBeste': return `${k}${zahlen(s.karten)}`
+    case 'nKrimi': return `${k}${JSON.stringify([s.farben, s.spuren])}`
     case 'nBuchung': return `${k}${s.vorher}|${s.nachher}`
     case 'nOrdnen': return `${k}${zahlen(s.karten)}`
     case 'nBauen': return `${a.vorlage}|${zahlen(s.ziffern)}|${s.wert}`
@@ -75,7 +78,7 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`
   /* Gleiche Temperatur oder gleicher Platz des Froschs */
   if (s?.art === 'nThermometer' || s?.art === 'nFrosch') return `${a.vorlage}|${s.wert}`
-  if (s?.art === 'nHaengen' || s?.art === 'nOrdnen' || s?.art === 'nBauen' || s?.art === 'nLift' || s?.art === 'nSprung' || s?.art === 'nBuchung' || s?.art === 'nLegen' || s?.art === 'nAnzahl' || s?.art === 'nKarten' || s?.art === 'nVerbinden') return genauGleich(a)
+  if (s?.art === 'nHaengen' || s?.art === 'nOrdnen' || s?.art === 'nBauen' || s?.art === 'nLift' || s?.art === 'nSprung' || s?.art === 'nBuchung' || s?.art === 'nLegen' || s?.art === 'nAnzahl' || s?.art === 'nKarten' || s?.art === 'nVerbinden' || s?.art === 'nQuadrat' || s?.art === 'nBeste' || s?.art === 'nKrimi') return genauGleich(a)
   if (s?.art === 'fOrdnen') return `${a.vorlage}|${zahlen(s.karten.map(flaeche))}|${zahlen(s.karten.map(formSchluessel))}`
   if (s?.art === 'fBauen' || s?.art === 'fZiehen' || s?.art === 'fRechnen' || s?.art === 'fErgaenzen' || s?.art === 'fSchnitt' || s?.art === 'fSchere' || s?.art === 'fTippen' || s?.art === 'fSchieben' || s?.art === 'fLinie' || s?.art === 'fEcke' || s?.art === 'fTrapez' || s?.art === 'fGrund' || s?.art === 'fInsel' || s?.art === 'fRad' || s?.art === 'fSchneiden' || s?.art === 'fPizza' || s?.art === 'fGehege' || s?.art === 'fBeispiel') return genauGleich(a)
   if (s?.art === 'sKoerbe' || s?.art === 'sForm' || s?.art === 'sLuecken' || s?.art === 'sFall' || s?.art === 'sSatz' || s?.art === 'sPlan' || s?.art === 'sFamilie') return genauGleich(a)
