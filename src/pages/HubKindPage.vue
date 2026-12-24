@@ -229,12 +229,13 @@ function beitragFertig() {
       <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Schülers" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
       <p v-if="zugewiesen" role="status">{{ zugewiesen }}</p>
 
-      <HubAufgabenListe v-if="reiter === 'aufgaben'" :key="schuelerId" :eintraege="protokoll" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
+      <HubAufgabenListe v-if="reiter === 'aufgaben'" :key="schuelerId" :klasse-id="klasseId" :eintraege="protokoll" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
       <HubKindVerlauf v-else-if="reiter === 'verlauf'" :key="`v-${schuelerId}`" :klasse-id="klasseId" :schueler-id="schuelerId" :runden="runden" :protokoll="protokoll" :thema-name="themaName" :themen="themaNamen" />
       <HubKindCoins v-else-if="reiter === 'coins'" :key="`c-${schuelerId}`" :schueler-id="schuelerId" :coins="coins" @geaendert="coins = $event" />
       <HubKindUebersicht
         v-else
         :key="`u-${schuelerId}`"
+        :klasse-id="klasseId"
         :schueler-id="schuelerId"
         :runden="runden"
         :stand="stand"

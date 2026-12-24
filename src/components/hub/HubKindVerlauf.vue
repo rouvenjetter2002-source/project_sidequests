@@ -166,7 +166,7 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
     <AppButton v-if="zeilen.length > anzahl" text="Ältere zeigen" variante="sekundaer" @click="anzahl += 40" />
 
     <AppModal v-model:offen="fensterOffen" titel="So hat es der Schüler gesehen" breite="breit">
-      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :eintrag="offen" />
+      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :klasse-id="klasseId" :eintrag="offen" />
     </AppModal>
   </div>
 </template>

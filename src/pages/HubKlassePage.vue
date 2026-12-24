@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import { BLATT_OEFFNEN } from '../composables/blattOeffnen'
 import HubKlassenwerkzeuge from '../components/hub/HubKlassenwerkzeuge.vue'
 import HubKlassenWahl from '../components/hub/HubKlassenWahl.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
@@ -21,6 +22,7 @@ const klasseId = computed(() => String(route.params.klasseId ?? ''))
 
 const klasse = ref<HubKlasse | null>(null)
 const werkzeuge = ref<InstanceType<typeof HubKlassenwerkzeuge> | null>(null)
+provide(BLATT_OEFFNEN, (id) => werkzeuge.value?.blattOeffnen(id))
 const laedt = ref(true)
 const fehler = ref('')
 
@@ -125,7 +127,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" @geaendert="(n) => klasse && (klasse.anzahlSchueler = n)" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
       <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
-      <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" @whiteboard="werkzeuge?.blattOeffnen($event)" />
+      <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
       <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
       <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
       <HubRangliste v-else :klasse="klasse" />

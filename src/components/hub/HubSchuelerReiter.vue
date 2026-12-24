@@ -927,7 +927,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
           {{ fehler }}
         </p>
         <p v-if="statusAufgaben === null" class="leise">Aufgaben werden geladen …</p>
-        <HubAufgabenListe v-else :eintraege="statusAufgaben" />
+        <HubAufgabenListe v-else :klasse-id="klasse.id" schmal :eintraege="statusAufgaben" />
         <RouterLink :to="`/lehrperson/klasse/${klasse.id}/kind/${kind.id}`" class="alles-link" @click="merken(kind.id)">
           Zur Seite von {{ anzeigename(kind) }}
           <AppIcon name="pfeil-rechts" :size="16" />

@@ -359,6 +359,7 @@ export {
   kontrollEintraege,
   richtigeAntwort,
   loesungStand,
+  loesungAnsicht,
   nichtGeloest,
   ergebnisText,
   bildPfadAus,

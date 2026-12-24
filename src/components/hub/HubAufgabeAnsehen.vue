@@ -1,91 +1,63 @@
 <script setup lang="ts">
-/* Eine gelöste Aufgabe so ansehen, wie der Schüler sie gesehen hat: dieselbe Seite in einem verkleinerten Fenster */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+/* Eine Aufgabe, wie der Schüler sie gesehen hat: leer, mit seiner Antwort oder mit der Lösung. Von hier geht sie aufs Whiteboard. */
+import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import CheckInFrageFeld from '../schueler/CheckInFrageFeld.vue'
-import { aufgabeMitBildern } from '../../composables/aufgabeBilder'
+import AppButton from '../ui/AppButton.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
-import { ergebnisText, kontrollFrage, loesungStand, richtigeAntwort, type ProtokollEintrag } from '../../api'
+import HubEchteAufgabe from './HubEchteAufgabe.vue'
+import { BLATT_OEFFNEN } from '../../composables/blattOeffnen'
+import { aufgabeAufsWhiteboard, lernzielTitel, loesungAnsicht, type ProtokollEintrag } from '../../api'
 
-const props = defineProps<{ eintrag: ProtokollEintrag }>()
+const props = defineProps<{
+  klasseId: string
+  eintrag: ProtokollEintrag
+  /** Ganze Klasse: nur der erste Versuch, die übrigen Antworten stehen darunter */
+  nurErster?: boolean
+  schmal?: boolean
+}>()
+const zeigen = defineModel<string>('zeigen', { default: 'antwort' })
 
-/* Lernkontrolle: die Frage wird wie in der Auswertung des Kindes gezeigt */
-const frage = computed(() => kontrollFrage(props.eintrag))
-const antwort = computed(() => String(props.eintrag.versuche[0]?.stand?.antwort ?? ''))
-
-/* Was im Bild steht: ein Versuch des Kindes (zuerst der erste) oder die richtige Lösung */
-const zeigen = ref('0')
-const wahl = computed(() => [
-  ...props.eintrag.versuche.map((_, i) => ({ id: String(i), label: props.eintrag.versuche.length > 1 ? `${i + 1}. Versuch` : 'Antwort des Schülers' })),
-  { id: 'loesung', label: 'Richtige Lösung' },
-])
-
-const BREITE = 1280
-const HOEHE = 800
-const adresse = useRouter().resolve('/schueler/vorschau').href
-const fenster = ref<HTMLIFrameElement | null>(null)
-const rahmen = ref<HTMLElement | null>(null)
-const platz = ref(0)
-const massstab = computed(() => (platz.value > 0 ? Math.min(1, platz.value / BREITE) : 0))
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
-const richtig = computed(() => richtigeAntwort(props.eintrag))
-
-let bereit = false
-async function senden() {
-  if (!bereit) return
-  const aufgabe = await aufgabeMitBildern(props.eintrag.aufgabe)
-  const e = props.eintrag
-  fenster.value?.contentWindow?.postMessage(
-    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: zeigen.value === 'loesung' ? 'Richtige Lösung' : 'Antwort des Schülers', farbe: 'mathe', stand: zeigen.value === 'loesung' ? loesungStand(aufgabe) : e.versuche[Number(zeigen.value)]?.stand, hinweise: e.hinweise })),
-    window.location.origin,
-  )
-}
-
-function nachricht(e: MessageEvent) {
-  if (e.origin !== window.location.origin || e.source !== fenster.value?.contentWindow) return
-  if ((e.data as { typ?: string })?.typ !== 'sidequests-vorschau-bereit') return
-  bereit = true
-  void senden()
-}
-let beobachter: ResizeObserver | null = null
-onMounted(() => {
-  window.addEventListener('message', nachricht)
-  if (!rahmen.value) return
-  beobachter = new ResizeObserver(([x]) => (platz.value = x.contentRect.width))
-  beobachter.observe(rahmen.value)
+const titel = computed(() => lernzielTitel(props.eintrag) ?? klartext(props.eintrag.aufgabe.frage))
+const versuche = computed(() => (props.nurErster ? props.eintrag.versuche.slice(0, 1) : props.eintrag.versuche))
+const ansichten = computed(() => [
+  { id: 'aufgabe', label: 'Aufgabe' },
+  ...(versuche.value.length > 1 ? versuche.value.map((_, i) => ({ id: i ? `antwort${i}` : 'antwort', label: `${i + 1}. Antwort` })) : [{ id: 'antwort', label: 'Antwort' }]),
+  { id: 'loesung', label: 'Lösung' },
+])
+const stand = computed(() => {
+  if (zeigen.value === 'aufgabe') return undefined
+  if (zeigen.value === 'loesung') return loesungAnsicht(props.eintrag.aufgabe)
+  return props.eintrag.versuche[Number(zeigen.value.slice('antwort'.length))]?.stand ?? {}
 })
-onBeforeUnmount(() => {
-  window.removeEventListener('message', nachricht)
-  beobachter?.disconnect()
-})
-watch(zeigen, () => void senden())
+
+/* In der Klasse liegt das Whiteboard schon auf derselben Seite, sonst geht es dorthin */
+const router = useRouter()
+const blattOeffnen = inject(BLATT_OEFFNEN, (id: string) => void router.push({ path: `/lehrperson/klasse/${props.klasseId}/whiteboard`, query: { blatt: id } }))
+const legtAn = ref(false)
+const meldung = ref('')
+async function aufsWhiteboard() {
+  if (legtAn.value) return
+  legtAn.value = true
+  meldung.value = ''
+  try {
+    blattOeffnen(await aufgabeAufsWhiteboard(props.klasseId, titel.value, props.eintrag.aufgabe))
+  } catch (e) {
+    meldung.value = e instanceof Error ? e.message : 'Die Aufgabe konnte nicht aufs Whiteboard gelegt werden.'
+  } finally {
+    legtAn.value = false
+  }
+}
 </script>
 
 <template>
   <div class="ansehen">
-    <AppPillGroup v-if="!frage" v-model="zeigen" :optionen="wahl" label="Was im Bild gezeigt wird" />
-    <!-- Die Farben der Kinderseite gelten nur mit data-thema="schueler" -->
-    <div v-if="frage" class="kind" data-thema="schueler">
-      <CheckInFrageFeld :frage="frage" :antwort="antwort" auswertung />
+    <div class="leiste">
+      <AppPillGroup v-model="zeigen" :optionen="ansichten" label="Was gezeigt wird" />
+      <AppButton text="Aufs Whiteboard" icon="tafel" groesse="klein" :gesperrt="legtAn" @click="aufsWhiteboard" />
     </div>
-    <div v-else ref="rahmen" class="rahmen" :style="{ height: `${HOEHE * massstab}px` }">
-      <iframe
-        v-if="massstab > 0"
-        ref="fenster"
-        :src="adresse"
-        title="Die Aufgabe, wie der Schüler sie gesehen hat"
-        class="fenster"
-        tabindex="-1"
-        :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${massstab})` }"
-      />
-    </div>
-    <p class="kurz">{{ ergebnisText(eintrag) }}</p>
-    <ul class="versuche">
-      <li v-for="(v, i) in eintrag.versuche" :key="i">
-        <span class="leise">{{ eintrag.versuche.length > 1 ? `${i + 1}. Versuch:` : 'Antwort:' }}</span> <span :class="klartext(v.text) === richtig ? 'gut' : 'schlecht'">{{ klartext(v.text) || 'keine Eingabe' }}</span>
-      </li>
-      <li v-if="richtig"><span class="leise">Richtig:</span> <span class="gut">{{ richtig }}</span></li>
-    </ul>
+    <p v-if="meldung" class="schlecht" role="alert">{{ meldung }}</p>
+    <HubEchteAufgabe :key="`${eintrag.id}-${zeigen}`" :aufgabe="eintrag.aufgabe" :stand="stand" :schmal="schmal" />
   </div>
 </template>
 
@@ -93,58 +65,20 @@ watch(zeigen, () => void senden())
 .ansehen {
   display: flex;
   flex-direction: column;
+  gap: var(--abstand-3);
+  min-width: 0;
+}
+
+.leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--abstand-2);
 }
 
-p,
-ul {
-  margin: 0;
-}
-
-.kurz {
-  font-weight: var(--gewicht-halbfett);
-}
-
-.versuche {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--abstand-1) var(--abstand-4);
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-
-.leise {
-  color: var(--farbe-text-leise);
-}
-
-.gut {
-  color: var(--farbe-ok);
-}
-
 .schlecht {
+  margin: 0;
   color: var(--farbe-fehler);
-}
-
-.kind {
-  padding: var(--abstand-4);
-  border-radius: var(--radius-gross);
-  background: var(--farbe-seite);
-  color: var(--aufg-frage-text);
-}
-
-.rahmen {
-  position: relative;
-  overflow: hidden;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-}
-
-.fenster {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border: 0;
-  transform-origin: top left;
 }
 </style>
