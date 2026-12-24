@@ -7,7 +7,7 @@ import type { ErkBild } from '../../api/erklaerungKarte'
 import Bauplan from './Bauplan.vue'
 import SpracheSpiel from './SpracheSpiel.vue'
 
-const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' | 'bauplan' | 'zusammen' | 'tausch' }>; fertig: boolean }>()
+const props = defineProps<{ bild: Extract<ErkBild, { art: 'satz' | 'verbteilen' | 'umdrehen' | 'bruecke' | 'bauplan' | 'zusammen' | 'tausch' | 'zeitstrahl' }>; fertig: boolean }>()
 const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art === 'satz' && props.fertig ? b.nachher.map((x, i) => (x !== b.vorher[i] ? 'richtig' : '')) : [] })
 /** Die Satzteile in der Reihenfolge, in der sie gerade stehen. Der erste beginnt gross */
 const reihe = computed(() => {
@@ -21,6 +21,11 @@ const reihe = computed(() => {
 <template>
   <SpracheSpiel v-if="bild.art === 'satz'" :spiel="bild.spiel" :ein="fertig ? bild.nachher : bild.vorher" :marken="marken" gesperrt bild />
   <Bauplan v-else-if="bild.art === 'bauplan'" :plan="bild.plan" />
+  <div v-else-if="bild.art === 'zeitstrahl'" class="zs" :class="{ [`zs--${bild.ziel}`]: fertig }">
+    <p class="zs__satz">{{ bild.satz }}</p>
+    <div class="zs__strahl" aria-hidden="true"><i class="zs__punkt" /></div>
+    <p class="zs__namen"><span>gestern</span><span>heute</span><span>morgen</span></p>
+  </div>
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
     <span v-for="(w, i) in (bild.satz?.[0] ?? '').split(' ').filter(Boolean)" :key="`v${i}`">{{ w }}</span>
     <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined, [`ud__karte--von${bild.vonArt}`]: bild.vonArt !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
@@ -79,6 +84,20 @@ const reihe = computed(() => {
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }
 .ud .ud__karte--von1 .ud__vorn { background: var(--wort-verb); }
 .ud .ud__karte--von2 .ud__vorn { background: var(--wort-adjektiv); }
+/* Zeitstrahl: Der Punkt wartet über der Linie und gleitet dann an seine Stelle. Bei «immer» wird er so lang wie der Strahl */
+.zs { display: grid; gap: var(--abstand-3); width: min(100%, var(--spiel-text)); margin: auto 0; }
+.zs p { margin: 0; }
+.zs__satz { text-align: center; font-size: clamp(17px, 4.6vw, 22px); font-weight: var(--gewicht-fett); }
+.zs__strahl { position: relative; height: 48px; }
+.zs__strahl::before { content: ''; position: absolute; inset: 29px 0 auto; height: 4px; background: var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.zs__strahl::after { content: ''; position: absolute; top: 23px; right: 0; border: 8px solid transparent; border-left-color: var(--aufg-gold-rand); border-right: 0; }
+.zs__punkt { position: absolute; top: 18px; left: calc(50% - 13px); width: 26px; height: 26px; z-index: 1; background: var(--aufg-gold-1); border-radius: var(--radius-rund); opacity: 0.35; transform: translateY(-18px); transition: left 0.8s ease-in-out, width 0.8s ease-in-out, transform 0.4s ease-out, opacity 0.3s ease; }
+.zs__namen { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: clamp(15px, 4.2vw, 19px); }
+.zs[class*='zs--'] .zs__punkt { opacity: 1; transform: none; }
+.zs--0 .zs__punkt { left: calc(16.67% - 13px); }
+.zs--2 .zs__punkt { left: calc(83.33% - 13px); }
+.zs--3 .zs__punkt { left: 0; width: calc(100% - 12px); }
+.zs--0 span:nth-child(1), .zs--1 span:nth-child(2), .zs--2 span:nth-child(3), .zs--3 span { color: var(--aufg-gold-text); font-weight: var(--gewicht-fett); }
 /* Die Brücke: zwei Satzteile, dazwischen das Wort. Der offene Teil hat schon Platz und gleitet nach der Antwort hinein */
 .br { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 72px; margin: auto 0; font-size: clamp(17px, 4.6vw, 22px); }
 .br__teil, .br__wort { padding: var(--abstand-2) var(--abstand-3); border-radius: var(--radius-klein); }
@@ -94,5 +113,5 @@ const reihe = computed(() => {
   .br--satz.br--falsch .br__wort { transform: translateX(28px) rotate(-3deg); } }
 @keyframes vt-links { from { border-radius: var(--radius-klein) 0 0 var(--radius-klein); } to { padding-right: var(--abstand-3); transform: translateX(-18px); } }
 @keyframes vt-rechts { from { border-radius: 0 var(--radius-klein) var(--radius-klein) 0; } to { padding-left: var(--abstand-3); transform: translateX(18px); } }
-@media (prefers-reduced-motion: reduce) { .ud__karte b, .br *, .br .br__wort, .ts span { transition: none !important; } .vt span { animation-duration: 1ms !important; animation-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .zs__punkt, .ud__karte b, .br *, .br .br__wort, .ts span { transition: none !important; } .vt span { animation-duration: 1ms !important; animation-delay: 0s !important; } }
 </style>

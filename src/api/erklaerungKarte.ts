@@ -69,6 +69,8 @@ export type ErkBild =
   | { art: 'zusammen'; teile: [string, string] }
   /** Fälle: Nach der Antwort tauschen der erste und der letzte Satzteil die Plätze */
   | { art: 'tausch'; erst: string; mitte: string; zweit: string; /** Steht nach der Antwort in der Mitte */ dann?: string }
+  /** Zeitstrahl mit gestern, heute und morgen: Der Punkt gleitet nach der Antwort an seine Stelle. 3: gilt immer, der ganze Strahl leuchtet */
+  | { art: 'zeitstrahl'; satz: string; ziel: 0 | 1 | 2 | 3 }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }

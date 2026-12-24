@@ -219,7 +219,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     <div v-else-if="s.art === 'sFall'" class="sp-reihe">
       <p v-if="alterSatz" class="sp-form sp-form--ganz sp-form--lang"><span>{{ alterSatz[0] }}<u class="sp-ersetzt">{{ alterSatz[1] }}</u>{{ alterSatz[2] }}</span></p>
       <p v-else-if="!s.ohneGrund" class="sp-grund"><b v-for="g in new Set(s.grund)" :key="g">{{ g }}</b></p>
-      <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="marke(i - 1)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span>{{ i ? t.replace(/^[.,?!]+/, '') : t }}</span></template></p>
+      <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="[marke(i - 1), { 'sp-feld--einzeln': s.einzeln }]" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span>{{ i ? t.replace(/^[.,?!]+/, '') : t }}</span></template></p>
       <div v-if="s.fall !== undefined" class="sp-faelle wahlgruppe" role="group" aria-label="Fall wählen">
         <button v-for="(f, i) in FALLNAMEN" :key="f" type="button" class="wahlknopf" :class="[`wahlknopf--${'abcd'[i]}`, ein[s.richtig.length] === String(i) ? ['wahlknopf--an', marke(s.richtig.length)] : '']" :aria-pressed="ein[s.richtig.length] === String(i)" :disabled="gesperrt" @click="setze(s.richtig.length, String(i))">{{ f }}</button>
       </div>
@@ -335,6 +335,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp .sp-tabzeile .sp-feld.sp-fast { border-color: var(--aufg-fast-ring); }
 .sp-luecketeil { display: inline-block; max-width: 100%; margin: 3px 0; line-height: 1.5; white-space: nowrap; }
 .sp-form .sp-feld--form { margin-right: 2px; width: min(calc(100% - 24px), 250px); font-size: clamp(17px, 4.6vw, 24px); }
+/* Mehrere Felder mit Wörtern drin: schmal, damit ein Satz auf dem Handy in einer Zeile bleibt */
+.sp-form .sp-feld--einzeln { width: 7em; padding-inline: var(--abstand-1); }
 .sp-faelle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-text-breit); }
 .sp-faelle button { min-height: 52px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 19px); }
 @media (max-width: 700px) { .sp-faelle { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }
@@ -354,6 +356,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-form .sp-feldrahmen { margin: 0 var(--abstand-1); }
 .sp-form .sp-feldrahmen .sp-feld { margin: 0; padding-left: calc(var(--abstand-2) + 1.4em); }
 .sp-form .sp-feldrahmen .sp-feld:first-child { padding-left: var(--abstand-2); }
+.sp-form--lang { white-space: pre-line; }
 .sp-form--lang .sp-feld { margin: 0 var(--abstand-2); }
 /* Satz auf Wortkarten. Der Buchstabe der Wortart hat unten immer Platz, damit beim Anmalen nichts springt */
 .sp-satzfeld { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; }
