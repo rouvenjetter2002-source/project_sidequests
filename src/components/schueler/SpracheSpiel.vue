@@ -100,7 +100,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     <template v-if="s.art === 'sKoerbe'">
       <p v-if="s.satz" class="sp-lauf"><template v-for="(w, i) in s.satz" :key="i"><b v-if="w.an" class="sp-markiert" :class="{ 'sp-markiert--pa': s.farbe === 5 }"><sup v-if="w.nr">{{ w.nr }}</sup>{{ w.t.replace(/[.,!?]+$/, '') }}</b><span v-if="w.an">{{ /[.,!?]*$/.exec(w.t)![0] }}</span><span v-if="!w.an">{{ w.t }}</span>{{ ' ' }}</template></p>
       <p v-if="!gesperrt" class="sp-klein">Ziehe jede Karte in einen Korb. Oder tippe zuerst die Karte an und dann den Korb.</p>
-      <div class="sp-karten">
+      <div class="sp-karten" :class="{ 'sp-karten--lang': karten.some((k) => k.length > 10) }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
       </div>
       <div class="sp-koerbe" :class="`sp-koerbe--${s.koerbe.length}`">
@@ -244,6 +244,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-karten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); width: var(--spiel-tafel); }
 .sp-karte { box-sizing: border-box; min-width: 0; min-height: 48px; padding: var(--abstand-2) var(--abstand-1); font: inherit; font-size: clamp(13px, 3.7vw, 20px); font-weight: var(--gewicht-fett); line-height: 1.3; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .sp-karte:disabled { opacity: 1; }
+/* Lange Wörter (ENTSCHULDIGEN) brauchen mehr Platz: zwei statt drei Karten pro Reihe. */
+.sp-karten--lang { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sp-karten--vier { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, calc(var(--spiel-tafel) * 1.35)); }
 @media (max-width: 700px) { .sp-karten--vier { grid-template-columns: repeat(2, minmax(0, 1fr)); width: var(--spiel-tafel); } }
 .sp-weg { visibility: hidden; }
@@ -305,6 +307,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--11 { --farbe-art: var(--verb-infinitiv); }
 .sp-art--12 { --farbe-art: var(--zeit-praesens); }
 .sp-art--13 { --farbe-art: var(--zeit-praeteritum); }
+.sp-art--14 { --farbe-art: var(--zeit-perfekt); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }

@@ -60,7 +60,7 @@ export type ErkBild =
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
   /** Pronomen: Die Karte mit dem Nomen dreht sich nach der Antwort um und zeigt das Pronomen (zurNomen: umgekehrt) */
-  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2 | 3 | 5 | 10 | 13; /** Die Vorderseite gehört zu einer anderen Wortart (4: noch offen) */ vonArt?: 0 | 1 | 2 | 4; /** Auch das letzte Wort des Satzes steht auf einer Karte. Sie bleibt, wie sie ist */ rahmen?: boolean }
+  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2 | 3 | 5 | 10 | 13 | 14; /** Die Vorderseite gehört zu einer anderen Wortart (4: noch offen) */ vonArt?: 0 | 1 | 2 | 4; /** Auch das letzte Wort des Satzes steht auf einer Karte. Sie bleibt, wie sie ist */ rahmen?: boolean }
   /** Partikeln: Das Wort liegt als Brücke zwischen zwei Teilen. gleitet: Dieser Teil kommt erst nach der Antwort. falsch: Das Wort passt nicht */
   | { art: 'bruecke'; links: string; wort: string; rechts: string; gleitet: 'wort' | 'links' | 'rechts' | 'keins'; falsch?: boolean }
   /** Der Bauplan eines Satzes: farbige Felder mit Nummer und Name */
