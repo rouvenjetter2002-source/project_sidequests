@@ -6,6 +6,7 @@ import { kontrolleL4, lektion4Niveau, seedsFuerPlatzL4 } from './lernenL4'
 import { kontrolleL5, lektion5Niveau, seedsFuerPlatzL5 } from './lernenL5'
 import { folgenNiveau, kontrolleFolgen, seedsFuerPlatzFolgen } from './lernenSek2L1'
 import { buchstabenNiveau, kontrolleBuchstaben, seedsFuerPlatzBuchstaben } from './lernenSek2L3'
+import { flaechenNiveau, kontrolleFlaechen, seedsFuerPlatzFlaechen } from './lernenSek2L4'
 import { besondereNiveau, kontrolleBesondere, seedsFuerPlatzBesondere } from './lernenSek2L2'
 import { leitStation, mitTheorie } from './lernenTheorie'
 import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3 } from './lernenL3'
@@ -16,18 +17,19 @@ const istL3 = (lektionId: string) => lektionId === 'm6-5-terme-alltag'
 const istL5 = (lektionId: string) => lektionId === 'm6-6-rechtecke-zahlentricks'
 const istFolgen = (lektionId: string) => lektionId === 'm6-7-folgen-darstellen'
 const istBuchstaben = (lektionId: string) => lektionId === 'm6-9-mehrere-buchstaben'
+const istFlaechen = (lektionId: string) => lektionId === 'm6-10-flaechen-volumen'
 const istBesondere = (lektionId: string) => lektionId === 'm6-8-besondere-folgen'
 const istL4 = (lektionId: string) => lektionId === 'm6-3-summen-klammern'
 
 export function lektionSchritte(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined, seeds: Seeds): Schritt[] {
-  const l = istBuchstaben(lektionId) ? buchstabenNiveau(niveau, kind, seeds) : istBesondere(lektionId) ? besondereNiveau(niveau, kind, seeds) : istFolgen(lektionId) ? folgenNiveau(niveau, kind, seeds) : istL5(lektionId) ? lektion5Niveau(niveau, kind, seeds) : istL4(lektionId) ? lektion4Niveau(niveau, kind, seeds) : istL3(lektionId) ? lektion3Niveau(niveau, kind, seeds) : istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
+  const l = istFlaechen(lektionId) ? flaechenNiveau(niveau, kind, seeds) : istBuchstaben(lektionId) ? buchstabenNiveau(niveau, kind, seeds) : istBesondere(lektionId) ? besondereNiveau(niveau, kind, seeds) : istFolgen(lektionId) ? folgenNiveau(niveau, kind, seeds) : istL5(lektionId) ? lektion5Niveau(niveau, kind, seeds) : istL4(lektionId) ? lektion4Niveau(niveau, kind, seeds) : istL3(lektionId) ? lektion3Niveau(niveau, kind, seeds) : istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
   return mitTheorie(lektionId, niveau, l)
 }
 export function lektionSeedsFuerPlatz(lektionId: string, niveau: Niveau, klasse: string, platz: number): Seeds {
-  const s = istBuchstaben(lektionId) ? seedsFuerPlatzBuchstaben(niveau, klasse, platz) : istBesondere(lektionId) ? seedsFuerPlatzBesondere(niveau, klasse, platz) : istFolgen(lektionId) ? seedsFuerPlatzFolgen(niveau, klasse, platz) : istL5(lektionId) ? seedsFuerPlatzL5(niveau, klasse, platz) : istL4(lektionId) ? seedsFuerPlatzL4(niveau, klasse, platz) : istL3(lektionId) ? seedsFuerPlatzL3(niveau, klasse, platz) : istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
+  const s = istFlaechen(lektionId) ? seedsFuerPlatzFlaechen(niveau, klasse, platz) : istBuchstaben(lektionId) ? seedsFuerPlatzBuchstaben(niveau, klasse, platz) : istBesondere(lektionId) ? seedsFuerPlatzBesondere(niveau, klasse, platz) : istFolgen(lektionId) ? seedsFuerPlatzFolgen(niveau, klasse, platz) : istL5(lektionId) ? seedsFuerPlatzL5(niveau, klasse, platz) : istL4(lektionId) ? seedsFuerPlatzL4(niveau, klasse, platz) : istL3(lektionId) ? seedsFuerPlatzL3(niveau, klasse, platz) : istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
   /* Wer mit derselben Reihe oder Ware weiterarbeitet, bekommt die Zufallszahl der Leitstation */
   return Object.fromEntries(Object.entries(s).map(([id, x]) => [id, s[leitStation(lektionId, id) ?? id] ?? x]))
 }
 export function lektionKontrolle(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined): KontrollAufgabe[] {
-  return istBuchstaben(lektionId) ? kontrolleBuchstaben(niveau, kind, samen, platz, klasse) : istBesondere(lektionId) ? kontrolleBesondere(niveau, kind, samen, platz, klasse) : istFolgen(lektionId) ? kontrolleFolgen(niveau, kind, samen, platz, klasse) : istL5(lektionId) ? kontrolleL5(niveau, kind, samen, platz, klasse) : istL4(lektionId) ? kontrolleL4(niveau, kind, samen, platz, klasse) : istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
+  return istFlaechen(lektionId) ? kontrolleFlaechen(niveau, kind, samen, platz, klasse) : istBuchstaben(lektionId) ? kontrolleBuchstaben(niveau, kind, samen, platz, klasse) : istBesondere(lektionId) ? kontrolleBesondere(niveau, kind, samen, platz, klasse) : istFolgen(lektionId) ? kontrolleFolgen(niveau, kind, samen, platz, klasse) : istL5(lektionId) ? kontrolleL5(niveau, kind, samen, platz, klasse) : istL4(lektionId) ? kontrolleL4(niveau, kind, samen, platz, klasse) : istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
 }

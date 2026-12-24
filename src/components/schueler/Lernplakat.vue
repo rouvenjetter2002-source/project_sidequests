@@ -12,6 +12,8 @@ import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
+import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
+import FigurFeld from './FigurFeld.vue'
 import { packungBild } from '../../api/lernenSek2L3Klammer'
 import { stabBild } from '../../api/lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
@@ -29,7 +31,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term'; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur'; figur?: FigurBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -133,6 +135,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Zuerst 4 + 2 rechnen, weil es vorne steht.', ja: 'Die 2 gehört zur Klammer. Zuerst Klammer, dann ⋅, dann +.' },
       { nein: 'Bei 3n für n = 4 die Zahl 34 schreiben.', ja: '3n heisst: 3 und n mit ⋅ verbinden. 3 ⋅ 4 = 12.' },
+    ],
+  },
+  'tv-5-4-umfang': {
+    titel: 'Umfang',
+    satz: MERKSATZ_UMFANG,
+    chips: [],
+    bild: 'figur',
+    figur: anbau('n', 2, 2, 2, { schrift: { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true }, hell: [0, 1, 2, 3, 4, 5], term: 'Umfang: 2n+8' }),
+    schritte: [
+      { text: 'Geh einmal ganz rundherum. Zähle jede Seite am Rand genau einmal.', rechnung: 'n+2+2+2+n+2' },
+      { text: 'Fasse zusammen: zuerst alle n, dann alle Zahlen.', rechnung: '2n+8' },
+      { text: 'Fehlt eine Länge, vergleichst du mit der Seite gegenüber.', rechnung: 'n und 2: n+2' },
+      { text: 'Fehlt bei einem Rechteck eine Ecke, bleibt der Umfang gleich.' },
+    ],
+    fehler: [
+      { nein: 'Nur zwei Seiten zählen: n+2.', ja: 'Beim Rechteck kommt jede Länge zweimal vor: 2n+4.' },
+      { nein: 'Die Linie zwischen zwei Teilen mitzählen.', ja: 'Sie liegt im Innern. Nur der Rand zählt.' },
     ],
   },
   'tv-7-2-einsetzen': {
@@ -622,6 +641,7 @@ const inhalt = computed<Inhalt>(() => {
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
+        <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.term" class="lp__theorie" role="group" aria-label="Murmeln und Säcke"><TermBild :bild="inhalt.term" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
