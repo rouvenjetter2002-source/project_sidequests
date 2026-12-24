@@ -7,7 +7,7 @@ type Fall = Extract<SpracheSpiel, { art: 'sFall' }>
 type Koerbe = Extract<SpracheSpiel, { art: 'sKoerbe' }>
 const [WAS, ZERLEGEN, VERBINDEN, BEGLEITER] = WORTSCHATZ_VORLAGEN
 const von = (v: string, s: number) => wortschatzAufgaben(v).filter((a) => a.schwierigkeit === s)
-const inhalt = (a: { frage: string; spiel?: unknown }) => { const s = a.spiel as Fall & Koerbe | undefined; return s?.satz ?? (s ? [...s.karten].sort().join() : a.frage) }
+const inhalt = (a: { frage: string; spiel?: unknown }) => { const s = a.spiel as Fall | Koerbe | undefined; return !s ? a.frage : s.art === 'sFall' ? s.satz : [...s.karten].sort().join() }
 
 /* Von Hand, unabhängig vom Code: der Begleiter jedes Worts, das am Schluss oder in einer Aufgabe steht */
 const HAND = {
