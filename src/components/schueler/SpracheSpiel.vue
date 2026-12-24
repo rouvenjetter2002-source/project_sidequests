@@ -34,7 +34,7 @@ function tippKorb(j: number) { if (!props.gesperrt && gewaehlt.value !== null) l
 /** Bauplan: die Karte auf diesem Feld. Das erste Wort im Satz ist gross */
 const planKarte = (f: number) => props.ein.indexOf(String(f))
 const gross = (t: string, f: number) => (f ? t : `${t[0].toUpperCase()}${t.slice(1)}`)
-const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : '')
+const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : s.value.art === 'sKoerbe' && s.value.farbeAb ? `sp-art--${s.value.farbeAb + j}` : '')
 
 /* ---------- Eintippen ---------- */
 const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) => t.split('□')) : []))
@@ -205,8 +205,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="s.art === 'sFall' && s.tabelle" class="sp-tabelle">
-      <label v-for="(t, f) in s.satz.split(', ')" :key="f" class="sp-tabzeile" :class="`sp-art--${6 + f}`">
-        <span class="sp-tabname">{{ FALLNAMEN[f] }}<small>{{ FALLFRAGE[f] }}?</small></span>
+      <label v-for="(t, f) in s.satz.split(', ')" :key="f" class="sp-tabzeile" :class="`sp-art--${s.zeilen?.[f].farbe ?? 6 + f}`">
+        <span class="sp-tabname">{{ s.zeilen?.[f].name ?? FALLNAMEN[f] }}<small>{{ s.zeilen?.[f].probe ?? `${FALLFRAGE[f]}?` }}</small></span>
         <input v-if="t === '□'" class="sp-feld" :class="marke(s.tabelle.indexOf(f))" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :value="ein[s.tabelle.indexOf(f)]" :disabled="gesperrt" @input="setze(s.tabelle.indexOf(f), ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
         <b v-else class="sp-tabwort">{{ t }}</b>
       </label>
@@ -308,6 +308,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--12 { --farbe-art: var(--zeit-praesens); }
 .sp-art--13 { --farbe-art: var(--zeit-praeteritum); }
 .sp-art--14 { --farbe-art: var(--zeit-perfekt); }
+.sp-art--15 { --farbe-art: var(--zeit-plusquamperfekt); }
+.sp-art--16 { --farbe-art: var(--zeit-futur); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }

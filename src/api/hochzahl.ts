@@ -23,6 +23,24 @@ export const folgeWerte = (c: Koef, n = 4) => Array.from({ length: n }, (_, i) =
 
 const FARBE = ['#4fd6e6', '#7be0a8', '#ffbd5a']
 const RAND = '#5a6680'
+/** Die ersten drei Würfel einer Folge mit ihren Namen, alle Kleinwürfel gleich gross */
+export function wuerfelReihe(): Bild {
+  const s = 34
+  let x = 8, g = ''
+  for (const k of [1, 2, 3]) {
+    const w = k * s, d = Math.round(w * 0.4), y = 156 - w
+    const linie = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4d5a78" stroke-width="1.5"/>`
+    const flaeche = (punkte: number[][], f: string) => `<polygon points="${punkte.map((q) => q.join(',')).join(' ')}" fill="${f}" stroke="${RAND}" stroke-width="2.5"/>`
+    g += flaeche([[x, y], [x + w, y], [x + w, y + w], [x, y + w]], FARBE[0]) + flaeche([[x, y], [x + d, y - d], [x + w + d, y - d], [x + w, y]], FARBE[1]) + flaeche([[x + w, y], [x + w + d, y - d], [x + w + d, y + w - d], [x + w, y + w]], FARBE[2])
+    for (let i = 1; i < k; i++) {
+      const p = i * s, q = Math.round((i * d) / k)
+      g += linie(x + p, y, x + p, y + w) + linie(x, y + p, x + w, y + p) + linie(x + p, y, x + p + d, y - d) + linie(x + w, y + p, x + w + d, y + p - d) + linie(x + q, y - q, x + w + q, y - q) + linie(x + w + q, y - q, x + w + q, y + w - q)
+    }
+    g += `<text x="${x + Math.max(w / 2, 26)}" y="182" font-size="17" font-weight="700" text-anchor="middle" fill="#26324a">Figur ${k}</text>`
+    x += Math.max(w + d, 60) + 26
+  }
+  return { alt: 'Die ersten drei Würfel der Folge. Figur 1 hat 1, Figur 2 hat 2 und Figur 3 hat 3 Kleinwürfel an jeder Kante.', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x - 14} 190" width="${x - 14}" height="190">${g}</svg>` }
+}
 /** Würfel aus k mal k mal k Kleinwürfeln (schräge Ansicht mit Gitter) */
 export function wuerfelBild(k: number): Bild {
   const s = Math.floor(120 / k)

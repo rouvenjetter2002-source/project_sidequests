@@ -13,11 +13,11 @@ const aktiv = defineModel<string>({ required: true })
 
 <style scoped>
 .wahl { display: inline-flex; flex: none; padding: var(--abstand-1); border-radius: var(--hub-knopf-radius); background: var(--farbe-feld); }
-button { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-4); border: 0; border-radius: var(--radius-klein); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: var(--gewicht-halbfett); }
+button { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border: 0; border-radius: var(--radius-klein); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: var(--gewicht-halbfett); }
 .an { background: var(--hub-knopf-ruhig); box-shadow: var(--hub-knopf-ruhig-schatten); color: var(--farbe-text); }
 .an.zu { background: var(--farbe-warn); color: var(--farbe-auf-signal); }
 @media (max-width: 700px) {
   .wahl { display: flex; width: 100%; }
-  button { flex: 1 1 auto; padding: 0 var(--abstand-1); font-size: var(--text-klein); white-space: nowrap; }
+  button { flex: 1 1 auto; min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-1); font-size: var(--text-klein); white-space: nowrap; }
 }
 </style>

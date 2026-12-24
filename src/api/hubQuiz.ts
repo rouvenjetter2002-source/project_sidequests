@@ -155,6 +155,18 @@ export const quizErklaerungenSetzen = (quizId: string, liste: (Erklaerung | null
 /** Erklärung der aktuellen Frage für alle Kinder zeigen oder verstecken (nur in der Auswertung) */
 export const quizErklaerungZeigen = (quizId: string, zeigen: boolean) =>
   aufrufen<void>('hub_quiz_erklaerung_zeigen', { p_quiz: quizId, p_zeigen: zeigen })
+/** Womit das Quiz vorbereitet wurde, damit man es auf jedem Gerät nochmals spielen kann */
+export const quizAuswahlSetzen = (quizId: string, auswahl: Record<string, string>) =>
+  aufrufen<void>('hub_quiz_auswahl_setzen', { p_quiz: quizId, p_auswahl: auswahl })
+export interface QuizZuletzt {
+  titel: string
+  klasse: string
+  anzahl: number
+  zeit: string
+  auswahl: Record<string, string>
+}
+/** Die letzten fünf gespielten Quiz */
+export const quizZuletzt = () => aufrufen<QuizZuletzt[]>('hub_quiz_zuletzt')
 export const quizWeiter = (quizId: string) => aufrufen<void>('hub_quiz_weiter', { p_quiz: quizId })
 export const quizBeenden = (quizId: string) => aufrufen<void>('hub_quiz_beenden', { p_quiz: quizId })
 export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hub_quiz_lehrer_stand', { p_quiz: quizId })

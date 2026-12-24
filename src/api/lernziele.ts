@@ -174,6 +174,10 @@ export const LERNZIELE_VERBEN: Lernziel[] = [
   { id: 've2-bilden', stufe: 2, name: 'Das Präteritum bilden', vorlagen: ['verben2-tippen', 'verben2-geschichte'] },
   { id: 've3-partizip', stufe: 3, name: 'Das Partizip bilden', vorlagen: ['verben3-ge', 'verben3-tippen'] },
   { id: 've3-perfekt', stufe: 3, name: 'Das Perfekt mit «haben» oder «sein» bilden', vorlagen: ['verben3-hilfsverb', 'verben3-satz'] },
+  { id: 've4-zeiten', stufe: 4, name: 'Präsens, Präteritum und Perfekt unterscheiden', vorlagen: ['verben4-sortieren', 'verben4-perfekt'] },
+  { id: 've4-stamm', stufe: 4, name: 'Die Stammformen kennen', vorlagen: ['verben4-stamm', 'verben4-muster'] },
+  { id: 've5-futur', stufe: 5, name: 'Das Futur erkennen und bilden', vorlagen: ['verben5-futur', 'verben5-bilden'] },
+  { id: 've5-plusquam', stufe: 5, name: 'Das Plusquamperfekt verstehen und bilden', vorlagen: ['verben5-zuerst', 'verben5-plusquam'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

@@ -58,7 +58,7 @@ async function speichern() {
     <AppButton text="Anpassen" aria-label="Übungszeiten anpassen" variante="sekundaer" groesse="klein" @click="oeffnen" />
   </HubEinstellZeile>
   <AppModal v-model:offen="offen" titel="Übungszeiten" breite="breit">
-    <p class="leise">Ausserhalb dieser Zeiten ist der Bereich von selbst gesperrt. Wer gerade eine Runde löst, darf sie fertig machen.</p>
+    <p class="leise">Ausserhalb dieser Zeiten ist der Bereich von selbst gesperrt. Wer gerade eine Runde löst, darf sie fertig machen. Nachrichten und das Live-Quiz sind immer offen.</p>
     <form class="zeiten" novalidate @input="fehler = ''" @submit.prevent="speichern">
       <template v-for="b in SPERR_BEREICHE" :key="b">
         <HubEinstellZeile :titel="SPERR_NAME[b]" :text="WAS[b]">

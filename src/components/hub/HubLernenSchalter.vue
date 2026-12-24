@@ -2,14 +2,13 @@
 /* Einstellung «Bereich «Lernen»»: Ohne ihn starten die Kinder direkt bei «Sidequests» */
 import { ref, watch } from 'vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
-import HubWahl, { type Wahl } from './HubWahl.vue'
+import AppToggle from '../ui/AppToggle.vue'
 import { hubLernenLaden, hubLernenSpeichern, type HubKlasse } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 /** Meldet den Stand, damit die übrigen Zeilen zu «Lernen» verschwinden, wenn es aus ist */
 const an = defineModel<boolean>({ required: true })
 
-const OPTIONEN: Wahl[] = [{ id: 'an', label: 'An' }, { id: 'aus', label: 'Aus' }]
 const geladen = ref(false)
 const gespeichert = ref(false)
 const fehler = ref('')
@@ -45,9 +44,9 @@ async function waehlen(neu: boolean) {
 </script>
 
 <template>
-  <HubEinstellZeile v-if="geladen || fehler" titel="Bereich «Lernen»" :text="fehler || (an ? 'Die Kinder wählen auf der Startseite zwischen «Sidequests» und «Lernen».' : 'Die Kinder sehen «Lernen» nicht und starten direkt bei «Sidequests». Ist ein Kind noch in einer Klasse mit «Lernen», sieht es den Bereich weiterhin.')">
+  <HubEinstellZeile v-if="geladen || fehler" titel="Lernen" :text="fehler || (an ? 'Die Kinder sehen auch die Lektionen.' : 'Die Kinder starten direkt bei «Sidequests».')">
     <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
-    <HubWahl v-if="geladen" :model-value="an ? 'an' : 'aus'" :optionen="OPTIONEN" label="Bereich Lernen" @update:model-value="waehlen($event === 'an')" />
+    <AppToggle v-if="geladen" :model-value="an" label="Lernen" ohne-text @update:model-value="waehlen" />
   </HubEinstellZeile>
 </template>
 
