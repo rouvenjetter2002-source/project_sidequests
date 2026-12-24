@@ -55,6 +55,12 @@ import {
   hubSchuelerErstellen,
   hubSchuelerLaden,
   hubSchuelerLoeschen,
+  hubAnfragenLaden,
+  hubAnfragenBeantworten,
+  hubSperrenAnderswoLaden,
+  sperrenAnderswoTexte,
+  type KlassenAnfrage,
+  type SperreAnderswo,
   initialFehler,
   vornameFehler,
   namenListeLesen,
@@ -214,7 +220,7 @@ const fensterTitel = computed(() => {
     case 'viele':
       return `Coins für ${anzahlViele.value} Schüler`
     case 'loeschen':
-      return `${name} löschen?`
+      return kind.value?.konto_bei ? `${name} entfernen?` : `${name} löschen?`
   }
   return ''
 })
@@ -583,12 +589,45 @@ const MENUE: MenuePunkt[] = [
   { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },
   { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
 ]
-/* ENTWURF: Beispieldaten */
-const anfragen = ref([
-  { id: 'a1', vorname: 'Lena', initial: 'M', von: 'M. Keller' },
-  { id: 'a2', vorname: 'Noah', initial: 'S', von: 'M. Keller' },
-  { id: 'a3', vorname: 'Elif', initial: 'K', von: 'M. Keller' },
-])
+/** Das Konto verwaltet eine andere Lehrperson: Name, Passwort und Schüleransicht gibt es nur dort */
+const MENUE_GETEILT: MenuePunkt[] = [
+  { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },
+  { id: 'loeschen', text: 'Aus meinen Klassen entfernen', icon: 'papierkorb', gefahr: true },
+]
+
+/* ---------- Anfragen: Kinder mit bestehendem Konto möchten in diese Klasse ---------- */
+const anfragen = ref<KlassenAnfrage[]>([])
+const anfrageLaeuft = ref(false)
+const anfrageFehler = ref('')
+const sperren = ref<SperreAnderswo[]>([])
+const sperrTexte = computed(() => sperrenAnderswoTexte(sperren.value))
+async function anfragenLaden() {
+  const klasseId = props.klasse.id
+  const [a, s] = await Promise.all([hubAnfragenLaden(klasseId).catch(() => null), hubSperrenAnderswoLaden(klasseId).catch(() => null)])
+  if (klasseId !== props.klasse.id || anfrageLaeuft.value) return
+  if (a) anfragen.value = a
+  if (s) sperren.value = s
+}
+async function anfrageBeantworten(ids: string[], annehmen: boolean) {
+  if (anfrageLaeuft.value) return
+  anfrageLaeuft.value = true
+  anfrageFehler.value = ''
+  try {
+    await hubAnfragenBeantworten(props.klasse.id, ids, annehmen)
+    anfragen.value = anfragen.value.filter((a) => !ids.includes(a.id))
+    if (annehmen) await laden()
+  } catch (e) {
+    anfrageFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    anfrageLaeuft.value = false
+  }
+}
+watch(() => props.klasse.id, () => { anfragen.value = []; sperren.value = []; void anfragenLaden() }, { immediate: true })
+/* Die Kinder geben den Code oft gleichzeitig ein: neue Anfragen erscheinen von selbst */
+let anfragenUhr = 0
+onMounted(() => { anfragenUhr = window.setInterval(() => { if (!document.hidden) void anfragenLaden() }, 10_000) })
+onBeforeUnmount(() => window.clearInterval(anfragenUhr))
+
 const HINZUFUEGEN: MenuePunkt[] = [
   { id: 'neu', text: 'Einzelnen Schüler erstellen', icon: 'plus' },
   { id: 'mehrere', text: 'Mehrere Schüler erstellen', icon: 'gruppe' },
@@ -605,7 +644,12 @@ const HINZUFUEGEN: MenuePunkt[] = [
     </p>
     <HubLaden v-else-if="laedt" text="Schüler werden geladen …" :anzahl="6" />
 
-    <div v-else-if="schueler.length === 0" class="leer">
+    <template v-else>
+    <HubKlassenAnfragen v-if="anfragen.length" :anfragen="anfragen" :laeuft="anfrageLaeuft" @annehmen="(ids) => anfrageBeantworten(ids, true)" @ablehnen="(id) => anfrageBeantworten([id], false)" />
+    <p v-if="anfrageFehler" class="meldung meldung--abstand" role="alert"><AppIcon name="warnung" :size="18" />{{ anfrageFehler }}</p>
+    <p v-for="text in sperrTexte" :key="text" class="sperrhinweis"><AppIcon name="schloss" :size="18" />{{ text }}</p>
+
+    <div v-if="schueler.length === 0" class="leer">
       <h2>Noch keine Schüler in dieser Klasse</h2>
       <p>1. Schüler anlegen · 2. Zugangsdaten verteilen · 3. Kurse einschalten</p>
       <div class="leer__knoepfe">
@@ -621,7 +665,6 @@ const HINZUFUEGEN: MenuePunkt[] = [
         Einige Angaben konnten nicht geladen werden.
         <button type="button" class="nochmal" @click="laden">Nochmals laden</button>
       </p>
-      <HubKlassenAnfragen v-if="anfragen.length" :anfragen="anfragen" @annehmen="(ids) => (anfragen = anfragen.filter((a) => !ids.includes(a.id)))" @ablehnen="(id) => (anfragen = anfragen.filter((a) => a.id !== id))" />
       <div class="leiste">
         <label class="suchfeld">
           <AppIcon name="suche" :size="18" />
@@ -659,6 +702,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
                 <span class="person">
                   <HubNamenKreis :vorname="s.vorname" :initial="s.initial" :farbe="farbeVon(s.id)" />
                   <RouterLink class="person__link" :to="`/lehrperson/klasse/${klasse.id}/kind/${s.id}`" title="Sterne, Runden und Fehler ansehen" @click="merken(s.id)">{{ anzeigename(s) }}</RouterLink>
+                  <span v-if="s.konto_bei" class="leise konto-bei">Konto bei {{ s.konto_bei }}</span>
                 </span>
               </th>
               <td v-if="zugangZeigen" class="mono leise">{{ s.benutzername }}</td>
@@ -667,6 +711,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
                   <span class="mono">{{ s.startpasswort }}</span>
                   <KopierKnopf :text="s.startpasswort" :label="`Passwort von ${anzeigename(s)} kopieren`" />
                 </span>
+                <span v-else-if="s.konto_bei" class="leise">bei {{ s.konto_bei }}</span>
                 <span v-else class="leise" title="Selbst geändert"><span aria-hidden="true">–</span><span class="unsichtbar">selbst geändert</span></span>
               </td>
               <td>
@@ -699,7 +744,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
               </td>
               <td>
                 <span class="aktionen">
-                  <AppMenue :punkte="MENUE" :label="`Weitere Aktionen für ${anzeigename(s)}`" @waehle="oeffne($event as Art, s)" />
+                  <AppMenue :punkte="s.konto_bei ? MENUE_GETEILT : MENUE" :label="`Weitere Aktionen für ${anzeigename(s)}`" @waehle="oeffne($event as Art, s)" />
                 </span>
               </td>
             </tr>
@@ -716,10 +761,12 @@ const HINZUFUEGEN: MenuePunkt[] = [
         <AppButton text="Auswahl aufheben" variante="sekundaer" @click="markiert = []" />
       </div>
     </template>
+    </template>
 
     <AppModal v-model:offen="fensterOffen" :titel="fensterTitel" :breite="art === 'status' ? 'breit' : 'normal'">
       <!-- Neues Kind -->
       <form v-if="art === 'neu'" ref="formular" class="fenster" novalidate @submit.prevent="hinzufuegen">
+        <p class="leise">Hat ein Schüler schon ein Konto bei einer anderen Lehrperson? Dann wählt er in seinem Konto-Menü «Klasse beitreten» und gibt den Code {{ klasse.code }} ein.</p>
         <p v-if="zuletzt" class="erfolg" role="status">
           <AppIcon name="haken" :size="18" />
           <span>
@@ -759,6 +806,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
 
       <!-- Mehrere Kinder auf einmal -->
       <form v-else-if="art === 'mehrere' || art === 'import'" class="fenster" novalidate @submit.prevent="mehrereHinzufuegen">
+        <p class="leise">Hat ein Schüler schon ein Konto bei einer anderen Lehrperson? Dann wählt er in seinem Konto-Menü «Klasse beitreten» und gibt den Code {{ klasse.code }} ein.</p>
         <label v-if="art === 'import'" class="datei">
           <span>Datei wählen (CSV oder Textdatei). In Excel: «Speichern unter» → «CSV».</span>
           <input type="file" accept=".csv,.txt,text/csv,text/plain" @change="dateiLesen" />
@@ -1004,11 +1052,14 @@ const HINZUFUEGEN: MenuePunkt[] = [
       </div>
 
       <div v-else-if="art === 'loeschen' && kind" class="fenster">
-        <p>
-          Möchtest du <strong>{{ anzeigename(kind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden
-          gelöscht. Das kann man nicht rückgängig machen.
+        <p v-if="kind.konto_bei">
+          Möchtest du <strong>{{ anzeigename(kind) }}</strong> aus allen deinen Klassen entfernen? Das Konto bei {{ kind.konto_bei }} bleibt bestehen.
         </p>
-        <p v-if="andereKlassenDesKindes.length" class="warnung" role="status">
+        <p v-else>
+          Möchtest du <strong>{{ anzeigename(kind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden
+          gelöscht. Das kann man nicht rückgängig machen. Ist der Schüler auch bei einer anderen Lehrperson, bleibt das Konto dort bestehen.
+        </p>
+        <p v-if="andereKlassenDesKindes.length && !kind.konto_bei" class="warnung" role="status">
           <AppIcon name="warnung" :size="18" />
           <span>
             Der Schüler ist auch in {{ klassenNamen(andereKlassenDesKindes) }} und wird dort ebenfalls gelöscht. Soll es nur
@@ -1021,7 +1072,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
         </p>
         <div class="knoepfe">
           <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
-          <AppButton :text="laeuft ? 'Einen Moment …' : 'Ja, löschen'" variante="gefahr" :gesperrt="laeuft" @click="loeschen" />
+          <AppButton :text="laeuft ? 'Einen Moment …' : kind.konto_bei ? 'Ja, entfernen' : 'Ja, löschen'" variante="gefahr" :gesperrt="laeuft" @click="loeschen" />
         </div>
       </div>
     </AppModal>
@@ -1206,6 +1257,25 @@ const HINZUFUEGEN: MenuePunkt[] = [
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* Etwas Luft zur Liste darunter */
+.meldung--abstand,
+.sperrhinweis {
+  margin-bottom: var(--abstand-3);
+}
+
+.sperrhinweis {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  margin-top: 0;
+  color: var(--farbe-warn);
+}
+
+.konto-bei {
+  font-size: var(--text-klein);
+  font-weight: normal;
 }
 
 .meldung {

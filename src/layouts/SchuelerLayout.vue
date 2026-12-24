@@ -20,7 +20,7 @@ import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import HandyHinweis from '../components/schueler/HandyHinweis.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import ChatKnopf from '../components/schueler/ChatKnopf.vue'
-import KlasseBeitreten, { type MeineKlasse } from '../components/schueler/KlasseBeitreten.vue'
+import KlasseBeitreten from '../components/schueler/KlasseBeitreten.vue'
 import KontoMenue from '../components/schueler/KontoMenue.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { handyAnzeige, useHandy } from '../composables/handy'
@@ -346,10 +346,7 @@ const hilfeOffen = ref(false)
 watchEffect(() => (chatProbe.value = !chatGesperrt.value && !kind.value && !!start.value && !route.meta.vorschau))
 onBeforeUnmount(() => (chatProbe.value = false))
 const kontoOffen = ref(false)
-/* ENTWURF: Beispieldaten */
 const klasseOffen = ref(false)
-const meineKlassen = ref<MeineKlasse[]>([{ id: '1', name: 'Sek 1a', lehrperson: 'M. Keller', wartet: false }])
-const klasseBeitreten = () => meineKlassen.value.push({ id: '2', name: 'Musik 1a', lehrperson: 'S. Brunner', wartet: true })
 
 /** Schweizer Schreibweise: 12’480 */
 /* In der Vorschau im Editor: ein Beispiel-Kontostand, wie ihn ein Kind hätte */
@@ -429,7 +426,8 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
     </AppModal>
 
     <AppModal v-model:offen="klasseOffen" titel="Klasse beitreten">
-      <KlasseBeitreten :klassen="meineKlassen" @beitreten="klasseBeitreten" />
+      <KlasseBeitreten v-if="kind" />
+      <p v-else>Hier tritt ein Kind mit dem Klassen-Code einer weiteren Klasse bei, auch bei einer anderen Lehrperson. Beim Testen geht das nicht.</p>
     </AppModal>
 
     <!-- Beim Testen gibt es kein echtes Gespräch: Der Knopf erklärt nur, was ein Kind hier sieht -->

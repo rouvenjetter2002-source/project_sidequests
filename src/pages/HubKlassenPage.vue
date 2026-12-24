@@ -354,7 +354,7 @@ async function ohneLoeschen() {
     <AppModal v-model:offen="ohneLoeschenOffen" :titel="ohneLoeschenKind ? `${anzeigename(ohneLoeschenKind)} löschen?` : 'Alle Schüler ohne Klasse löschen?'">
       <div class="fenster-inhalt">
         <p v-if="ohneLoeschenKind">
-          Möchtest du <strong>{{ anzeigename(ohneLoeschenKind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen.
+          Möchtest du <strong>{{ anzeigename(ohneLoeschenKind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen. Ist der Schüler auch bei einer anderen Lehrperson, bleibt das Konto dort bestehen.
         </p>
         <p v-else>
           Möchtest du wirklich alle <strong>{{ kinderText(ohneKlasse.length) }}</strong> ohne Klasse löschen? Ihre Konten und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen.

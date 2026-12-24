@@ -1,22 +1,39 @@
 <script setup lang="ts">
 /* Das Kind tritt mit dem Klassen-Code einer weiteren Klasse bei. Seine Klassen stehen darunter. */
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
-import { codeBereinigen } from '../../api'
-
-export interface MeineKlasse { id: string; name: string; lehrperson: string; /** Die Lehrperson hat noch nicht angenommen */ wartet: boolean }
-defineProps<{ klassen: MeineKlasse[] }>()
-const emit = defineEmits<{ beitreten: [code: string] }>()
+import { klasseBeitreten, meineKlassen, type MeineKlasse } from '../../api'
 
 const code = ref('')
 const fehler = ref('')
-function senden() {
-  const sauber = codeBereinigen(code.value)
-  fehler.value = sauber.length === 6 ? '' : 'Der Klassen-Code hat 6 Zeichen.'
-  if (fehler.value) return
-  emit('beitreten', sauber)
-  code.value = ''
+const laeuft = ref(false)
+const klassen = ref<MeineKlasse[]>([])
+
+async function laden() {
+  klassen.value = await meineKlassen().catch(() => klassen.value)
+}
+/* Nimmt die Lehrperson an, während das Fenster offen ist, sieht es das Kind gleich */
+let uhr = 0
+onMounted(() => {
+  void laden()
+  uhr = window.setInterval(() => { if (!document.hidden && klassen.value.some((k) => k.wartet)) void laden() }, 5_000)
+})
+onBeforeUnmount(() => window.clearInterval(uhr))
+
+async function senden() {
+  if (laeuft.value) return
+  laeuft.value = true
+  fehler.value = ''
+  try {
+    await klasseBeitreten(code.value)
+    code.value = ''
+    await laden()
+  } catch (e) {
+    fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    laeuft.value = false
+  }
 }
 </script>
 
@@ -24,11 +41,11 @@ function senden() {
   <div class="beitreten">
     <form class="formular" novalidate @submit.prevent="senden">
       <AppInput v-model="code" label="Klassen-Code" platzhalter="K7F3QA" :fehler="fehler || undefined" class="code" pflicht />
-      <AppButton text="Beitreten" typ="submit" />
+      <AppButton :text="laeuft ? 'Einen Moment …' : 'Beitreten'" typ="submit" :gesperrt="laeuft" />
     </form>
-    <section aria-labelledby="meine-klassen">
+    <section v-if="klassen.length" aria-labelledby="meine-klassen">
       <h3 id="meine-klassen">Deine Klassen</h3>
-      <ul>
+      <ul aria-live="polite">
         <li v-for="k in klassen" :key="k.id">
           <span class="klasse"><strong>{{ k.name }}</strong><span class="leise">{{ k.lehrperson }}</span></span>
           <span v-if="k.wartet" class="wartet">Wartet auf Lehrperson</span>
