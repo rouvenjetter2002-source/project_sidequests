@@ -16,7 +16,7 @@ export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.',
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
-      /** Satz über den Körben, die gefragten Wörter sind markiert. hilfe: kurze Erklärung pro Korb. fragen: Tipp, wenn eine Karte falsch in diesem Korb liegt */ satz?: { t: string; an?: boolean; nr?: number }[]; hilfe?: string[]; fragen?: string[]; /** Eigener Tipp pro Karte, wenn sie falsch liegt */ tipps?: string[]; /** Farbe der markierten Wörter (sonst Pronomen) */ farbe?: 5 }
+      /** Satz über den Körben, die gefragten Wörter sind markiert. hilfe: kurze Erklärung pro Korb. fragen: Tipp, wenn eine Karte falsch in diesem Korb liegt */ satz?: { t: string; an?: boolean; nr?: number }[]; hilfe?: string[]; fragen?: string[]; /** Eigener Tipp pro Karte, wenn sie falsch liegt */ tipps?: string[]; /** Zwei Paare bilden: Welches Paar in welchem Korb liegt, ist egal */ paare?: boolean; /** Farbe der markierten Wörter (sonst Pronomen) */ farbe?: 5 }
   /** reihe: Zeilen mit Formen, «□» ist die Lücke */
   | { art: 'sForm'; reihe: string[]; /** Dieses Wort ist unterstrichen */ unter?: string; /** Der erste Buchstabe steht schon da */ anfang?: string; richtig: string[]; fehler: { wert: string; text: string }[]; schwach?: string; tipp: string; /** Gross- und Kleinschreibung zählt */ genau?: boolean }
   /** Ein Satz auf Wortkarten. richtig: pro Wort '0' Nomen, '1' Verb, '2' Adjektiv oder '' (bleibt weiss). farben: Damit darf man malen (nur eine: ohne Farbwahl).
@@ -154,9 +154,18 @@ function formTipp(s: FallSpiel, i: number, ein: string): string {
   return `Lies laut: «${fuelle(s.satz, [s.satz.startsWith('□') ? mitGross(e) : e])}» Klingt das richtig?`
 }
 
+/** Zwei Paare: Es zählt nur, was zusammen im gleichen Korb liegt */
+function pruefePaare(s: Extract<SpracheSpiel, { art: 'sKoerbe' }>, ein: string[], nein: (rueck: string, marken: SpielMarke[]) => SpielPruefung, gut: SpielPruefung): SpielPruefung {
+  const in0 = s.karten.map((_, i) => i).filter((i) => ein[i] === '0'), in1 = s.karten.map((_, i) => i).filter((i) => ein[i] === '1')
+  if (in0.length !== 2 || in1.length !== 2) return nein('In jeden Korb gehören genau zwei Karten.', ein.map((): SpielMarke => ''))
+  const [a, b] = in0
+  if (s.richtig[a] === s.richtig[b]) return gut
+  return nein(`«${s.karten[a]}» und «${s.karten[b]}» bedeuten nicht das Gleiche. Welches Wort passt zu «${s.karten[a]}»?`, ein.map((_, i): SpielMarke => (i === a || i === b ? 'fast' : '')))
+}
 export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
   const nein = (rueck: string, marken: SpielMarke[]): SpielPruefung => ({ richtig: false, rueck, marken })
   const gut: SpielPruefung = { richtig: true, rueck: '', marken: ein.map((): SpielMarke => 'richtig') }
+  if (s.art === 'sKoerbe' && s.paare) return pruefePaare(s, ein, nein, gut)
   if (s.art === 'sKoerbe') {
     const weg = s.richtig.map((r, i) => ein[i] !== String(r))
     const n = weg.filter(Boolean).length
