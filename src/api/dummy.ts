@@ -1086,9 +1086,15 @@ export const dummyApi: Api = {
       if (t) {
         t.anzahl += 1
         t.proSchwierigkeit[s] += 1
-      } else typen.set(v, { proSchwierigkeit: [s === 0 ? 1 : 0, s === 1 ? 1 : 0, s === 2 ? 1 : 0], vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId, ohneLevel: a.ohneLevel })
+      } else {
+        const thema = themen.find((t) => t.id === a.themaId)
+        const fachId = thema?.fachId ?? 'mathe'
+        typen.set(v, { proSchwierigkeit: [s === 0 ? 1 : 0, s === 1 ? 1 : 0, s === 2 ? 1 : 0], vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId, fachName: faecher.find((f) => f.id === fachId)?.name ?? fachId, themaId: a.themaId, themaName: thema?.name ?? a.themaId, ohneLevel: a.ohneLevel })
+      }
     }
-    return kopie([...typen.values()])
+    /* Kurse und Themen in derselben Reihenfolge wie in den Kursen */
+    const platz = new Map(themen.map((t, i) => [t.id, i]))
+    return kopie([...typen.values()].sort((a, b) => (platz.get(a.themaId) ?? themen.length) - (platz.get(b.themaId) ?? themen.length)))
   },
   getLernzielUebersicht: (schuelerId, fachId) => {
     const s = schueler.find((x) => x.id === schuelerId)

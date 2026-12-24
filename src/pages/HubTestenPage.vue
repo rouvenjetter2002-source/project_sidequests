@@ -11,10 +11,13 @@ import AppIcon from '../icons/AppIcon.vue'
 
 const router = useRouter()
 const kinder = ref<BeispielKind[]>([])
+const themaNamen = ref(new Map<string, string>())
 
 onMounted(async () => {
   kinder.value = await api.getBeispielKinder()
   typen.value = await api.getAufgabenTypen()
+  const themen = await Promise.all([...new Set(LEKTIONEN.map((l) => l.fachId))].map((f) => api.getThemen(f)))
+  themaNamen.value = new Map(themen.flat().map((t) => [t.id, t.name]))
   /* Ohne Prüfstand bleibt die Seite brauchbar; der Aufgaben-Prüfer meldet den Fehler */
   stand.value = await pruefstandLaden().catch(() => null)
 })
@@ -23,6 +26,17 @@ onMounted(async () => {
 const typen = ref<AufgabenTyp[]>([])
 const stand = ref<PruefEintrag[] | null>(null)
 const geprueft = computed(() => typen.value.filter((t) => typStand(t, stand.value ?? []).fertig).length)
+/** Pro Kurs die Themen mit Aufgaben und wie weit sie geprüft sind */
+const kurse = computed(() =>
+  [...new Map(typen.value.map((t) => [t.fachId, t.fachName]))].map(([id, name]) => ({
+    id,
+    name,
+    themen: [...new Map(typen.value.filter((t) => t.fachId === id).map((t) => [t.themaId, t.themaName]))].map(([themaId, thema]) => {
+      const liste = typen.value.filter((t) => t.themaId === themaId)
+      return { id: themaId, name: thema, gesamt: liste.length, fertig: liste.filter((t) => typStand(t, stand.value ?? []).fertig).length }
+    }),
+  })),
+)
 const notizen = computed(() => (stand.value ?? []).filter((e) => !e.passt).length)
 
 /** «Neu angemeldet» (Kind 8) und «Lehrperson» beginnen jedes Mal ganz von vorn: nichts bleibt gespeichert */
@@ -44,26 +58,17 @@ async function oeffneLektion(lektion: string, niveau: 'leicht' | 'mittel' | 'sch
   testSchuelerId.value = '8'
   router.push(`/schueler/lernen/${lektion}/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
 }
-const LEKTIONEN_TESTEN: { stufe: string; lektionen: { id: string; name: string }[] }[] = [
-  {
-    stufe: '1. Sek',
-    lektionen: [
-      { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
-      { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
-      { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
-      { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
-      { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
-    ],
-  },
-  {
-    stufe: '2. Sek',
-    lektionen: [
-      { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen' },
-      { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen' },
-      { id: 'm6-9-mehrere-buchstaben', name: 'Terme mit mehreren Buchstaben' },
-    ],
-  },
-]
+/** Alle Lektionen, auch die noch nicht freigegebenen: nach Thema, darin nach Klasse */
+const lektionsThemen = computed(() =>
+  [...new Set(LEKTIONEN.filter((l) => !l.ersetzt).map((l) => l.themaId))].map((themaId) => {
+    const liste = LEKTIONEN.filter((l) => !l.ersetzt && l.themaId === themaId)
+    return {
+      themaId,
+      name: themaNamen.value.get(themaId) ?? '',
+      klassen: [...new Set(liste.map((l) => l.klasse))].map((klasse) => ({ klasse, lektionen: liste.filter((l) => l.klasse === klasse) })),
+    }
+  }),
+)
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const lektionPunkte = (id: string, n: (typeof NIVEAUS)[number]) => [
   { id: '0', text: 'Ganze Lektion' },
@@ -81,15 +86,21 @@ async function verlaufZuruecksetzen() {
   <section class="testen">
     <h1>Seite testen</h1>
 
-    <h2>Aufgaben prüfen</h2>
-    <div class="flaeche pruefen">
-      <div>
-        <strong>{{ stand ? `${geprueft} von ${typen.length} Aufgabentypen geprüft` : 'Jede Aufgabe ansehen, wie ein Kind sie sieht' }}</strong>
-        <p class="leise">Mit Lösung, Rückmeldungen und Hinweisen daneben</p>
-      </div>
-      <span v-if="stand" class="balken" aria-hidden="true"><span :style="{ width: `${typen.length ? (geprueft / typen.length) * 100 : 0}%` }" /></span>
+    <div class="titelzeile">
+      <h2>Aufgaben prüfen</h2>
       <span v-if="notizen" class="notizen">{{ notizen === 1 ? '1 offene Notiz' : `${notizen} offene Notizen` }}</span>
-      <AppButton :text="stand?.length ? 'Weiter prüfen' : 'Prüfen'" class="rechts" @click="router.push('/lehrperson/testen/pruefen')" />
+      <span v-if="stand" class="leise gesamt">{{ geprueft }} von {{ typen.length }} Aufgabentypen geprüft</span>
+      <AppButton :text="stand?.length ? 'Weiter prüfen' : 'Prüfen'" groesse="klein" @click="router.push('/lehrperson/testen/pruefen')" />
+    </div>
+    <div class="kurse">
+      <section v-for="k in kurse" :key="k.id" class="flaeche kurs">
+        <h3>{{ k.name }}</h3>
+        <RouterLink v-for="t in k.themen" :key="t.id" :to="{ path: '/lehrperson/testen/pruefen', query: { thema: t.id } }" class="thema">
+          <span class="thema__name">{{ t.name }}</span>
+          <span class="balken" aria-hidden="true"><span :style="{ width: `${(t.fertig / t.gesamt) * 100}%` }" /></span>
+          <span class="thema__zahl">{{ t.fertig }} von {{ t.gesamt }}</span>
+        </RouterLink>
+      </section>
     </div>
 
     <div class="titelzeile">
@@ -107,17 +118,21 @@ async function verlaufZuruecksetzen() {
       </button>
     </div>
 
-    <template v-for="g in LEKTIONEN_TESTEN" :key="g.stufe">
-      <h2>Lektionen {{ g.stufe }}</h2>
-      <ul class="lektionen">
-        <li v-for="l in g.lektionen" :key="l.id" class="flaeche lektion">
-          <strong>{{ l.name }}</strong>
-          <div class="niveaus">
-            <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(l.id, n)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
-          </div>
-        </li>
-      </ul>
-    </template>
+    <h2>Lektionen</h2>
+    <section v-for="t in lektionsThemen" :key="t.themaId" class="flaeche lektionsthema">
+      <h3>{{ t.name }}</h3>
+      <div v-for="g in t.klassen" :key="g.klasse" class="klassenstufe">
+        <h4>{{ g.klasse }}</h4>
+        <ul class="lektionen">
+          <li v-for="l in g.lektionen" :key="l.id" class="lektion">
+            <strong>{{ l.name }}</strong>
+            <div class="niveaus">
+              <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(l.id, n)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -147,7 +162,6 @@ p {
   background: var(--flaeche-verlauf);
 }
 
-.pruefen,
 .titelzeile,
 .niveaus {
   display: flex;
@@ -156,17 +170,8 @@ p {
   gap: var(--abstand-3) var(--abstand-4);
 }
 
-.pruefen {
-  padding: var(--abstand-4) var(--abstand-5);
-}
-
-.rechts {
-  margin-left: auto;
-}
-
 .balken {
-  flex: 1;
-  min-width: var(--pruefer-balken);
+  width: var(--pruefer-balken);
   height: var(--abstand-2);
   overflow: hidden;
   border-radius: var(--radius-rund);
@@ -225,11 +230,77 @@ p {
   margin: 0 auto 0 0;
 }
 
+.kurse {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--klassenkarte-breite), 1fr));
+  align-items: start;
+  gap: var(--abstand-3);
+}
+
+.kurs,
+.lektionsthema {
+  padding: var(--abstand-4) var(--abstand-5);
+}
+
+.lektionsthema + .lektionsthema {
+  margin-top: var(--abstand-3);
+}
+
+h3,
+h4 {
+  margin: 0;
+}
+
+h4 {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.thema {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  min-height: var(--hoehe-bedienelement-klein);
+  margin-inline: calc(-1 * var(--abstand-2));
+  padding: 0 var(--abstand-2);
+  border-radius: var(--radius-klein);
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+.kurs h3 {
+  margin-bottom: var(--abstand-2);
+}
+
+.thema:hover {
+  background: var(--farbe-zeile-hover);
+}
+
+.thema:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.thema__name {
+  flex: 1;
+}
+
+.thema__zahl {
+  min-width: 4.5rem;
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  text-align: right;
+}
+
+.klassenstufe {
+  margin-top: var(--abstand-4);
+}
+
 .lektionen {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--klassenkarte-breite), 1fr));
-  gap: var(--abstand-3);
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--abstand-4) var(--abstand-5);
+  margin: var(--abstand-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -237,12 +308,17 @@ p {
 .lektion {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--abstand-3);
-  padding: var(--abstand-4) var(--abstand-5);
+  gap: var(--abstand-2);
 }
 
 .niveaus {
   gap: var(--abstand-2);
+}
+
+@media (max-width: 760px) {
+  .gesamt,
+  .thema .balken {
+    display: none;
+  }
 }
 </style>
