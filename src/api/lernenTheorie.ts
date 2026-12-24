@@ -8,6 +8,7 @@ import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
+import { anbau, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
 import { aufgeloest, geldSchilder, klammerTerm, MERKSATZ_KLAMMER, packungBild, type PackungBild } from './lernenSek2L3Klammer'
 import { geordnet, merksatzFassen, stabBild, stabTerm, type Stab, type StabBild } from './lernenSek2L3Fassen'
@@ -50,6 +51,8 @@ export type TheorieBild =
   | WuerfelBild
   /** Einzelne Murmeln und Säcke mit gleich vielen Murmeln */
   | MurmelBild | KorbBild | StabBild | PackungBild
+  /** Figur mit rechten Winkeln und angeschriebenen Seiten */
+  | FigurBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1065,6 +1068,39 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+/** Umfang: ein Garten mit Zaun, danach liegt ein Beet direkt daneben */
+function umfangGarten(h: number): Theorie {
+  const garten = (mehr: Parameters<typeof rechteck>[2] = {}) => rechteck('n', h, { feld: 8 + h, ...mehr }), beide = (mehr: Parameters<typeof anbau>[4] = {}) => anbau('n', h, h, h, mehr)
+  const alle = { 0: true, 1: true, 2: true, 3: true } as const, t1 = umfangTerm(garten().ecken, 'n'), t2 = umfangTerm(beide().ecken, 'n'), lang = `n+${h}`
+  return {
+    bildText: 'Ein Garten mit angeschriebenen Seiten, später mit einem Beet daneben',
+    schritte: [
+      { text: `Dieser Garten ist n Meter lang und ${h} Meter breit. Rundherum kommt ein Zaun.`, bild: garten() },
+      { text: 'Für den Zaun gehst du einmal um den ganzen Garten herum. Dieser Weg heisst Umfang.', bild: garten({ schrift: alle, hell: [0, 1, 2, 3] }), tafel: [`Umfang: n+${h}+n+${h}`] },
+      { text: 'Die langen Seiten sind gleich lang.', bild: garten({ schrift: alle, hell: [0, 2] }), tafel: [`Umfang: n+${h}+n+${h}`],
+        frage: term('Beide langen Seiten zusammen sind ', '2n', ' Meter lang.', 'Zähle n und n zusammen.', 'Ja, n kommt zweimal vor.'), geloest: { tafel: [`Umfang: n+${h}+n+${h}`, 'n+n = 2n'] } },
+      { text: `Die kurzen Seiten sind zusammen ${2 * h} Meter lang. So heisst der Umfang kurz ${t1}.`, bild: garten({ schrift: alle, hell: [1, 3] }), tafel: [`Umfang: n+${h}+n+${h}`, `kurz: ${t1}`] },
+      { text: `Jetzt liegt ein Beet direkt daneben, ein Quadrat mit der Seite ${h}. Der Zaun kommt um beides zusammen.`, bild: beide({ schrift: { 2: true, 3: true, 4: true, 5: true } }),
+        frage: term('Garten und Beet zusammen sind ', lang, ' Meter lang.', 'Der Garten ist n Meter lang. Wie viele Meter kommen dazu?', 'Genau, beide Längen zusammen.'), geloest: { tafel: [`ganze Länge: ${lang}`] } },
+      { text: 'Zwischen Garten und Beet braucht es keinen Zaun. Diese Linie liegt im Innern und zählt nicht.', bild: beide({ schrift: { 2: true, 3: true, 4: true, 5: true }, hell: [6] }), tafel: [`ganze Länge: ${lang}`] },
+      { text: `Am Rand liegen zwei Seiten mit ${lang} und zwei Seiten mit ${h}.`, bild: beide({ schrift: { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true }, hell: [0, 1, 2, 3, 4, 5] }), tafel: [`ganze Länge: ${lang}`, `Umfang: 2(${lang})+${2 * h} = ${t2}`] },
+    ],
+    merke: MERKSATZ_UMFANG,
+    plakat: {
+      bilder: [{ bild: beide({ schrift: { 0: true, 1: true, 2: true, 3: true, 4: true, 5: true }, hell: [0, 1, 2, 3, 4, 5], term: `Umfang: ${t2}` }) }],
+      schritte: [
+        { text: 'Geh einmal ganz rundherum. Zähle jede Seite am Rand genau einmal.', rechnung: `n+${h}+${h}+${h}+n+${h}` },
+        { text: 'Fasse zusammen: zuerst alle n, dann alle Zahlen.', rechnung: t2 },
+        { text: 'Fehlt eine Länge, vergleichst du mit der Seite gegenüber.', rechnung: `n und ${h}: ${lang}` },
+      ],
+      spaeter: [{ text: 'Fehlt bei einem Rechteck eine Ecke, bleibt der Umfang gleich.' }],
+      fehler: [
+        { nein: `Nur zwei Seiten zählen: ${teil(1, h, 'n')}.`, ja: `Beim Rechteck kommt jede Länge zweimal vor: ${t1}.` },
+        { nein: 'Die Linie zwischen Garten und Beet mitzählen.', ja: 'Sie liegt im Innern. Nur der Rand zählt.' },
+      ],
+    },
+  }
+}
 function klammern(k: number, p: number, q: number): Theorie {
   const auf = [{ k, z: [p, q, 0] as [number, number, number], kl: true }], mit = klammerTerm(auf), ohne = aufgeloest(auf), P = (mehr: Partial<PackungBild> = {}) => packungBild(k, p, q, mehr)
   const G = (term: string | undefined, a = 'a', b = 'b'): PackungBild => ({ art: 'packungen', anzahl: 0, innen: [], term, geld: geldSchilder(10, a, b) })
@@ -1242,6 +1278,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Warum braucht es zwei Buchstaben?', erarbeiten: 2, bauen: (s, n) => { const k = s.term!.aufgaben[0]; return zweiBuchstaben(...(k.art === 'legen' ? k.ziel : [2, 3] as [number, number]), n) } },
     'schritt-3': { titel: 'Was darf ich zusammenzählen?', erarbeiten: 2, bauen: (s, n) => { const b = s.term!.aufgaben[0].bild; return gleicheFassen(b.art === 'staebe' ? b.staebe : ['a', 'b', 'a', 'b'], n) } },
     'schritt-4': { titel: 'Was macht das Minus vor der Klammer?', erarbeiten: 2, bauen: (s) => { const b = s.term!.aufgaben[0].bild; return b.art === 'packungen' ? klammern(b.anzahl, b.innen.filter((x) => x === 'a').length, b.innen.filter((x) => x === 'b').length) : klammern(2, 2, 1) } },
+  },
+  'm6-10-flaechen-volumen': {
+    'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
