@@ -2,9 +2,9 @@
   Spielregeln zu «Flächen und Umfang»: Start, Lösung, Text und Prüfung der Handlungen
   (Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen, Rechteck aufziehen, Zahlen berechnen,
   Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen).
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe6.ts.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe7.ts.
 */
-import { alsText, ausText, dreieck, flaeche, hatLoch, istRechteck, masse, stuecke, umfang, verbunden, glatt, PI, type FFigur, type FKreis, type FSkizze, type FTeppich, type Z } from './flaechenFigur'
+import { alsText, ausText, dreieck, flaeche, hatLoch, istRechteck, masse, stuecke, umfang, verbunden, glatt, PI, type FFigur, type FKreis, type FSkizze, type FTeppich, type FZusammen, type Z } from './flaechenFigur'
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export interface FZiel { umfang: number; /** So viele Kästchen */ anzahl?: number; rechteck?: boolean; /** Eine Seite des Rechtecks */ seite?: number }
@@ -23,7 +23,7 @@ export type FlaechenSpiel =
   /** Rechtecke aufziehen, eines pro Wunsch. Eine Eingabe ist «x,y,Breite,Höhe» */
   | { art: 'fZiehen'; b: number; h: number; ziele: FWunsch[]; loesung: string[] }
   /** Zahlen eintippen, auch Dezimalzahlen. «fehler»: typische Eingaben (null: beliebig) mit ihrem Tipp, «tipps»: ein Tipp pro Feld */
-  | { art: 'fRechnen'; plan?: FPlan; skizze?: FSkizze; kreis?: FKreis; felder: { name: string; wert: number; einheit: string; /** Aufgabe mit 3.14: So viel gibt es mit der π-Taste. Dann zählen auch gerundete Zahlen */ genau?: number }[]; fehler: { werte: (number | null)[]; text: string }[]; tipps: string[]; tipp: string }
+  | { art: 'fRechnen'; plan?: FPlan; skizze?: FSkizze; kreis?: FKreis; zusammen?: FZusammen; felder: { name: string; wert: number; einheit: string; /** Aufgabe mit 3.14: So viel gibt es mit der π-Taste. Dann zählen auch gerundete Zahlen */ genau?: number }[]; fehler: { werte: (number | null)[]; text: string }[]; tipps: string[]; tipp: string }
   /** Die Figur mit Schnitten in Rechtecke teilen, dann die Fläche eintippen. Eingaben: Schnitte, Zahl */
   | { art: 'fSchnitt'; figur: Z[]; lab: FSkizze['lab']; netz: boolean; loesung: string; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
   /** Vorher und nachher: Umfang und Fläche werden kleiner, bleiben gleich oder werden grösser */
@@ -48,6 +48,25 @@ export type FlaechenSpiel =
   | { art: 'fSchneiden'; r: number; einheit: string; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
   /** Zwei Angebote mit je n Pizzas vom Durchmesser d. Eingaben: Fläche A, Fläche B, das grössere Angebot */
   | { art: 'fPizza'; a: { n: number; d: number }; b: { n: number; d: number } }
+  /** Gehege aus «zaun» Metern Zaun: an der Ecke ziehen (Hilfe, wird nicht geprüft), dann die grösste Fläche eintippen. Eingaben: Breite, Zahl */
+  | { art: 'fGehege'; zaun: number; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
+  /** Rechtecke angeben, bei denen eine Behauptung stimmt («ja») oder nicht stimmt («nein»). Jedes passende Beispiel zählt. Eingaben: je Länge und Breite */
+  | { art: 'fBeispiel'; regel: FRegel; ziele: ('ja' | 'nein')[]; loesung: string[] }
+
+/** Behauptung über Rechtecke: Ist «was» gleich «ist», dann ist die andere Grösse grösser, kleiner oder gleich «zahl» */
+export interface FRegel { was: 'umfang' | 'flaeche'; ist: number; dann: '>' | '<' | '='; zahl: number }
+const gleichViel = (a: number, b: number) => Math.abs(a - b) < 1e-6
+/** Umfang und Fläche in der Reihenfolge der Behauptung */
+const messwerte = (r: FRegel, l: number, b: number) => (r.was === 'umfang' ? [2 * (l + b), l * b] : [l * b, 2 * (l + b)])
+export const regelStimmt = (r: FRegel, l: number, b: number) => { const w = messwerte(r, l, b)[1]; return gleichViel(w, r.zahl) ? r.dann === '=' : r.dann === '>' ? w > r.zahl : r.dann === '<' && w < r.zahl }
+/** Was an einem Beispiel noch nicht passt, oder nichts */
+function beispielFehler(r: FRegel, ziel: 'ja' | 'nein', l: number, b: number): string | null {
+  const name = r.was === 'umfang' ? 'Umfang' : 'Fläche'
+  if (!(l > 0 && b > 0)) return 'Jede Seite muss länger als 0 cm sein.'
+  if (!gleichViel(messwerte(r, l, b)[0], r.ist)) return r.was === 'umfang' && gleichViel(l + b, r.ist) ? 'Zum Umfang gehören alle vier Seiten. Du hast nur zwei gezählt.' : `Dieses Rechteck hat nicht ${r.was === 'umfang' ? 'den verlangten Umfang' : 'die verlangte Fläche'}.`
+  if (regelStimmt(r, l, b) === (ziel === 'ja')) return null
+  return `${r.was === 'umfang' ? 'Der' : 'Die'} ${name} passt. Bei diesem Rechteck stimmt die Behauptung aber${ziel === 'ja' ? ' nicht' : ''}.`
+}
 
 export const PIZZA_WAHL = ['A', 'B', 'gleich'] as const
 /** Fläche eines Angebots, mit 3.14 gerechnet */
@@ -67,7 +86,7 @@ export const alsZahl = (t = '') => (/^\d+([.,]\d+)?$/.test(t.trim()) ? Number(t.
 export const gezogen = (t = ''): { x: number; y: number; b: number; h: number } | null => { const [x, y, b, h] = t.split(',').map(Number); return t && b > 0 && h > 0 ? { x, y, b, h } : null }
 
 export function spielStartF(s: FlaechenSpiel): string[] {
-  return s.art === 'fSchnitt' || s.art === 'fSchere' || s.art === 'fSchieben' || s.art === 'fTrapez' || s.art === 'fRad' || s.art === 'fSchneiden' ? ['', ''] : s.art === 'fPizza' || (s.art === 'fInsel' && s.farbig) ? ['', '', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
+  return s.art === 'fSchnitt' || s.art === 'fSchere' || s.art === 'fSchieben' || s.art === 'fTrapez' || s.art === 'fRad' || s.art === 'fSchneiden' ? ['', ''] : s.art === 'fGehege' ? ['1', ''] : s.art === 'fBeispiel' ? s.ziele.flatMap(() => ['', '']) : s.art === 'fPizza' || (s.art === 'fInsel' && s.farbig) ? ['', '', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungF(s: FlaechenSpiel): string[] {
   switch (s.art) {
@@ -86,11 +105,13 @@ export function spielLoesungF(s: FlaechenSpiel): string[] {
     case 'fSchneiden': return ['32', String(s.wert)]
     case 'fPizza': { const a = pizzaFlaeche(s.a), b = pizzaFlaeche(s.b); return [String(a), String(b), a > b ? 'A' : a < b ? 'B' : 'gleich'] }
     case 'fTrapez': return ['0,0', String(s.wert)]
+    case 'fGehege': return [String(Math.floor(s.zaun / 4)), String(s.wert)]
+    case 'fBeispiel': return [...s.loesung]
     case 'fGrund': return [String(s.wert)]
     case 'fInsel': return s.farbig ? [s.ganz.length, s.teil.length, s.wert].map(String) : [String(s.wert)]
   }
 }
-export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || s.art === 'fGrund' || s.art === 'fInsel' || ((s.art === 'fSchnitt' || s.art === 'fSchieben' || s.art === 'fTrapez' || s.art === 'fRad' || s.art === 'fSchneiden') && i === 1) || (s.art === 'fPizza' && i < 2) ? !Number.isNaN(alsZahl(x)) : x !== ''))
+export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || s.art === 'fGrund' || s.art === 'fInsel' || s.art === 'fBeispiel' || ((s.art === 'fGehege' || s.art === 'fSchnitt' || s.art === 'fSchieben' || s.art === 'fTrapez' || s.art === 'fRad' || s.art === 'fSchneiden') && i === 1) || (s.art === 'fPizza' && i < 2) ? !Number.isNaN(alsZahl(x)) : x !== ''))
 export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
   switch (s.art) {
     case 'fZahl': return `${ein[0]} ${s.einheit}`
@@ -106,6 +127,8 @@ export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
     case 'fRad': return `Rad abgerollt, Umfang ${ein[1]} ${s.einheit}`
     case 'fSchneiden': return `${ein[0]} Stücke, Fläche ${ein[1]} ${s.einheit}²`
     case 'fPizza': return `A: ${ein[0]} cm², B: ${ein[1]} cm², ${ein[2] === 'gleich' ? 'beide gleich viel' : `mehr bei Angebot ${ein[2]}`}`
+    case 'fGehege': return `Fläche ${ein[1]} m²`
+    case 'fBeispiel': return s.ziele.map((z, i) => `${s.ziele.length > 1 ? (z === 'ja' ? 'stimmt: ' : 'stimmt nicht: ') : ''}${ein[2 * i]} cm und ${ein[2 * i + 1]} cm`).join(', ')
     case 'fLinie': return `Linie ${Number(ein[0]) + 1}`
     case 'fEcke': { const [x, y] = ein[0].split(',').map(Number); return `C bei (${x}, ${s.h - y})` }
     case 'fSchere': return `Umfang: ${ein[0]}, Fläche: ${ein[1]}`
@@ -223,6 +246,12 @@ export function pruefeSpielF(s: FlaechenSpiel, ein: string[]): SpielPruefung {
       const rueck = x.n > 1 && fastGleich(w, wert[i] / x.n) ? `Das ist erst eine Pizza von ${name}.` : fastGleich(w, wert[i] * 4) || (x.n > 1 && fastGleich(w, (wert[i] * 4) / x.n)) ? `${x.d} cm ist der Durchmesser. Für die Fläche brauchst du den Radius.`
         : fastGleich(w, x.n * x.d * PI) || fastGleich(w, x.d * PI) ? 'Das ist der Umfang. Gesucht ist die Fläche.' : `Die Fläche von ${name} stimmt noch nicht. Beginne mit dem Radius von einer Pizza.`
       return { richtig: false, marken, rueck }
+    }
+    case 'fGehege': { const w = alsZahl(ein[1]); return w === s.wert ? gut : falsch(s.fehler.find((f) => f.wert === w)?.text ?? s.tipp, 1) }
+    case 'fBeispiel': {
+      const l = s.ziele.map((z, i) => beispielFehler(s.regel, z, alsZahl(ein[2 * i]), alsZahl(ein[2 * i + 1]))), i = l.findIndex(Boolean)
+      if (i < 0) return gut
+      return { richtig: false, rueck: `${s.ziele.length > 1 ? (s.ziele[i] === 'ja' ? 'Beispiel «stimmt»: ' : 'Beispiel «stimmt nicht»: ') : ''}${l[i]}`, marken: ein.map((_, n): SpielMarke => (!l[Math.floor(n / 2)] ? 'richtig' : Math.floor(n / 2) === i ? 'fast' : '')) }
     }
     case 'fLinie': return ein[0] === String(s.richtig) ? gut : falsch(s.linien[Number(ein[0] || -1)]?.tipp ?? 'Tippe eine Linie an.', 0)
     case 'fEcke': {

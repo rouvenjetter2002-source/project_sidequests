@@ -1,6 +1,6 @@
 /* Gemeinsame Helfer für die Aufgaben zu «Flächen und Umfang». */
 import type { ErkKarte } from './erklaerungKarte'
-import type { FFigur, FKreis, FSkizze, FTeppich, Z } from './flaechenFigur'
+import type { FFigur, FKreis, FSkizze, FTeppich, FZusammen, Z } from './flaechenFigur'
 import type { FlaechenSpiel } from './flaechenSpiel'
 import { sammle as wuerfle, von } from './grundStufe1'
 import type { Schwierigkeit } from './types'
@@ -67,6 +67,7 @@ export type FBild =
   | { art: 'schnipp'; vorher: Z[]; nachher: Z[]; zeigt: 'alt' | 'neu' | 'flaeche' }
   | FBild4
   | { art: 'kreis'; k: FKreis }
+  | { art: 'zusammen'; z: FZusammen }
 
 /** Vier Bilder zur Auswahl (gewöhnliche Aufgabe mit Antworten) */
 export interface FWahl { muster: FFigur; figuren: { f: FFigur; text: string }[]; richtig: number; tipp: string }

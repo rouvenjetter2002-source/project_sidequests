@@ -12,7 +12,9 @@ import FlaechenFigur from './FlaechenFigur.vue'
 import FlaechenLinien from './FlaechenLinien.vue'
 import FlaechenGrund from './FlaechenGrund.vue'
 import FlaechenKreis from './FlaechenKreis.vue'
+import FlaechenGehege from './FlaechenGehege.vue'
 import KreisBild from './KreisBild.vue'
+import ZusammenhangBild from './ZusammenhangBild.vue'
 import FlaechenSkizze from './FlaechenSkizze.vue'
 
 const props = defineProps<{ spiel: FlaechenSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -235,6 +237,7 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
     <template v-else-if="s.art === 'fRechnen'">
       <FlaechenSkizze v-if="s.skizze" :skizze="s.skizze" />
       <KreisBild v-if="s.kreis" :bild="s.kreis" :t="0" />
+      <ZusammenhangBild v-if="s.zusammen" :bild="s.zusammen" :t="0" />
       <svg v-if="plan" class="fs-plan" :viewBox="`-64 -40 ${plan.bb + 128} ${plan.hh + 52}`" :style="{ '--b': plan.bb + 128 }" role="img" :aria-label="plan.riss ? 'Zerrissener Plan, rechts fehlt ein Stück' : plan.loch ? 'Rahmen mit Öffnung' : 'Plan mit Länge und Breite'">
         <path :d="plan.flaeche" class="fs-planinnen" /><path v-if="plan.netz" :d="plan.netz" class="fs-plannetz" /><path :d="plan.umriss" class="fs-planrand" />
         <text v-if="plan.tb" :x="plan.bb / 2" y="-14">{{ plan.tb }}</text><text v-if="plan.th" x="-34" :y="plan.hh / 2 + 7">{{ plan.th }}</text><text v-if="plan.innen" :x="plan.bb / 2" :y="plan.hh / 2 + 8">{{ plan.innen }}</text>
@@ -273,6 +276,18 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
     <template v-else-if="s.art === 'fRad' || s.art === 'fSchneiden'">
       <FlaechenKreis :spiel="s" :wert="ein[0] ?? ''" :marke="marken[0] ?? ''" :gesperrt="gesperrt" @setze="(w) => setze(0, w)" />
       <label class="fs-antwort"><span>{{ s.art === 'fRad' ? 'Spur:' : 'Fläche:' }}</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>{{ s.einheit }}{{ s.art === 'fSchneiden' ? '²' : '' }}</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fGehege'">
+      <FlaechenGehege :zaun="s.zaun" :wert="ein[0] ?? ''" :gesperrt="gesperrt" @setze="(w) => setze(0, w)" />
+      <label class="fs-antwort"><span>Grösste Fläche:</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>m²</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fBeispiel'">
+      <div v-for="(z, i) in s.ziele" :key="i" class="fs-beispiel" role="group" :aria-label="z === 'ja' ? 'Rechteck, bei dem es stimmt' : 'Rechteck, bei dem es nicht stimmt'">
+        <b v-if="s.ziele.length > 1">{{ z === 'ja' ? 'Hier stimmt es' : 'Hier stimmt es nicht' }}</b>
+        <div class="fs-zahlen"><label v-for="(n, j) in ['Länge', 'Breite']" :key="n" class="fs-antwort"><span>{{ n }}:</span><input type="text" inputmode="decimal" autocomplete="off" :value="ein[2 * i + j]" :disabled="gesperrt" :class="marke(2 * i + j)" @input="dezimal($event, 2 * i + j)" /><span>cm</span></label></div>
+      </div>
     </template>
 
     <template v-else-if="s.art === 'fPizza'">
@@ -354,6 +369,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 
 .fs-zahlen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-5); }
 .fs-zahlen--zwei .fs-antwort > span:first-child { min-width: 4.4em; text-align: right; }
+.fs-beispiel { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-2); }
 .fs-einheit { min-width: 1.6em; }
 .fs .fs-seiten { font-size: var(--text-normal); font-weight: var(--gewicht-halbfett); }
 .fs-plan { display: block; width: min(100%, calc(var(--b) * 1px)); }
