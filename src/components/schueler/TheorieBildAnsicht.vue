@@ -103,7 +103,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 
   <FolgeBild v-else-if="b.art === 'tuerme' || b.art === 'stufen' || b.art === 'bogen' || b.art === 'wuerfel'" :bild="b" :still="still" />
 
-  <TermBild v-else-if="b.art === 'murmeln'" :bild="b" :still="still" />
+  <TermBild v-else-if="b.art === 'murmeln' || b.art === 'korb'" :bild="b" :still="still" />
 
   <WegBild v-else-if="b.art === 'weg'" :bild="b" :still="still" />
 

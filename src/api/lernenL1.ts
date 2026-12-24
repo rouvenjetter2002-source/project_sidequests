@@ -275,6 +275,8 @@ export type RegelBild =
 export interface RegelEinstieg { saetze: string[]; tafel: { ab: number; t: string }[] }
 export interface Regel { einstieg?: RegelEinstieg; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
 /** Was am Marktstand verkauft wird (Lektion 3) */
+/** Alles, was WareBild.vue zeichnen kann */
+export type WareArt = StandWare['bild'] | 'stift'
 export interface StandWare { bild: 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'; eins: string; viele: string; preis: number }
 /** Eine Zahlfrage am Marktstand: «felder» = eine oder mehrere Zahlen, die das Kind eintippt («vor» steht davor) */
 export interface StandFrage { text: string; felder: { vor: string; richtig: number }[]; nach: string; tipp: string; hinweise: string[]; danach: string }
