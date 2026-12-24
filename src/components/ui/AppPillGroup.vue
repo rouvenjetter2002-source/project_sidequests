@@ -34,48 +34,44 @@ const aktiv = defineModel<string>({ required: true })
 </template>
 
 <style scoped>
+/* Gleiche Bauart wie in den Einstellungen: alle Möglichkeiten in einer dunklen Leiste, die gewählte liegt als Fläche darauf.
+   Türkis gefüllt sind nur Knöpfe, die etwas tun. */
 .pills {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--abstand-2);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--abstand-1);
+  border-radius: var(--hub-knopf-radius);
+  background: var(--farbe-feld);
 }
 
 .pill {
-  min-height: var(--hoehe-bedienelement);
+  min-height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-4);
-  border: var(--linie-duenn) solid transparent;
-  border-radius: var(--hub-knopf-radius);
+  border: 0;
+  border-radius: var(--radius-klein);
+  background: none;
+  color: var(--farbe-text-leise);
+  font: inherit;
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
+  transition: color var(--dauer-kurz);
+}
+
+.pill:hover:not(:disabled) { color: var(--farbe-text); }
+
+.pill--markiert::after { content: ''; display: inline-block; width: var(--punkt-groesse); height: var(--punkt-groesse); margin-left: var(--abstand-2); border-radius: var(--radius-rund); background: var(--farbe-warn); }
+
+.pill--aktiv {
   background: var(--hub-knopf-ruhig);
   box-shadow: var(--hub-knopf-ruhig-schatten);
   color: var(--farbe-text);
-  font-weight: var(--gewicht-halbfett);
-  cursor: pointer;
-  transition:
-    background-color var(--dauer-kurz),
-    color var(--dauer-kurz);
 }
 
-.pill:hover:not(:disabled) {
-  color: var(--farbe-text);
-  background: var(--hub-knopf-ruhig-hover);
-}
+.pill:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.pill--markiert {
-  border-style: dashed;
-  border-color: var(--farbe-warn);
-}
-
-.pill--aktiv,
-.pill--aktiv:hover:not(:disabled) {
-  background: var(--farbe-akzent);
-  border-color: var(--farbe-akzent);
-  border-style: solid;
-  box-shadow: var(--hub-knopf-an-schatten);
-  color: var(--farbe-auf-akzent);
-}
-
-.pill:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+@media (max-width: 700px) {
+  .pill { flex: 1 1 auto; min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); }
 }
 </style>

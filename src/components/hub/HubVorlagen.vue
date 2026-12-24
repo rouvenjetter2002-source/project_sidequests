@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Aufgaben aus den Grundkursen als Vorlage übernehmen (nur «Antwort wählen» ohne Bild) */
+import AppAuswahl from '../ui/AppAuswahl.vue'
 import { computed, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import { GRUNDKURSE, grundkursVorlagen, hubAufgabeSpeichern, quizGrundkursThemen, type AufgabenEntwurf } from '../../api'
@@ -51,15 +52,11 @@ async function speichern() {
     <div class="wahl">
       <label>
         <span>Grundkurs</span>
-        <select v-model="fach">
-          <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
-        </select>
+        <AppAuswahl v-model="fach" label="Grundkurs" :optionen="GRUNDKURSE.map((g) => ({ wert: g.id, label: g.name }))" />
       </label>
       <label>
         <span>Thema</span>
-        <select v-model="thema" :disabled="!themen.length">
-          <option v-for="t in themen" :key="t.id" :value="t.id">{{ t.name }}</option>
-        </select>
+        <AppAuswahl v-model="thema" label="Thema" :gesperrt="!themen.length" :optionen="themen.map((t) => ({ wert: t.id, label: t.name }))" />
       </label>
     </div>
     <p v-if="!themen.length" class="leise">In diesem Grundkurs gibt es keine passenden Vorlagen.</p>

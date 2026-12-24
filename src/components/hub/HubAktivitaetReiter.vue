@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Aktivität»: drei Karten, Zeitraum, pro Schüler die letzte Übung; ein Klick öffnet den Verlauf */
+import AppAuswahl from '../ui/AppAuswahl.vue'
 import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -174,6 +175,15 @@ const wann = (iso: string) => {
   return d.toDateString() === jetzt.value.toDateString() ? uhrzeit(iso) : `${d.toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' })} ${uhrzeit(iso)}`
 }
 const offen = computed(() => schueler.value.find((s) => s.id === offenId.value) ?? null)
+
+const STATUS = [
+  { wert: '', label: 'Alle' },
+  { wert: 'online', label: 'Online' },
+  { wert: 'inaktiv', label: 'Inaktiv' },
+  { wert: 'offline', label: 'Offline' },
+  { wert: 'heute', label: 'Heute aktiv' },
+  { wert: 'pause', label: '7 Tage nicht geübt' },
+]
 </script>
 
 <template>
@@ -219,21 +229,11 @@ const offen = computed(() => schueler.value.find((s) => s.id === offenId.value) 
       <div class="leiste leiste--links">
         <label>
           Thema
-          <select v-model="themaFilter">
-            <option value="">Alle</option>
-            <option v-for="t in themenWahl" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
+          <AppAuswahl v-model="themaFilter" label="Thema" :optionen="[{ wert: '', label: 'Alle' }, ...themenWahl.map((t) => ({ wert: t.id, label: t.name }))]" />
         </label>
         <label>
           Status
-          <select v-model="statusFilter">
-            <option value="">Alle</option>
-            <option value="online">Online</option>
-            <option value="inaktiv">Inaktiv</option>
-            <option value="offline">Offline</option>
-            <option value="heute">Heute aktiv</option>
-            <option value="pause">7 Tage nicht geübt</option>
-          </select>
+          <AppAuswahl v-model="statusFilter" label="Status" :optionen="STATUS" />
         </label>
       </div>
 
