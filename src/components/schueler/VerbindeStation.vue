@@ -8,7 +8,7 @@ import BeetFigur from './BeetFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Verbinden; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -71,7 +71,7 @@ defineExpose({ richtigEinsetzen })
           <BeetFigur :beet="{ breit: s.breit, lang: 0, kurz: s.kurz }" :reihen="reihen" :platz="stueckPlatz" klein />
         </button>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="vb__hand" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%)` }" aria-hidden="true"><BeetFigur :beet="{ breit: jetzt.stuecke[zug.teil].breit, lang: 0, kurz: jetzt.stuecke[zug.teil].kurz }" :reihen="reihen" :platz="stueckPlatz" klein /></span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="vb__hand" :style="{ width: `${zug.breite}px`, ...handStil(zug, 0) }" aria-hidden="true"><BeetFigur :beet="{ breit: jetzt.stuecke[zug.teil].breit, lang: 0, kurz: jetzt.stuecke[zug.teil].kurz }" :reihen="reihen" :platz="stueckPlatz" klein /></span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

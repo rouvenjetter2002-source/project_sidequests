@@ -10,6 +10,7 @@ import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { satzListe, useEinstieg } from './einstieg'
+import { massstabBei } from './ziehen'
 
 const props = defineProps<{ daten: Regel; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten]; ueben: [] }>()
@@ -187,7 +188,7 @@ function kartePacken(e: PointerEvent, text: string) {
   const el = e.currentTarget as HTMLElement
   el.setPointerCapture(e.pointerId)
   /* Die Seite kann vergrössert oder verkleinert sein: die Bewegung zählt in Seitenpunkten */
-  const massstab = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1
+  const massstab = massstabBei(el)
   zieht.value = { text, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, massstab, bewegt: false }
 }
 function karteBewegen(e: PointerEvent) {
@@ -402,7 +403,7 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__karte { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 48px; padding: 6px 16px; font-size: 20px; font-weight: 700; color: var(--aufg-frage-text); background: var(--flaeche-verlauf); border: 2px solid var(--aufg-gold-rand); border-radius: 12px; box-shadow: 0 4px 0 var(--aufg-schatten-mittel); cursor: grab; user-select: none; touch-action: none; transition: transform 0.15s, box-shadow 0.15s; }
 .rg__karte:hover { transform: translateY(-2px); }
 .rg__karte:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
-.rg__karte--zieht { z-index: 40; cursor: grabbing; transition: none; box-shadow: 0 14px 22px var(--aufg-schatten-dunkel); position: relative; }
+.rg__karte--zieht { z-index: 40; scale: 1; cursor: grabbing; transition: none; box-shadow: 0 14px 22px var(--aufg-schatten-dunkel); position: relative; }
 .rg__karte--zieht:hover { transform: none; }
 .rg__karte--leer { visibility: hidden; }
 .rg__reihe--bogen { flex-wrap: nowrap; gap: 0; padding-top: 58px; }

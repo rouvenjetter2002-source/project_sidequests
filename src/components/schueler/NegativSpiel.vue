@@ -9,7 +9,7 @@ import NegativSkala from './NegativSkala.vue'
 import NegativStrahl from './NegativStrahl.vue'
 import NegativThermometer from './NegativThermometer.vue'
 import VorzeichenKnopf from './VorzeichenKnopf.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: NegativSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -68,7 +68,7 @@ function tippHaengend(k: number) { if (gewaehlt.value !== null) haenge(gewaehlt.
       </div>
       <NegativLeine :von="s.von" :bis="s.bis" :schritt="s.schritt" :da="s.da" :haengt="haengt" :marken="hakenMarken" :lebt="!gesperrt" :ueber="zug?.aktiv ? zug.ueber : null" @haken="tippHaken" @greif="greif" @karte="(k) => getippt(() => tippHaengend(k))" />
       <p class="ns-klein" :class="{ 'ns-unsichtbar': gesperrt }">Ziehe jedes Kärtchen an einen Haken. Oder tippe zuerst das Kärtchen und dann den Haken an.</p>
-      <div v-if="zug?.aktiv" class="ns-karte ns-geist" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">{{ mz(zug.teil) }}</div>
+      <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="ns-karte ns-geist" :style="handStil(zug, 0)" aria-hidden="true">{{ mz(zug.teil) }}</div></Teleport>
     </template>
 
     <template v-else>
@@ -106,7 +106,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ns-karte { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; font-size: 22px; font-weight: var(--gewicht-fett); color: var(--aufg-frage-text); background: var(--aufg-antwort-a-kante); border: var(--linie-mittel) solid var(--aufg-antwort-a-1); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .ns-karte:not(:disabled) { cursor: grab; }
 .ns-karte--an { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: 2px; }
-.ns-geist { position: fixed; z-index: 50; transform: translate(-50%, -50%); pointer-events: none; }
+.ns-geist { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); pointer-events: none; }
 input.ns-richtig { border-color: var(--aufg-richtig); }
 input.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 input.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }

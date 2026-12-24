@@ -10,7 +10,7 @@ import ReihenFigur from './ReihenFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Beweis; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -175,7 +175,7 @@ defineExpose({ richtigEinsetzen })
 
       <p v-else class="bw__tafel">{{ bild.text }}</p>
 
-      <Teleport to="body"><span v-if="zug?.aktiv" class="bw__hand" :class="{ bw__karte: bild.art !== 'reihen', 'bw__karte--satz': bild.art === 'karten' }" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%)` }" aria-hidden="true"><BeutelBild v-if="bild.art === 'reihen'" :a="0" :b="1" /><template v-else-if="bild.art === 'faecher'">{{ standTerm(bild.terme[zug.teil]) }}</template><template v-else-if="bild.art === 'karten'">{{ bild.karten[zug.teil] }}</template></span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="bw__hand" :class="{ bw__karte: bild.art !== 'reihen', 'bw__karte--satz': bild.art === 'karten' }" :style="{ width: `${zug.breite}px`, ...handStil(zug, 0) }" aria-hidden="true"><BeutelBild v-if="bild.art === 'reihen'" :a="0" :b="1" /><template v-else-if="bild.art === 'faecher'">{{ standTerm(bild.terme[zug.teil]) }}</template><template v-else-if="bild.art === 'karten'">{{ bild.karten[zug.teil] }}</template></span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

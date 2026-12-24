@@ -7,7 +7,7 @@ import { standMelden, type StandDaten } from '../../composables/stationStand'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: EigenTerm; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -93,7 +93,7 @@ defineExpose({ richtigEinsetzen })
           <button type="button" class="et__karte" :class="{ 'et__karte--n': k.t.includes('n'), 'et__karte--fort': zug?.aktiv && zug.teil.id === k.id, 'et__karte--vor': zug?.aktiv && zug.ueber === String(k.id) && zug.teil.id !== k.id }" :data-ziel="baut ? k.id : undefined" :disabled="!baut" :aria-label="`Karte ${k.t} wegnehmen`" @pointerdown="greif($event, k)" @click="getippt(() => nimm(k.id))">{{ k.t }}</button>
         </span>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="et__karte et__hand" :class="{ 'et__karte--n': zug.teil.t.includes('n') }" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ zug.teil.t }}</span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="et__karte et__hand" :class="{ 'et__karte--n': zug.teil.t.includes('n') }" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ zug.teil.t }}</span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
