@@ -9,6 +9,7 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
+import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
@@ -56,6 +57,8 @@ export type TheorieBild =
   | MurmelBild | KorbBild | StabBild | PackungBild
   /** Figur mit rechten Winkeln und angeschriebenen Seiten */
   | FigurBild
+  /** Zwei gleich breite Rechtecke */
+  | FaktorBild
   /** Quader aus Würfeln */
   | KoerperBild
   /** Parallelogramm, Dreieck oder Trapez */
@@ -1075,6 +1078,38 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+/** Faktoren herausziehen: zwei gleich breite Rechtecke, zuerst die Breite, dann die Längen */
+function gemeinsameBreite(p: Paar): Theorie {
+  const A = `${p.g * p.a}n`, B = String(p.g * p.b), a = teil(p.a, 0, 'n'), b = String(p.b), g = p.g, t = summe(p, 'n'), k = produkt(p, 'n'), ganz = teil(p.a, p.b, 'n')
+  const f = (mehr: Parameters<typeof faktorBild>[2] = {}) => faktorBild(p, 'n', { hoehe: g, ...mehr })
+  return {
+    bildText: 'Zwei gleich breite Rechtecke nebeneinander',
+    schritte: [
+      { text: `Diese zwei Rechtecke sind gleich breit. Das erste hat die Fläche ${A}, das zweite hat die Fläche ${B}.`, bild: f() },
+      { text: `Die Breite muss zu beiden Flächen passen. Darum suchst du eine Zahl, die in ${A} und in ${B} steckt.`, bild: f({ breite: '?' }), tafel: [`Fläche: ${t}`],
+        frage: zahl('Die grösste passende Breite ist ', g, '.', `Durch welche Zahlen kannst du ${p.g * p.a} und ${B} teilen? Nimm die grösste.`, `Ja, die ${g} steckt in beiden Flächen.`), geloest: { bild: f({ breite: g }), tafel: [`Fläche: ${t}`, `Breite: ${g}`] } },
+      { text: `Das erste Rechteck ist ${a} lang, denn ${A} ÷ ${g} = ${a}.`, bild: f({ breite: g, lang: [a, undefined] }), tafel: [`Fläche: ${t}`, `Breite: ${g}`],
+        frage: zahl('Das zweite Rechteck ist ', p.b, ' lang.', `Seine Fläche ist ${B}, seine Breite ist ${g}.`, `Genau, ${B} ÷ ${g} = ${b}.`), geloest: { bild: f({ breite: g, lang: [a, b] }) } },
+      { text: `Zusammen sind sie ${ganz} lang und ${g} breit. Die Fläche ist gleich geblieben, nur anders geschrieben.`, bild: f({ breite: g, lang: [a, b], ganz }), tafel: [`Fläche: ${t}`, `Breite: ${g}`, `${t} = ${k}`] },
+      { text: `Die ${g} steht jetzt vor der Klammer. Zur Kontrolle multiplizierst du aus: Es kommt wieder ${t} heraus.`, bild: f({ breite: g, lang: [a, b], ganz }), tafel: [`Fläche: ${t}`, `Breite: ${g}`, `${t} = ${k}`, `Kontrolle: ${k} = ${t}`] },
+    ],
+    merke: MERKSATZ_FAKTOR,
+    plakat: {
+      bilder: [{ bild: f({ breite: g, lang: [a, b], ganz, term: `${t} = ${k}` }) }],
+      schritte: [
+        { text: 'Suche die grösste Zahl, die in beiden Teilen steckt.', rechnung: `${t}: die ${g}` },
+        { text: 'Teile beide Teile durch diese Zahl.', rechnung: `${a} und ${b}` },
+        { text: 'Schreibe die Zahl vor die Klammer.', rechnung: k },
+        { text: 'Multipliziere zur Kontrolle aus.', rechnung: `${k} = ${t}` },
+      ],
+      spaeter: [{ text: 'Fertig bist du, wenn in der Klammer keine Zahl mehr in beiden Teilen steckt.' }],
+      fehler: [
+        { nein: `${t} = ${g}(${teil(p.a, p.g * p.b, 'n')}) schreiben.`, ja: `Auch die ${B} wird geteilt: ${k}.` },
+        { nein: '12n+18 = 2(6n+9) schreiben und aufhören.', ja: 'In 6n und 9 steckt noch die 3: 6(2n+3).' },
+      ],
+    },
+  }
+}
 /** Umfang: ein Garten mit Zaun, danach liegt ein Beet direkt daneben */
 function umfangGarten(h: number): Theorie {
   const garten = (mehr: Parameters<typeof rechteck>[2] = {}) => rechteck('n', h, { feld: 8 + h, ...mehr }), beide = (mehr: Parameters<typeof anbau>[4] = {}) => anbau('n', h, h, h, mehr)
@@ -1388,6 +1423,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Warum braucht es zwei Buchstaben?', erarbeiten: 2, bauen: (s, n) => { const k = s.term!.aufgaben[0]; return zweiBuchstaben(...(k.art === 'legen' ? k.ziel : [2, 3] as [number, number]), n) } },
     'schritt-3': { titel: 'Was darf ich zusammenzählen?', erarbeiten: 2, bauen: (s, n) => { const b = s.term!.aufgaben[0].bild; return gleicheFassen(b.art === 'staebe' ? b.staebe : ['a', 'b', 'a', 'b'], n) } },
     'schritt-4': { titel: 'Was macht das Minus vor der Klammer?', erarbeiten: 2, bauen: (s) => { const b = s.term!.aufgaben[0].bild; return b.art === 'packungen' ? klammern(b.anzahl, b.innen.filter((x) => x === 'a').length, b.innen.filter((x) => x === 'b').length) : klammern(2, 2, 1) } },
+  },
+  'm6-11-klammern-formeln': {
+    'schritt-1': { titel: 'Welche Zahl steckt in beiden Teilen?', erarbeiten: 2, bauen: (s) => gemeinsameBreite(s.klammer!.faktor!) },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },

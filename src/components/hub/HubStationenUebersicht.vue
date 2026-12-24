@@ -20,6 +20,7 @@ const LEKTIONEN = [
   { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen (2. Sek)' },
   { id: 'm6-9-mehrere-buchstaben', name: 'Terme mit mehreren Buchstaben (2. Sek)' },
   { id: 'm6-10-flaechen-volumen', name: 'Flächen und Volumen (2. Sek)' },
+  { id: 'm6-11-klammern-formeln', name: 'Klammern und binomische Formeln (2. Sek)' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
 const NIVEAUS = [{ id: 'leicht', name: 'Leicht' }, { id: 'mittel', name: 'Mittel' }, { id: 'schwer', name: 'Schwer' }] as const

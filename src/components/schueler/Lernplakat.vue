@@ -16,6 +16,8 @@ import { MERKSATZ_FLAECHE } from '../../api/lernenSek2L4Flaeche'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from '../../api/lernenSek2L4Raum'
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
+import FaktorFeld from './FaktorFeld.vue'
+import { faktorFertig, MERKSATZ_FAKTOR, type FaktorBild } from '../../api/lernenSek2L5'
 import KoerperFeld from './KoerperFeld.vue'
 import SchraegFeld from './SchraegFeld.vue'
 import { dreieck, MERKSATZ_SCHRAEG, para, type SchraegBild } from '../../api/lernenSek2L4Schraeg'
@@ -36,7 +38,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'koerper' | 'schraeg'; schraeg?: SchraegBild[]; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'koerper' | 'schraeg'; schraeg?: SchraegBild[]; faktor?: FaktorBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -258,6 +260,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '2(2a+b) = 4a+b schreiben.', ja: 'Die 2 gilt auch für das b: 4a+2b.' },
       { nein: '5a−(2a−b) = 3a−b schreiben.', ja: 'Das zweite Zeichen dreht auch: 3a+b.' },
+    ],
+  },
+  'tv-6-3': {
+    titel: 'Faktoren herausziehen',
+    satz: MERKSATZ_FAKTOR,
+    chips: [],
+    bild: 'faktor',
+    faktor: faktorFertig({ g: 6, a: 2, b: 3 }, 'n'),
+    schritte: [
+      { text: 'Suche die grösste Zahl, die in beiden Teilen steckt.', rechnung: '12n+18: die 6' },
+      { text: 'Teile beide Teile durch diese Zahl.', rechnung: '2n und 3' },
+      { text: 'Schreibe die Zahl vor die Klammer.', rechnung: '6(2n+3)' },
+      { text: 'Multipliziere zur Kontrolle aus.', rechnung: '6(2n+3) = 12n+18' },
+    ],
+    fehler: [
+      { nein: '12n+18 = 6(2n+18) schreiben.', ja: 'Auch die 18 wird geteilt: 6(2n+3).' },
+      { nein: 'Bei 2(6n+9) aufhören.', ja: 'In 6n und 9 steckt noch die 3: 6(2n+3).' },
     ],
   },
   'tv-6-5-fibonacci': {
@@ -697,6 +716,7 @@ const inhalt = computed<Inhalt>(() => {
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
+        <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
         <div v-else-if="inhalt.schraeg" class="lp__theorie" role="group" aria-label="Parallelogramm und Dreieck"><SchraegFeld v-for="(b, i) in inhalt.schraeg" :key="i" :bild="b" still /></div>
