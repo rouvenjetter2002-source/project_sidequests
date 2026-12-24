@@ -44,15 +44,25 @@ async function oeffneLektion(lektion: string, niveau: 'leicht' | 'mittel' | 'sch
   testSchuelerId.value = '8'
   router.push(`/schueler/lernen/${lektion}/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
 }
-const LEKTIONEN_TESTEN: { id: string; name: string }[] = [
-  { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
-  { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
-  { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
-  { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
-  { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
-  { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
-  { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen (2. Sek)' },
-  { id: 'm6-9-mehrere-buchstaben', name: 'Terme mit mehreren Buchstaben (2. Sek)' },
+const LEKTIONEN_TESTEN: { stufe: string; lektionen: { id: string; name: string }[] }[] = [
+  {
+    stufe: '1. Sek',
+    lektionen: [
+      { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
+      { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
+      { id: 'm6-5-terme-alltag', name: 'Terme im Alltag' },
+      { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
+      { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
+    ],
+  },
+  {
+    stufe: '2. Sek',
+    lektionen: [
+      { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen' },
+      { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen' },
+      { id: 'm6-9-mehrere-buchstaben', name: 'Terme mit mehreren Buchstaben' },
+    ],
+  },
 ]
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const lektionPunkte = (id: string, n: (typeof NIVEAUS)[number]) => [
@@ -82,7 +92,11 @@ async function verlaufZuruecksetzen() {
       <AppButton :text="stand?.length ? 'Weiter prüfen' : 'Prüfen'" class="rechts" @click="router.push('/lehrperson/testen/pruefen')" />
     </div>
 
-    <h2>Als Kind ansehen</h2>
+    <div class="titelzeile">
+      <h2>Als Kind ansehen</h2>
+      <span v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alles ist wieder frisch.</span>
+      <AppButton text="Verlauf zurücksetzen" variante="sekundaer" groesse="klein" title="Die Test-Kinder haben danach noch keine Aufgabe und keine Lektion gesehen" @click="verlaufZuruecksetzen" />
+    </div>
     <div class="kinder">
       <button v-for="k in kinder" :key="k.id" type="button" class="flaeche kind" @click="oeffne(k.id)">
         <span>
@@ -93,21 +107,17 @@ async function verlaufZuruecksetzen() {
       </button>
     </div>
 
-    <h2>Lektionen</h2>
-    <ul class="flaeche lektionen">
-      <li v-for="l in LEKTIONEN_TESTEN" :key="l.id">
-        <strong>{{ l.name }}</strong>
-        <div class="niveaus">
-          <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(l.id, n)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
-        </div>
-      </li>
-    </ul>
-
-    <div class="verlauf">
-      <span class="leise">Test-Kinder haben Aufgaben und Lektionen schon gesehen?</span>
-      <AppButton text="Verlauf zurücksetzen" variante="sekundaer" groesse="klein" @click="verlaufZuruecksetzen" />
-      <span v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alles ist wieder frisch.</span>
-    </div>
+    <template v-for="g in LEKTIONEN_TESTEN" :key="g.stufe">
+      <h2>Lektionen {{ g.stufe }}</h2>
+      <ul class="lektionen">
+        <li v-for="l in g.lektionen" :key="l.id" class="flaeche lektion">
+          <strong>{{ l.name }}</strong>
+          <div class="niveaus">
+            <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(l.id, n)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
+          </div>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
 
@@ -138,7 +148,7 @@ p {
 }
 
 .pruefen,
-.verlauf,
+.titelzeile,
 .niveaus {
   display: flex;
   flex-wrap: wrap;
@@ -155,7 +165,8 @@ p {
 }
 
 .balken {
-  width: var(--pruefer-balken);
+  flex: 1;
+  min-width: var(--pruefer-balken);
   height: var(--abstand-2);
   overflow: hidden;
   border-radius: var(--radius-rund);
@@ -206,30 +217,32 @@ p {
   outline-offset: var(--fokus-abstand);
 }
 
+.titelzeile {
+  margin: var(--abstand-5) 0 var(--abstand-3);
+}
+
+.titelzeile h2 {
+  margin: 0 auto 0 0;
+}
+
 .lektionen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--klassenkarte-breite), 1fr));
+  gap: var(--abstand-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lektionen li {
+.lektion {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: var(--abstand-2);
-  padding: var(--abstand-3) var(--abstand-5);
-}
-
-.lektionen li + li {
-  border-top: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  gap: var(--abstand-3);
+  padding: var(--abstand-4) var(--abstand-5);
 }
 
 .niveaus {
   gap: var(--abstand-2);
-}
-
-.verlauf {
-  margin-top: var(--abstand-5);
 }
 </style>
