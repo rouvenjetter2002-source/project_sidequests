@@ -21,9 +21,10 @@ const faktor = computed(() => {
 const bilder = computed(() => props.inhalt.antworten.every(a => a.svg))
 const buchstaben = 'ABCDEF'
 function farben(i: number) {
-  const basis = '--aufg-antwort-' + buchstaben.charAt(i).toLowerCase()
+  const buchstabe = buchstaben.charAt(i).toLowerCase()
+  const basis = '--aufg-antwort-' + buchstabe
   return {
-    '--oben': 'var(' + basis + '-1)',
+    '--oben': 'var(' + basis + (buchstabe === 'e' ? '-licht)' : '-1)'),
     '--unten': 'var(' + basis + '-2)',
     '--kante': 'var(' + basis + '-kante)',
     '--buchstabe': 'var(' + basis + '-buchstabe)',
@@ -78,7 +79,7 @@ img { display: block; object-fit: contain; border-radius: 1.5cqw; }
   gap: 2cqw;
   padding: 1.5cqw 2cqw;
   border-radius: 1.7cqw;
-  background: linear-gradient(180deg, var(--oben), var(--unten));
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--oben) 40%, var(--unten)) 0 57%, var(--unten) 57.2%);
   box-shadow: 0 .65cqw 0 var(--kante);
   font-size: 3.9cqw;
   line-height: 1.15;
