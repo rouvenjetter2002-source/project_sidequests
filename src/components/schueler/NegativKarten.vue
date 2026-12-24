@@ -4,8 +4,9 @@
 import { computed } from 'vue'
 import { handStil, useZiehen } from './ziehen'
 
-const props = defineProps<{ karten: string[]; einheit?: string; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; hilfe: string }>()
+const props = defineProps<{ karten: string[]; einheit?: string; /** Kleine Karten nebeneinander, auch ohne Einheit */ reihe?: boolean; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; hilfe: string }>()
 const emit = defineEmits<{ aendern: [ein: string[]] }>()
+const klein = computed(() => !!props.einheit || !!props.reihe)
 const passt = (k: string, i: number) => !props.vorzeichen || (k === '−') === (i === 0)
 const text = (k: string) => (props.einheit ? `${k}\u00a0${props.einheit}` : k)
 const liegt = computed(() => new Set(props.ein.filter(Boolean)))
@@ -23,17 +24,17 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 <template>
   <div class="nk2" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <div class="nk2-vorrat" role="group" aria-label="Karten">
-      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
+      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
     </div>
-    <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': einheit }" :style="{ '--n': plaetze.length }">
+    <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': klein }" :style="{ '--n': plaetze.length }">
       <li v-for="(p, i) in plaetze" :key="i" :data-ziel="i" class="nk2-platz" :class="{ 'nk2-platz--ueber': zug?.aktiv && zug.ueber === String(i) && passt(zug.teil, i) }">
-        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': einheit, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : text(ein[i])} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))">{{ text(ein[i]) }}</button>
+        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': klein, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : text(ein[i])} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))">{{ text(ein[i]) }}</button>
         <span v-else class="nk2-leer" :class="marken[i]" aria-label="Leerer Platz" role="img" />
         <span class="nk2-name">{{ p }}</span>
       </li>
     </ol>
     <p class="nk2-hilfe" :class="{ 'nk2-unsichtbar': gesperrt }">{{ hilfe }}</p>
-    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': einheit }" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true">{{ text(zug.teil) }}</div></Teleport>
+    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': klein }" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true">{{ text(zug.teil) }}</div></Teleport>
   </div>
 </template>
 
@@ -61,6 +62,9 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 .nk2-karte.ns-fast, .nk2-leer.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .nk2-karte.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
 @media (max-width: 600px) {
+  /* Vier Zahlen ohne Einheit haben nebeneinander Platz */
+  .nk2-vorrat:has(.nk2-karte--schmal) { gap: var(--abstand-2); }
+  .nk2-vorrat .nk2-karte--schmal { width: 72px; }
   .nk2-plaetze--reihe { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--abstand-1); width: 100%; }
   .nk2-plaetze--reihe .nk2-leer, .nk2-plaetze--reihe .nk2-karte { width: 100%; font-size: 15px; }
   .nk2-plaetze--reihe .nk2-name { font-size: var(--text-klein); }

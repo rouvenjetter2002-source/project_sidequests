@@ -36,6 +36,24 @@ export type NBild =
   | { art: 'satz'; von: number; bis: number; schrift: number[]; start: number; ziel: number; vorher?: number }
   /** Danach zeigt ein Pfeil, wohin der Frosch springt */
   | { art: 'richtung'; von: number; bis: number; schrift: number[]; start: number; nach: 1 | -1 }
+  /** Plättchen. Danach fallen p Plus und m Minus herein, fliegen weg, oder alle Paare rücken zusammen und verschwinden */
+  | { art: 'plaettchen'; plus: number; minus: number; tut: 'dazu' | 'weg' | 'paare' | 'ruhig'; p?: number; m?: number }
+  /** Zahlenmauer wie bei «nZahlen». Danach füllt sich der Stein «neu» und seine Nachbarn leuchten */
+  | { art: 'mauer'; steine: (number | null)[]; neu: number; wert: number; /** Diese Steine leuchten */ dabei: number[] }
+  /** Rechnungen untereinander, links die Rechnung, rechts das Ergebnis. Zeilen ab Nummer «ab» erscheinen erst danach. «plus»: Danach steht zwischen den Zeilen, wie viel dazukommt.
+      «zu»: Die Ergebnisse sind zuerst verdeckt. «loch»: Diese Zeile sieht zuerst anders aus. «gut»: Diese Zeile leuchtet am Schluss */
+  | { art: 'tafel'; zeilen: [string, string][]; ab?: number; plus?: string; zu?: boolean; loch?: [number, string]; gut?: number }
+  /** Lampe auf Plus. Danach leuchten die Minus der Rechnung auf («zaehlen»), oder die Lampe schaltet n-mal um. «fertig»: Sie steht schon richtig */
+  | { art: 'schalter'; term: string; n: number; tut: 'zaehlen' | 'schalten' | 'fertig'; /** Der Term erscheint erst nach der Antwort */ zu?: boolean }
+  /** Danach läuft eine Zahl durch die Maschine: vorwärts, oder rückwärts von rechts nach links. «still»: Es läuft nichts, und die gesuchte Zahl bleibt verdeckt */
+  | { art: 'maschine'; rechnung: string; ein: number; aus: number; gesucht: 'ein' | 'aus'; lauf: 'vor' | 'rueck' | 'still' }
+
+  /** Zahlenstrahl mit ganzen Zahlen, darunter das Stück ab «stueck» unter der Lupe. «stueck»: Danach leuchtet das Stück und wird gross. «huepfen»: Danach hüpft der Frosch vom rechten Rand Strich für Strich zu «wert» */
+  | { art: 'lupe'; von: number; bis: number; stueck: number; teile: number; wert: number; tut: 'stueck' | 'huepfen' }
+  /** Danach rutschen Karten auf ihre Plätze auf dem Zahlenstrahl. «da»: Diese liegen schon. Ein Bruch steht als {3|4} */
+  | { art: 'punkte'; von: number; bis: number; strich: number; schrift: number[]; da: [string, number][]; neu: [string, number][] }
+  /** Eine Rechnung, die Zeile für Zeile kürzer wird: vor dem Teil, der Teil, nach dem Teil. Danach leuchtet der Teil der letzten Zeile auf, oder die Zeile «neu» rutscht herunter */
+  | { art: 'schritt'; zeilen: [string, string, string][]; neu?: boolean; /** So viele Zeilen haben Platz */ platz: number }
 
 /** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
 export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }

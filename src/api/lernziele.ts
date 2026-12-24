@@ -146,6 +146,12 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz2-gegenzahl', stufe: 2, name: 'Gegenzahlen finden und Abstände bestimmen', vorlagen: ['negativ2-spiegel', 'negativ2-abstand'] },
   { id: 'nz3-aendern', stufe: 3, name: 'Veränderungen mit negativen Zahlen berechnen', vorlagen: ['negativ3-lift', 'negativ3-konto'] },
   { id: 'nz3-sprung', stufe: 3, name: 'Eine positive Zahl addieren oder subtrahieren, auch über die Null', vorlagen: ['negativ3-sprung', 'negativ3-halt'] },
+  { id: 'nz4-plus', stufe: 4, name: 'Negative Zahlen addieren', vorlagen: ['negativ4-paare', 'negativ4-mauer'] },
+  { id: 'nz4-minus', stufe: 4, name: 'Negative Zahlen subtrahieren', vorlagen: ['negativ4-wegnehmen', 'negativ4-gleich'] },
+  { id: 'nz5-mal', stufe: 5, name: 'Negative Zahlen multiplizieren', vorlagen: ['negativ5-reihe', 'negativ5-schalter'] },
+  { id: 'nz5-geteilt', stufe: 5, name: 'Dividieren und fehlende Zahlen finden', vorlagen: ['negativ5-maschine', 'negativ5-paar'] },
+  { id: 'nz6-ordnen', stufe: 6, name: 'Negative Dezimalzahlen und Brüche ordnen', vorlagen: ['negativ6-lupe', 'negativ6-dazwischen'] },
+  { id: 'nz6-rechnen', stufe: 6, name: 'Mit negativen Dezimalzahlen und Brüchen rechnen, auch mit Klammern', vorlagen: ['negativ6-wetter', 'negativ6-zuerst'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */
