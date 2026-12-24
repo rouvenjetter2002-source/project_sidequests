@@ -7,6 +7,7 @@ import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, t
 import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
+import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
@@ -41,6 +42,8 @@ export type TheorieBild =
   | StufenBild
   /** Folgen aus Zahlenkarten, darüber Bögen mit dem Zuwachs */
   | BogenBild
+  /** Würfel aus Kleinwürfeln */
+  | WuerfelBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1023,6 +1026,39 @@ function regelnFinden(a: number): Theorie {
   }
 }
 
+function wuerfel(k: number, niveau: string): Theorie {
+  const W = (...figuren: WuerfelFigur[]): WuerfelBild => ({ art: 'wuerfel', figuren })
+  const q = k * k, ganz = k * q, eine = `${k} ⋅ ${k} = ${q}`, alle = `${k} ⋅ ${q} = ${ganz}`
+  return {
+    bildText: 'Würfel aus Kleinwürfeln',
+    schritte: [
+      { text: `Diese Würfel bestehen aus Kleinwürfeln. Die Zahl sagt, wie viele Kleinwürfel an einer Kante liegen.`, bild: W(...[k - 2, k - 1, k].map((x) => ({ k: x, seite: x }))) },
+      { text: `Wir nehmen den grössten. Er hat Kante ${k}.`, bild: W({ k, seite: k }) },
+      { text: 'Jetzt ziehen wir seine Schichten auseinander. Jede Schicht ist ein Quadrat.', bild: W({ k, auf: true, seite: k }), frage: zahl('In einer Schicht liegen ', q, ' Kleinwürfel.', `Eine Schicht hat ${k} Reihen. In jeder Reihe liegen ${k} Kleinwürfel.`, 'Genau. Jede Schicht hat gleich viele.'), geloest: { tafel: [eine] } },
+      { text: `Es sind ${k} Schichten, denn der Würfel ist gleich hoch wie breit.`, bild: W({ k, auf: true, seite: k }), tafel: [eine], frage: zahl('Der ganze Würfel hat ', ganz, ' Kleinwürfel.', `Rechne ${k} Schichten mit je ${q} Kleinwürfeln.`, 'Ja, das sind alle Kleinwürfel zusammen.'), geloest: { bild: W({ k, seite: k }), tafel: [eine, alle] } },
+      { text: `Du rechnest dreimal mit der gleichen Zahl. Kurz schreibst du ${k}³.`, bild: W({ k, seite: k }), tafel: [eine, alle, `${k}³ = ${ganz}`] },
+      { text: 'Das geht bei jeder Kante n. Eine Schicht hat n² Kleinwürfel, der ganze Würfel hat n³.', bild: W({ k, schichten: 1, name: 'n²' }, { k, name: 'n³' }) },
+    ],
+    merke: 'n² ist eine Schicht, n³ ist der ganze Würfel.',
+    plakat: {
+      bilder: [{ bild: W({ k, schichten: 1, name: 'n²', seite: k }, { k, name: 'n³', seite: k }) }],
+      schritte: [
+        { text: 'Rechne eine Schicht aus. Sie ist ein Quadrat.', rechnung: eine },
+        { text: 'Rechne alle Schichten zusammen. Es sind so viele, wie die Kante lang ist.', rechnung: alle },
+        { text: 'Kurz schreibst du es mit der Hochzahl 3.', rechnung: `${k}³ = ${ganz}` },
+      ],
+      spaeter: [
+        { text: 'Liegen neben dem Würfel noch 2 Kleinwürfel, zählst du sie dazu.', rechnung: 'n³+2' },
+        ...(niveau === 'schwer' ? [{ text: 'Liegt neben dem Würfel eine ganze Reihe, kommt n dazu.', rechnung: 'n³+n' }] : []),
+      ],
+      fehler: [
+        { nein: `Nur eine Schicht rechnen: ${k}³ = ${q}.`, ja: `Es sind ${k} Schichten. Rechne ${alle}.` },
+        { nein: `${k}³ als ${k} ⋅ 3 rechnen.`, ja: `Die Hochzahl sagt, wie oft die ${k} dasteht: ${k} ⋅ ${k} ⋅ ${k}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -1061,6 +1097,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Wie entsteht die nächste Zahl?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'tuerme') throw new Error('Türme fehlen'); return fibonacci(b.hoehen[0], b.hoehen[1], n) } },
     'schritt-2': { titel: 'Wie viele Kästchen hat die Treppe?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'stufen') throw new Error('Treppe fehlt'); return treppen(b.reihen, n) } },
     'schritt-3': { titel: 'Wie finde ich die Regel?', erarbeiten: 2, bauen: (s) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'bogen') throw new Error('Folge fehlt'); return regelnFinden(b.reihen[0].zahlen[0] as number) } },
+    'schritt-4': { titel: 'Wie viele Kleinwürfel hat der Würfel?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'wuerfel') throw new Error('Würfel fehlt'); return wuerfel(b.figuren[0].k, n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

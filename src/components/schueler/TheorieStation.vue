@@ -96,6 +96,8 @@ defineExpose({ richtigEinsetzen })
 /* Zwei Zeilen Platz: Das Bild springt nicht, wenn ein Satz länger ist */
 .ts__rede { min-height: calc(var(--st-text) * 2.9); justify-content: flex-end; }
 .ts__rede p { color: var(--aufg-frage-text); }
+/* Kleinwürfel etwas niedriger, damit die Frage darunter auch auf kleinen Laptops Platz hat */
+.ts__bild :deep(.kw) { --hoch: 200px; }
 .ts__bild { display: grid; align-content: center; gap: 18px; min-height: calc(var(--st-bild-hoehe) + 50px); }
 .ts__tafel { box-sizing: border-box; min-height: calc(var(--zeilen) * 34px); margin: 0 auto; padding: 0; list-style: none; text-align: center; }
 .ts__tafel li { min-height: 34px; font-size: 21px; font-weight: 700; line-height: 34px; color: var(--aufg-frage-text); animation: ts-schreiben 0.5s ease-out; }

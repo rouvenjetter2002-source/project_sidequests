@@ -167,6 +167,23 @@ const INHALT: Record<string, Inhalt> = {
       { nein: '2, 4: Die nächste Zahl ist sicher 6.', ja: 'Zwei Zahlen reichen nicht. Es könnte auch 7 oder 8 sein.' },
     ],
   },
+  'tv-7-3': {
+    titel: 'Würfel und n³',
+    satz: 'n² ist eine Schicht, n³ ist der ganze Würfel.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'wuerfel', figuren: [{ k: 3, schichten: 1, name: 'n²', seite: 3 }, { k: 3, auf: true, name: '3 Schichten', seite: 3 }, { k: 3, name: 'n³', seite: 3 }] },
+    schritte: [
+      { text: 'Eine Schicht ist ein Quadrat aus Kleinwürfeln.', rechnung: '3 ⋅ 3 = 9' },
+      { text: 'Es gibt so viele Schichten, wie die Kante lang ist.', rechnung: '3 ⋅ 9 = 27' },
+      { text: 'Kurz schreibst du es mit der Hochzahl 3.', rechnung: '3³ = 27' },
+      { text: 'Liegen neben dem Würfel noch 2 Kleinwürfel, zählst du sie dazu.', rechnung: 'n³+2' },
+    ],
+    fehler: [
+      { nein: '3³ ist 3 ⋅ 3 = 9.', ja: 'Das ist nur eine Schicht. Rechne 3 ⋅ 3 ⋅ 3 = 27.' },
+      { nein: '4³ ist 4 ⋅ 3 = 12.', ja: 'Die Hochzahl 3 sagt, wie oft die 4 dasteht: 4 ⋅ 4 ⋅ 4 = 64.' },
+    ],
+  },
   'tv-3-4': {
     titel: 'Reihen als Graph',
     satz: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',

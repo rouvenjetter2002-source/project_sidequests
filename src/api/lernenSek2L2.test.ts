@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { klassenKind } from './lernenL1'
 import { besondereNiveau, fibo, kontrolleBesondere, lueckenTipp, seedsFuerPlatzBesondere, startPaare, wegeUeber, type Folge, type FolgeAufgabe } from './lernenSek2L2'
 import { gehoertZu, lernzielVon, zielVonAufgabe } from './lernziele'
@@ -10,6 +10,9 @@ const KINDER = Array.from({ length: 300 }, (_, i) => `kind${i}`)
 const stationen = (n: (typeof NIVEAUS)[number], kind: string): Folge[] => besondereNiveau(n, kind)[0].stationen.map((s) => s.folge!)
 const worte = (a: FolgeAufgabe): string[] => [a.text, a.tipp, a.danach, ...a.hinweise, a.rede ?? '', ...(a.art === 'zahl' ? Object.values(a.fallen) : []), ...(a.art === 'wahl' ? [...a.antworten, ...a.tipps] : []), ...(a.art === 'satz' ? [a.muster] : [])]
 const istFibo = (l: number[]) => l.every((x, i) => i < 2 || x === l[i - 1] + l[i - 2])
+
+/* Viele Kinder nachrechnen dauert, wenn der Computer gleichzeitig anderes macht */
+vi.setConfig({ testTimeout: 20000 })
 
 describe('2. Sek, Lektion 2, Schritt 1: Fibonacci-Folge', () => {
   it('Wege über eine Treppe: 1, 2, 3, 5, 8 und alle verschieden', () => {

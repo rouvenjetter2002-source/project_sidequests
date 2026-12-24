@@ -1,9 +1,10 @@
-/* 2. Sek, Lektion 2 «Besondere Folgen». Schritt 1: Fibonacci-Folge (Schritt 2 steht in lernenSek2L2Treppe.ts, Schritt 3 in lernenSek2L2Regeln.ts). Jede Zahl ist die Summe der zwei Zahlen davor. Alle Zahlen hängen vom Kind ab. */
+/* 2. Sek, Lektion 2 «Besondere Folgen». Schritt 1: Fibonacci-Folge (Schritt 2 steht in lernenSek2L2Treppe.ts, Schritt 3 in lernenSek2L2Regeln.ts, Schritt 4 in lernenSek2L2Wuerfel.ts). Jede Zahl ist die Summe der zwei Zahlen davor. Alle Zahlen hängen vom Kind ab. */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
 import { fallen, NAMEN, VON, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleRegeln, MERKE_3, STATIONEN_3, ZIEL_REGELN, type BogenBild, type Regel, type WettlaufBild } from './lernenSek2L2Regeln'
+import { kontrolleWuerfel, MERKE_4, STATIONEN_4, ZIEL_WUERFEL, type WuerfelBild, type WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { kontrolleTreppen, MERKE_2, STATIONEN_2, ZIEL_TREPPEN, type StufenBild } from './lernenSek2L2Treppe'
 
 /** Türme aus Kästchen nebeneinander, darunter ihre Höhe. platz: so viele Türme haben Platz, max: so viele Kästchen nach oben */
@@ -11,7 +12,7 @@ export interface TurmBild { art: 'tuerme'; hoehen: number[]; platz: number; max:
 /** Zahlenkarten in einer Zeile. namen stehen über den Karten */
 export interface KartenBild { art: 'karten'; zahlen: (number | '?')[]; namen?: string[]; hell?: number }
 export interface TreppenBild { art: 'treppe'; stufen: number }
-export type FolgeBilder = TurmBild | KartenBild | TreppenBild | StufenBild | BogenBild | WettlaufBild
+export type FolgeBilder = TurmBild | KartenBild | TreppenBild | StufenBild | BogenBild | WettlaufBild | WuerfelBild
 
 interface Grund extends StandSchritt {
   /** Neues Bild: Diese Sätze stehen dann statt der Einleitung darüber */
@@ -48,6 +49,12 @@ export type FolgeAufgabe = Grund & (
   | { art: 'finde'; falsch: number }
   /** Schritt für Schritt weitergehen, bis B zum ersten Mal grösser ist als A */
   | { art: 'rennen'; ziel: number }
+  /** Schichten aufeinanderlegen, bis ein Würfel mit dieser Kante entsteht */
+  | { art: 'schichten'; kante: number }
+  /** Zu jedem Bild die passende Karte legen (richtig: Nummer der Karte pro Bild) */
+  | { art: 'zuordnen'; figuren: WuerfelFigur[]; karten: string[]; richtig: number[]; tipps: string[] }
+  /** Den grössten Würfel einstellen, für den der Vorrat reicht */
+  | { art: 'vorrat'; vorrat: number; max: number; richtig: number }
   /** Eine Treppe grösser und kleiner ziehen, bis sie genau «vorrat» Kästchen braucht. max: so viele Reihen gehen */
   | { art: 'bauen'; vorrat: number; max: number }
 )
@@ -222,6 +229,7 @@ export function besondereNiveau(niveau: Niveau, kind: string, seeds: Seeds = {})
       zusammenfassung: [REGEL, niveau === 'leicht' ? 'Zwei Startzahlen legen die ganze Folge fest.' : 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.'] },
     { id: 'schritt-2', lernziel: ZIEL_TREPPEN, titel: 'Treppen', stationen: stationen(STATIONEN_2, ZIEL_TREPPEN), zusammenfassung: MERKE_2(niveau) },
     { id: 'schritt-3', lernziel: ZIEL_REGELN, titel: 'Welche Regel gilt?', stationen: stationen(STATIONEN_3, ZIEL_REGELN), zusammenfassung: MERKE_3 },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: ZIEL_WUERFEL, titel: 'Würfel', stationen: stationen(STATIONEN_4, ZIEL_WUERFEL), zusammenfassung: MERKE_4 }]),
   ]
 }
 
@@ -238,7 +246,7 @@ export function kontrolleBesondere(niveau: Niveau, kind: string, samen = 1, plat
     zahl(`${REGEL} Die Folge beginnt so: ${anfang} Wie heisst die fünfte Zahl?`, w[4], ['Welche zwei Zahlen stehen direkt davor?', 'Zähle die letzten zwei Zahlen zusammen.', `Rechne ${w[2]} + ${w[3]}.`], weiterFallen(w.slice(0, 4))),
     zahl(`Die Folge ${anfang} geht nach der gleichen Regel weiter. Wie heisst die ${n}. Zahl?`, w[n - 1], ['Wie viele Zahlen fehlen noch bis dorthin?', 'Zähle Schritt für Schritt immer die letzten zwei Zahlen zusammen.', 'Schreibe zuerst die fünfte Zahl auf und rechne von dort weiter.'], [[w[n - 2], 'Rechne noch einen Schritt weiter.'], [w[n], 'Das ist ein Schritt zu viel.']]),
   ] }
-  const weitere = [...kontrolleTreppen(niveau, wurzel, samen, platz ?? 0), ...kontrolleRegeln(niveau, wurzel, samen, platz ?? 0)]
+  const weitere = [...kontrolleTreppen(niveau, wurzel, samen, platz ?? 0), ...kontrolleRegeln(niveau, wurzel, samen, platz ?? 0), ...kontrolleWuerfel(niveau, wurzel, samen, platz ?? 0)]
   if (niveau === 'leicht') return [k1, ...weitere]
   const v = fibo(c, d, 5), schwer = niveau === 'schwer'
   const k2: KontrollAufgabe = { id: 'k2', station: 'fi2', lernziel: ZIEL_FIBO, titel: 'Lücken füllen', teile: [

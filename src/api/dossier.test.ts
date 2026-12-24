@@ -4,7 +4,7 @@ import { dossierUebungen, fuerPapier } from './dossier'
 import { RECHTECK_VORLAGEN } from './rechteckSpiel'
 import { lektionSchritte } from './lektionSchritte'
 
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen']
 
 describe('Übungsseiten im Dossier', () => {
   for (const id of FERTIG) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
