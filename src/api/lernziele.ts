@@ -186,6 +186,8 @@ export const LERNZIELE_VERBEN: Lernziel[] = [
   { id: 've4-stamm', stufe: 4, name: 'Die Stammformen kennen', vorlagen: ['verben4-stamm', 'verben4-muster'] },
   { id: 've5-futur', stufe: 5, name: 'Das Futur erkennen und bilden', vorlagen: ['verben5-futur', 'verben5-bilden'] },
   { id: 've5-plusquam', stufe: 5, name: 'Das Plusquamperfekt verstehen und bilden', vorlagen: ['verben5-zuerst', 'verben5-plusquam'] },
+  { id: 've6-bestimmen', stufe: 6, name: 'Alle fünf Zeitformen bestimmen', vorlagen: ['verben6-welche', 'verben6-jagd'] },
+  { id: 've6-wechseln', stufe: 6, name: 'Verben von einer Zeitform in eine andere setzen', vorlagen: ['verben6-wechseln', 'verben6-tabelle'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

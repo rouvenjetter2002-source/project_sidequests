@@ -8,6 +8,7 @@ import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
+import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
@@ -44,6 +45,8 @@ export type TheorieBild =
   | BogenBild
   /** Würfel aus Kleinwürfeln */
   | WuerfelBild
+  /** Einzelne Murmeln und Säcke mit gleich vielen Murmeln */
+  | MurmelBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -959,6 +962,38 @@ function fibonacci(a: number, b: number, niveau: string): Theorie {
   }
 }
 
+function reihenfolge(a: number, b: number, c: number, niveau: string): Theorie {
+  const n = 3, k = n + c, term = `${a}+${b}(n+${c})`, B = (wert?: number, offen = false) => murmeln(a, b, c, wert, offen), ein = (z: number, wort: string) => (z === 1 ? `1 einzelne ${wort}` : `${z} einzelne ${wort}n`)
+  const start = `${a} + ${b} ⋅ (${n} + ${c})`, z1 = `= ${a} + ${b} ⋅ ${k}`, z2 = `= ${a} + ${b * k}`, z3 = `= ${a + b * k}`
+  return {
+    bildText: 'Einzelne Murmeln und Säcke. Darüber steht der Term.',
+    schritte: [
+      { text: `Das sind ${ein(a, 'Murmel')} und ${b} Säcke. In jedem Sack sind n+${c} Murmeln.`, bild: B() },
+      { text: `Zusammen sind es ${term} Murmeln. Die ${b} vor der Klammer sagt, wie viele Säcke es sind.`, bild: B() },
+      { text: `Jetzt ist n = ${n}. Setze die ${n} für n ein.`, bild: B(n), tafel: [start],
+        frage: zahl('In einem Sack sind ', k, ' Murmeln.', 'Lies die Klammer. So viele Murmeln sind in einem Sack.', 'Ja, das ist das Ergebnis der Klammer.'), geloest: { bild: B(n, true), tafel: [start, z1] } },
+      { text: `Du weisst jetzt, wie viele Murmeln in einem Sack sind. Es gibt ${b} solche Säcke.`, bild: B(n, true), tafel: [start, z1],
+        frage: zahl(`In ${saecke(b)} sind `, b * k, ' Murmeln.', 'In jedem Sack sind gleich viele. Die einzelnen Murmeln zählen noch nicht mit.', 'Genau, zuerst kommt ⋅ und noch nicht +.'), geloest: { tafel: [start, z1, z2] } },
+      { text: 'Zuletzt kommen die einzelnen Murmeln dazu.', bild: B(n, true), tafel: [start, z1, z2],
+        frage: zahl('Zusammen sind es ', a + b * k, ' Murmeln.', 'Zähle die einzelnen Murmeln und die Murmeln in den Säcken zusammen.', 'Richtig, das + kommt zuletzt.'), geloest: { tafel: [start, z1, z2, z3] } },
+    ],
+    merke: 'Zuerst die Klammer, dann ⋅ und ÷, zuletzt + und −.',
+    plakat: {
+      bilder: [{ bild: B(n, true) }],
+      schritte: [
+        { text: 'Setze die Zahl ein. Rechne zuerst die Klammer aus.', rechnung: `${n} + ${c} = ${k}` },
+        { text: 'Dann kommt ⋅ (und ÷).', rechnung: `${b} ⋅ ${k} = ${b * k}` },
+        { text: 'Zuletzt kommen + und −.', rechnung: `${a} + ${b * k} = ${a + b * k}` },
+      ],
+      spaeter: niveau === 'leicht' ? undefined : [{ text: 'Stehen am Schluss + und − da, rechnest du der Reihe nach.', rechnung: '20 − 8 + 5 = 17' }],
+      fehler: [
+        { nein: `Zuerst ${a} + ${b} rechnen, weil es vorne steht.`, ja: `Die ${b} gehört zur Klammer. Zuerst Klammer, dann ⋅, dann +.` },
+        { nein: 'Bei 3n für n = 4 die Zahl 34 schreiben.', ja: '3n heisst: 3 und n mit ⋅ verbinden. 3 ⋅ 4 = 12.' },
+      ],
+    },
+  }
+}
+
 function treppen(n: number, niveau: string): Theorie {
   const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
   const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
@@ -1098,6 +1133,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Wie viele Kästchen hat die Treppe?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'stufen') throw new Error('Treppe fehlt'); return treppen(b.reihen, n) } },
     'schritt-3': { titel: 'Wie finde ich die Regel?', erarbeiten: 2, bauen: (s) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'bogen') throw new Error('Folge fehlt'); return regelnFinden(b.reihen[0].zahlen[0] as number) } },
     'schritt-4': { titel: 'Wie viele Kleinwürfel hat der Würfel?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'wuerfel') throw new Error('Würfel fehlt'); return wuerfel(b.figuren[0].k, n) } },
+  },
+  'm6-9-mehrere-buchstaben': {
+    'schritt-1': { titel: 'Was rechne ich zuerst?', erarbeiten: 2, bauen: (s, n) => { const [a, b, c] = s.term!.aufgaben[0].bild.art === 'murmeln' ? s.term!.aufgaben[0].bild.term!.match(/\d+/g)!.map(Number) : [2, 2, 1]; return reihenfolge(a, b, c, n) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

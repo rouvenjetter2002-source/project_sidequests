@@ -10,6 +10,8 @@ import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
 import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
+import TermBild from './TermBild.vue'
+import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
@@ -24,7 +26,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge'; folge?: FolgeBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term'; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -111,6 +113,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '52 zuerst durch 3 teilen.', ja: 'Das Startstück 1 ist noch dabei. Nimm es zuerst weg.' },
       { nein: 'Rückwärts + 1 rechnen.', ja: 'Rückwärts wird aus + ein −, und aus ⋅ wird ÷.' },
+    ],
+  },
+  'tv-5-3': {
+    titel: 'Reihenfolge beachten',
+    satz: 'Zuerst die Klammer, dann ⋅ und ÷, zuletzt + und −.',
+    chips: [],
+    bild: 'term',
+    term: murmeln(4, 2, 1, 3, true),
+    schritte: [
+      { text: 'Setze die Zahl ein. Rechne zuerst die Klammer aus.', rechnung: '3 + 1 = 4' },
+      { text: 'Dann kommt ⋅ (und ÷).', rechnung: '2 ⋅ 4 = 8' },
+      { text: 'Zuletzt kommen + und −.', rechnung: '4 + 8 = 12' },
+      { text: 'Stehen am Schluss + und − da, rechnest du der Reihe nach.', rechnung: '20 − 8 + 5 = 17' },
+    ],
+    fehler: [
+      { nein: 'Zuerst 4 + 2 rechnen, weil es vorne steht.', ja: 'Die 2 gehört zur Klammer. Zuerst Klammer, dann ⋅, dann +.' },
+      { nein: 'Bei 3n für n = 4 die Zahl 34 schreiben.', ja: '3n heisst: 3 und n mit ⋅ verbinden. 3 ⋅ 4 = 12.' },
     ],
   },
   'tv-6-5-fibonacci': {
@@ -550,6 +569,7 @@ const inhalt = computed<Inhalt>(() => {
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
+        <div v-else-if="inhalt.term" class="lp__theorie" role="group" aria-label="Murmeln und Säcke"><TermBild :bild="inhalt.term" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
             <p class="lp__kname">{{ k.name }}</p>

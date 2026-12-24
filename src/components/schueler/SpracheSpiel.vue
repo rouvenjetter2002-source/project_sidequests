@@ -207,7 +207,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     <div v-else-if="s.art === 'sFall' && s.tabelle" class="sp-tabelle">
       <label v-for="(t, f) in s.satz.split(', ')" :key="f" class="sp-tabzeile" :class="`sp-art--${s.zeilen?.[f].farbe ?? 6 + f}`">
         <span class="sp-tabname">{{ s.zeilen?.[f].name ?? FALLNAMEN[f] }}<small>{{ s.zeilen?.[f].probe ?? `${FALLFRAGE[f]}?` }}</small></span>
-        <input v-if="t === '□'" class="sp-feld" :class="marke(s.tabelle.indexOf(f))" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :value="ein[s.tabelle.indexOf(f)]" :disabled="gesperrt" @input="setze(s.tabelle.indexOf(f), ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
+<span v-if="t.endsWith('□')" class="sp-tabfeld"><span v-if="t.length > 1">{{ t.slice(0, -1) }}</span><input class="sp-feld" :class="marke(s.tabelle.indexOf(f))" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :value="ein[s.tabelle.indexOf(f)]" :disabled="gesperrt" @input="setze(s.tabelle.indexOf(f), ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" /></span>
         <b v-else class="sp-tabwort">{{ t }}</b>
       </label>
     </div>
@@ -329,6 +329,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-tabname { display: flex; flex-direction: column; font-size: clamp(15px, 4.2vw, 19px); font-weight: var(--gewicht-fett); line-height: 1.25; color: var(--farbe-art); }
 .sp-tabname small { font-size: var(--text-klein); font-weight: var(--gewicht-normal); color: var(--aufg-frage-text); }
 .sp-tabzeile .sp-einsatz, .sp-tabzeile .sp-feld { width: 100%; min-width: 0; margin: 0; border-color: var(--farbe-art); font-size: clamp(16px, 4.4vw, 20px); }
+.sp-tabfeld { display: flex; align-items: center; gap: var(--abstand-2); min-width: 0; font-size: clamp(16px, 4.4vw, 20px); font-weight: var(--gewicht-fett); }
 .sp-tabwort { box-sizing: border-box; display: grid; place-items: center; min-height: 54px; font-size: clamp(16px, 4.4vw, 20px); background: var(--aufg-zweit-flaeche); border-radius: var(--radius-klein); }
 .sp .sp-tabzeile .sp-feld.sp-richtig { border-color: var(--aufg-richtig); }
 .sp .sp-tabzeile .sp-feld.sp-fast { border-color: var(--aufg-fast-ring); }
@@ -358,7 +359,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-satzfeld { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; }
 .sp-farben { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--abstand-3); width: var(--spiel-flaeche); }
 /* Vier oder fünf Farben: am Handy in zwei Reihen */
-.sp-farben--viele { width: 100%; }
+.sp-farben--viele { grid-auto-columns: auto; width: 100%; }
 @media (max-width: 700px) { .sp-farben--viele { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--abstand-2); } .sp-farben--viele .sp-farbe { grid-column: span 2; min-height: 44px; } .sp-farben--viele .sp-farbe:nth-child(n + 4) { grid-column: span 3; } }
 .sp-farben--zu { visibility: hidden; }
 .sp-farbe { min-height: 48px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 20px); font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--farbe-art) 85%, var(--aufg-frage-text)) 0 57%, var(--farbe-art) 57.2%); border: 0; border-radius: var(--radius-klein); box-shadow: 0 4px 0 color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }

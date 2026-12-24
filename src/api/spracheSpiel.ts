@@ -24,7 +24,7 @@ export type SpracheSpiel =
       belege: die Probe pro Wort. fallen: Tipp, wenn ein Wort fälschlich zum Verb gezählt wird. vor: Artikel, der nach der Lösung vor das Wort gleitet. klammer: verbindet die Verbteile */
   | { art: 'sSatz'; woerter: string[]; richtig: string[]; farben: number[]; mia?: string[]; einzeln?: boolean; fest?: string[]; belege?: string[]; fallen?: string[]; vor?: string[]; klammer?: boolean; /** Partikeln und Verben: Tipp, wenn noch Wörter fehlen */ fehlt?: string; /** Mia: Das Kind weiss nicht, wie viele Fehler es sind */ offen?: boolean; /** Die «Wörter» sind ganze Sätze, darüber steht dieser Bauplan */ plan?: number[];
       /** Der Satz ist kleingeschrieben: Beim Antippen wird der erste Buchstabe gross */ gross?: boolean; /** Bogen vom ersten zum zweiten Wort, wächst nach der Lösung */ bogen?: [number, number]; /** Mehrere Sätze mit je einem Wort zum Anmalen: der Text davor und danach */ saetze?: [string, string][];
-      /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[]; /** Fälle: der ganze Satzteil, zu dem jedes Wort gehört («den Brief»), leer beim Rest */ teile?: string[] }
+      /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[]; /** Fälle: der ganze Satzteil, zu dem jedes Wort gehört («den Brief»), leer beim Rest */ teile?: string[]; /** Mia und die Zeitformen: In welchem Satz steht jedes Wort? */ satzNr?: number[] }
   /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
   | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Falltabelle: Die Felder sind vier Zeilen, eine pro Fall */ tabelle?: boolean; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[] }
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
@@ -85,7 +85,7 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
     if (s.plan) return s.woerter.filter((_, i) => ein[i]).join(' | ')
     if (s.gross) return s.woerter.filter((_, i) => ein[i] && !s.fest?.[i]).map((x) => mitGross(nurWort(x))).join(', ')
     if (s.worte) return s.woerter.map((w, i) => (ein[i] ? w.replace('□', s.worte![Number(ein[i])]) : w)).join(' ')
-    if (s.nur) return s.nur.map((i) => `${nurWort(s.woerter[i])}: ${ein[i] ? WORTFARBEN[Number(ein[i])] : '–'}`).join(' | ')
+    if (s.nur) return (s.mia ? s.nur.filter((i) => s.richtig[i] !== s.mia![i] || ein[i] !== s.mia![i]) : s.nur).map((i) => `${nurWort(s.woerter[i])}: ${ein[i] ? WORTFARBEN[Number(ein[i])] : '–'}`).join(' | ')
     if (s.saetze) return s.saetze.map((x, i) => `${x[0]} ${s.woerter[i]} ${x[1]}`.trim().replace(/ (?=[.,?!])/g, '') + ` (${ein[i] ? WORTFARBEN[Number(ein[i])] : '–'})`).join(' | ')
     const mit = (f: number) => s.woerter.filter((_, i) => ein[i] === String(f)).map(nurWort).join(f > 5 ? ' ' : ', ')
     if (s.farben.length === 1 && s.farben[0] > 5) return mit(s.farben[0])
@@ -206,6 +206,15 @@ function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   const nein = (rueck: string, marken = falsch): SpielPruefung => ({ richtig: false, rueck, marken: marken.map((x): SpielMarke => (x ? 'fast' : '')) })
   if (ein.every((x, i) => x === loesung[i])) return { richtig: true, rueck: '', marken: ein.map((x, i): SpielMarke => (x && x !== start[i] ? 'richtig' : '')) }
   const fuenf = s.farben.length > 1 && s.farben.includes(5)
+  if (s.mia && s.satzNr) {
+    /* Zeitformen: Mia hat ganze Verben falsch angemalt, auch solche aus zwei Teilen */
+    const nr = s.satzNr, neu = ein.map((x, i) => x !== s.mia![i]), gut = neu.findIndex((x, i) => x && s.mia![i] === s.richtig[i])
+    if (gut >= 0) return nein(`«${nurWort(s.woerter[gut])}» hat Mia richtig angemalt. ${s.belege![gut]}`, neu.map((x, i) => x && nr[i] === nr[gut]))
+    const i = falsch.indexOf(true)
+    if (i >= 0) return nein(`Diesen Fehler hast du gefunden. Aber die neue Farbe passt noch nicht. Prüfe alle Teile von diesem Verb.`)
+    const halb = neu.findIndex((x, k) => x && nr.some((n, j) => n === nr[k] && s.richtig[j] && !neu[j]))
+    return nein(halb >= 0 ? 'Dieses Verb hat zwei Teile. Male beide an.' : 'Bis hier stimmt es. Ein Fehler von Mia fehlt noch.')
+  }
   if (s.mia && s.teile) {
     /* Fälle: Mia hat ganze Satzteile falsch angemalt */
     const teil = s.teile, neu = ein.map((x, i) => x !== s.mia![i]), gut = neu.findIndex((x, i) => x && s.mia![i] === s.richtig[i])
