@@ -5,8 +5,10 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen } from '../api'
+import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen, mitFachfarbe } from '../api'
+import FarbKnopf from '../components/schueler/FarbKnopf.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
+import { useAuffrischen } from '../composables/auffrischen'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
 interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number; materialien: number }
@@ -16,11 +18,13 @@ const start = inject(startKey)
 const router = useRouter()
 const faecher = ref<FachMitThemen[]>([])
 const weiter = ref<ZuletztEintrag | null>(null)
+/* Immer in der heutigen Farbe des Fachs, auch gleich nach dem Ändern */
+const weiterFarbig = computed(() => weiter.value && mitFachfarbe(weiter.value, faecher.value))
 const geladen = ref(false)
 const fehler = ref(false)
 const kurse = computed(() => start?.value?.kurse ?? [])
 
-async function laden(kind: string) {
+async function laden(kind: string, leise = false) {
   if (faecher.value.length === 0) geladen.value = false
   fehler.value = false
   try {
@@ -60,6 +64,7 @@ async function laden(kind: string) {
     faecher.value = ergebnis.map((f) => ({ ...f, themen: f.themen.filter((t) => t.anzahl || t.materialien) })).filter((f) => f.themen.length)
     weiter.value = (await api.getZuletzt(kind).catch(() => [])).find(istLernen) ?? null
   } catch {
+    if (leise && faecher.value.length) return
     faecher.value = []
     weiter.value = null
     fehler.value = true
@@ -116,32 +121,27 @@ async function farbeStandard() {
   if (ok) farbeFach.value = null
 }
 
+/* Neues Material der Lehrperson erscheint von selbst */
+useAuffrischen(() => (farbeFach.value ? undefined : laden(testSchuelerId.value, true)), 30_000)
+
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
 /** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
 const standText = (t: ThemaMitLektionen) => (!t.anzahl ? materialienText(t.materialien) : t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
-const anzahlLektionen = computed(() => alle.value.reduce((a, t) => a + t.anzahl, 0))
 const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefangen, 0))
 </script>
 
 <template>
   <div class="lernen">
-    <header class="hero farbe-tuerkis">
-            <div class="hero__text">
-        <h1>Lernen</h1>
-        <p>Schritt für Schritt verstehen. Du bestimmst das Tempo.</p>
-      </div>
-      <div v-if="geladen && anzahlLektionen" class="hero__stand">
-        <span class="hero__zahl">{{ anzahlAngefangen }} von {{ anzahlLektionen }}</span>
-        <span class="hero__klein">Lektionen angefangen</span>
-      </div>
+    <header class="kopf">
+      <h1>Lernen</h1>
     </header>
 
-    <button v-if="weiter" type="button" class="stein weiter" :class="farbKlasse(weiter.farbe)" :style="farbStil(weiter.farbe)" @click="router.push(weiter.pfad)">
+    <button v-if="weiterFarbig" type="button" class="stein weiter" :class="farbKlasse(weiterFarbig.farbe)" :style="farbStil(weiterFarbig.farbe)" @click="router.push(weiterFarbig.pfad)">
       <span class="weiter__text">
-        <span class="weiter__klein">Weitermachen</span>
-        <span class="weiter__titel">{{ weiter.titel }}</span>
-        <span class="weiter__unter">{{ weiter.unter }}</span>
+        <span class="weiter__klein">{{ anzahlAngefangen ? 'Weitermachen' : 'Zuletzt geöffnet' }}</span>
+        <span class="weiter__titel">{{ weiterFarbig.titel }}</span>
+        <span class="weiter__unter">{{ weiterFarbig.unter }}</span>
       </span>
       <span class="stein-knopf">Weiter</span>
     </button>
@@ -155,15 +155,13 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 
     <section v-for="f in faecher" :key="f.fachId" class="fach" :class="farbKlasse(f.farbe)" :style="farbStil(f.farbe)" :aria-labelledby="`fach-${f.fachId}`">
       <div class="fach__kopf">
-        <h2 :id="`fach-${f.fachId}`"><span class="fach__punkt" aria-hidden="true"></span>{{ f.name }}</h2>
-        <button type="button" class="farb-knopf" :aria-label="`Farbe von ${f.name} ändern`" title="Farbe ändern" @click="farbeOeffnen(f)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></svg>
-        </button>
+        <h2 :id="`fach-${f.fachId}`">{{ f.name }}</h2>
+        <FarbKnopf :fach-name="f.name" @click="farbeOeffnen(f)" />
       </div>
       <div class="kacheln">
         <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-          <span class="stein__fuss">{{ standText(t) }}</span>
+          <span class="stein__fuss"><span class="thema__stand">{{ standText(t) }}</span><span v-if="t.prozent > 0" class="thema__balken" aria-hidden="true"><span :style="{ width: `${t.prozent}%` }" /></span></span>
         </button>
       </div>
     </section>
@@ -187,63 +185,10 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 28px 0 56px;
+  padding: 12px 0 56px;
 }
 
-.hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  min-height: 190px;
-  padding: 28px 44px;
-  box-sizing: border-box;
-  border-radius: var(--stein-radius);
-  color: var(--farbe-text-hell);
-  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
-  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
-}
-
-.hero__text h1 {
-  margin: 0;
-  font-size: 76px;
-  line-height: 1.05;
-  font-weight: 700;
-  text-shadow: var(--stein-text-schatten);
-}
-
-.hero__text p {
-  margin: 8px 0 0;
-  font-size: 24px;
-  font-weight: 600;
-  opacity: 0.95;
-  text-shadow: var(--stein-text-schatten);
-}
-
-.hero__stand {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 16px 28px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--k3) 84%, #000);
-}
-
-.hero__zahl {
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.hero__klein {
-  font-size: 18px;
-  font-weight: 600;
-  opacity: 0.95;
-}
+.kopf h1 { margin: 0; font-size: 50px; line-height: 1; }
 
 .weiter {
   flex-direction: row;
@@ -307,31 +252,6 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   gap: 14px;
 }
 
-.farb-knopf {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: var(--stein-radius);
-  border: 0;
-  background: var(--knopf-kopf-flaeche);
-  box-shadow: var(--knopf-kopf-schatten);
-  color: var(--farbe-text-hell);
-  cursor: pointer;
-  transition: transform 160ms ease;
-}
-
-.farb-knopf:hover {
-  transform: translateY(-2px);
-}
-
-.farb-knopf:focus-visible {
-  outline: 3px solid var(--farbe-fokus);
-  outline-offset: 4px;
-}
-
 h2 {
   display: flex;
   align-items: center;
@@ -341,20 +261,16 @@ h2 {
   font-weight: 700;
 }
 
-.fach__punkt {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: var(--k1);
-}
-
 .kacheln {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 
-.thema { min-height: 200px; cursor: pointer; }
+.thema { min-height: 220px; cursor: pointer; }
+.thema__stand { flex: none; }
+.thema__balken { flex: 1; height: 10px; margin-left: 10px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--k3) 55%, #000); }
+.thema__balken span { display: block; height: 100%; border-radius: inherit; background: var(--farbe-text-hell); }
 .thema .stein__name { font-size: 32px; }
 
 @media (max-width: 1100px) {
@@ -362,19 +278,14 @@ h2 {
 }
 
 @media (max-width: 760px) {
-  .lernen { gap: 20px; padding-top: 20px; }
-  .hero { min-height: 0; padding: 22px 22px; gap: 16px; }
-  .hero__text h1 { font-size: 48px; }
-  .hero__text p { font-size: 19px; }
-  .hero__stand { align-self: stretch; flex-direction: row; justify-content: center; gap: 10px; padding: 12px 16px; }
-  .hero__zahl { font-size: 26px; }
-  .hero__klein { font-size: 16px; }
+  .lernen { gap: 20px; padding-top: 8px; }
+  .kopf h1 { font-size: 32px; }
   .weiter { padding: 16px 18px; }
   .weiter__titel { font-size: 26px; }
   .weiter__unter { font-size: 17px; }
   h2 { font-size: 26px; }
-  .kacheln { gap: 14px; }
+  .kacheln { grid-template-columns: 1fr; gap: 14px; }
   .thema { min-height: 128px; }
-  .thema .stein__name { font-size: 20px; }
+  .thema .stein__name { font-size: 26px; }
 }
 </style>

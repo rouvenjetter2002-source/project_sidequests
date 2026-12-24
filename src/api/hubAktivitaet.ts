@@ -4,10 +4,11 @@
   Gebraucht im Reiter «Aktivität», auf der Kinderseite und im Coins-Fenster.
 */
 import { gegenstandText } from './garderobe'
+import { tausender } from './zahlAnzeige'
 import { supabase } from './supabase'
 import { anwesenheit, praesenzAus, type AnwesenheitFelder, type PraesenzZeile } from './hubAnwesenheit'
 import { LEKTIONEN } from './lektionen'
-import { LERNZIELE } from './lernziele'
+import { zielName } from './lernziele'
 import { api } from './index'
 import { GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId } from './hubKurse'
 import { hubThemenLaden } from './hubAufgaben'
@@ -28,7 +29,7 @@ export interface AktivitaetEintrag {
   gegner: string | null
   ausgang: 'gewonnen' | 'verloren' | 'gleich' | null
   betrag: number | null
-  grund: 'aufgaben' | 'hinweis' | 'kauf' | 'lehrperson' | null
+  grund: 'aufgaben' | 'hinweis' | 'kauf' | 'lehrperson' | 'quiz' | 'quest' | 'truhe' | null
   bemerkung: string | null
 }
 
@@ -145,7 +146,7 @@ export interface AktivitaetText {
 
 const anteilTon = (r: number, g: number): AktivitaetTon => (g > 0 && r >= g ? 'gut' : r * 2 >= g ? 'mittel' : 'hilfe')
 const lektionName = (id: string | null) => LEKTIONEN.find((l) => l.id === id)?.name ?? 'Lektion'
-const lernzielName = (id: string | null) => LERNZIELE.find((l) => l.id === id)?.name ?? 'Grundlage'
+const lernzielName = (id: string | null) => zielName(id ?? '') ?? 'Grundlage'
 
 export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>): AktivitaetText {
   const thema = `«${(e.thema && themen.get(e.thema)) ?? 'Thema'}»`
@@ -171,12 +172,16 @@ export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>
     }
     case 'coins': {
       const b = e.betrag ?? 0
-      const wert = `${b > 0 ? '+' : b < 0 ? '−' : ''}${Math.abs(b)}`
+      const wert = `${b > 0 ? '+' : b < 0 ? '−' : ''}${tausender(Math.abs(b))}`
       const ton: AktivitaetTon = b >= 0 ? 'plus' : 'minus'
       if (e.grund === 'kauf') return { symbol: 'shop', text: gegenstandText(e.bemerkung) ?? 'Im Shop gekauft', wert, ton }
       if (e.grund === 'hinweis') return { symbol: 'coins', text: 'Hinweis gekauft', wert, ton }
       if (e.grund === 'lehrperson') return { symbol: 'coins', text: b >= 0 ? 'Coins von dir bekommen' : 'Coins von dir abgezogen', wert, ton }
-      return { symbol: 'coins', text: 'Coins für gelöste Aufgaben', wert, ton }
+      if (e.grund === 'quiz') return { symbol: 'coins', text: 'Coins aus dem Live-Quiz', wert, ton }
+      if (e.grund === 'quest') return { symbol: 'coins', text: 'Quest geschafft', wert, ton }
+      if (e.grund === 'truhe') return { symbol: 'coins', text: 'Truhe geöffnet', wert, ton }
+      /* Eine Zeile pro Tag: Die Datenbank zählt alle Aufgaben des Tages zusammen */
+      return { symbol: 'coins', text: 'Coins für alle Aufgaben des Tages', wert, ton }
     }
   }
 }

@@ -2,16 +2,15 @@
 /* Einstellungen «Wettbewerb»: Rangliste und Duelle für die Kinder ein- oder ausschalten */
 import { ref, watch } from 'vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
-import HubWahl, { type Wahl } from './HubWahl.vue'
+import AppToggle from '../ui/AppToggle.vue'
 import { hubWettbewerbLaden, hubWettbewerbSpeichern, type HubKlasse, type StandardFeld, type Wettbewerb } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse; hinweise?: Partial<Record<StandardFeld, string>> ; runde?: number }>()
 const emit = defineEmits<{ geaendert: [] }>()
 
-const OPTIONEN: Wahl[] = [{ id: 'an', label: 'An' }, { id: 'aus', label: 'Aus' }]
 const ZEILEN: { id: keyof Wettbewerb; titel: string; an: string; aus: string }[] = [
-  { id: 'rangliste', titel: 'Rangliste', an: 'Die Kinder sehen die ersten fünf der Klasse und ihren eigenen Platz.', aus: 'Die Kinder sehen keine Rangliste. Du siehst sie hier im Hub weiterhin.' },
-  { id: 'duelle', titel: 'Duelle', an: 'Die Kinder können Mitschüler herausfordern und um Coins spielen.', aus: 'Die Kinder können niemanden herausfordern.' },
+  { id: 'rangliste', titel: 'Rangliste', an: 'Die Kinder sehen die ersten fünf und ihren Platz.', aus: 'Nur du siehst die Rangliste.' },
+  { id: 'duelle', titel: 'Duelle', an: 'Die Kinder spielen gegeneinander um Coins.', aus: 'Die Kinder können niemanden herausfordern.' },
 ]
 const stand = ref<Wettbewerb | null>(null)
 const gespeichert = ref('')
@@ -52,7 +51,7 @@ async function waehlen(was: keyof Wettbewerb, an: boolean) {
     <HubEinstellZeile v-for="z in ZEILEN" :key="z.id" :titel="z.titel" :text="stand[z.id] ? z.an : z.aus">
       <span v-if="gespeichert === z.id" class="leise" role="status">Gespeichert</span>
       <span v-if="hinweise?.[z.id]" class="leise">{{ hinweise[z.id] }}</span>
-      <HubWahl :model-value="stand[z.id] ? 'an' : 'aus'" :optionen="OPTIONEN" :label="z.titel" @update:model-value="waehlen(z.id, $event === 'an')" />
+      <AppToggle :model-value="stand[z.id]" :label="z.titel" ohne-text @update:model-value="waehlen(z.id, $event)" />
     </HubEinstellZeile>
   </template>
   <p v-if="fehler" class="lade" role="alert"><b>{{ fehler }}</b></p>

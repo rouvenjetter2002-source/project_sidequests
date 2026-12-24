@@ -15,7 +15,8 @@ describe('Lernziel 7.3: Aufbau', () => {
       for (const s of [1, 2, 3]) expect(l.filter((a) => a.schwierigkeit === s).length, `${name} s${s}`).toBeGreaterThanOrEqual(12)
       for (const a of l) {
         if (!a.zahl) expect(a.antworten.length).toBe(4)
-        if (a.bild) expect(a.schwierigkeit).toBe(1)
+        /* Bild nur leicht, dazu bei «Würfel» schwer die Figuren der Folge */
+        if (a.bild) expect(name === 'wuerfel-folge' ? [1, 3] : [1]).toContain(a.schwierigkeit)
         expect(new Set(a.antworten.map((x) => x.text)).size).toBe(a.antworten.length)
       }
     })

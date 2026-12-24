@@ -11,11 +11,11 @@ import type { Lektion, LektionLauf, LektionNiveau, Niveau } from './types'
 /** Ein Niveau: seine Lernziele. */
 const niveau = (lernziele: string[]): LektionNiveau => ({ lernziele })
 
-const lektion = (id: string, name: string, beschreibung: string, ziele: Record<Niveau, string[]>): Lektion => ({
+const lektion = (id: string, name: string, beschreibung: string, ziele: Record<Niveau, string[]>, klasse: Lektion['klasse'] = '1. Sek'): Lektion => ({
   id,
   fachId: 'mathe',
   themaId: 'm6',
-  klasse: '1. Sek',
+  klasse,
   name,
   beschreibung,
   lernziele: [...new Set([...ziele.leicht, ...ziele.mittel, ...ziele.schwer])],
@@ -53,6 +53,17 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
     schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7', 'tv-7-1'],
   }),
+  /* ---------- 2. Sek ---------- */
+  { ...lektion('m6-7-folgen-darstellen', 'Folgen darstellen', 'Du zeigst eine Folge als Tabelle, Term und Graph und wechselst von einer Darstellung zur anderen.', {
+    leicht: ['tv-1-3', 'tv-3-1', 'tv-3-4'],
+    mittel: ['tv-1-3', 'tv-3-1', 'tv-3-3', 'tv-3-4'],
+    schwer: ['tv-1-3', 'tv-3-1', 'tv-3-3', 'tv-3-4'],
+  }, '2. Sek') },
+  { ...lektion('m6-8-besondere-folgen', 'Besondere Folgen', 'Du untersuchst Folgen, bei denen nicht immer gleich viel dazukommt, zum Beispiel die Fibonacci-Folge.', {
+    leicht: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln'],
+    mittel: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
+    schwer: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
@@ -68,6 +79,8 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-5-terme-alltag': [3, 4, 4],
   'm6-3-summen-klammern': [3, 4, 4],
   'm6-6-rechtecke-zahlentricks': [3, 4, 4],
+  'm6-7-folgen-darstellen': [3, 4, 4],
+  'm6-8-besondere-folgen': [3, 4, 4],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

@@ -4,16 +4,22 @@ import { tausender } from '../api/zahlAnzeige'
   Startbildschirm: «Sidequests» (Üben und Spielen) oder «Lernen».
   Darüber stehen die Nachrichten der Lehrperson (Prüfungen, Termine, Mitteilungen, Umfragen).
 */
-import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { defineAsyncComponent, computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, auftragPfad, kindAntworten, kindAktuelles, kindAuftraege, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type AuftragFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
-import { symbolBilder } from '../assets/design'
+import { api, ECHTES_KIND_ID, auftragPfad, sperreGilt, sperreText, istLernen, flammenStufe, mitFachfarbe, farbKlasse, farbStil, type SperrBereich, type ZuletztEintrag } from '../api'
+import { figurKarten, symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppIcon from '../icons/AppIcon.vue'
-import AktuellesListe from '../components/schueler/AktuellesListe.vue'
+import NachrichtenListe from '../components/schueler/NachrichtenListe.vue'
+import { ersteSeite, hatLernen } from '../composables/hauptseite'
+import { useNachrichten } from '../composables/nachrichten'
 import AuftragKarte from '../components/schueler/AuftragKarte.vue'
+import QuizBanner from '../components/schueler/QuizBanner.vue'
 import BuchBild from '../components/schueler/BuchBild.vue'
+import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
+import PruefungStreifen from '../components/schueler/PruefungStreifen.vue'
+import FlammenBild from '../components/schueler/FlammenBild.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
 const start = inject(startKey)
@@ -28,67 +34,14 @@ watch(
   },
   { immediate: true },
 )
+const figurBild = computed(() => { const f = start?.value?.schueler.figur; return f ? figurKarten[f] : undefined })
 const spielername = computed(() => start?.value?.schueler.spielername ?? '')
 
-/* Nachrichten: nur für angemeldete Kinder. Beispiel-Kinder haben keine. */
-const aktuelles = ref<AktuellesFuerKind[]>([])
-const fehlt = ref(false)
-/* Offene Aufträge: Jeder steht unter der Kachel, zu der er gehört */
-const auftraege = ref<AuftragFuerKind[]>([])
-const auftraegeVon = (b: SperrBereich) => auftraege.value.filter((a) => a.auftrag.bereich === b)
-const antwortFehler = ref<{ id: string; text: string }>()
-const antwortLaeuft = ref('')
-const alleZeigen = ref(false)
-const ANZAHL_OBEN = 2
-const sichtbar = computed(() => (alleZeigen.value ? aktuelles.value : aktuelles.value.slice(0, ANZAHL_OBEN)))
+const nachrichten = useNachrichten()
+const auftraegeVon = (b: SperrBereich) => nachrichten.auftraege.filter((a) => a.auftrag.bereich === b)
 
-async function antworten(id: string, wahl: number | null) {
-  if (antwortLaeuft.value) return
-  antwortLaeuft.value = id
-  antwortFehler.value = undefined
-  try {
-    await kindAntworten(id, wahl)
-    aktuelles.value = aktuelles.value.map((e) => (e.id === id ? { ...e, bestaetigt: true, wahl } : e))
-  } catch (e) {
-    antwortFehler.value = { id, text: e instanceof Error ? e.message : 'Das hat nicht geklappt.' }
-  } finally {
-    antwortLaeuft.value = ''
-  }
-}
-
-let gesehenTimer = 0
-function laden() {
-  fehlt.value = false
-  kindAuftraege()
-    .then((liste) => { auftraege.value = liste })
-    .catch(() => {
-      auftraege.value = []
-      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
-    })
-  kindAktuelles()
-    .then((liste) => {
-      aktuelles.value = liste
-      gesehenPlanen()
-    })
-    .catch(() => {
-      aktuelles.value = []
-      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
-    })
-}
-/* «Gesehen» erst, wenn die Nachrichten wirklich 4 Sekunden auf dem Bildschirm waren */
-function gesehenPlanen() {
-  window.clearTimeout(gesehenTimer)
-  const neu = sichtbar.value.filter((e) => !e.gesehen).map((e) => e.id)
-  if (document.hidden || neu.length === 0) return
-  gesehenTimer = window.setTimeout(() => void kindAktuellesGesehen(neu).catch(() => undefined), 4000)
-}
-watch(alleZeigen, gesehenPlanen)
-document.addEventListener('visibilitychange', gesehenPlanen)
-laden()
-onBeforeUnmount(() => {
-  window.clearTimeout(gesehenTimer)
-  document.removeEventListener('visibilitychange', gesehenPlanen)
-})
+/* Ohne «Lernen» gibt es hier nichts zu wählen */
+watch(ersteSeite, (ziel) => { if (ziel !== '/schueler') void router.replace(ziel) }, { immediate: true })
 
 /* Gesperrt von der Lehrperson? Dann ist die Kachel grau und lässt sich nicht öffnen. */
 void sperreFrischen(true)
@@ -99,7 +52,7 @@ function oeffnen(b: SperrBereich, ziel: string) {
 }
 
 const weiter = computed(() => {
-  const erste = (b: SperrBereich) => (zu(b) ? undefined : zuletzt.value.find((z) => istLernen(z) === (b === 'lernen')))
+  const erste = (b: SperrBereich) => (zu(b) || (b === 'lernen' && !hatLernen.value) ? undefined : zuletzt.value.find((z) => istLernen(z) === (b === 'lernen')))
   return (['sidequests', 'lernen'] as const).flatMap((bereich) => {
     const z = erste(bereich)
     return z ? [{ ...mitFachfarbe(z, start?.value?.kurse ?? []), bereich }] : []
@@ -111,25 +64,25 @@ const LERNEN_ZIEL = '/schueler/lernen'
 </script>
 
 <template>
-  <div class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
-    <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
+  <div v-if="ersteSeite === '/schueler'" class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
+<div class="oben" :class="{ 'oben--neben': nachrichten.pruefungen.length }">
+      <header class="gruss">
+        <span class="gruss__figur"><img v-if="figurBild" :src="figurBild" alt="" /><FigurPlatzhalter v-else /></span>
+        <div>
+          <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
+          <p class="frage">Was möchtest du heute tun?</p>
+        </div>
+      </header>
+      <!-- Prüfungen stehen neben dem Gruss, dort ist am Computer Platz -->
+      <div v-if="nachrichten.pruefungen.length" class="pruefungen">
+        <PruefungStreifen v-for="e in nachrichten.pruefungen" :key="e.id" :pruefung="e" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
+      </div>
+    </div>
+    <QuizBanner />
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
-    <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
-      <AktuellesListe
-        v-if="aktuelles.length" :eintraege="sichtbar" :antwort-laeuft="antwortLaeuft" :antwort-fehler="antwortFehler"
-        :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" @antworten="antworten"
-      />
-      <button v-if="aktuelles.length > ANZAHL_OBEN" type="button" class="mehr" :aria-expanded="alleZeigen" @click="alleZeigen = !alleZeigen">
-        {{ alleZeigen ? 'Weniger anzeigen' : `Alle ${aktuelles.length} Nachrichten anzeigen` }}
-      </button>
-      <div v-if="fehlt" role="alert" class="fehler">
-        <span>Nachrichten oder Aufträge konnten nicht geladen werden.</span>
-        <button type="button" class="mehr" @click="laden">Nochmals versuchen</button>
-      </div>
-    </section>
+    <NachrichtenListe :n="nachrichten" @umschalten="nachrichten.alleZeigen = !nachrichten.alleZeigen" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
 
-    <p class="frage">Was möchtest du heute tun?</p>
     <div class="wahl">
       <div class="wahl__spalte">
         <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
@@ -139,7 +92,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
             <span class="kurs__name">Sidequests</span>
             <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
             <span v-if="start && !zu('sidequests')" class="stats">
-              <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Woche' : 'Wochen' }}</span>
+              <span class="stat"><FlammenBild :stufe="flammenStufe(start.schueler.serie)" ruhig class="stat__flamme" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Woche' : 'Wochen' }}</span>
               <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ tausender(start.schueler.sterne) }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
             </span>
           </span>
@@ -148,7 +101,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
           <button type="button" class="stein-knopf" :disabled="zu('sidequests')" @click="oeffnen('sidequests', auftragPfad(a.auftrag))">Los</button>
         </AuftragKarte>
       </div>
-      <div class="wahl__spalte">
+      <div v-if="hatLernen" class="wahl__spalte">
         <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
           <BuchBild class="kurs__bild kurs__bild--buch" />
           <span class="kurs__text">
@@ -183,7 +136,8 @@ const LERNEN_ZIEL = '/schueler/lernen'
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 36px 0 48px;
+  padding: 20px 0 28px;
+  flex: 1;
 }
 
 h1 {
@@ -195,51 +149,30 @@ h1 {
 }
 
 .frage {
-  margin: 0 0 calc(-1 * var(--abstand-3));
-  font-size: var(--text-abschnitt);
+  margin: var(--abstand-2) 0 0;
+  font-size: var(--text-titel);
   color: var(--farbe-text-leise);
 }
 
-h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
-@media (min-width: 1060px) {
-  .nachrichten :deep(.liste:has(> li:nth-child(2))) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--wahl-abstand);
-  }
-}
+.oben--neben { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wahl-abstand); align-items: center; }
+.oben--neben h1 { font-size: 58px; }
+.pruefungen { display: flex; flex-direction: column; gap: 12px; }
 
-.nachrichten {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/* Die eigene Figur begrüsst das Kind */
+.gruss { display: flex; align-items: center; gap: 28px; }
+.gruss__figur { position: relative; flex: none; width: 118px; height: 152px; overflow: hidden; border-radius: var(--stein-radius); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); }
+.gruss__figur img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-.mehr {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--farbe-text-leise);
-  font-family: inherit;
-  font-size: 18px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.fehler {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--farbe-text-leise);
-  font-size: 18px;
-}
 
 .wahl {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--wahl-abstand);
+  flex: 0 1 540px;
 }
+/* Mit «Weitermachen» bleiben die Karten so hoch, dass alles auf den Bildschirm passt */
+.wahl-seite--weiter .wahl { flex-basis: 400px; }
+.wahl-seite--weiter .kurs { flex-basis: 300px; }
 
 .wahl__spalte { display: flex; flex-direction: column; gap: var(--abstand-5); min-width: 0; }
 .stein-knopf:disabled { filter: grayscale(1) brightness(0.7); cursor: not-allowed; }
@@ -247,8 +180,7 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
 .kurs {
   position: relative;
   width: 100%;
-  flex: none;
-  height: 340px;
+  flex: 1 0 340px;
   padding: 0;
   border: 0;
   font-family: inherit;
@@ -279,8 +211,8 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   position: absolute;
   top: 22px;
   right: 22px;
-  width: 150px;
-  height: 150px;
+  width: 190px;
+  height: 190px;
   object-fit: contain;
   transform: rotate(8deg);
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
@@ -344,6 +276,8 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   width: auto;
 }
 
+.stat__flamme { width: 21px; }
+
 .stat b {
   font-size: 22px;
 }
@@ -406,19 +340,21 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
 
 @media (max-width: 760px) {
   .wahl-seite { gap: 18px; padding-top: 24px; }
-  h1 { font-size: 46px; }
-  .frage { font-size: 20px; }
-  h1 + .frage { margin-top: calc(-1 * var(--abstand-3)); }
-  .wahl { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  h1 { font-size: 38px; }
+  .oben--neben { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .oben--neben h1 { font-size: 38px; }
+  .gruss { gap: 16px; }
+  .gruss__figur { width: 74px; height: 96px; }
+  .frage { margin-top: 4px; font-size: 18px; }
+  .wahl, .wahl-seite--weiter .wahl { flex: none; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .wahl__spalte { gap: 16px; }
   /* Handy: «Weitermachen» steht über den grossen Kacheln, damit niemand scrollen muss */
-  .wahl-seite--weiter .frage { order: 1; margin-top: 0; }
   .wahl-seite--weiter .wahl { order: 1; }
   .weiter__reihe { grid-template-columns: minmax(0, 1fr); gap: var(--abstand-3); }
   .streifen { padding: var(--abstand-3) var(--abstand-4); }
   .streifen--lernen { grid-column: auto; }
   .streifen__titel { font-size: var(--text-gross); }
-  .kurs { height: 316px; }
+  .kurs, .wahl-seite--weiter .kurs { flex: none; height: 250px; }
   .kurs__bild { width: 84px; height: 84px; top: 12px; right: 14px; }
   .kurs__text { left: 20px; right: 20px; bottom: 20px; }
   .kurs__name { font-size: 44px; }

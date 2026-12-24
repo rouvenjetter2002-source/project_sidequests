@@ -20,14 +20,14 @@ const start = inject(startKey)
 const BEREICHE: Kategorie[] = ['figur', 'fortschritt', 'hintergrund', 'rahmen', 'namen', 'effekt', 'emote', 'sound']
 const tabs = KATEGORIEN.filter((k) => BEREICHE.includes(k.id))
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
-const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
+const FILTER = (Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))
 const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', emote: 'Emotes', sound: 'Sounds' }
 
 const route = useRoute()
 const tab = ref<Kategorie>('figur')
 const filter = ref<Seltenheit | 'alle'>('alle')
 /* Alle, nur die eigenen oder nur die, die man noch nicht hat */
-const BESITZ_FILTER = [{ id: 'alle', name: 'Alle' }, { id: 'meine', name: 'Meine' }, { id: 'offen', name: 'Noch nicht gekauft' }] as const
+const BESITZ_FILTER = [{ id: 'alle', name: 'Alle' }, { id: 'meine', name: 'Meine' }, { id: 'offen', name: 'Noch offen' }] as const
 const besitzFilter = ref<'alle' | 'meine' | 'offen'>('alle')
 const besitz = ref<Set<string>>(new Set())
 const ausgeruestet = ref<Record<string, string>>({})
@@ -67,6 +67,8 @@ const insgesamt = computed(() => sichtbar.value.filter((g) => g.kategorie === ta
 const zahl = (n: number) => tausender(n)
 /** Preis oder «–», solange er nicht geladen ist */
 const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
+/** Reichen die Coins? Sonst ist der Preis-Knopf ruhig statt türkis. */
+const reicht = (g: Gegenstand) => lehrpersonModus.value || (start?.value?.schueler.coins ?? 0) >= (preisVon(g) ?? Infinity)
 const hochFormat = computed(() => tab.value === 'figur' || tab.value === 'rahmen')
 
 const zaehlerText = computed(() => {
@@ -74,7 +76,7 @@ const zaehlerText = computed(() => {
   if (!g) return ''
   const gesamt = sichtbar.value.filter((x) => x.kategorie === g.kategorie).length
   const habe = KATALOG.filter((x) => x.kategorie === g.kategorie && besitz.value.has(x.id)).length
-  return `Neu in deiner Sammlung · ${habe} von ${gesamt} ${WORT[g.kategorie] ?? ''}`
+  return `${habe} von ${gesamt} ${WORT[g.kategorie] ?? ''} gesammelt`
 })
 
 async function neuLaden() {
@@ -133,15 +135,14 @@ async function feierAusruesten() {
 
     <div role="tabpanel" :aria-labelledby="`shop-${tab}`" class="feld">
       <div class="filterzeile">
+        <div class="wahl" role="group" aria-label="Nach Besitz filtern">
+          <button v-for="f in BESITZ_FILTER" :key="f.id" type="button" class="wahl__knopf" :class="{ 'wahl__knopf--aktiv': besitzFilter === f.id }" :aria-pressed="besitzFilter === f.id" @click="besitzFilter = f.id">{{ f.name }}</button>
+        </div>
+        <!-- Nochmals antippen zeigt wieder alle -->
         <div class="filter" role="group" aria-label="Nach Seltenheit filtern">
-          <button v-for="f in FILTER" :key="f.id" type="button" class="chip" :class="[`chip--${f.id}`, { 'chip--aktiv': filter === f.id }]" :aria-pressed="filter === f.id" @click="filter = f.id">
-            <span v-if="f.id !== 'alle'" class="punkt" />{{ f.name }}
-          </button>
+          <button v-for="f in FILTER" :key="f.id" type="button" class="chip" :class="[`chip--${f.id}`, { 'chip--aktiv': filter === f.id }]" :aria-pressed="filter === f.id" @click="filter = filter === f.id ? 'alle' : f.id"><span class="punkt" />{{ f.name }}</button>
         </div>
         <span class="zaehler">{{ imBesitz }} von {{ insgesamt }} im Besitz</span>
-      </div>
-      <div class="filter" role="group" aria-label="Nach Besitz filtern">
-        <button v-for="f in BESITZ_FILTER" :key="f.id" type="button" class="chip" :class="{ 'chip--aktiv': besitzFilter === f.id }" :aria-pressed="besitzFilter === f.id" @click="besitzFilter = f.id">{{ f.name }}</button>
       </div>
 
       <p v-if="meldung" class="meldung" role="alert">{{ meldung }}</p>
@@ -155,15 +156,10 @@ async function feierAusruesten() {
           </div>
           <SoundProbe v-if="g.kategorie === 'sound' && g.quelle !== 'basis'" :id="g.id" class="ware__probe" />
           <EffektProbe v-if="g.kategorie === 'effekt' && g.quelle !== 'basis'" :id="g.id" class="ware__probe" />
-          <template v-if="!besitz.has(g.id)">
-            <span class="ware__preis"><MuenzeSymbol :size="28" />{{ lehrpersonModus ? 'Gratis' : preisText(preisVon(g)) }}</span>
-            <button type="button" class="knopf" @click="kaufen = g">Kaufen</button>
-          </template>
-          <template v-else>
-            <span class="ware__preis ware__preis--leise">Im Besitz</span>
-            <span v-if="ausgeruestet[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
-            <button v-else-if="g.kategorie !== 'emote'" type="button" class="knopf knopf--rand" @click="ausruesten(g)">Ausrüsten</button>
-          </template>
+          <button v-if="!besitz.has(g.id)" type="button" class="knopf" :class="{ 'knopf--rand': !reicht(g) }" :aria-label="`${g.name} kaufen`" @click="kaufen = g"><MuenzeSymbol :size="26" />{{ lehrpersonModus ? 'Gratis' : preisText(preisVon(g)) }}</button>
+          <span v-else-if="ausgeruestet[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
+          <button v-else-if="g.kategorie !== 'emote'" type="button" class="knopf knopf--rand" @click="ausruesten(g)">Ausrüsten</button>
+          <span v-else class="knopf knopf--besitz">Im Besitz</span>
         </li>
       </ul>
       <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
@@ -172,7 +168,7 @@ async function feierAusruesten() {
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
-    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" :knopf="feier.kategorie === 'emote' ? 'Weiter' : 'Jetzt ausrüsten'" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
+    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" :knopf="feier.kategorie === 'emote' ? 'Weiter' : 'Jetzt ausrüsten'" :form="['hintergrund', 'fortschritt', 'namen'].includes(feier.kategorie) ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
       <GegenstandBild :id="feier.id" lebt />
     </KaufFeier>
   </section>
@@ -189,7 +185,11 @@ async function feierAusruesten() {
 .reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--farbe-akzent); }
 .reiter__eintrag:focus-visible, .chip:focus-visible, .knopf:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 .feld { display: flex; flex-direction: column; gap: 16px; }
-.filterzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.filterzeile { display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap; }
+.wahl { display: flex; gap: 4px; padding: 4px; border-radius: var(--stein-radius); background: var(--quest-rille); }
+.wahl__knopf { padding: 8px 18px; border: 0; border-radius: 6px; background: none; color: var(--farbe-text-leise); font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.wahl__knopf--aktiv { background: var(--farbe-text-hell); color: var(--farbe-seite); }
+.wahl__knopf:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 .filter { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; border: 0; background: var(--stein-ruhig); box-shadow: 0 3px 0 var(--stein-ruhig-kante); color: var(--farbe-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .chip--aktiv { background: var(--farbe-text-hell); color: var(--farbe-seite); }
@@ -197,7 +197,7 @@ async function feierAusruesten() {
 .chip--selten .punkt { background: var(--seltenheit-selten); }
 .chip--episch .punkt { background: var(--seltenheit-episch); }
 .chip--legendaer .punkt { background: var(--seltenheit-legendaer); }
-.zaehler { color: var(--farbe-text-leise); font-weight: 600; font-size: 14px; }
+.zaehler { margin-left: auto; color: var(--farbe-text-leise); font-weight: 600; font-size: 14px; }
 .meldung { margin: 0; color: var(--aufg-falsch-2); font-weight: 600; }
 .karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
 .ware { display: flex; flex-direction: column; border-radius: var(--stein-radius); overflow: hidden; background: var(--sammlung-karte); border: 0; border-top: 4px solid var(--seltenheit-gewoehnlich); box-shadow: var(--karte-schatten); transition: transform 180ms ease, box-shadow 180ms ease; }
@@ -211,20 +211,19 @@ async function feierAusruesten() {
 .karten--hoch .ware__bild { aspect-ratio: 3 / 4; }
 .karten--breit { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
 .karten--breit .ware__bild { aspect-ratio: 3 / 1; }
-.ware__text { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px 6px; text-align: center; }
+.ware__text { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 12px 12px; text-align: center; }
 .ware__text strong { font-size: 22px; }
 .seltenheit { font-size: 14px; font-weight: 700; color: var(--seltenheit-gewoehnlich); }
 .seltenheit--selten { color: var(--seltenheit-selten); }
 .seltenheit--episch { color: var(--seltenheit-episch); }
 .seltenheit--legendaer { color: var(--seltenheit-legendaer); }
-.ware__preis { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px 8px; font-size: 24px; font-weight: 800; }
 .zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: var(--stein-radius); border: 0; background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font: inherit; font-weight: 700; cursor: pointer; }
-.ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
 .knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: var(--aufg-knopf-schatten); }
 .ware__probe { margin: 6px 16px; }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
 .knopf--rand { background: var(--knopf-kopf-flaeche); color: var(--farbe-text-hell); box-shadow: var(--knopf-kopf-schatten); }
 .knopf--aktiv { background: none; box-shadow: inset 0 0 0 2px var(--sammlung-aktiv); color: var(--sammlung-aktiv); cursor: default; }
+.knopf--besitz { background: none; box-shadow: none; color: var(--farbe-text-leise); cursor: default; }
 .leer { margin: 0; text-align: center; color: var(--farbe-text-leise); }
 @media (max-width: 760px) {
   .karten, .karten--breit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -238,5 +237,12 @@ async function feierAusruesten() {
   .reiter__eintrag { margin: 0; padding: 11px 6px; border: 0; border-radius: 8px; text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
   .reiter__eintrag--aktiv { border-color: var(--farbe-akzent); box-shadow: inset 0 0 0 1px var(--farbe-akzent); }
   .titelzeile { border-bottom: 0; }
+  .reiter { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 6px; }
+  .reiter__eintrag { min-width: 0; padding: 11px 0; font-size: 12px; }
+  .wahl { width: 100%; }
+  .wahl__knopf { flex: 1; padding: 9px 4px; }
+  .filter { width: 100%; gap: 6px; flex-wrap: nowrap; justify-content: space-between; }
+  .chip { gap: 4px; padding: 9px 7px; font-size: 12px; }
+  .zaehler { display: none; }
 }
 </style>

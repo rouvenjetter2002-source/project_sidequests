@@ -134,7 +134,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       </aside>
     </div>
     <AppModal v-model:offen="fensterOffen" titel="So hat es der Schüler gesehen" breite="breit">
-      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :eintrag="offen" />
+      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :klasse-id="klasseId" :eintrag="offen" />
     </AppModal>
   </Teleport>
 </template>

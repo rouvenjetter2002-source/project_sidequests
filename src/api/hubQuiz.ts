@@ -1,11 +1,12 @@
 /*
   Live-Quiz (Supabase): Die Lehrperson startet ein Quiz für eine Klasse, die Kinder machen mit.
-  Die Seiten fragen alle 1.5 Sekunden den Stand ab. Lösung und Punkte rechnet nur die Datenbank.
+  Die Seiten fragen alle 1.5 Sekunden den Stand ab. Die Punkte rechnet nur die Datenbank. Auswahl prüft sie selbst, die anderen echten Aufgaben prüft die Aufgabenseite des Kindes.
 */
 import { aufgabenBilder } from '../assets/aufgaben'
 import { hubBildAdressen } from './hubBilder'
 import { supabase } from './supabase'
-import type { Erklaerung } from './types'
+import type { QuizEchteFrage } from './quizAufgaben'
+import type { Aufgabe, Erklaerung } from './types'
 
 export type QuizStatus = 'lobby' | 'frage' | 'auswertung' | 'ende'
 
@@ -16,7 +17,8 @@ export const QUIZ_ABFRAGE_MS = 1500
 
 export interface QuizFrage {
   frage: string
-  art: 'auswahl' | 'stimmt' | 'mehrfach'
+  /** «aufgabe» = echte Aufgabe wie bei Sidequests, siehe quizAufgabe() */
+  art: 'auswahl' | 'stimmt' | 'mehrfach' | 'aufgabe'
   antworten: string[]
   /** Nur bei Mehrfachauswahl mit «Anzahl verraten» */
   anzahlRichtig: number | null
@@ -89,7 +91,7 @@ export interface QuizKindStand {
   startIn: number | null
   frage: QuizFrage | null
   beantwortet: boolean
-  meineAntwort: number | number[] | null
+  meineAntwort: number | number[] | boolean | null
   richtig: boolean | null
   punkteDiese: number | null
   punkte: number
@@ -135,12 +137,15 @@ async function aufrufen<T>(name: string, args?: Record<string, unknown>): Promis
   return data as T
 }
 
+/** Die ganze Aufgabe einer Frage (einmal pro Frage holen). Bei Auswahl steht die Lösung für Kinder erst nach der Frage drin. */
+export const quizAufgabe = (quizId: string, nr: number) => aufrufen<Aufgabe | null>('hub_quiz_aufgabe', { p_quiz: quizId, p_nr: nr })
+
 /* ---------- Lehrperson ---------- */
 export const quizStarten = (klasseId: string, themaId: string, anzahl: number, sekunden: number) =>
   aufrufen<string>('hub_quiz_starten', { p_klasse: klasseId, p_thema: themaId, p_anzahl: anzahl, p_sekunden: sekunden })
-/** Quiz mit fertig ausgewählten Fragen (Grundkurse), siehe hubQuizGrund.ts */
-export const quizStartenMitFragen = (klasseId: string, thema: string, sekunden: number, fragen: unknown[]) =>
-  aufrufen<string>('hub_quiz_starten_fragen', { p_klasse: klasseId, p_thema: thema, p_sekunden: sekunden, p_fragen: fragen })
+/** Quiz mit den echten Aufgaben der Grundkurse, siehe quizAufgaben.ts */
+export const quizStartenMitAufgaben = (klasseId: string, thema: string, sekunden: number, fragen: QuizEchteFrage[]) =>
+  aufrufen<string>('hub_quiz_starten_aufgaben', { p_klasse: klasseId, p_thema: thema, p_sekunden: sekunden, p_fragen: fragen })
 /** Coins für Platz 1, 2 und 3 (nur solange das Quiz in der Lobby ist) */
 export const quizBelohnungSetzen = (quizId: string, coins: [number, number, number]) =>
   aufrufen<void>('hub_quiz_belohnung_setzen', { p_quiz: quizId, p_platz1: coins[0], p_platz2: coins[1], p_platz3: coins[2] })
@@ -150,6 +155,18 @@ export const quizErklaerungenSetzen = (quizId: string, liste: (Erklaerung | null
 /** Erklärung der aktuellen Frage für alle Kinder zeigen oder verstecken (nur in der Auswertung) */
 export const quizErklaerungZeigen = (quizId: string, zeigen: boolean) =>
   aufrufen<void>('hub_quiz_erklaerung_zeigen', { p_quiz: quizId, p_zeigen: zeigen })
+/** Womit das Quiz vorbereitet wurde, damit man es auf jedem Gerät nochmals spielen kann */
+export const quizAuswahlSetzen = (quizId: string, auswahl: Record<string, string>) =>
+  aufrufen<void>('hub_quiz_auswahl_setzen', { p_quiz: quizId, p_auswahl: auswahl })
+export interface QuizZuletzt {
+  titel: string
+  klasse: string
+  anzahl: number
+  zeit: string
+  auswahl: Record<string, string>
+}
+/** Die letzten fünf gespielten Quiz */
+export const quizZuletzt = () => aufrufen<QuizZuletzt[]>('hub_quiz_zuletzt')
 export const quizWeiter = (quizId: string) => aufrufen<void>('hub_quiz_weiter', { p_quiz: quizId })
 export const quizBeenden = (quizId: string) => aufrufen<void>('hub_quiz_beenden', { p_quiz: quizId })
 export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hub_quiz_lehrer_stand', { p_quiz: quizId })
@@ -158,7 +175,7 @@ export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hu
 export const quizAktiv = () => aufrufen<QuizAktiv | null>('hub_quiz_aktiv')
 export const quizBeitreten = (quizId: string) => aufrufen<void>('hub_quiz_beitreten', { p_quiz: quizId })
 export const quizKindStand = (quizId: string) => aufrufen<QuizKindStand>('hub_quiz_kind_stand', { p_quiz: quizId })
-export const quizAntworten = (quizId: string, antwort: number | number[]) => aufrufen<void>('hub_quiz_antworten', { p_quiz: quizId, p_antwort: antwort })
+export const quizAntworten = (quizId: string, antwort: number | number[] | boolean) => aufrufen<void>('hub_quiz_antworten', { p_quiz: quizId, p_antwort: antwort })
 
 /* ---------- Anzeige ---------- */
 

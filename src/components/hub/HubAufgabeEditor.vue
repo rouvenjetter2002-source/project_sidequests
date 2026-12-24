@@ -49,7 +49,7 @@ const e = ref<AufgabenEntwurf>(entwurfKopie(props.start))
 const versucht = ref(false)
 
 const fehlerListe = computed(() => (versucht.value ? entwurfFehler(e.value) : {}))
-const stufen = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))
+const stufen = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Level ${n}` }))
 const stufe = computed({
   get: () => String(e.value.stufe),
   set: (v: string) => (e.value.stufe = Number(v) as Stufe),
@@ -103,9 +103,9 @@ function speichern() {
     <div class="spalten">
       <form class="formular" novalidate @submit.prevent="speichern">
         <fieldset class="gruppe">
-          <legend>Stufe</legend>
-          <AppPillGroup v-model="stufe" :optionen="stufen" label="Stufe wählen" />
-          <p class="leise klein">Stufe 1 ist am leichtesten. Die Schüler bekommen zuerst Aufgaben der Stufe 1.</p>
+          <legend>Level</legend>
+          <AppPillGroup v-model="stufe" :optionen="stufen" label="Level wählen" />
+          <p class="leise klein">Level 1 ist am leichtesten. Die Schüler bekommen zuerst Aufgaben von Level 1.</p>
         </fieldset>
 
         <AppInput

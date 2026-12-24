@@ -5,6 +5,11 @@ import type { ErkBild } from './erklaerungKarte'
 import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
+import { fibo, type TurmBild } from './lernenSek2L2'
+import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
+import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
+import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
+import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
 export type TheorieBrett = 'n' | number
@@ -23,6 +28,22 @@ export type TheorieBild =
   | { art: 'trick'; schritte: TrickSchritt[]; werte: string[]; bilder: number; terme: number; hell?: number }
   /** Summanden untereinander: eine Reihe pro Zahl. kugeln = so liegen die einzelnen Kugeln, da = so viele Reihen sind gefüllt */
   | { art: 'summanden'; teile: TrickStand[]; kugeln: number[]; da: number; werte?: string[]; hell?: number }
+  /** Reihe aus Plättchen (Figur 1 bis 3) über ihrer Tabelle. zahlen: diese Figuren haben schon eine Zahl. boegen: Sprünge von – bis, bogenText darauf. ohneFiguren: Die Figuren sind weg, ihr Platz bleibt */
+  | { art: 'tabelle'; s: number; k: number; spalten: number; zahlen: number[]; hell?: number[]; boegen?: [number, number]; bogenText?: string; ohneFiguren?: boolean; /** Plakat: ohne Platz für die Figuren */ knapp?: boolean }
+  /** Strahl mit Figurnummern: Ein Punkt springt von Figur zu Figur */
+  | ({ art: 'strahl' } & StrahlBild)
+  /** Weg von der Figurnummer zur Anzahl Plättchen und zurück */
+  | WegBild
+  /** Graph aus Punkten */
+  | GraphBild
+  /** Türme aus Kästchen: Folgen, bei denen nicht immer gleich viel dazukommt */
+  | TurmBild
+  /** Treppe aus Kästchen, auf Wunsch mit einer zweiten, gleichen Treppe */
+  | StufenBild
+  /** Folgen aus Zahlenkarten, darüber Bögen mit dem Zuwachs */
+  | BogenBild
+  /** Würfel aus Kleinwürfeln */
+  | WuerfelBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -751,6 +772,293 @@ function immerWahr(m: number): Theorie {
   }
 }
 
+/* ---------- 2. Sek, Lektion 1 «Folgen darstellen» ---------- */
+function wasZeigtTabelle(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n
+  /* Die Anzahl Sprünge ist nie gleich gross wie der Zuwachs */
+  const d = niveau === 'leicht' ? (k === 2 ? 3 : 2) : k === 3 ? 4 : 3
+  const spalten = niveau === 'leicht' ? 6 : 7, von = spalten - d, bis = spalten, u = A(bis) - A(von)
+  const b = { art: 'tabelle' as const, s, k, spalten }, zwei = { ...b, ohneFiguren: true, zahlen: [von, bis] }, boegen: [number, number] = [von, bis]
+  const t1 = `Sprünge: ${d}`, t2 = `Unterschied: ${A(bis)} − ${A(von)} = ${u}`, t3 = `Zuwachs: ${u} ÷ ${d} = ${k}`
+  return {
+    bildText: 'Figuren aus Plättchen und darunter ihre Tabelle',
+    schritte: [
+      { text: 'Hier siehst du eine Reihe aus Plättchen. Darunter steht eine leere Tabelle.', bild: { ...b, zahlen: [] } },
+      { text: 'Oben in der Tabelle steht die Figurnummer. Darunter schreibst du, wie viele Plättchen die Figur hat.', bild: { ...b, zahlen: [1, 2, 3] } },
+      { text: 'Figur 4 ist nicht gezeichnet. Du findest ihre Zahl trotzdem.', bild: { ...b, zahlen: [1, 2, 3], hell: [4] },
+        frage: zahl('Figur 4 hat ', A(4), ' Plättchen.', `Figur 3 hat ${A(3)} Plättchen. Wie viel kam von Figur 2 zu Figur 3 dazu?`, `Genau, ${A(3)} + ${k} = ${A(4)}.`), geloest: { bild: { ...b, zahlen: [1, 2, 3, 4], hell: [4] } } },
+      { text: 'Stell dir vor, die Figuren sind weg und fast alle Zahlen auch. Du kennst nur noch zwei.', bild: zwei },
+      { text: `Du gehst von Figur ${von} bis Figur ${bis}. Jeder Bogen ist ein Sprung.`, bild: { ...zwei, boegen },
+        frage: zahl('Das sind ', d, ' Sprünge.', 'Zähle die Bögen, nicht die Felder.', 'Ja. Ein Sprung geht immer von einer Figur zur nächsten.'), geloest: { tafel: [t1] } },
+      { text: 'Vergleiche die beiden Zahlen. Der Unterschied kommt bei allen Sprüngen zusammen dazu.', bild: { ...zwei, boegen, hell: [von, bis] }, tafel: [t1, t2] },
+      { text: 'Bei jedem Sprung kommt gleich viel dazu. Darum verteilst du den Unterschied auf die Sprünge.', bild: { ...zwei, boegen }, tafel: [t1, t2],
+        frage: zahl(`${u} ÷ ${d} = `, k, '', `Verteile ${u} auf ${d} Sprünge. Wie viel bekommt jeder?`, `Bei jedem Sprung kommen ${k} Plättchen dazu.`), geloest: { bild: { ...zwei, boegen, bogenText: `+${k}` }, tafel: [t1, t2, t3] } },
+      { text: 'Jetzt füllst du jede Lücke. Nach rechts zählst du den Zuwachs dazu, nach links nimmst du ihn weg.', bild: { ...zwei, zahlen: Array.from({ length: spalten }, (_, i) => i + 1), boegen: [1, spalten], bogenText: `+${k}` }, tafel: [t1, t2, t3] },
+    ],
+    merke: 'Zwei Zahlen reichen, um eine Tabelle zu füllen. Teile den Unterschied durch die Anzahl Sprünge, dann kennst du den Zuwachs.',
+    plakat: {
+      bilder: [{ bild: { ...zwei, boegen, bogenText: `+${k}`, knapp: true } }],
+      schritte: [
+        { text: `Zähle die Sprünge von Figur ${von} bis Figur ${bis}.`, rechnung: `${bis} − ${von} = ${d}` },
+        { text: 'Berechne den Unterschied der zwei Zahlen.', rechnung: `${A(bis)} − ${A(von)} = ${u}` },
+        { text: 'Teile den Unterschied durch die Anzahl Sprünge. Das ist der Zuwachs.', rechnung: `${u} ÷ ${d} = ${k}` },
+        { text: 'Fülle die Lücken: nach rechts mit +, nach links mit −.', rechnung: `${A(von)} + ${k} = ${A(von + 1)}, ${A(von)} − ${k} = ${A(von - 1)}` },
+      ],
+      spaeter: [{ text: 'Prüfen: Von jeder Zahl zur nächsten muss gleich viel dazukommen. Sonst ist eine Zahl falsch.' }],
+      fehler: [
+        { nein: `Den ganzen Unterschied ${u} als Zuwachs nehmen.`, ja: `${u} gehört zu allen ${d} Sprüngen zusammen. Für einen Sprung sind es ${k}.` },
+        { nein: `Von Figur ${von} bis Figur ${bis} die Felder zählen: ${d + 1}.`, ja: `Zähle die Sprünge dazwischen. Es sind ${d}.` },
+      ],
+    },
+  }
+}
+
+function weiteFigur(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n
+  const Z = niveau === 'leicht' ? 11 : niveau === 'mittel' ? 16 : 31, X = Z - 1, a = A(1), w = A(Z)
+  const b = { art: 'strahl' as const, orte: [1, 2, 3, 4, 5, Z], punkt: 1 }, nah = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, A(n)])), plus = `+${k}`
+  const bis5 = { ...b, werte: nah, boegen: [1, 2, 3, 4], plus, punkt: 5 }, gross = (text: string) => ({ ...bis5, punkt: 1, werte: { ...nah, [Z]: '?' }, gross: { von: 1, bis: Z, text } })
+  const t1 = `Zuwachs: ${k}`, t2 = 'Bis Figur 5: 5 − 1 = 4 Sprünge', t3 = `Bis Figur ${Z}: ${Z} − 1 = ${X} Sprünge`, t4 = `Alle Sprünge zusammen: ${X} ⋅ ${k} = ${X * k}`
+  return {
+    bildText: 'Ein Strahl mit Figurnummern. Ein Punkt springt von Figur zu Figur.',
+    schritte: [
+      { text: `Das ist eine Reihe aus Plättchen. Figur 1 hat ${a} Plättchen, Figur 2 hat ${A(2)} Plättchen.`, bild: { ...b, werte: { 1: a, 2: A(2) }, hell: [1, 2] } },
+      { text: `Der Punkt springt von Figur 1 zu Figur 2. Bei diesem Sprung kommen ${k} Plättchen dazu.`, bild: { ...b, werte: { 1: a, 2: A(2) }, boegen: [1], plus, punkt: 2 }, tafel: [t1] },
+      { text: 'Bei jedem Sprung kommt gleich viel dazu. Der Punkt springt jetzt bis Figur 5.', bild: bis5, tafel: [t1],
+        frage: zahl('Von Figur 1 bis Figur 5 sind es ', 4, ' Sprünge.', 'Zähle die Bögen, nicht die Figuren.', 'Ja. Figur 1 ist schon da, darum ist es ein Sprung weniger.'), geloest: { tafel: [t1, t2] } },
+      { text: `Du willst wissen, wie viele Plättchen Figur ${Z} hat. Einzeln springen dauert zu lange.`, bild: gross('? Sprünge'), tafel: [t1, t2],
+        frage: zahl(`Von Figur 1 bis Figur ${Z} sind es `, X, ' Sprünge.', 'Bis Figur 5 waren es 4 Sprünge. Es ist immer einer weniger als die Figurnummer.', `Genau, ${Z} − 1 = ${X}.`), geloest: { bild: gross(`${X} Sprünge`), tafel: [t1, t2, t3] } },
+      { text: `Jeder Sprung bringt ${k} Plättchen. Darum rechnest du alle Sprünge auf einmal.`, bild: gross(`${X} ⋅ ${k}`), tafel: [t1, t2, t3],
+        frage: zahl(`${X} ⋅ ${k} = `, X * k, '', `Rechne ${X} ⋅ ${k} noch einmal.`, `So viele Plättchen kommen bis Figur ${Z} dazu.`), geloest: { tafel: [t1, t2, t3, t4] } },
+      { text: `Die ${a} Plättchen von Figur 1 waren schon am Anfang da. Sie gehören auch zu Figur ${Z}.`, bild: { ...gross(`${X} ⋅ ${k}`), hell: [1] }, tafel: [t1, t2, t3, t4],
+        frage: zahl(`${a} + ${X} ⋅ ${k} = `, w, '', `Zähle ${a} und ${X * k} zusammen.`, `Figur ${Z} hat ${w} Plättchen.`), geloest: { bild: { ...gross(`${X} ⋅ ${k}`), werte: { ...nah, [Z]: w }, punkt: Z } } },
+    ],
+    merke: `Zähle die Sprünge, nicht die Figuren. Von Figur 1 bis Figur ${Z} sind es ${X}.`,
+    plakat: {
+      bilder: [{ bild: { ...gross(`${X} Sprünge`), werte: { ...nah, [Z]: w } } }],
+      schritte: [
+        { text: 'Berechne den Zuwachs aus zwei Figuren nebeneinander.', rechnung: `${A(2)} − ${a} = ${k}` },
+        { text: `Zähle die Sprünge von Figur 1 bis Figur ${Z}.`, rechnung: `${Z} − 1 = ${X}` },
+        { text: 'Rechne Figur 1 + Anzahl Sprünge ⋅ Zuwachs.', rechnung: `${a} + ${X} ⋅ ${k} = ${w}` },
+      ],
+      spaeter: [{ text: `Du kannst bei jeder bekannten Figur starten. Von Figur 5 bis Figur ${Z} sind es ${Z - 5} Sprünge.`, rechnung: `${A(5)} + ${Z - 5} ⋅ ${k} = ${w}` }],
+      fehler: [
+        { nein: `${a} + ${Z} ⋅ ${k} rechnen.`, ja: `Das ist ein Sprung zu viel. Figur 1 ist schon da, es sind nur ${X} Sprünge.` },
+        { nein: `Nur ${X} ⋅ ${k} rechnen.`, ja: `Die ${a} Plättchen von Figur 1 gehören auch dazu.` },
+      ],
+    },
+  }
+}
+
+function hinUndHer(s: number, k: number, niveau: string): Theorie {
+  const A = (n: number) => s + k * n, t = `${k}n+${s}`, F = niveau === 'schwer' ? 9 : 5, Z = niveau === 'schwer' ? 32 : 17, w = A(Z), m = w - s
+  const G = Z + 2, rest = k > 2 ? 2 : 1, V = A(G) + rest, vm = V - s
+  const b = (werte: WegBild['werte'], zurueck: WegBild['rueck'] = undefined): WegBild => ({ art: 'weg', term: t, werte, hin: [`⋅ ${k}`, `+ ${s}`], rueck: zurueck })
+  const beide: WegBild['rueck'] = [`÷ ${k}`, `− ${s}`]
+  const t1 = `Vorwärts: ⋅ ${k}, dann + ${s}`, t2 = `Rückwärts: ${w} − ${s} = ${m}`, t3 = `${m} ÷ ${k} = ${Z}, also Figur ${Z}`, t4 = `${V} − ${s} = ${vm}, nicht durch ${k} teilbar`
+  return {
+    bildText: 'Der Weg von der Figur zu den Plättchen und zurück',
+    schritte: [
+      { text: `Der Term ${t} gehört zu einer Reihe aus Plättchen. Er macht aus der Figurnummer die Anzahl Plättchen.`, bild: b([undefined, undefined, undefined]) },
+      { text: `Das ist der Weg vorwärts: Du rechnest zuerst ⋅ ${k} und dann + ${s}.`, bild: b([F, F * k, '?']), tafel: [t1],
+        frage: zahl(`Figur ${F} hat `, A(F), ' Plättchen.', `Zähle zu ${F * k} noch das Startstück dazu.`, `Ja, ${F} ⋅ ${k} + ${s} = ${A(F)}.`), geloest: { bild: b([F, F * k, A(F)]) } },
+      { text: `Jetzt ist es umgekehrt. Eine Figur hat ${w} Plättchen, und du suchst ihre Nummer.`, bild: b(['?', undefined, w]), tafel: [t1] },
+      { text: `Rückwärts machst du jeden Schritt rückgängig. + ${s} kam zuletzt dazu, darum nimmst du ${s} zuerst weg.`, bild: b(['?', undefined, w], [undefined, `− ${s}`]), tafel: [t1],
+        frage: zahl(`${w} − ${s} = `, m, '', `Nimm das Startstück ${s} von ${w} weg.`, 'Das Startstück ist weg. Übrig sind nur noch die Plättchen vom Zuwachs.'), geloest: { bild: b(['?', m, w], [undefined, `− ${s}`]), tafel: [t1, t2] } },
+      { text: `Davor kam ⋅ ${k}. Das machst du mit ÷ ${k} rückgängig.`, bild: b(['?', m, w], beide), tafel: [t1, t2],
+        frage: zahl(`${m} ÷ ${k} = `, Z, '', `Wie oft hat ${k} in ${m} Platz?`, `Figur ${Z} hat ${w} Plättchen.`), geloest: { bild: b([Z, m, w], beide), tafel: [t1, t2, t3] } },
+      { text: `Gibt es auch eine Figur mit ${V} Plättchen? Nach dem ersten Schritt bleiben ${vm}.`, bild: b(['?', vm, V], beide), tafel: [t1, t2, t3] },
+      { text: `${vm} ist nicht durch ${k} teilbar. Darum gibt es keine Figur mit ${V} Plättchen.`, bild: b([undefined, vm, V], beide), tafel: [t1, t2, t3, t4] },
+      { text: `Legen kannst du mit ${V} Plättchen höchstens Figur ${G}. Sie braucht ${A(G)} Plättchen.`, bild: b([G, G * k, A(G)]), tafel: [t1, t2, t3, t4],
+        frage: zahl('Übrig bleiben ', rest, ` Plättchen.`, `Du hast ${V} und brauchst ${A(G)}.`, `Genau, ${V} − ${A(G)} = ${rest}.`) },
+    ],
+    merke: 'Rückwärts zuerst das Startstück wegnehmen, dann teilen. Geht es nicht auf, gibt es keine solche Figur.',
+    plakat: {
+      bilder: [{ bild: b([Z, m, w], beide) }],
+      schritte: [
+        { text: 'Vorwärts: Rechne Figurnummer ⋅ Zuwachs + Startstück.', rechnung: `${Z} ⋅ ${k} + ${s} = ${w}` },
+        { text: 'Rückwärts: Nimm zuerst das Startstück weg.', rechnung: `${w} − ${s} = ${m}` },
+        { text: 'Teile dann durch den Zuwachs. Das ist die Figurnummer.', rechnung: `${m} ÷ ${k} = ${Z}` },
+        { text: `Geht es nicht auf, gibt es keine Figur mit so vielen Plättchen.`, rechnung: `${V} − ${s} = ${vm}` },
+      ],
+      spaeter: [{ text: 'Zwei Reihen vergleichen: Teile den Unterschied der Startstücke durch den Unterschied der Zuwächse. Bei dieser Figur sind beide gleich.' }],
+      fehler: [
+        { nein: `${w} zuerst durch ${k} teilen.`, ja: `Das Startstück ${s} ist noch dabei. Nimm es zuerst weg.` },
+        { nein: `Rückwärts + ${s} rechnen.`, ja: `Rückwärts wird aus + ein −, und aus ⋅ wird ÷.` },
+      ],
+    },
+  }
+}
+
+function graphLesen(s: number, k: number, niveau: string): Theorie {
+  const R = { s, k }, A = (n: number) => s + k * n, leicht = niveau === 'leicht', t = `${k}n+${s}`, alle = [1, 2, 3, 4], a = A(1)
+  const b = (punkte: number[], mehr: Partial<GraphBild> = {}): GraphBild => ({ art: 'graph', figuren: 4, max: graphMax([R], 4), punkte: graphPunkte(R, punkte), ...mehr })
+  const t1 = 'Nach rechts: Figur, nach oben: Plättchen', t2 = `Figur 4: ${A(4)} Plättchen`, t3 = `Zuwachs: ${A(2)} − ${a} = ${k}`, t4 = `Startstück: ${a} − ${k} = ${s}`
+  return {
+    bildText: 'Ein Graph: nach rechts die Figuren, nach oben die Plättchen',
+    schritte: [
+      { text: 'Das sind Figur 1, 2 und 3 einer Reihe. Die Plättchen jeder Figur stehen als Turm da.', bild: b([], { tuerme: graphPunkte(R, [1, 2, 3]) }) },
+      { text: 'Vom Turm bleibt nur der Punkt ganz oben. Das nennt man einen Graphen.', bild: b([1, 2, 3]) },
+      { text: 'Nach rechts liest du die Figur ab, nach oben die Anzahl Plättchen.', bild: b([1, 2, 3], { hell: 2 }), tafel: [t1] },
+      { text: 'Jetzt kommt Figur 4 dazu.', bild: b(alle), tafel: [t1],
+        frage: zahl('Figur 4 hat ', A(4), ' Plättchen.', 'Geh vom Punkt bei Figur 4 gerade nach links und lies die Zahl ab.', 'Ja, so hoch liegt der Punkt.'), geloest: { bild: b(alle, { hell: 4 }), tafel: [t1, t2] } },
+      { text: 'Vergleiche zwei Punkte nebeneinander.', bild: b(alle), tafel: [t1, t2],
+        frage: zahl('Es steigt immer um ', k, '.', 'Lies die Höhe von Figur 1 und Figur 2 ab. Wie gross ist der Unterschied?', 'Das ist der Zuwachs. Je grösser er ist, desto steiler steigen die Punkte.'), geloest: { bild: b(alle, { stufen: [1, 2, 3] }), tafel: [t1, t2, t3] } },
+      ...(leicht ? [] : [{ text: 'Geh von Figur 1 noch einen Schritt zurück. Dort liegt nur noch das Startstück.', bild: b([0, ...alle], { stufen: [0, 1, 2, 3] }), tafel: [t1, t2, t3, t4],
+        frage: term('Der Term heisst ', t, '.', 'Vor dem n steht der Zuwachs, nach dem + das Startstück.', 'So kommst du vom Graphen zum Term.'), geloest: { bild: b([0, ...alle], { stufen: [0, 1, 2, 3], term: t }) } }]),
+      { text: 'Zwischen den Punkten ist keine Linie. Eine Figur 1.5 gibt es nicht.', bild: b(alle), tafel: leicht ? [t1, t2, t3] : [t1, t2, t3, t4] },
+    ],
+    merke: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',
+    plakat: {
+      bilder: [{ bild: leicht ? b(alle, { stufen: [1, 2, 3] }) : b([0, ...alle], { stufen: [0, 1, 2, 3], term: t }) }],
+      schritte: [
+        { text: 'Lies ab: nach rechts die Figur, nach oben die Anzahl Plättchen.', rechnung: `Figur 1: ${a}` },
+        { text: 'Der Zuwachs ist der Unterschied von Punkt zu Punkt.', rechnung: `${A(2)} − ${a} = ${k}` },
+        ...(leicht ? [] : [{ text: 'Geh von Figur 1 einen Schritt zurück. Das ist das Startstück.', rechnung: `${a} − ${k} = ${s}` }, { text: 'Schreibe den Term: Zuwachs vor das n, Startstück nach dem +.', rechnung: t }]),
+        { text: 'Zeichne nur Punkte, keine Linie dazwischen.' },
+      ],
+      fehler: [
+        leicht ? { nein: `Den ersten Punkt bei ${k} setzen, weil immer ${k} dazukommen.`, ja: `Figur 1 hat ${a} Plättchen. Der erste Punkt liegt bei ${a}.` } : { nein: `Als Startstück ${a} nehmen, weil der erste Punkt dort liegt.`, ja: 'Der erste Punkt ist Figur 1. Geh noch einen Schritt zurück.' },
+        { nein: 'Einen höheren Anfang mit einem grösseren Zuwachs verwechseln.', ja: 'Der Zuwachs zeigt sich darin, wie steil die Punkte steigen.' },
+      ],
+    },
+  }
+}
+
+function fibonacci(a: number, b: number, niveau: string): Theorie {
+  const F = [1, 1, 2, 3, 5, 8], G = fibo(a, b, 4), max = Math.max(8, G[3])
+  const T = (hoehen: number[], stapel?: number): TurmBild => ({ art: 'tuerme', hoehen, platz: 6, max, stapel })
+  const t1 = '2 + 3 = 5', t2 = '3 + 5 = 8', t3 = `${a} + ${b} = ${G[2]}`, t4 = `${b} + ${G[2]} = ${G[3]}`
+  return {
+    bildText: 'Türme aus Kästchen, darunter steht ihre Höhe',
+    schritte: [
+      { text: 'Das sind vier Türme. Sie sind 1, 1, 2 und 3 Kästchen hoch.', bild: T(F.slice(0, 4)) },
+      { text: 'Der nächste Turm entsteht aus den letzten zwei Türmen. Sie werden aufeinandergestellt.', bild: T(F.slice(0, 5), 4), tafel: [t1] },
+      { text: 'Jetzt kommt der sechste Turm. Auch er entsteht aus den zwei Türmen davor.', bild: T(F.slice(0, 5)), tafel: [t1],
+        frage: zahl('Er ist ', 8, ' Kästchen hoch.', 'Welche zwei Türme stehen direkt davor? Zähle ihre Höhen zusammen.', 'Ja, er besteht aus 3 und 5 Kästchen.'), geloest: { bild: T(F, 5), tafel: [t1, t2] } },
+      { text: 'Diese Folge heisst Fibonacci-Folge. Sie ist nach einem Mathematiker benannt, der vor etwa 800 Jahren gelebt hat.', bild: T(F), tafel: [t1, t2] },
+      { text: `Eine Folge darf auch anders beginnen, zum Beispiel mit ${a} und ${b}. Die Regel bleibt gleich.`, bild: T([a, b]), tafel: [t1, t2],
+        frage: zahl('Der dritte Turm ist ', G[2], ' Kästchen hoch.', 'Stelle dir die zwei Türme aufeinander vor.', 'Genau, das ist die Summe der zwei Zahlen davor.'), geloest: { bild: T(G.slice(0, 3), 2), tafel: [t1, t2, t3] } },
+      { text: 'Und wie geht es weiter? Schau nur auf die zwei Türme direkt davor.', bild: T(G.slice(0, 3)), tafel: [t1, t2, t3],
+        frage: zahl('Der vierte Turm ist ', G[3], ' Kästchen hoch.', 'Der erste Turm zählt nicht mehr mit. Nimm den zweiten und den dritten.', 'Richtig, der erste Turm spielt keine Rolle mehr.'), geloest: { bild: T(G, 3), tafel: [t1, t2, t3, t4] } },
+    ],
+    merke: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
+    plakat: {
+      bilder: [{ bild: T(F, 5) }],
+      schritte: [
+        { text: 'Nimm die zwei Zahlen direkt davor.', rechnung: '3 und 5' },
+        { text: 'Zähle sie zusammen. Das ist die nächste Zahl.', rechnung: t2 },
+        { text: `Der Anfang darf anders sein, zum Beispiel ${a} und ${b}. Die Regel bleibt gleich.`, rechnung: t3 },
+      ],
+      spaeter: niveau === 'leicht' ? undefined : [{ text: 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.', rechnung: '8 − 5 = 3' }],
+      fehler: [
+        { nein: 'Nach 3 und 5 noch einmal 2 dazuzählen: 5 + 2 = 7.', ja: 'Der Abstand wird immer grösser. Zähle die zwei Zahlen davor zusammen: 3 + 5 = 8.' },
+        { nein: 'Die letzte Zahl verdoppeln: 5 + 5 = 10.', ja: 'Nimm die letzten zwei Zahlen: 3 + 5 = 8.' },
+      ],
+    },
+  }
+}
+
+function treppen(n: number, niveau: string): Theorie {
+  const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
+  const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
+  const summe = `${alle.join(' + ')} = ${D}`, ganz = `${n} ⋅ ${n + 1} = ${R}`, halb = `${R} ÷ 2 = ${D}`
+  return {
+    bildText: 'Eine Treppe aus Kästchen',
+    schritte: [
+      { text: `Das ist eine Treppe mit ${n} Reihen. Jede Reihe ist um 1 Kästchen länger als die Reihe davor.`, bild: B({ zahlen: true }) },
+      { text: 'Neben jeder Reihe steht, wie viele Kästchen sie hat.', bild: B({ zahlen: true }), frage: zahl('Zusammen sind es ', D, ' Kästchen.', 'Zähle die Zahlen neben den Reihen zusammen.', `Ja, es sind ${D} Kästchen.`), geloest: { tafel: [summe] } },
+      { text: 'Bei langen Treppen dauert das lange. Darum legen wir eine zweite, gleiche Treppe daneben.', bild: B({ zweite: 'neben' }), tafel: [summe] },
+      { text: 'Die zweite Treppe dreht sich und passt genau an die erste. Es entsteht ein Rechteck.', bild: B({ zweite: 'daran' }), tafel: [summe] },
+      { text: `Das Rechteck hat ${n} Reihen mit je ${n + 1} Kästchen.`, bild: B({ zweite: 'daran', seiten: [n, n + 1] }), tafel: [summe], frage: zahl('Es hat ', R, ' Kästchen.', 'Rechne mit den zwei Zahlen am Rand. Hier brauchst du ⋅.', 'Genau, das sind beide Treppen zusammen.'), geloest: { tafel: [summe, ganz] } },
+      { text: 'Im Rechteck liegen zwei gleiche Treppen. Eine Treppe ist also die Hälfte davon.', bild: B({ zweite: 'daran', seiten: [n, n + 1] }), tafel: [summe, ganz, halb] },
+    ],
+    merke: 'Zwei gleiche Treppen ergeben ein Rechteck. Rechne das Rechteck aus und nimm die Hälfte.',
+    plakat: {
+      bilder: [{ bild: { art: 'stufen', reihen: n, platz: n, zweite: 'daran', seiten: [n, n + 1] } }],
+      schritte: [
+        { text: `Lege eine zweite, gleiche Treppe daran. Das Rechteck hat ${n} Reihen und ist um 1 Kästchen breiter.`, rechnung: `${n} und ${n + 1}` },
+        { text: 'Rechne das Rechteck aus.', rechnung: ganz },
+        { text: 'Eine Treppe ist die Hälfte davon.', rechnung: halb },
+      ],
+      spaeter: [
+        { text: 'Kommt eine Reihe dazu, hat sie 1 Kästchen mehr als die letzte.', rechnung: `${D} + ${n + 1} = ${dreieck(n + 1)}` },
+        ...(niveau === 'schwer' ? [{ text: 'Für jede Treppe mit n Reihen gilt dieser Term.', rechnung: 'n(n+1) ÷ 2' }] : []),
+      ],
+      fehler: [
+        { nein: `Die Hälfte vergessen: Eine Treppe mit ${n} Reihen hat ${R} Kästchen.`, ja: `${R} Kästchen hat das ganze Rechteck. Teile noch durch 2.` },
+        { nein: `Das Rechteck mit ${n} ⋅ ${n} ausrechnen.`, ja: `Es ist nicht gleich breit wie hoch. Rechne ${ganz}.` },
+      ],
+    },
+  }
+}
+
+function regelnFinden(a: number): Theorie {
+  const w = regelFolge('doppelt', a, 0, 5), vier = w.slice(0, 4), z = zuwaechse(w).map((x) => `+${x}`)
+  const B = (zahlen: (number | '?')[], dazu: string[]): BogenBild => ({ art: 'bogen', reihen: [{ zahlen, dazu }], platz: 5 })
+  const zwei = `${w[0]} ⋅ 2 = ${w[1]}`, alle = [zwei, `${w[1]} ⋅ 2 = ${w[2]}`, `${w[2]} ⋅ 2 = ${w[3]}`]
+  /* Alle vier Regeln beginnen mit der gleichen Zahl */
+  const vierRegeln: BogenBild = { art: 'bogen', platz: 4, reihen: REGELN.map((g) => { const f = regelFolge(g, a, g === 'gleich' ? 3 : g === 'treppe' ? 2 : a + 1, 4); return { name: REGEL_NAME[g], zahlen: f, dazu: zuwaechse(f).map((x) => `+${x}`) } }) }
+  return {
+    bildText: 'Eine Folge aus Zahlenkarten mit Bögen von Zahl zu Zahl',
+    schritte: [
+      { text: 'Welche Regel hat diese Folge? Zuerst schreiben wir auf, was von Zahl zu Zahl dazukommt.', bild: B(vier, ['', '', '']) },
+      { text: `Von ${w[0]} auf ${w[1]} kommen ${w[1] - w[0]} dazu, von ${w[1]} auf ${w[2]} kommen ${w[2] - w[1]} dazu.`, bild: B(vier, [z[0], z[1], '?']), frage: zahl(`Von ${w[2]} auf ${w[3]} kommen `, w[3] - w[2], ' dazu.', `Wie gross ist der Unterschied zwischen ${w[2]} und ${w[3]}?`, 'Genau. Jetzt sind alle Bögen beschriftet.'), geloest: { bild: B(vier, z.slice(0, 3)) } },
+      { text: 'Es kommt nicht immer gleich viel dazu. Der Zuwachs wird auch nicht jedes Mal um 1 grösser.', bild: B(vier, z.slice(0, 3)) },
+      { text: 'Dann vergleichen wir die Zahlen selbst. Jede Zahl ist doppelt so gross wie die davor.', bild: B(vier, ['⋅ 2', '⋅ 2', '⋅ 2']), tafel: alle },
+      { text: 'Die Regel stimmt für alle Zahlen. Jetzt können wir die Folge weiterschreiben.', bild: B([...vier, '?'], ['⋅ 2', '⋅ 2', '⋅ 2', '⋅ 2']), tafel: alle, frage: zahl('Die nächste Zahl ist ', w[4], '.', `Verdopple die letzte Zahl, also die ${w[3]}.`, 'Ja, auch hier wird verdoppelt.'), geloest: { bild: B(w, ['⋅ 2', '⋅ 2', '⋅ 2', '⋅ 2']) } },
+      { text: 'Diese vier Regeln kommen oft vor. Alle vier Folgen beginnen gleich und wachsen doch verschieden.', bild: vierRegeln },
+    ],
+    merke: 'Schreibe zuerst auf, was von Zahl zu Zahl dazukommt. Prüfe die Regel an allen Zahlen.',
+    plakat: {
+      bilder: [{ bild: vierRegeln }],
+      schritte: [
+        { text: 'Schreibe auf, was von Zahl zu Zahl dazukommt.', rechnung: z.slice(0, 3).join(', ') },
+        { text: 'Ist es immer gleich viel oder immer um 1 mehr? Sonst vergleiche die Zahlen selbst.', rechnung: zwei },
+        { text: 'Prüfe deine Regel an allen Zahlen.', rechnung: alle[1] },
+      ],
+      spaeter: [{ text: 'Fehlt eine Zahl, muss die Regel davor und danach stimmen.' }],
+      fehler: [
+        { nein: `${a}, ${2 * a}, ${3 * a + 1}: Hier wird verdoppelt.`, ja: `Das stimmt nur für die ersten zwei Zahlen. Es kommen ${a} und ${a + 1} dazu.` },
+        { nein: `${a}, ${2 * a}: Die nächste Zahl ist sicher ${3 * a}.`, ja: `Zwei Zahlen reichen nicht. Es könnte auch ${3 * a + 1} oder ${4 * a} sein.` },
+      ],
+    },
+  }
+}
+
+function wuerfel(k: number, niveau: string): Theorie {
+  const W = (...figuren: WuerfelFigur[]): WuerfelBild => ({ art: 'wuerfel', figuren })
+  const q = k * k, ganz = k * q, eine = `${k} ⋅ ${k} = ${q}`, alle = `${k} ⋅ ${q} = ${ganz}`
+  return {
+    bildText: 'Würfel aus Kleinwürfeln',
+    schritte: [
+      { text: `Diese Würfel bestehen aus Kleinwürfeln. Die Zahl sagt, wie viele Kleinwürfel an einer Kante liegen.`, bild: W(...[k - 2, k - 1, k].map((x) => ({ k: x, seite: x }))) },
+      { text: `Wir nehmen den grössten. Er hat Kante ${k}.`, bild: W({ k, seite: k }) },
+      { text: 'Jetzt ziehen wir seine Schichten auseinander. Jede Schicht ist ein Quadrat.', bild: W({ k, auf: true, seite: k }), frage: zahl('In einer Schicht liegen ', q, ' Kleinwürfel.', `Eine Schicht hat ${k} Reihen. In jeder Reihe liegen ${k} Kleinwürfel.`, 'Genau. Jede Schicht hat gleich viele.'), geloest: { tafel: [eine] } },
+      { text: `Es sind ${k} Schichten, denn der Würfel ist gleich hoch wie breit.`, bild: W({ k, auf: true, seite: k }), tafel: [eine], frage: zahl('Der ganze Würfel hat ', ganz, ' Kleinwürfel.', `Rechne ${k} Schichten mit je ${q} Kleinwürfeln.`, 'Ja, das sind alle Kleinwürfel zusammen.'), geloest: { bild: W({ k, seite: k }), tafel: [eine, alle] } },
+      { text: `Du rechnest dreimal mit der gleichen Zahl. Kurz schreibst du ${k}³.`, bild: W({ k, seite: k }), tafel: [eine, alle, `${k}³ = ${ganz}`] },
+      { text: 'Das geht bei jeder Kante n. Eine Schicht hat n² Kleinwürfel, der ganze Würfel hat n³.', bild: W({ k, schichten: 1, name: 'n²' }, { k, name: 'n³' }) },
+    ],
+    merke: 'n² ist eine Schicht, n³ ist der ganze Würfel.',
+    plakat: {
+      bilder: [{ bild: W({ k, schichten: 1, name: 'n²', seite: k }, { k, name: 'n³', seite: k }) }],
+      schritte: [
+        { text: 'Rechne eine Schicht aus. Sie ist ein Quadrat.', rechnung: eine },
+        { text: 'Rechne alle Schichten zusammen. Es sind so viele, wie die Kante lang ist.', rechnung: alle },
+        { text: 'Kurz schreibst du es mit der Hochzahl 3.', rechnung: `${k}³ = ${ganz}` },
+      ],
+      spaeter: [
+        { text: 'Liegen neben dem Würfel noch 2 Kleinwürfel, zählst du sie dazu.', rechnung: 'n³+2' },
+        ...(niveau === 'schwer' ? [{ text: 'Liegt neben dem Würfel eine ganze Reihe, kommt n dazu.', rechnung: 'n³+n' }] : []),
+      ],
+      fehler: [
+        { nein: `Nur eine Schicht rechnen: ${k}³ = ${q}.`, ja: `Es sind ${k} Schichten. Rechne ${alle}.` },
+        { nein: `${k}³ als ${k} ⋅ 3 rechnen.`, ja: `Die Hochzahl sagt, wie oft die ${k} dasteht: ${k} ⋅ ${k} ⋅ ${k}.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -784,6 +1092,18 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
     'schritt-3': { titel: 'Wie funktioniert ein Zahlentrick?', erarbeiten: 2, bauen: (s) => { const x = s.trick!.schritte[0]; return zahlentrick(x.art === 'plus' ? x.z : 3) } },
     'schritt-4': { titel: 'Wie beweist man etwas?', erarbeiten: 2, bauen: (s) => immerWahr(s.beweis!.start ?? 4) },
+  },
+  'm6-8-besondere-folgen': {
+    'schritt-1': { titel: 'Wie entsteht die nächste Zahl?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'tuerme') throw new Error('Türme fehlen'); return fibonacci(b.hoehen[0], b.hoehen[1], n) } },
+    'schritt-2': { titel: 'Wie viele Kästchen hat die Treppe?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'stufen') throw new Error('Treppe fehlt'); return treppen(b.reihen, n) } },
+    'schritt-3': { titel: 'Wie finde ich die Regel?', erarbeiten: 2, bauen: (s) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'bogen') throw new Error('Folge fehlt'); return regelnFinden(b.reihen[0].zahlen[0] as number) } },
+    'schritt-4': { titel: 'Wie viele Kleinwürfel hat der Würfel?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'wuerfel') throw new Error('Würfel fehlt'); return wuerfel(b.figuren[0].k, n) } },
+  },
+  'm6-7-folgen-darstellen': {
+    'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
+    'schritt-2': { titel: 'Wie komme ich zu weit entfernten Figuren?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'springen') throw new Error('Reihe fehlt'); return weiteFigur(a.reihe.s, a.reihe.k, n) } },
+    'schritt-3': { titel: 'Welche Figur hat so viele Plättchen?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'schritte') throw new Error('Reihe fehlt'); return hinUndHer(a.reihe.s, a.reihe.k, n) } },
+    'schritt-4': { titel: 'Wie liest man einen Graphen?', erarbeiten: 2, bauen: (s, n) => { const a = s.sprung!.aufgaben[0]; if (a.art !== 'punkte') throw new Error('Reihe fehlt'); return graphLesen(a.reihe.s, a.reihe.k, n) } },
   },
 }
 

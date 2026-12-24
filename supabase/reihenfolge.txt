@@ -99,3 +99,12 @@
 20270212_material_auftrag.sql
 20270213_themen_getrennt.sql
 20270214_vier_landschaften.sql
+20270215_pinguin.sql
+20270215_chat_aufgabe.sql
+20270215_quiz_echte_aufgaben.sql
+20270216_chat_gleiche_fragen.sql
+20270217_runde_nachsenden.sql
+20270218_aktivitaet_alle_coins.sql
+20270219_lernen_schalter.sql
+20270220_kurs_bereiche.sql
+20270221_quiz_zuletzt_gespielt.sql

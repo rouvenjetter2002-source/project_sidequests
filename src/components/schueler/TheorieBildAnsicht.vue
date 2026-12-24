@@ -11,6 +11,11 @@ import BeetFigur from './BeetFigur.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
+import SprungStrahl from './SprungStrahl.vue'
+import FolgeBild from './FolgeBild.vue'
+import GraphFeld from './GraphFeld.vue'
+import WegBild from './WegBild.vue'
+import WerteTabelle from './WerteTabelle.vue'
 
 const props = defineProps<{ bild: TheorieBild; vorher?: TheorieBild | null; /** Plakat: ohne Bewegung, nichts hervorgehoben */ still?: boolean }>()
 const b = computed(() => props.bild)
@@ -36,10 +41,12 @@ function qPunkte(m: number, z: number, was: 'rand' | 'zusatz'): number[] {
   return l
 }
 const qLeuchte = (m: number) => { const x = b.value; return x.art === 'quadrat' && x.leuchte && !blass(m) && !(x.leuchte === 'rand' && m === 1) ? qPunkte(m, x.zusatz, x.leuchte) : x.art === 'quadrat' ? qPunkte(m, x.zusatz, 'zusatz') : [] }
-const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' && b.value.art !== 'beet' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
+const nummern = computed(() => ('platz' in b.value && b.value.art !== 'latten' && b.value.art !== 'beet' && b.value.art !== 'wuerfel' ? Array.from({ length: b.value.platz }, (_, i) => i + 1) : []))
 /** Alle Figuren im gleichen Massstab, zusammen nie breiter als der Platz (Masse wie in PlaettchenFigur) */
-const figurBreite = (m: number) => { const x = b.value; return ((x.art === 'plaettchen' ? Math.ceil(x.s / 4) : 0) + m) * 24 + 10 }
+const figurBreite = (m: number) => { const x = b.value; return ((x.art === 'plaettchen' || x.art === 'tabelle' ? Math.ceil(x.s / 4) : 0) + m) * 24 + 10 }
 const summe = computed(() => nummern.value.reduce((a, m) => a + figurBreite(m), 0))
+const tabZahlen = computed(() => { const x = b.value; return x.art === 'tabelle' ? Object.fromEntries(x.zahlen.map((n) => [n, x.s + x.k * n])) : {} })
+const tabBoegen = computed(() => { const x = b.value; return x.art === 'tabelle' && x.boegen ? Array.from({ length: x.boegen[1] - x.boegen[0] }, (_, i) => x.boegen![0] + i) : [] })
 const zahlenSprung = (z: number[], i: number) => z[i + 1] - z[i]
 /** Gleiche Bretter behalten ihren Schlüssel: Beim Ordnen gleiten sie an ihren neuen Platz */
 const bretter = (teile: ('n' | number)[]) => { const da: Record<string, number> = {}; return teile.map((t) => { da[t] = (da[t] ?? 0) + 1; return { t, id: `${t}-${da[t]}` } }) }
@@ -82,6 +89,23 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 
   <ReihenFigur v-else-if="b.art === 'summanden'" :teile="b.teile" :kugeln="b.kugeln" :da="b.da" :werte="b.werte" :hell="b.hell" mit-werten />
 
+  <div v-else-if="b.art === 'tabelle'" class="th-tabelle">
+    <div v-if="!b.knapp" class="th-breit"><div class="th-figuren" :style="{ '--summe': [1, 2, 3].reduce((a, m) => a + figurBreite(m), 0), '--anz': 3 }">
+      <div v-for="m in 3" :key="m" class="th-fig" :class="{ 'th-fig--weg': b.ohneFiguren }" :style="{ '--b': figurBreite(m) }" :aria-hidden="b.ohneFiguren">
+        <PlaettchenFigur :p="{ s: b.s, k: b.k }" :n="m" /><span class="th-name">Figur {{ m }}</span>
+      </div>
+    </div></div>
+    <WerteTabelle :spalten="b.spalten" :zahlen="tabZahlen" :hell="b.hell" mit-boegen :boegen="tabBoegen" :bogen-text="b.bogenText" />
+  </div>
+
+  <GraphFeld v-else-if="b.art === 'graph'" :bild="b" :still="still" />
+
+  <FolgeBild v-else-if="b.art === 'tuerme' || b.art === 'stufen' || b.art === 'bogen' || b.art === 'wuerfel'" :bild="b" :still="still" />
+
+  <WegBild v-else-if="b.art === 'weg'" :bild="b" :still="still" />
+
+  <SprungStrahl v-else-if="b.art === 'strahl'" :bild="b" :still="still" />
+
   <TrickFigur v-else-if="b.art === 'trick'" :schritte="b.schritte" :werte="b.werte" :bilder="b.bilder" :terme="b.terme" :hell="b.hell" mit-bild />
 
   <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
@@ -89,6 +113,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 </template>
 
 <style scoped>
+.th-tabelle { display: grid; gap: 14px; }
 .th-ohneplus :deep(.hrr__plus) { visibility: hidden; }
 /* Alle vier Figuren stehen in einer Zeile */
 .th-hoelz { flex-wrap: nowrap; gap: 8px; }

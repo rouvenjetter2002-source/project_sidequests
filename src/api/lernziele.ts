@@ -144,6 +144,8 @@ export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl1-flaeche', stufe: 1, name: 'Flächen mit Einheitsquadraten auszählen und vergleichen', vorlagen: ['flaechen1-boden', 'flaechen1-gleich'] },
   { id: 'fl2-unterscheiden', stufe: 2, name: 'Umfang und Fläche unterscheiden', vorlagen: ['flaechen2-sortieren', 'flaechen2-wunsch'] },
   { id: 'fl2-berechnen', stufe: 2, name: 'Umfang, Fläche und fehlende Seiten berechnen', vorlagen: ['flaechen2-zimmer', 'flaechen2-plan'] },
+  { id: 'fl3-zerlegen', stufe: 3, name: 'Flächen durch Zerlegen oder Ergänzen berechnen', vorlagen: ['flaechen3-schnitt', 'flaechen3-rahmen'] },
+  { id: 'fl3-umfang', stufe: 3, name: 'Den Umfang zusammengesetzter Figuren bestimmen und Veränderungen erkennen', vorlagen: ['flaechen3-treppe', 'flaechen3-schere'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */
@@ -160,6 +162,40 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa5-bauplan', stufe: 5, name: 'Sätze nach Bauplan bauen', vorlagen: ['wortarten5-bauen', 'wortarten5-bauplan'] },
   { id: 'wa6-nomen', stufe: 6, name: 'Erkennen, wenn Verben und Adjektive zu Nomen werden', vorlagen: ['wortarten6-gross', 'wortarten6-gleich'] },
   { id: 'wa6-verwandeln', stufe: 6, name: 'Wörter in eine andere Wortart verwandeln', vorlagen: ['wortarten6-verwandeln', 'wortarten6-familie'] },
+  { id: 'wa7-doppel', stufe: 7, name: 'Gleich klingende Wörter unterscheiden', vorlagen: ['wortarten7-doppel', 'wortarten7-dass'] },
+  { id: 'wa7-begruenden', stufe: 7, name: 'Wortarten begründen', vorlagen: ['wortarten7-unsinn', 'wortarten7-raetsel'] },
+]
+
+/* Thema «Verben und Zeitformen» (Deutsch, docs/STUFENPLAN-VERBEN.md) */
+export const LERNZIELE_VERBEN: Lernziel[] = [
+  { id: 've1-form', stufe: 1, name: 'Personalform und Infinitiv unterscheiden', vorlagen: ['verben1-person', 'verben1-wer'] },
+  { id: 've1-praesens', stufe: 1, name: 'Das Präsens bilden', vorlagen: ['verben1-tippen', 'verben1-stimmt'] },
+  { id: 've2-erkennen', stufe: 2, name: 'Das Präteritum erkennen', vorlagen: ['verben2-sortieren', 'verben2-finden'] },
+  { id: 've2-bilden', stufe: 2, name: 'Das Präteritum bilden', vorlagen: ['verben2-tippen', 'verben2-geschichte'] },
+  { id: 've3-partizip', stufe: 3, name: 'Das Partizip bilden', vorlagen: ['verben3-ge', 'verben3-tippen'] },
+  { id: 've3-perfekt', stufe: 3, name: 'Das Perfekt mit «haben» oder «sein» bilden', vorlagen: ['verben3-hilfsverb', 'verben3-satz'] },
+  { id: 've4-zeiten', stufe: 4, name: 'Präsens, Präteritum und Perfekt unterscheiden', vorlagen: ['verben4-sortieren', 'verben4-perfekt'] },
+  { id: 've4-stamm', stufe: 4, name: 'Die Stammformen kennen', vorlagen: ['verben4-stamm', 'verben4-muster'] },
+  { id: 've5-futur', stufe: 5, name: 'Das Futur erkennen und bilden', vorlagen: ['verben5-futur', 'verben5-bilden'] },
+  { id: 've5-plusquam', stufe: 5, name: 'Das Plusquamperfekt verstehen und bilden', vorlagen: ['verben5-zuerst', 'verben5-plusquam'] },
+]
+
+/* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
+export const LERNZIELE_FAELLE: Lernziel[] = [
+  { id: 'fa1-artikel', stufe: 1, name: 'Den richtigen Artikel kennen', vorlagen: ['faelle1-artikel', 'faelle1-zusammen'] },
+  { id: 'fa1-anzahl', stufe: 1, name: 'Einzahl und Mehrzahl bilden', vorlagen: ['faelle1-mehrzahl', 'faelle1-anzahl'] },
+  { id: 'fa2-fragen', stufe: 2, name: 'Nominativ und Akkusativ mit Fragen finden', vorlagen: ['faelle2-antippen', 'faelle2-frage'] },
+  { id: 'fa2-ersatz', stufe: 2, name: 'Mit der Ersatzprobe prüfen und bilden', vorlagen: ['faelle2-ersatz', 'faelle2-form'] },
+  { id: 'fa3-finden', stufe: 3, name: 'Den Dativ finden', vorlagen: ['faelle3-antippen', 'faelle3-fall'] },
+  { id: 'fa3-bilden', stufe: 3, name: 'Den Dativ bilden', vorlagen: ['faelle3-form', 'faelle3-luecken'] },
+  { id: 'fa4-genitiv', stufe: 4, name: 'Den Genitiv erkennen und bilden', vorlagen: ['faelle4-antippen', 'faelle4-von'] },
+  { id: 'fa4-alle', stufe: 4, name: 'Alle vier Fälle unterscheiden', vorlagen: ['faelle4-tabelle', 'faelle4-fall'] },
+  { id: 'fa5-satz', stufe: 5, name: 'Alle Fälle im ganzen Satz bestimmen', vorlagen: ['faelle5-anmalen', 'faelle5-fehler'] },
+  { id: 'fa5-verben', stufe: 5, name: 'Wissen, welchen Fall ein Verb verlangt', vorlagen: ['faelle5-verben', 'faelle5-bauen'] },
+  { id: 'fa6-praep', stufe: 6, name: 'Den Fall nach Präpositionen kennen', vorlagen: ['faelle6-sortieren', 'faelle6-form'] },
+  { id: 'fa6-wo', stufe: 6, name: '«Wo?» und «Wohin?» unterscheiden', vorlagen: ['faelle6-wo', 'faelle6-bild'] },
+  { id: 'fa7-form', stufe: 7, name: 'Gleiche Formen und ungewohnte Sätze durchschauen', vorlagen: ['faelle7-gleich', 'faelle7-wer'] },
+  { id: 'fa7-endung', stufe: 7, name: 'Endungen sicher setzen und Fehler verbessern', vorlagen: ['faelle7-endungen', 'faelle7-fehler'] },
 ]
 
 /** Alle Lernziele (Grundoperationen, Kopfrechnen, Brüche, Terme und Variablen, Winkel, Wortarten) */
@@ -194,7 +230,26 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+
+/** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
+    Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
+interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
+const TEILZIELE: Teilziel[] = [
+  { id: 'tv-6-5-fibonacci', eltern: 'tv-6-5', name: 'Die Fibonacci-Folge weiterführen und fehlende Zahlen finden', passt: (v, s) => v === 'folgen-fibonacci' || (v === 'folgen-pruefen' && s === 1) },
+  { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },
+  { id: 'tv-6-5-regeln', eltern: 'tv-6-5', name: 'Erkennen, nach welcher Regel eine Folge wächst', passt: (v) => v === 'folgen-unterscheiden' },
+]
+type AufgabeArt = { vorlage?: string; schwierigkeit?: number }
+/** Gehört die Aufgabe zu diesem Lernziel oder Teilziel? */
+export function gehoertZu(a: AufgabeArt, zielId: string): boolean {
+  const t = TEILZIELE.find((x) => x.id === zielId)
+  return lernzielVon(a.vorlage)?.id === (t?.eltern ?? zielId) && (!t || t.passt(a.vorlage, a.schwierigkeit))
+}
+/** Das passende dieser Ziele (in «Vertiefen»: die Ziele der Lektion), sonst das ganze Lernziel */
+export function zielVonAufgabe(a: AufgabeArt, ziele: string[] = []): string | undefined { return ziele.find((z) => gehoertZu(a, z)) ?? lernzielVon(a.vorlage)?.id }
+export const zielName = (id: string): string | undefined => (LERNZIELE.find((z) => z.id === id) ?? TEILZIELE.find((z) => z.id === id))?.name
+export const zielHatVorlagen = (id: string): boolean => TEILZIELE.some((z) => z.id === id) || (LERNZIELE.find((z) => z.id === id)?.vorlagen.length ?? 0) > 0
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {

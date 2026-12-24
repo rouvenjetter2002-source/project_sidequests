@@ -3,7 +3,7 @@
   Gespeichert wird die Aufgabe so, wie das Kind sie gesehen hat, und jeder Versuch.
 */
 import { supabase } from './supabase'
-import { LERNZIELE, lernzielVon } from './lernziele'
+import { lernzielVon, zielName } from './lernziele'
 import { gesuchterStrich, teilstriche, type BildStelleDb, type GruppenDb, type LueckenDb, type MehrfachDb, type ReihenfolgeDb, type StrahlDb, type VerbindenDb, type WortDb } from './arten'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from './hoelzchen'
 import { spielLoesung } from './grundSpiel'
@@ -95,7 +95,7 @@ export const nichtGeloest = (e: { ergebnis: ProtokollErgebnis }) => e.ergebnis !
 export function ergebnisText(e: Pick<ProtokollEintrag, 'art' | 'ergebnis' | 'hinweise' | 'sekunden'>): string {
   if (e.art !== 'solo') return 'Nicht gelöst'
   const hinweise = e.hinweise === 0 ? 'Kein Hinweis' : e.hinweise === 1 ? '1 Hinweis' : `${e.hinweise} Hinweise`
-  const zeit = e.sekunden < 90 ? `${e.sekunden} Sekunden` : `${Math.round(e.sekunden / 60)} Minuten`
+  const zeit = e.sekunden === 1 ? '1 Sekunde' : e.sekunden < 90 ? `${e.sekunden} Sekunden` : `${Math.round(e.sekunden / 60)} Minuten`
   const wie = e.ergebnis === 'falsch' ? 'nicht gelöst' : e.ergebnis === 'spaeter' ? 'beim 2. Versuch richtig' : 'richtig mit Hinweis'
   return `${hinweise}, ${zeit}, ${wie}`
 }
@@ -103,7 +103,7 @@ export function ergebnisText(e: Pick<ProtokollEintrag, 'art' | 'ergebnis' | 'hin
 /** Zu welchem Lernziel der Eintrag gehört (bei der Lernkontrolle steht es als «lz:…» in der Vorlage) */
 export function lernzielTitel(e: Pick<ProtokollEintrag, 'vorlage'> | undefined): string | null {
   const v = e?.vorlage ?? ''
-  if (v.startsWith('lz:')) return LERNZIELE.find((z) => z.id === v.slice(3))?.name ?? null
+  if (v.startsWith('lz:')) return zielName(v.slice(3)) ?? null
   return lernzielVon(v || undefined)?.name ?? null
 }
 
@@ -152,7 +152,7 @@ export function richtigeAntwort(e: Pick<ProtokollEintrag, 'aufgabe' | 'versuche'
   if (a.tabelleFehler) return String(a.tabelleFehler.werte[a.tabelleFehler.fehler])
   if (a.strahl) return `${a.strahl.z}/${a.strahl.n}`
   if (a.ordnen) return a.ordnen.reihenfolge.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
-  if (a.zahl) return String(a.zahl.wert)
+  if (a.zahl) return a.zahl.term?.richtig ?? String(a.zahl.wert)
   if (a.freieZahl) return zahlText(a.freieZahl.wert)
   if (a.eigeneArt) return artLoesung(a.eigeneArt.art, a.eigeneArt.inhalt)
   const r = a.antworten?.[a.richtig]
@@ -176,11 +176,18 @@ export function loesungStand(a: Aufgabe): Record<string, unknown> {
   }
   if (a.strahl) stand.strahlWahl = a.strahl.z
   if (a.ordnen) Object.assign(stand, { ordnenWahl: [...a.ordnen.reihenfolge], ordnenMarken: a.ordnen.reihenfolge.map(() => true) })
-  if (a.zahl) Object.assign(stand, { eingabeZahl: String(a.zahl.wert), feldZahl: 'richtig' })
+  if (a.zahl) Object.assign(stand, { eingabeZahl: a.zahl.term?.richtig ?? String(a.zahl.wert), feldZahl: 'richtig' })
   if (a.freieZahl) Object.assign(stand, { eingabeFrei: String(a.freieZahl.wert), feldFrei: 'richtig' })
   if (a.eigeneArt) stand.art = { loesung: true }
   if (a.spiel) Object.assign(stand, { spielEin: spielLoesung(a.spiel), spielMarken: spielLoesung(a.spiel).map((t) => (t ? 'richtig' : '')) })
   return stand
+}
+
+/** Der Lösungsstand zum Anzeigen, auch für Fragen aus Lernkontrollen */
+export function loesungAnsicht(a: Aufgabe): Record<string, unknown> {
+  const k = (a as { kontrolle?: { zahl?: number; wahl?: { richtig: number }; term?: { a: number; b: number; variable: string } } }).kontrolle
+  if (!k) return loesungStand(a)
+  return { antwort: k.wahl ? k.wahl.richtig : k.term ? `${k.term.a}${k.term.variable}+${k.term.b}` : k.zahl }
 }
 
 export interface Fehlerart {

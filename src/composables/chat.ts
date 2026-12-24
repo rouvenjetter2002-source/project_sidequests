@@ -1,15 +1,39 @@
-import {ref} from 'vue'
+import {ref,shallowRef} from 'vue'
+import type {ChatAnsicht} from '../api'
 export const chatAktiv=ref(false)
+/** Beim Testen als Lehrperson: Die Chat-Knöpfe sind da, öffnen aber nur ein erklärendes Fenster (chatTest) */
+export const chatProbe=ref(false)
+export const chatTest=ref(false)
 export const chatFrage=ref('')
+/** Die Aufgabe mit dem Stand des Kindes (nur Aufgabenseite; Lernschritte schicken ein Bild) */
+export const chatAnsicht=shallowRef<ChatAnsicht>()
 
-import { onBeforeUnmount, watch, type Ref, shallowRef } from 'vue'
+import { onBeforeUnmount, watch, type Ref } from 'vue'
 export const chatOffen=ref(false)
 export const chatGesperrt=ref(false)
 export const chatBild=shallowRef<Promise<File|undefined>>()
-export const chatZaehler=ref(0)
 export function chatKontrolle(ansicht:Ref<string>) {
   watch(ansicht, a => { chatGesperrt.value=['kontrolle','kfragen','kfeedback'].includes(a) },{immediate:true,flush:'sync'})
   onBeforeUnmount(()=>{chatGesperrt.value=false})
+}
+
+/** Die Schrift der Seite als Daten: Ein Bild kann sonst keine Schriften laden und sähe anders aus */
+let schriften:Promise<string>|undefined
+async function schriftenLaden(){
+  const teile:string[]=[]
+  for(const blatt of document.styleSheets){
+    let regeln:CSSRuleList
+    try{regeln=blatt.cssRules}catch{continue}
+    for(const r of regeln){
+      if(!(r instanceof CSSFontFaceRule)||!r.cssText.includes('IBM Plex Sans'))continue
+      const adresse=/url\("?([^")]+)"?\)/.exec(r.cssText)?.[1]
+      if(!adresse)continue
+      const blob=await(await fetch(new URL(adresse,blatt.href??location.href))).blob()
+      const daten=await new Promise<string>((ok,fail)=>{const l=new FileReader();l.onerror=fail;l.onload=()=>ok(String(l.result));l.readAsDataURL(blob)})
+      teile.push(r.cssText.replace(adresse,daten))
+    }
+  }
+  return teile.join('')
 }
 
 // Nur den Lerninhalt kopieren. Keine Kopfzeile, fremden Ressourcen oder aktiven Elemente senden.
@@ -46,11 +70,14 @@ async function vorschau(el:HTMLElement):Promise<File|undefined>{
   kopie.querySelectorAll('script,iframe,object,embed,video,style,link').forEach(e=>e.remove())
   kopie.style.cssText+=';position:relative;inset:auto;margin:0;transform:none;zoom:1'
   await Promise.all(bilder)
+  const schrift=document.createElement('style')
+  schrift.textContent=await(schriften??=schriftenLaden()).catch(()=>'')
+  kopie.prepend(schrift)
   const xml=new XMLSerializer().serializeToString(kopie)
   const bild=new Image()
   bild.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`)
   await bild.decode()
-  const canvas=document.createElement('canvas'), faktor=Math.min(1.4,1800/Math.max(w,h))
+  const canvas=document.createElement('canvas'), faktor=Math.min(2,2400/Math.max(w,h))
   canvas.width=w*faktor
   canvas.height=h*faktor
   const ctx=canvas.getContext('2d')!
@@ -60,9 +87,11 @@ async function vorschau(el:HTMLElement):Promise<File|undefined>{
   const blob=await new Promise<Blob|null>(ok=>canvas.toBlob(ok,'image/png'))
   if(blob && blob.size<=5242880)return new File([blob],'Lernschritt.png',{type:blob.type})
 }
-export function fragen(titel:string,selector:string){
+export function fragen(titel:string,selector:string,ansicht?:ChatAnsicht){
   if(!chatAktiv.value||chatGesperrt.value)return
-  const el=document.querySelector<HTMLElement>(selector)
+  /* Sehr grosse Aufgaben nimmt die Datenbank nicht an: dann wie früher ein Bild */
+  chatAnsicht.value=ansicht&&JSON.stringify(ansicht).length<150000?JSON.parse(JSON.stringify(ansicht)) as ChatAnsicht:undefined
+  const el=chatAnsicht.value?null:document.querySelector<HTMLElement>(selector)
   chatBild.value=el?vorschau(el).catch(()=>undefined):undefined
   chatFrage.value=titel.slice(0,1500)
 }

@@ -2,7 +2,7 @@
 /* Ränge im Profil: pro Fach die Ränge, die man besitzt, und der, den man gerade freischaltet.
    Ein Klick auf einen eigenen Rang zeigt ihn auf der Spielerkarte. */
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, hoechsterRang, RAENGE, rangGegenstandId, type SchuelerFach } from '../../api'
+import { api, hoechsterRang, RAENGE, rangGegenstandId, rangThemen, type SchuelerFach } from '../../api'
 import { rangBilder } from '../../assets/design'
 import { lehrpersonModus, testSchuelerId } from '../../composables/testSchueler'
 
@@ -29,7 +29,8 @@ interface Kachel {
   fehlt: number
 }
 const reihen = computed(() =>
-  faecher.value.map((f) => {
+  /* Fächer ohne Aufgaben haben noch keine Ränge */
+  faecher.value.filter((f) => rangThemen(f.themen).length > 0).map((f) => {
     const hat = lehrpersonModus.value ? RAENGE.length : f.rang ? RAENGE.indexOf(f.rang) + 1 : 0
     /* Besessene Ränge und der nächste, den man gerade freischaltet */
     const bis = Math.min(Math.max(hat, hoechsterRang(f.themen)), hat + 1)
@@ -42,8 +43,8 @@ const reihen = computed(() =>
         name: rang,
         bild: rangBilder[rang.toLowerCase()],
         besitzt: n <= hat,
-        /* Sterne, die noch fehlen: jedes Thema braucht n Sterne */
-        fehlt: f.themen.reduce((a, t) => a + Math.max(0, n - t.sterne), 0),
+        /* Sterne, die noch fehlen: jedes Thema mit Aufgaben braucht n Sterne */
+        fehlt: rangThemen(f.themen).reduce((a, t) => a + Math.max(0, n - t.sterne), 0),
       })
     }
     return { fach: f, kacheln }

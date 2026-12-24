@@ -16,7 +16,9 @@ defineProps<{ titel: string; text: string }>()
 .zeile__text { flex: 1; min-width: 0; }
 p { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-klein); overflow-wrap: anywhere; }
 @media (max-width: 700px) {
-  .zeile { flex-wrap: wrap; padding-inline: var(--abstand-4); }
-  .zeile__text { flex-basis: 100%; }
+  .zeile { padding-inline: var(--abstand-4); }
+  /* Eine Wahl mit mehreren Möglichkeiten steht unter dem Text, Schalter und Knöpfe bleiben rechts daneben */
+  .zeile:has([role='group']) { flex-wrap: wrap; }
+  .zeile:has([role='group']) .zeile__text { flex-basis: 100%; }
 }
 </style>

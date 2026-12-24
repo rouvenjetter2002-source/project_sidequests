@@ -53,18 +53,22 @@ export type ErkBild =
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
-  | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean }
+  | { art: 'wortprobe'; wort: string; satz: [string, string]; form: string; wortart: number | null; still?: boolean; /** Text auf dem Schild, wenn es passt (sonst die Wortart) */ schild?: string; /** Das Kind wählt das Wort: Vorher steht nur «?» da */ raten?: boolean; /** Das Kind sucht das Wort im Satz: Nach der Antwort leuchtet es auf */ finde?: boolean; /** Bild über dem Satz */ svg?: string; alt?: string }
+  /** Wörter aus zwei Teilen: Nach der Antwort leuchtet der hintere Teil. weg: Der vordere gleitet zusätzlich weg */
+  | { art: 'wortteile'; /** Der zweite Teil leuchtet auf. Ein dritter steht dahinter («r-u-fe») */ zeilen: ([string, string] | [string, string, string])[]; weg?: boolean }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
   /** Pronomen: Die Karte mit dem Nomen dreht sich nach der Antwort um und zeigt das Pronomen (zurNomen: umgekehrt) */
-  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2; /** Die Vorderseite gehört zu einer anderen Wortart */ vonArt?: 0 | 1 | 2 }
+  | { art: 'umdrehen'; satz?: [string, string]; vorn: string; hinten: string; zurNomen?: boolean; /** Beide Seiten in der Farbe dieser Wortart */ wortart?: 0 | 1 | 2 | 3 | 5 | 10 | 13 | 14 | 15 | 16; /** Die Vorderseite gehört zu einer anderen Wortart (4: noch offen) */ vonArt?: 0 | 1 | 2 | 4; /** Auch das letzte Wort des Satzes steht auf einer Karte. Sie bleibt, wie sie ist */ rahmen?: boolean }
   /** Partikeln: Das Wort liegt als Brücke zwischen zwei Teilen. gleitet: Dieser Teil kommt erst nach der Antwort. falsch: Das Wort passt nicht */
   | { art: 'bruecke'; links: string; wort: string; rechts: string; gleitet: 'wort' | 'links' | 'rechts' | 'keins'; falsch?: boolean }
   /** Der Bauplan eines Satzes: farbige Felder mit Nummer und Name */
   | { art: 'bauplan'; plan: number[] }
   /** Zwei Wortteile gleiten nach der Antwort zusammen, der zweite ist vorher unsichtbar */
   | { art: 'zusammen'; teile: [string, string] }
+  /** Fälle: Nach der Antwort tauschen der erste und der letzte Satzteil die Plätze */
+  | { art: 'tausch'; erst: string; mitte: string; zweit: string; /** Steht nach der Antwort in der Mitte */ dann?: string }
   | { art: 'verbteilen'; ganz: string; teile?: [string, string] }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }

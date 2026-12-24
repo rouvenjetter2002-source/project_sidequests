@@ -10,6 +10,7 @@ import AppLeer from '../components/ui/AppLeer.vue'
 import HubPapierkorb from '../components/hub/HubPapierkorb.vue'
 import HubThemaSichtbarkeit from '../components/hub/HubThemaSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import { alsSchuelerAnsehen } from '../composables/testSchueler'
 import {
   type ThemaWahl,
   hubKursLaden,
@@ -32,6 +33,7 @@ import {
   type HubThema,
   farbPunkt,
   materialienText,
+  kursMitBereich,
 } from '../api'
 
 const route = useRoute()
@@ -44,11 +46,15 @@ const laedt = ref(true)
 const fehler = ref('')
 /** Fehler beim Verschieben (die Liste bleibt sichtbar) */
 const ordnenFehler = ref('')
+/** Hat dieser Kurs den Bereich «Soundcheck»? */
+const soundcheck = ref(false)
 
 async function laden() {
   fehler.value = ''
   try {
-    const [k, t] = await Promise.all([hubKursLaden(kursId.value), hubThemenLaden(kursId.value)])
+    /* Klappt die Abfrage für den Soundcheck nicht, geht der Kurs trotzdem auf */
+    const [k, t, sc] = await Promise.all([hubKursLaden(kursId.value), hubThemenLaden(kursId.value), kursMitBereich(kursId.value, 'soundcheck').catch(() => null)])
+    soundcheck.value = sc !== null
     kurs.value = k
     themen.value = t
     await klassenLaden()
@@ -275,6 +281,14 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         <p v-if="klassen.length" class="leise klein">Tippe eine Klasse an, um ihr den Kurs zu geben oder wieder wegzunehmen.</p>
       </div>
 
+      <div v-if="soundcheck" class="klassen bereich">
+        <div>
+          <h2>Soundcheck</h2>
+          <p class="leise">Jede Woche ein Song. Deine Schüler sehen ihn noch nicht.</p>
+        </div>
+        <AppButton text="Ansehen" icon="auge" @click="alsSchuelerAnsehen(`/schueler/soundcheck/${kurs.id}`)" />
+      </div>
+
       <AppLeer v-if="themen.length === 0" icon="stift" titel="Noch keine Themen" text="Ein Kurs besteht aus Themen, zum Beispiel «Flüsse». In jedes Thema kommen die Aufgaben.">
         <AppButton text="Erstes Thema erstellen" icon="plus" @click="oeffne(null)" />
       </AppLeer>
@@ -328,8 +342,8 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       <div v-if="loeschenFragen && bearbeitet" class="fenster-inhalt">
         <p>
           Möchtest du das Thema <strong>{{ bearbeitet.name }}</strong> wirklich löschen?
-          <template v-if="bearbeitet.anzahlAufgaben > 0">Auch seine {{ aufgabenText(bearbeitet.anzahlAufgaben) }} werden gelöscht.</template>
-          <template v-if="bearbeitet.anzahlMaterialien > 0">Seine {{ materialienText(bearbeitet.anzahlMaterialien) }} verschwinden auch bei den Schülern, Aufträge dazu werden gelöscht.</template>
+          <template v-if="bearbeitet.anzahlAufgaben > 0">{{ ' ' }}Auch seine {{ aufgabenText(bearbeitet.anzahlAufgaben) }} werden gelöscht.</template>
+          <template v-if="bearbeitet.anzahlMaterialien > 0">{{ ' ' }}Seine {{ materialienText(bearbeitet.anzahlMaterialien) }} verschwinden auch bei den Schülern, Aufträge dazu werden gelöscht.</template>
           Es kommt in den Papierkorb, dort kannst du es zurückholen.
         </p>
         <p v-if="fensterFehler" class="meldung" role="alert">
@@ -398,6 +412,12 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   box-shadow: var(--schatten-flaeche);
+}
+
+.bereich {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .klassen h2 {

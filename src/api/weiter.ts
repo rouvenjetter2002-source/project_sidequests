@@ -1,6 +1,5 @@
 /* Wo geht es weiter? Ordnet die Themen eines Fachs und sucht das Thema, das zuoberst gross steht. */
 import { sterneMax } from './bonus'
-import { KOPF_THEMA } from './kopfrechnen'
 import { RAENGE, type ThemaStand, type ZuletztEintrag } from './types'
 
 /** Aus dem Eintrag «ueben:fach:thema» werden Fach und Thema. Duelle und Lektionen geben null. */
@@ -14,13 +13,18 @@ export interface ThemenGruppen {
   haupt: ThemaStand | null
   hinweis: 'Hier warst du zuletzt' | 'Mach hier weiter' | 'Starte hier'
   angefangen: ThemaStand[]
+  /** Alle Sterne geholt, oder alle, die es bis jetzt gibt */
   geschafft: ThemaStand[]
   neu: ThemaStand[]
+  /** Noch ohne Aufgaben */
+  bald: ThemaStand[]
 }
 
 /** Zuoberst steht das zuletzt geübte Thema, sonst ein angefangenes, sonst das erste neue */
-export function themenGruppen(themen: ThemaStand[], fachId: string, zuletzt: Pick<ZuletztEintrag, 'id'>[]): ThemenGruppen {
-  const offen = themen.filter((t) => t.sterne < sterneMax(t))
+export function themenGruppen(alle: ThemaStand[], fachId: string, zuletzt: Pick<ZuletztEintrag, 'id'>[]): ThemenGruppen {
+  const themen = alle.filter((t) => !t.leer)
+  const fertig = (t: ThemaStand) => t.levelFehlt || t.sterne >= sterneMax(t)
+  const offen = themen.filter((t) => !fertig(t))
   const zuletztIds = zuletzt.map(uebungAus).filter((u) => u?.fachId === fachId).map((u) => u!.themaId)
   const letztes = zuletztIds.map((id) => offen.find((t) => t.themaId === id)).find((t) => t !== undefined)
   /* Auch ein Thema ohne Stern ist angefangen, wenn dort schon geübt wurde */
@@ -31,16 +35,14 @@ export function themenGruppen(themen: ThemaStand[], fachId: string, zuletzt: Pic
     haupt,
     hinweis: letztes ? 'Hier warst du zuletzt' : haupt && begonnen(haupt) ? 'Mach hier weiter' : 'Starte hier',
     angefangen: rest.filter(begonnen),
-    geschafft: themen.filter((t) => t.sterne >= sterneMax(t)),
+    geschafft: themen.filter(fertig),
     neu: rest.filter((t) => !begonnen(t)),
+    bald: alle.filter((t) => t.leer),
   }
 }
 
-/** Die Themen, die für den Rang zählen. Kopfrechnen kam später dazu und zählt nicht, damit kein Kind seinen Rang verliert. */
-export function rangThemen<T extends { themaId: string }>(themen: T[]): T[] {
-  const ohne = themen.filter((t) => t.themaId !== KOPF_THEMA)
-  return ohne.length ? ohne : themen
-}
+/** Die Themen, die für den Rang zählen: alle, die Aufgaben haben. Kommt ein Thema dazu, kann ein Kind seinen Rang wieder verlieren (so gewollt). */
+export const rangThemen = <T extends { leer?: boolean }>(themen: T[]): T[] => themen.filter((t) => !t.leer)
 
 /** So viele Themen fehlen noch bis zum nächsten Rang (in jedem Thema braucht es «proThema» Sterne) */
 export const themenBisRang = (themen: ThemaStand[], proThema: number): number => rangThemen(themen).filter((t) => t.sterne < proThema).length

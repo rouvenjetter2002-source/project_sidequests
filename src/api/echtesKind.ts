@@ -10,6 +10,7 @@ import { tagText } from './flamme'
 import { boosterAusDb } from './booster'
 import type { TruhenArt } from './truhen'
 import { protokollSenden, type ProtokollNeu } from './protokoll'
+import { offeneRunden, offeneRundenVon, rundeAblegen, rundenSenden, type OffeneRunde, type SendeAntwort } from './rundenAblage'
 import type { Api } from './index'
 import type { LektionLauf } from './types'
 import { supabase } from './supabase'
@@ -56,6 +57,8 @@ let verbundenMit: string | null = null
 export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (verbundenMit === kindId) return true
   const db = supabase()
+  /* Zuerst nachsenden, was beim letzten Mal ohne Internet liegen blieb: Dann stimmt der geladene Stand schon */
+  if (offeneRundenVon(kindId).length) await rundenSenden(kindId, rundeSchicken, () => undefined)
   const [stand, kurse, eigene, spiel, farben] = await Promise.all([
     db.from('themen_stand').select('*').eq('schueler_id', kindId),
     db.rpc('hub_meine_grundkurse'),
@@ -67,7 +70,9 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
   if (!sp) return false
   /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
-  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ausgeblendetMengen([]))
+  const wegRoh = await hubKindAusgeblendet().catch(() => [])
+  wegStempel = stempel(wegRoh)
+  const weg = ausgeblendetMengen(wegRoh)
   await standAnwenden({
     stand: stand.data as ThemaStandZeile[],
     grundkurse: (kurse.data as string[] | null) ?? [],
@@ -77,13 +82,59 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
     weg,
   })
   verbundenMit = kindId
+  kursStempel = stempel(kurse.data, eigene.data, farben.data)
+  nachsendenStarten()
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')
   return true
 }
 
+/* Was die Lehrperson ändern kann, während das Kind angemeldet ist: Kurse, Themen, Aufgaben, Farben und Sichtbarkeit */
+let kursStempel = ''
+const stempel = (...teile: unknown[]) => JSON.stringify(teile.map((t) => t ?? []))
+let wegStempel = ''
+
+/** Holt Änderungen der Lehrperson, ohne die Seite neu zu laden. true = es hat sich etwas geändert.
+    Coins, Gekauftes und Lernstand bleiben unberührt. Nie während einer Runde aufrufen (die Aufgaben werden ersetzt). */
+export async function kurseFrischen(): Promise<boolean> {
+  const kindId = verbundenMit
+  /* Liegen noch Runden zum Nachsenden bereit, wäre der Stand der Datenbank älter als der auf dem Gerät */
+  if (!kindId || offeneRundenVon(kindId).length) return false
+  const db = supabase()
+  const [kurse, eigene, farben, weg] = await Promise.all([
+    db.rpc('hub_meine_grundkurse'),
+    db.rpc('hub_kind_eigene_kurse'),
+    db.rpc('hub_kind_fachfarben'),
+    hubKindAusgeblendet().catch(() => null),
+  ])
+  if (kurse.error || eigene.error || farben.error || !weg) return false
+  const neu = stempel(kurse.data, eigene.data, farben.data)
+  const neuWeg = stempel(weg)
+  if (verbundenMit !== kindId || (neu === kursStempel && neuWeg === wegStempel)) return false
+  const stand = await db.from('themen_stand').select('*').eq('schueler_id', kindId)
+  if (stand.error || verbundenMit !== kindId || offeneRundenVon(kindId).length) return false
+  const eigeneKurse = (eigene.data as EchterEigenerKurs[] | null) ?? []
+  const adressen = await kursBilder(eigeneKurse)
+  fachFarbenSetzen(Object.fromEntries(((farben.data as FarbZeile[] | null) ?? []).map((z) => [z.fach_id, z.farbe])))
+  eigeneKurseSetzen(eigeneKurse, adressen)
+  echtenStandSetzen(stand.data as ThemaStandZeile[], (kurse.data as string[] | null) ?? [])
+  const m = ausgeblendetMengen(weg)
+  ausgeblendetSetzen(m.sidequests, m.aufgaben, m.gegenstaende, m.sterne, m.lernen)
+  kursStempel = neu
+  wegStempel = neuWeg
+  return true
+}
+
 type ThemaStandZeile = { thema: string; sterne: number; prozent: number; bonus?: number; bonus_ab?: string | null }
 type FarbZeile = { fach_id: string; farbe: string }
+
+/** Bilder in eigenen Aufgaben: Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
+async function kursBilder(kurse: EchterEigenerKurs[]): Promise<Map<string, string>> {
+  const pfade = kurse.flatMap((k) =>
+    k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
+  )
+  return pfade.length ? hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+}
 
 /** Setzt den geladenen Stand eines Kindes ins Programm ein (beim Kind selbst und beim Ansehen durch die Lehrperson) */
 async function standAnwenden(d: {
@@ -97,11 +148,7 @@ async function standAnwenden(d: {
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
   const eigeneKurse = d.eigene
   const sp = d.spielstand
-  const pfade = eigeneKurse.flatMap((k) =>
-    k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
-  )
-  /* Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
-  const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+  const adressen = await kursBilder(eigeneKurse)
   /* Fachfarben: klappt das Laden nicht, gelten die Standardfarben */
   fachFarbenSetzen(Object.fromEntries(d.farben.map((z) => [z.fach_id, z.farbe])))
   eigeneKurseSetzen(eigeneKurse, adressen)
@@ -163,6 +210,9 @@ export function ansichtWettbewerb(): Wettbewerb {
   const an = (was: keyof Wettbewerb) => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === was)
   return { rangliste: an('rangliste'), duelle: an('duelle') }
 }
+
+/** In der Ansicht der Lehrperson: Hat dieses Kind «Lernen»? (sonst immer) */
+export const ansichtLernenAn = (): boolean => !ansicht?.ausgeblendet?.some((z) => z.art === 'aus' && z.objekt === 'lernen')
 
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
     Bei einem echten Kind wird sie in der Datenbank gespeichert. Das Beispiel-Kind der Lehrperson merkt sie sich nur bis zum Neuladen. */
@@ -255,6 +305,7 @@ export const kameradenAusruestung = (id: string) => kameradenBilder.get(id)
 
 export function echtesKindTrennen() {
   verbundenMit = null
+  nachsendenBeenden()
   ansicht = null
   ansichtBeitraegeSetzen(null)
   ansichtAuftraegeSetzen(null)
@@ -279,6 +330,66 @@ async function lektionSenden(lauf: LektionLauf) {
   const { error } = await supabase().rpc('hub_lektion_speichern', z)
   if (!error) zuletztGesendet.set(schluessel, text)
 }
+
+/* ---------- Runden speichern, auch wenn das Internet kurz weg ist ---------- */
+type RundenZeile = { sterne: number; prozent: number; stern: boolean; bonus?: number; bonus_ab?: string | null }
+/** Bei diesen Fehlern nimmt die Datenbank die Runde auch später nicht an. Alles andere (kein Internet, Anmeldung abgelaufen …) wird nochmals versucht. */
+const ENDGUELTIG = ['ungueltige_runde', 'fremdes_thema']
+/** So lange wartet das Kind höchstens auf das Speichern; danach geht es im Hintergrund weiter */
+const SENDEN_MS = 8000
+
+async function rundeSchicken(r: OffeneRunde): Promise<SendeAntwort<RundenZeile>> {
+  const { data, error } = await supabase().rpc('hub_runde_melden', {
+    p_kennung: r.kennung,
+    p_sterne_vorher: r.sterneVorher,
+    p_coins: r.coins,
+    p_fach: r.fach,
+    p_thema: r.thema,
+    p_richtig: r.richtig,
+    p_gesamt: r.gesamt,
+    p_hinweise: r.hinweise,
+    p_nachtraeglich: r.nachtraeglich,
+    p_fehler: r.fehler,
+  }).abortSignal(AbortSignal.timeout(SENDEN_MS))
+  const zeile = (data as RundenZeile[] | null)?.[0]
+  if (!error && zeile) return { art: 'gespeichert', zeile }
+  return { art: error && ENDGUELTIG.includes(error.message) ? 'weg' : 'spaeter' }
+}
+
+/** Schickt alles Offene und übernimmt den Stand der Datenbank */
+async function offeneRundenSenden(gespeichert?: (r: OffeneRunde, zeile: RundenZeile) => void) {
+  const kind = verbundenMit
+  if (!kind) return
+  let etwas = false
+  await rundenSenden(kind, rundeSchicken, (r, zeile: RundenZeile, nochOffen) => {
+    if (verbundenMit !== kind) return
+    etwas = true
+    gespeichert?.(r, zeile)
+    /* Wartet im selben Thema noch eine Runde, gilt erst deren Ergebnis (sonst fiele das Kind kurz ein Level zurück) */
+    if (!nochOffen.some((x) => x.thema === r.thema)) echtenThemaStandNachRunde(r.thema, zeile.sterne, zeile.prozent, zeile.bonus ?? 0, zeile.bonus_ab ?? null)
+  })
+  if (verbundenMit !== kind) return
+  offeneRunden.value = offeneRundenVon(kind).length
+  /* Die Runde kann eine Quest abschliessen: Quests und Coins neu lesen */
+  if (etwas) await echteCoinsFrischLaden()
+}
+
+const nachsenden = () => { if (offeneRunden.value > 0) void offeneRundenSenden().catch(() => undefined) }
+let nachsendeUhr: ReturnType<typeof setInterval> | undefined
+function nachsendenStarten() {
+  nachsendenBeenden()
+  offeneRunden.value = verbundenMit ? offeneRundenVon(verbundenMit).length : 0
+  nachsendeUhr = setInterval(nachsenden, 10_000)
+  if (typeof window !== 'undefined') window.addEventListener('online', nachsenden)
+}
+function nachsendenBeenden() {
+  clearInterval(nachsendeUhr)
+  if (typeof window !== 'undefined') window.removeEventListener('online', nachsenden)
+  offeneRunden.value = 0
+  coinsOffen = 0
+}
+/** Coins aus Aufgaben, bei denen die Gutschrift nicht ankam. Sie gehen mit der nächsten Runde mit. */
+let coinsOffen = 0
 
 /** Die Beispieldaten-Schnittstelle, ergänzt ums Speichern der Runden eines echten Kindes */
 export function mitEchtemKind(basis: Api): Api {
@@ -317,6 +428,7 @@ export function mitEchtemKind(basis: Api): Api {
           : null,
         lernstandSpeichern('lernziele', 'antworten'),
       ])
+      if (gutschrift?.error) coinsOffen += Math.min(11, Math.round(coins))
       const zaehlung = geloest && !geloest.error ? (geloest.data as { flamme: unknown; quests: unknown; coins: number } | null) : null
       if (zaehlung?.flamme) echteFlammeSetzen(zaehlung.flamme)
       if (zaehlung?.quests) echteQuestsSetzen(zaehlung.quests)
@@ -435,26 +547,18 @@ export function mitEchtemKind(basis: Api): Api {
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins, ausruestung: k.ausruestung ?? {}, stand: k.stand ?? [] }))
     },
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe) {
+      const speichern = verbundenMit !== null && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0
+      const sterneVorher = speichern ? ((await basis.getSchuelerFach(schuelerId, fachId))?.themen.find((t) => t.themaId === themaId)?.sterne ?? 0) : 0
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe)
-      if (!ergebnis.nurTest && verbundenMit && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0) {
-        const { data, error } = await supabase().rpc('hub_runde_speichern', {
-          p_fach: fachId,
-          p_thema: themaId,
-          p_richtig: richtig,
-          p_gesamt: gesamt,
-          p_hinweise: hinweise,
-          p_nachtraeglich: nachtraeglich,
-          p_fehler: (fehler ?? []).slice(0, 50),
+      if (speichern && verbundenMit && !ergebnis.nurTest) {
+        const kennung = crypto.randomUUID()
+        rundeAblegen({ kennung, kind: verbundenMit, seit: Date.now(), fach: fachId, thema: themaId, richtig, gesamt, hinweise, nachtraeglich, fehler: (fehler ?? []).slice(0, 50), sterneVorher, coins: coinsOffen })
+        coinsOffen = 0
+        await offeneRundenSenden((r, zeile) => {
+          /* Die Datenbank hat das letzte Wort (zum Beispiel, wenn die Uhr des Geräts falsch geht und der Bonusstern noch gar nicht bereit war) */
+          if (r.kennung === kennung && ergebnis.stern && !zeile.stern) Object.assign(ergebnis, { stern: false, bonus: false, neueStufe: null, neuerRang: null })
         })
-        const zeile = (data as { sterne: number; prozent: number; stern: boolean; bonus?: number; bonus_ab?: string | null }[] | null)?.[0]
-        /* Die Datenbank hat das letzte Wort */
-        if (!error && zeile) {
-          echtenThemaStandNachRunde(themaId, zeile.sterne, zeile.prozent, zeile.bonus ?? 0, zeile.bonus_ab ?? null)
-          /* Geht die Uhr des Geräts falsch, war der Bonusstern vielleicht noch gar nicht bereit */
-          if (ergebnis.bonus && !zeile.stern) Object.assign(ergebnis, { stern: false, bonus: false })
-        }
-        /* Die Runde kann eine Quest abschliessen: Quests und Coins neu lesen */
-        if (!error) await echteCoinsFrischLaden()
+        if (offeneRundenVon(verbundenMit).some((r) => r.kennung === kennung)) ergebnis.nichtGespeichert = true
       }
       /* Schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
       if (echt(schuelerId)) await lernstandSpeichern('verwendet')

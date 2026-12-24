@@ -79,9 +79,9 @@ export const neueId = () => Math.random().toString(36).slice(2, 10)
 /** So weit darf man von der Mitte weg zeichnen (in Tafel-Einheiten) */
 export const TAFEL_GRENZE = 100000
 
-/** Punkt in den erlaubten Bereich zwingen und runden */
-export function klemmen(x: number, y: number): [number, number] {
-  const k = (z: number) => Math.round(Math.min(TAFEL_GRENZE, Math.max(-TAFEL_GRENZE, z)))
+/** Punkt in den erlaubten Bereich zwingen und runden (auf ganze Zahlen, mit «teiler» 10 auf Zehntel) */
+export function klemmen(x: number, y: number, teiler = 1): [number, number] {
+  const k = (z: number) => Math.round(Math.min(TAFEL_GRENZE, Math.max(-TAFEL_GRENZE, z)) * teiler) / teiler
   return [k(x), k(y)]
 }
 
@@ -99,6 +99,38 @@ export function punktDazu(punkte: number[], x: number, y: number, mindestens = 2
   }
   punkte.push(x, y)
   return true
+}
+
+/**
+  Nimmt dem Stift das Zittern: Langsame Bewegungen werden stark geglättet, schnelle fast nicht (sonst hinkt die Linie nach).
+  «spitze» ist die echte Stelle des Stifts: Bis dorthin wird die Linie gezeigt, damit sie immer am Stift klebt.
+*/
+export interface Glaettung {
+  spitze: number[]
+  dazu(px: number, py: number, zeit: number): [number, number]
+}
+export function glaettung(startX: number, startY: number): Glaettung {
+  let [x, y] = [startX, startY]
+  let [rohX, rohY] = [startX, startY]
+  let vorher = 0
+  let tempo = 0
+  return {
+    spitze: [],
+    dazu(px, py, zeit) {
+      const ms = vorher ? Math.min(50, Math.max(1, zeit - vorher)) : 8
+      vorher = zeit
+      /* Tempo in Pixeln pro Millisekunde, selbst auch etwas beruhigt */
+      tempo += (Math.hypot(px - rohX, py - rohY) / ms - tempo) * 0.4
+      rohX = px
+      rohY = py
+      /* Gleich starke Glättung bei jeder Abtastrate (Maus 60 bis 125, Eingabestift bis 240 Punkte pro Sekunde) */
+      const traege = 22 / (1 + tempo * 5)
+      const anteil = 1 - Math.exp(-ms / traege)
+      x += (px - x) * anteil
+      y += (py - y) * anteil
+      return [x, y]
+    },
+  }
 }
 
 /** Glatter SVG-Pfad durch die Punkte (Mittelpunkte als Kurvenstützen) */
@@ -205,7 +237,7 @@ export function teileAus(roh: unknown): TafelTeil[] {
       const punkte = o.punkte
         .slice(0, PUNKTE_MAX * 2)
         .filter(istZahl)
-        .map((z) => Math.round(z))
+        .map((z) => Math.round(z * 10) / 10)
       if (punkte.length >= 2 && punkte.length % 2 === 0) {
         const strich: TafelStrich = {
           art: 'strich',
@@ -263,6 +295,48 @@ export function ausschnitt(k: Kamera, breitePx: number, hoehePx: number) {
   const w = breitePx / s
   const h = hoehePx / s
   return { x: k.x - w / 2, y: k.y - h / 2, w, h, s }
+}
+
+/** Rechteck um alle Teile. Die Höhe der Aufgaben-Karte kennt nur die Seite; bis sie gemessen ist, gilt ein Schätzwert. */
+export function rahmenUm(teile: TafelTeil[], kartenHoehe = 0): { x: number; y: number; w: number; h: number } | null {
+  const xs: number[] = []
+  const ys: number[] = []
+  const dazu = (x: number, y: number, rand = 0) => {
+    xs.push(x - rand, x + rand)
+    ys.push(y - rand, y + rand)
+  }
+  for (const t of teile) {
+    if (t.art === 'strich') for (let i = 0; i + 1 < t.punkte.length; i += 2) dazu(t.punkte[i] ?? 0, t.punkte[i + 1] ?? 0, strichBreite(t) / 2)
+    else if (t.art === 'text') {
+      dazu(t.x, t.y - TEXT_GROESSE[t.dicke])
+      dazu(t.x + textBreite(t), t.y + TEXT_GROESSE[t.dicke] * 0.3)
+    } else if (t.art === 'aufgabe') {
+      dazu(t.x, t.y)
+      dazu(t.x + t.breite, t.y + (kartenHoehe || t.breite * 0.6))
+    } else {
+      const [a, b] = t.punkte
+      if (t.form === 'kreis' && a && b) dazu(a.x, a.y, Math.hypot(b.x - a.x, b.y - a.y))
+      else for (const p of t.punkte) dazu(p.x, p.y)
+    }
+  }
+  if (!xs.length) return null
+  const klein = (z: number[]) => z.reduce((a, b) => Math.min(a, b))
+  const gross = (z: number[]) => z.reduce((a, b) => Math.max(a, b))
+  return { x: klein(xs), y: klein(ys), w: gross(xs) - klein(xs), h: gross(ys) - klein(ys) }
+}
+
+/** Startansicht beim Nachlesen: die Ansicht der Lehrperson. Ist dort (zum Beispiel auf dem Handy) etwas abgeschnitten, passt alles ins Bild.
+  Hat die Lehrperson etwas herangezoomt, bleibt es so. */
+export function kameraFuerAlles(k: Kamera, teile: TafelTeil[], breitePx: number, hoehePx: number, kartenHoehe = 0): Kamera {
+  const r = rahmenUm(teile, kartenHoehe)
+  if (!r || !breitePx || !hoehePx || k.zoom > 1) return { ...k }
+  const a = ausschnitt(k, breitePx, hoehePx)
+  if (r.x >= a.x && r.y >= a.y && r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h) return { ...k }
+  const RAND = 0.9
+  const eins = massstabVon({ ...k, zoom: 1 }, breitePx, hoehePx)
+  const passend = Math.min(breitePx / (r.w || 1), hoehePx / (r.h || 1)) * RAND / eins
+  /* Nie grösser als die Lehrperson es gezeigt hat */
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2, zoom: zoomKlemmen(Math.min(k.zoom, passend)) }
 }
 
 /**

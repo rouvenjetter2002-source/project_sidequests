@@ -6,7 +6,7 @@ import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGe
 import { anzahlSchritte } from '../api/lektionen'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import MaterialAnsehen from '../components/MaterialAnsehen.vue'
-import LernenKopf from '../components/schueler/LernenKopf.vue'
+import { useAuffrischen } from '../composables/auffrischen'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 
@@ -43,6 +43,12 @@ watch(
   },
   { immediate: true },
 )
+/* Neues Material der Lehrperson erscheint von selbst */
+useAuffrischen(async () => {
+  const [f, t] = [fachId.value, themaId.value]
+  const neu = await lernMaterialienLaden()
+  if (geladen.value && !zeigen.value && f === fachId.value && t === themaId.value) materialien.value = neu.filter((m) => m.fachId === f && m.themaId === t)
+}, 30_000)
 const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaId.value) ?? null)
 /** Wie viel Prozent in einem Niveau schon gelöst sind (gespeicherter Stand des Kindes) */
 const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => laeufe.value.find((x) => x.lektionId === l.id && x.niveau === n)?.prozent ?? 0
@@ -50,6 +56,8 @@ const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => laeufe.value.
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
 /** Ohne Prozentzahl: Ein Kind sieht nur, ob es angefangen hat oder fertig ist */
 const standText = (p: number) => (p >= 100 ? 'Geschafft' : p > 0 ? 'Angefangen' : 'Neu')
+/** Pro Klasse ist die nächste Lektion farbig. Was noch nicht dran war, bleibt ruhig. */
+const naechste = (liste: Lektion[]) => liste.find((l) => weitester(l) < 100)
 /** Die Lektion, bei der gerade das Niveau-Fenster offen ist */
 const offen = ref<{ lektion: Lektion; anker: HTMLElement } | null>(null)
 const oeffne = (lektion: Lektion, e: MouseEvent) => (offen.value = { lektion, anker: e.currentTarget as HTMLElement })
@@ -84,16 +92,17 @@ function angesehen(m: LernMaterial) {
 
 <template>
   <div v-if="kopf" class="lekt" :class="farbKlasse(kopf.farbe)" :style="farbStil(kopf.farbe)">
-    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: kopf.name, ziel: '/schueler/lernen' }, { name: kopf.titel }]" />
-    <LernenKopf :klein="`${kopf.name} · Lernen`" :titel="kopf.titel" />
+    <Krumen kurz :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: kopf.name, ziel: '/schueler/lernen' }, { name: kopf.titel }]" />
+    <h1>{{ kopf.titel }}</h1>
     <section v-for="g in vorMaterial" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
       <div class="lekt__liste">
-        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="stein lekt__kachel" :style="{ '--i': i }" @click="oeffne(l, $event)">
+        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="stein lekt__kachel" :class="{ 'lekt__kachel--ruhig': weitester(l) === 0 && l !== naechste(g.lektionen) }" :style="{ '--i': i }" @click="oeffne(l, $event)">
           <span class="stein__feld"><span class="stein__oben">Lektion {{ i + 1 }}</span><span class="stein__name">{{ l.name }}</span></span>
           <span class="stein__fuss">
             <svg v-if="weitester(l) >= 100" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             {{ standText(weitester(l)) }}
+            <span v-if="weitester(l) > 0 && weitester(l) < 100" class="lekt__balken" aria-hidden="true"><span :style="{ width: `${weitester(l)}%` }" /></span>
           </span>
         </button>
       </div>
@@ -107,7 +116,7 @@ function angesehen(m: LernMaterial) {
         </button>
       </div>
     </section>
-    <section v-for="g in nachMaterial" :key="g.klasse" class="lekt__gruppe">
+    <section v-for="g in nachMaterial" :key="g.klasse" class="lekt__gruppe lekt__gruppe--leer">
       <h2>{{ g.klasse }}</h2>
       <p class="lekt__bald">Kommt bald</p>
     </section>
@@ -136,12 +145,28 @@ function angesehen(m: LernMaterial) {
 <style scoped>
 .lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
+.lekt h1 { margin: 0; font-size: 50px; line-height: 1; }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
-.lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }
-.lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.lekt__kachel { min-height: 190px; }
+.lekt__gruppe h2 { margin: 0; font-size: 26px; }
+.lekt__gruppe--leer { flex-direction: row; align-items: baseline; }
+.lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.lekt__kachel { min-height: 178px; }
+.lekt__kachel--ruhig { background: var(--stein-ruhig); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); }
+.lekt__kachel--ruhig .stein__fuss { background: var(--stein-ruhig-kante); color: var(--farbe-text-leise); }
+.lekt__balken { flex: 1; height: 9px; margin-left: 8px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--k3) 55%, #000); }
+.lekt__balken span { display: block; height: 100%; border-radius: inherit; background: var(--farbe-text-hell); }
 .lekt__kachel .stein__name { padding-top: 26px; }
-@media (max-width: 760px) { .lekt__kachel { min-height: 150px; } .lekt__kachel .stein__name { font-size: 22px; } }
+@media (max-width: 760px) {
+  /* Am Handy flache Zeilen: Name links, Stand rechts */
+  .lekt h1 { font-size: 32px; }
+  .lekt__liste { gap: 14px; }
+  .lekt__kachel { flex-direction: row; min-height: 84px; }
+  .lekt__kachel .stein__feld { justify-content: center; gap: 3px; padding: 10px 14px; }
+  .lekt__kachel .stein__oben { position: static; }
+  .lekt__kachel .stein__name { padding-top: 0; font-size: 21px; }
+  .lekt__kachel .stein__fuss { width: 122px; justify-content: center; padding: 0 8px; border-radius: 0 var(--stein-radius) var(--stein-radius) 0; }
+  .lekt__balken { display: none; }
+}
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 </style>
 <style>

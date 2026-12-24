@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import { BLATT_OEFFNEN } from '../composables/blattOeffnen'
 import HubKlassenwerkzeuge from '../components/hub/HubKlassenwerkzeuge.vue'
 import HubKlassenWahl from '../components/hub/HubKlassenWahl.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
@@ -20,6 +21,8 @@ const route = useRoute()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
 
 const klasse = ref<HubKlasse | null>(null)
+const werkzeuge = ref<InstanceType<typeof HubKlassenwerkzeuge> | null>(null)
+provide(BLATT_OEFFNEN, (id) => werkzeuge.value?.blattOeffnen(id))
 const laedt = ref(true)
 const fehler = ref('')
 
@@ -116,7 +119,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
           </p>
         </div>
         <div class="kopf__einladen">
-          <HubKlassenwerkzeuge :key="klasse.id" :klasse="klasse" />
+          <HubKlassenwerkzeuge ref="werkzeuge" :key="klasse.id" :klasse="klasse" />
           <HubEinladen :klasse="klasse" />
         </div>
       </div>

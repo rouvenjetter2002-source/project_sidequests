@@ -30,6 +30,7 @@ import {
 } from '../../api'
 
 const props = defineProps<{
+  klasseId: string
   schuelerId: string
   runden: KindRundeVoll[]
   stand: ThemenStandZeile[]
@@ -209,7 +210,7 @@ const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
     </div>
 
     <AppModal v-model:offen="fensterOffen" titel="So hat es der Schüler gesehen" breite="breit">
-      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :eintrag="offen" />
+      <HubAufgabeAnsehen v-if="offen" :key="offen.id" :klasse-id="klasseId" :eintrag="offen" />
     </AppModal>
   </div>
 </template>

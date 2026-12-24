@@ -2,6 +2,7 @@
 /* Ein Schüler: «Übersicht» (Kennzahlen, Kurve, Themen, häufige Fehler), «Aufgaben», «Verlauf» und «Coins» */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuffrischen } from '../composables/auffrischen'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppButton from '../components/ui/AppButton.vue'
@@ -136,6 +137,25 @@ watch(
   { immediate: true },
 )
 
+/* Übt das Kind gerade, steht das Neue von selbst da. Der Reiter und die Filter bleiben, wie sie sind. */
+useAuffrischen(async () => {
+  const id = schuelerId.value
+  if (laedt.value || !kind.value) return
+  const [r, s, p, c, z, u] = await Promise.all([hubKindRundenVoll(id), hubThemenStandLaden([id]), protokollLaden([id]), hubCoinsLaden(), hubZuletztAktivLaden(), hubPraesenzLaden()])
+  const neueThemen = r.some((x) => !themaNamen.value.has(x.thema)) ? await namenLaden([...new Set([...r.map((x) => x.fach), ...p.map((x) => x.fach)])]) : null
+  if (id !== schuelerId.value) return
+  runden.value = r
+  stand.value = s
+  protokoll.value = p
+  coins.value = c.get(id) ?? 0
+  zuletzt.value = z.get(id) ?? null
+  praesenz.value = u.get(id)
+  if (neueThemen) {
+    kursNamen.value = neueThemen.kurse
+    themaNamen.value = neueThemen.themen
+  }
+})
+
 const kursName = (fach: string) => kursNamen.value.get(fach) ?? 'Gelöschter Kurs'
 const themaName = (id: string) => themaNamen.value.get(id) ?? 'Gelöschtes Thema'
 const online = computed(() => anwesenheit(praesenz.value) === 'online')
@@ -209,12 +229,13 @@ function beitragFertig() {
       <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Schülers" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
       <p v-if="zugewiesen" role="status">{{ zugewiesen }}</p>
 
-      <HubAufgabenListe v-if="reiter === 'aufgaben'" :key="schuelerId" :eintraege="protokoll" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
+      <HubAufgabenListe v-if="reiter === 'aufgaben'" :key="schuelerId" :klasse-id="klasseId" :eintraege="protokoll" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
       <HubKindVerlauf v-else-if="reiter === 'verlauf'" :key="`v-${schuelerId}`" :klasse-id="klasseId" :schueler-id="schuelerId" :runden="runden" :protokoll="protokoll" :thema-name="themaName" :themen="themaNamen" />
       <HubKindCoins v-else-if="reiter === 'coins'" :key="`c-${schuelerId}`" :schueler-id="schuelerId" :coins="coins" @geaendert="coins = $event" />
       <HubKindUebersicht
         v-else
         :key="`u-${schuelerId}`"
+        :klasse-id="klasseId"
         :schueler-id="schuelerId"
         :runden="runden"
         :stand="stand"

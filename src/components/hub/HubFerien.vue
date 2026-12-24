@@ -44,7 +44,7 @@ async function loeschen(f: Ferien) {
   <HubEinstellZeile v-for="f in liste" :key="f.id" :titel="f.name" :text="`${tagLang(f.von)} bis ${tagLang(f.bis)}`">
     <AppButton text="Löschen" :aria-label="`${f.name} löschen`" variante="sekundaer" groesse="klein" @click="loeschen(f)" />
   </HubEinstellZeile>
-  <HubEinstellZeile titel="Neue Ferien" :text="laedt ? 'Wird geladen …' : 'In den Ferien macht die Flamme der Kinder Pause und geht nicht aus. Es gelten die Übungszeiten vom Wochenende. Gilt für alle deine Klassen.'">
+  <HubEinstellZeile titel="Neue Ferien" :text="laedt ? 'Wird geladen …' : 'Die Flamme macht Pause, und es gelten die Zeiten vom Wochenende. Für alle deine Klassen.'">
     <AppButton v-if="!offen" text="Eintragen" aria-label="Neue Ferien eintragen" variante="sekundaer" groesse="klein" @click="offen = true" />
   </HubEinstellZeile>
   <form v-if="offen" class="neu" novalidate @submit.prevent="eintragen">

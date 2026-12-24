@@ -1,8 +1,8 @@
 /* Level 7: Lernziel 7.3 «Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden».
-   Vier Vorlagen, jede mit leicht, mittel und schwer. Bild: nur leicht bei «Würfel». Nur ein Buchstabe. */
+   Vier Vorlagen, jede mit leicht, mittel und schwer. Bild nur bei «Würfel»: leicht der Würfel, schwer die ersten drei Würfel der Folge. Nur ein Buchstabe. */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
-import { folgeWerte, polyT, waehle5, wertK, wuerfelBild, type Bild, type Koef } from './hochzahl'
+import { folgeWerte, polyT, waehle5, wertK, wuerfelBild, wuerfelReihe, type Bild, type Koef } from './hochzahl'
 
 const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
 const NAMEN = ['Mia', 'Ben', 'Lena', 'Noah']
@@ -25,9 +25,9 @@ function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe:
   const g = rot(einmalig.slice(0, 4), p.dreh % 4)
   return { id: p.id, vorlage: p.vorlage, schwierigkeit: SCHW[p.s], themaId: p.themaId, stufe: p.stufe, frage: p.frage, bild: p.bild ?? null, antworten: g, richtig: g.findIndex((x) => x.text === p.richtig), mischen: false, hinweise: p.hinweise, erklaerung: erkl(p.v) }
 }
-function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; richtig: string; fehler: { term: string; text: string }[]; weg: string; tipp: string; hinweise: string[]; v: number }): Aufgabe {
+function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; bild?: Bild; richtig: string; fehler: { term: string; text: string }[]; weg: string; tipp: string; hinweise: string[]; v: number }): Aufgabe {
   return {
-    id: p.id, vorlage: p.vorlage, schwierigkeit: SCHW[p.s], themaId: p.themaId, stufe: p.stufe, frage: p.frage, bild: null,
+    id: p.id, vorlage: p.vorlage, schwierigkeit: SCHW[p.s], themaId: p.themaId, stufe: p.stufe, frage: p.frage, bild: p.bild ?? null,
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
@@ -84,7 +84,7 @@ export function wuerfelFolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }
   })
   const F: { t: Koef; text: (L: string) => string; fehler: (L: string) => { term: string; text: string }[]; weg: (L: string) => string }[] = [
-    { t: [1, 0, 0, 1], text: () => 'Auf den Würfel wird noch ein Kleinwürfel gelegt.', fehler: (L) => [{ term: `${L}³+${L}`, text: 'Es kommt nur ein einzelner Kleinwürfel dazu.' }, { term: `${L}²+1`, text: 'Der Würfel hat drei Mal so viele Schichten wie ein Quadrat.' }, { term: `3${L}+1`, text: 'Die Zahl der Kleinwürfel im Würfel wächst viel schneller.' }], weg: (L) => `Würfel: ${L} ⋅ ${L} ⋅ ${L}. Dazu 1 Kleinwürfel.` },
+    { t: [1, 0, 0, 1], text: () => 'Auf den Würfel wird noch ein Kleinwürfel gelegt.', fehler: (L) => [{ term: `${L}³+${L}`, text: 'Es kommt nur ein einzelner Kleinwürfel dazu.' }, { term: `${L}²+1`, text: 'Der Würfel hat mehrere Schichten, nicht nur eine.' }, { term: `3${L}+1`, text: 'Die Zahl der Kleinwürfel im Würfel wächst viel schneller.' }], weg: (L) => `Würfel: ${L} ⋅ ${L} ⋅ ${L}. Dazu 1 Kleinwürfel.` },
     { t: [1, 0, 0, -1], text: () => 'Ein Kleinwürfel wird weggenommen.', fehler: (L) => [{ term: `${L}³+1`, text: 'Es wird einer weggenommen, nicht dazugelegt.' }, { term: `${L}²−1`, text: 'Der Würfel hat mehrere Schichten, nicht nur eine.' }, { term: `3${L}−1`, text: 'Die Zahl der Kleinwürfel im Würfel wächst viel schneller.' }], weg: (L) => `Würfel: ${L} ⋅ ${L} ⋅ ${L}. Davon 1 Kleinwürfel weg.` },
     { t: [1, 0, 1, 0], text: () => 'Neben dem Würfel liegt eine Reihe aus Kleinwürfeln. Die Reihe ist so lang wie eine Kante.', fehler: (L) => [{ term: `${L}³+1`, text: 'Die Reihe hat mehr als einen Kleinwürfel.' }, { term: `${L}²+${L}`, text: 'Der Würfel besteht aus mehreren Schichten.' }, { term: `2${L}³`, text: 'Die Reihe ist viel kleiner als ein zweiter Würfel.' }], weg: (L) => `Würfel: ${L} ⋅ ${L} ⋅ ${L}. Reihe: ${L} Kleinwürfel.` },
     { t: [1, 1, 0, 0], text: () => 'Neben dem Würfel liegt eine Platte aus einer Schicht Kleinwürfel. Die Platte ist so lang und so breit wie eine Kante.', fehler: (L) => [{ term: `${L}³+${L}`, text: 'Die Platte hat mehrere Reihen, nicht nur eine.' }, { term: `2${L}²`, text: 'Der Würfel ist mehr als eine Platte.' }, { term: `${L}³+1`, text: 'Die Platte hat viele Kleinwürfel.' }], weg: (L) => `Würfel: ${L} ⋅ ${L} ⋅ ${L}. Platte: ${L} ⋅ ${L}.` },
@@ -98,7 +98,7 @@ export function wuerfelFolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const F1 = F[f]
     const r = polyT(F1.t, L)
     e.push(termAufgabe({
-      id: `wuerfel-folge-3-${i}-${L}-${f}`, vorlage: 'wuerfel-folge', s: 3, themaId, stufe, frage: `Figur ${L} ist ein Würfel mit ${L} Kleinwürfeln an jeder Kante. ${F1.text(L)} Wie heisst der Term für die Zahl der Kleinwürfel? ${ganz}`, richtig: r,
+      id: `wuerfel-folge-3-${i}-${L}-${f}`, vorlage: 'wuerfel-folge', s: 3, themaId, stufe, bild: wuerfelReihe(), frage: `Figur ${L} ist ein Würfel mit ${L} Kleinwürfeln an jeder Kante. ${F1.text(L)} Wie heisst der Term für die Zahl der Kleinwürfel? ${ganz}`, richtig: r,
       fehler: F1.fehler(L), weg: `${F1.weg(L)} Term: ${r}.`, tipp: `Der Würfel hat ${L} mal ${L} mal ${L} Kleinwürfel. Überlege, was dazukommt oder wegfällt.`, hinweise: H_WUERFEL, v: v++,
     }))
   })

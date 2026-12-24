@@ -10,12 +10,16 @@ Die Nummer in Klammern ist das Lernziel (Level.Nummer) in `src/api/lernziele.ts`
 - Gleichwertige Terme: Gleichwertige Terme erkennen (4.1), Terme zusammenfassen (4.2)
 - Terme anwenden: Term nutzen und umkehren (3.3), Bild, Tabelle, Term, Graph (3.4), Terme in Sachsituationen (3.5)
 
-## 2. Sek
-- Folgen darstellen: Darstellungen vergleichen (3.4), Linear wachsende Folgen als Term (3.1, 3.2), Lücken füllen (1.4)
-- Besondere Folgen: Fibonacci-Folge und Einheitsquadrat (6.5), Quadratisch wachsende Folgen (6.1)
-- Strecken und Klammern: Strecken mit Buchstaben (4.3), Klammern auflösen (5.1), Terme berechnen (5.3)
-- Flächen und Volumen: Produkte als Rechteck (5.2), Umfang, Fläche, Volumen (5.4), Flächen ohne rechte Winkel (6.4)
-- Formeln und Zahlenrätsel: Binomische Formeln (6.2), Faktoren herausziehen (6.3), Zahlenrätsel mit Termen begründen (7.1)
+## 2. Sek (von der Lehrperson freigegeben am 23.12.2026)
+1. Folgen darstellen: Tabelle (1.3), Weit entfernte Figuren (3.1), Vorwärts und rückwärts (3.3, nur mittel und schwer), Graph (3.4)
+2. Besondere Folgen
+3. Terme mit mehreren Buchstaben
+4. Flächen und Volumen
+5. Klammern und binomische Formeln
+
+Stand: Lektion 1 «Folgen darstellen» ist mit allen vier Schritten gebaut (leicht drei, ohne «Vorwärts und rückwärts»). Von der Lehrperson am 23.12.2026 für die Kinder freigegeben. Lektion 2 «Besondere Folgen» ist beschrieben und freigegeben; alle vier Schritte («Fibonacci-Folge», «Treppen», «Welche Regel gilt?», «Würfel») sind gebaut (leicht drei, ohne «Würfel») und seit dem 24.12.2026 für die Kinder freigegeben. Das Lernziel tv-6-5 ist nur in «Lernen» in Teilziele geteilt (`TEILZIELE` in `src/api/lernziele.ts`), Sidequests bleibt gleich.
+Jede weitere Lektion wird zuerst beschrieben und freigegeben. 7.2 und 7.3 aus der 3. Sek werden vorgezogen.
+Vor dem Aufteilen von Lernzielen (5.4, 6.2, 6.5, 7.2) der Lehrperson zeigen, was sich bei den Sidequests-Runden ändert.
 
 ## 3. Sek (Vorschlag der KI, noch nicht besprochen)
 - Terme mit mehreren Variablen: Terme umformen (7.2), Bruchterme (7.4)

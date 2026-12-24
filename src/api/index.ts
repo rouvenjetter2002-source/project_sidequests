@@ -12,8 +12,9 @@ import type { Truhe, TruhenInhalt } from './truhen'
 import type { AntwortArt } from './types'
 import { dummyApi } from './dummy'
 import { mitEchtemKind } from './echtesKind'
-export { lernzielVon, LERNZIELE } from './lernziele'
+export { lernzielVon, LERNZIELE, zielHatVorlagen, zielName, zielVonAufgabe } from './lernziele'
 export { inErklaerungGezeigt, ohneGleiche, rundeMerken } from './gleicheAufgabe'
+export { laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, type LaufendeRunde } from './laufendeRunde'
 export { hatErklaerung } from './erklaerungenAus'
 export { hatMitmachErklaerung } from './erklaerungAufgabe'
 export { istRichtig, WEISS_NICHT } from './checkin'
@@ -68,7 +69,7 @@ export {
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
 export { istLernen, mitFachfarbe } from './zuletzt'
-export { bonusTage, bonusText, sterneMax } from './bonus'
+export { heuteSchweiz, bonusTage, bonusText, sterneMax } from './bonus'
 export { hoechsterRang, rangThemen, themenBisRang, themenGruppen, uebungAus } from './weiter'
 export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
@@ -176,8 +177,8 @@ export * from './hubQuiz'
 export * from './hubAusblenden'
 export * from './hubThemenwahl'
 export * from './hubLernen'
-export { quizMischung, grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
-export type { QuizGrundFrage } from './hubQuizGrund'
+export { quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
+export { quizZusammenstellen, quizSekunden, type QuizAbgabe, type QuizAnsicht, type QuizEchteFrage } from './quizAufgaben'
 export {
   EINHEIT_MAX,
   FEHLER_ZAHLEN_MAX,
@@ -205,7 +206,8 @@ export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 export { handyModusKind, imShopAusgeblendet } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
-export { echtesKindVerbinden, ansichtVerbinden, ansichtWettbewerb, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, kameradenAusruestung, protokollMelden } from './echtesKind'
+export { offeneRunden } from './rundenAblage'
+export { echtesKindVerbinden, kurseFrischen, ansichtVerbinden, ansichtWettbewerb, ansichtLernenAn, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, kameradenAusruestung, protokollMelden } from './echtesKind'
 export { duellFigur } from './garderobe'
 export * from './hubLiveDuell'
 export {
@@ -357,6 +359,7 @@ export {
   kontrollEintraege,
   richtigeAntwort,
   loesungStand,
+  loesungAnsicht,
   nichtGeloest,
   ergebnisText,
   bildPfadAus,
@@ -381,7 +384,7 @@ export type { WinkelSpiel } from './winkelSpiel'
 export type { FlaechenSpiel } from './flaechenSpiel'
 export { beweisSumme, KORB_NAME, gegenText, tabelleFeld, WIESE } from './rechteckSpiel'
 export { schrittText, standTerm, trickStaende, trickWert } from './trick'
-export { WORTARTEN, WORTFARBEN, wortBuchstabe, type SpracheSpiel } from './spracheSpiel'
+export { FALLFRAGE, FALLNAMEN, WORTARTEN, WORTFARBEN, wortBuchstabe, type SpracheSpiel } from './spracheSpiel'
 export { bauLuecken, nachbarn, umTerm, wegFelder } from './umformSpiel'
 export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export { aktionText, kassenWerte, textStuecke } from './grundStufe5'
@@ -392,10 +395,9 @@ export * from './tafelLive'
 export * from './tafelAufgaben'
 
 import { aufgabenPool as tafelPool } from './dummyAufgaben'
-import { grundAuswahl } from './grundSpiel'
-import { fuerTafel } from './tafelAufgaben'
+/** Aufgaben für das Whiteboard: genau die, welche die Schüler lösen */
 export function tafelAuswahl() {
-  return [...grundAuswahl(), ...tafelPool].filter(fuerTafel)
+  return tafelPool.filter(a => a.frage.trim())
 }
 export * from './hubAusnahmen'
 export * from './hubPassend'
@@ -405,3 +407,4 @@ export * from './hubZeiten'
 export * from './chat'
 export * from './hubStandard'
 export * from './hubMaterial'
+export * from './kursBereiche'

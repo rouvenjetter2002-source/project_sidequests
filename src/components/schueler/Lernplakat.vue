@@ -8,6 +8,8 @@ import QuadratReihe from './QuadratReihe.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
+import FolgeBild from './FolgeBild.vue'
+import type { FolgeBilder } from '../../api/lernenSek2L2'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
@@ -22,7 +24,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie'; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge'; folge?: FolgeBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -61,6 +63,141 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Nur einmal prüfen: Bei 4, 7, 11 ist der erste Schritt +3.', ja: 'Der zweite Schritt ist +4. Es gibt keine feste Regel.' },
       { nein: '25 gleich durch 3 teilen.', ja: 'Zuerst das Startstück abziehen: 25 − 4 = 21. Erst dann teilen: 21 : 3 = 7 Schritte, also Figur 8.' },
+    ],
+  },
+  'tv-1-3': {
+    titel: 'Folgen als Tabelle',
+    satz: 'Zwei Zahlen reichen, um eine Tabelle zu füllen. Teile den Unterschied durch die Anzahl Sprünge.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Zähle die Sprünge von Figur 1 bis Figur 4.', rechnung: '4 − 1 = 3' },
+      { text: 'Berechne den Unterschied der zwei Zahlen.', rechnung: '13 − 4 = 9' },
+      { text: 'Teile den Unterschied durch die Anzahl Sprünge. Das ist der Zuwachs.', rechnung: '9 ÷ 3 = 3' },
+      { text: 'Fülle die Lücken mit dem Zuwachs.', rechnung: '4 + 3 = 7' },
+    ],
+    fehler: [
+      { nein: 'Den ganzen Unterschied 9 als Zuwachs nehmen.', ja: '9 gehört zu allen 3 Sprüngen zusammen. Für einen Sprung sind es 3.' },
+      { nein: 'Von Figur 1 bis Figur 4 die Figuren zählen: 4.', ja: 'Zähle die Sprünge dazwischen. Es sind 3.' },
+    ],
+  },
+  'tv-3-1': {
+    titel: 'Weit entfernte Figuren',
+    satz: 'Zähle die Sprünge, nicht die Figuren. Rechne alle Sprünge auf einmal.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Berechne den Zuwachs aus zwei Figuren nebeneinander.', rechnung: '7 − 4 = 3' },
+      { text: 'Zähle die Sprünge von Figur 1 bis Figur 16.', rechnung: '16 − 1 = 15' },
+      { text: 'Rechne Figur 1 + Anzahl Sprünge ⋅ Zuwachs.', rechnung: '4 + 15 ⋅ 3 = 49' },
+      { text: 'Du kannst bei jeder bekannten Figur starten, hier bei Figur 4.', rechnung: '13 + 12 ⋅ 3 = 49' },
+    ],
+    fehler: [
+      { nein: '4 + 16 ⋅ 3 rechnen.', ja: 'Das ist ein Sprung zu viel. Figur 1 ist schon da, es sind nur 15 Sprünge.' },
+      { nein: 'Nur 15 ⋅ 3 rechnen.', ja: 'Die 4 Hölzchen von Figur 1 gehören auch dazu.' },
+    ],
+  },
+  'tv-3-3': {
+    titel: 'Vorwärts und rückwärts',
+    satz: 'Rückwärts zuerst das Startstück wegnehmen, dann teilen. Geht es nicht auf, gibt es keine solche Figur.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Vorwärts beim Term 3n+1: Rechne Figur 17 ⋅ Zuwachs + Startstück.', rechnung: '17 ⋅ 3 + 1 = 52' },
+      { text: 'Rückwärts: Nimm zuerst das Startstück weg.', rechnung: '52 − 1 = 51' },
+      { text: 'Teile dann durch den Zuwachs. Das ist die Figurnummer.', rechnung: '51 ÷ 3 = 17' },
+      { text: '59 ist nicht durch 3 teilbar. Eine Figur mit 60 Hölzchen gibt es nicht.', rechnung: '60 − 1 = 59' },
+    ],
+    fehler: [
+      { nein: '52 zuerst durch 3 teilen.', ja: 'Das Startstück 1 ist noch dabei. Nimm es zuerst weg.' },
+      { nein: 'Rückwärts + 1 rechnen.', ja: 'Rückwärts wird aus + ein −, und aus ⋅ wird ÷.' },
+    ],
+  },
+  'tv-6-5-fibonacci': {
+    titel: 'Fibonacci-Folge',
+    satz: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'tuerme', hoehen: [1, 1, 2, 3, 5, 8], platz: 6, max: 8, stapel: 5 },
+    schritte: [
+      { text: 'Nimm die zwei Zahlen direkt davor und zähle sie zusammen.', rechnung: '3 + 5 = 8' },
+      { text: 'Der Anfang darf anders sein. Die Regel bleibt gleich.', rechnung: '2 + 5 = 7' },
+      { text: 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.', rechnung: '8 − 5 = 3' },
+    ],
+    fehler: [
+      { nein: 'Nach 3 und 5 noch einmal 2 dazuzählen: 7.', ja: 'Der Abstand wird immer grösser. Rechne 3 + 5 = 8.' },
+      { nein: 'Die letzte Zahl verdoppeln: 5 + 5 = 10.', ja: 'Nimm die letzten zwei Zahlen: 3 + 5 = 8.' },
+    ],
+  },
+  'tv-6-5-treppen': {
+    titel: 'Treppen',
+    satz: 'Zwei gleiche Treppen ergeben ein Rechteck. Rechne das Rechteck aus und nimm die Hälfte.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'stufen', reihen: 4, platz: 4, zweite: 'daran', seiten: [4, 5] },
+    schritte: [
+      { text: 'Lege eine zweite, gleiche Treppe daran. Das Rechteck ist um 1 Kästchen breiter als die Treppe.', rechnung: '4 ⋅ 5 = 20' },
+      { text: 'Eine Treppe ist die Hälfte.', rechnung: '20 ÷ 2 = 10' },
+      { text: 'Kommt eine Reihe dazu, hat sie 1 Kästchen mehr als die letzte.', rechnung: '10 + 5 = 15' },
+      { text: 'Ein Quadrat hat so viele Reihen wie Kästchen pro Reihe.', rechnung: '4 ⋅ 4 = 16' },
+    ],
+    fehler: [
+      { nein: 'Eine Treppe mit 4 Reihen hat 20 Kästchen.', ja: 'Das ist das ganze Rechteck. Teile noch durch 2.' },
+      { nein: 'Das Rechteck hat 4 ⋅ 4 Kästchen.', ja: 'Es ist um 1 breiter: 4 ⋅ 5.' },
+    ],
+  },
+  'tv-6-5-regeln': {
+    titel: 'Welche Regel gilt?',
+    satz: 'Schreibe zuerst auf, was von Zahl zu Zahl dazukommt. Prüfe die Regel an allen Zahlen.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'bogen', platz: 4, reihen: [
+      { name: 'Immer gleich viel dazu', zahlen: [4, 7, 10, 13], dazu: ['+3', '+3', '+3'] },
+      { name: 'Zuwachs um 1 grösser', zahlen: [4, 6, 9, 13], dazu: ['+2', '+3', '+4'] },
+      { name: 'Summe der zwei Zahlen davor', zahlen: [4, 5, 9, 14], dazu: ['+1', '+4', '+5'] },
+      { name: 'Verdoppeln', zahlen: [4, 8, 16, 32], dazu: ['+4', '+8', '+16'] },
+    ] },
+    schritte: [
+      { text: 'Schreibe auf, was von Zahl zu Zahl dazukommt.', rechnung: '+4, +8, +16' },
+      { text: 'Ist es immer gleich viel oder immer um 1 mehr? Sonst vergleiche die Zahlen selbst.', rechnung: '4 ⋅ 2 = 8' },
+      { text: 'Prüfe deine Regel an allen Zahlen.', rechnung: '8 ⋅ 2 = 16' },
+    ],
+    fehler: [
+      { nein: '2, 4, 7, 11: Hier wird verdoppelt.', ja: 'Das stimmt nur für 2 und 4. Es kommen 2, 3 und 4 dazu.' },
+      { nein: '2, 4: Die nächste Zahl ist sicher 6.', ja: 'Zwei Zahlen reichen nicht. Es könnte auch 7 oder 8 sein.' },
+    ],
+  },
+  'tv-7-3': {
+    titel: 'Würfel und n³',
+    satz: 'n² ist eine Schicht, n³ ist der ganze Würfel.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'wuerfel', figuren: [{ k: 3, schichten: 1, name: 'n²', seite: 3 }, { k: 3, auf: true, name: '3 Schichten', seite: 3 }, { k: 3, name: 'n³', seite: 3 }] },
+    schritte: [
+      { text: 'Eine Schicht ist ein Quadrat aus Kleinwürfeln.', rechnung: '3 ⋅ 3 = 9' },
+      { text: 'Es gibt so viele Schichten, wie die Kante lang ist.', rechnung: '3 ⋅ 9 = 27' },
+      { text: 'Kurz schreibst du es mit der Hochzahl 3.', rechnung: '3³ = 27' },
+      { text: 'Liegen neben dem Würfel noch 2 Kleinwürfel, zählst du sie dazu.', rechnung: 'n³+2' },
+    ],
+    fehler: [
+      { nein: '3³ ist 3 ⋅ 3 = 9.', ja: 'Das ist nur eine Schicht. Rechne 3 ⋅ 3 ⋅ 3 = 27.' },
+      { nein: '4³ ist 4 ⋅ 3 = 12.', ja: 'Die Hochzahl 3 sagt, wie oft die 4 dasteht: 4 ⋅ 4 ⋅ 4 = 64.' },
+    ],
+  },
+  'tv-3-4': {
+    titel: 'Reihen als Graph',
+    satz: 'Jeder Punkt ist eine Figur. Je grösser der Zuwachs, desto steiler steigen die Punkte.',
+    chips: [],
+    bild: 'kette',
+    schritte: [
+      { text: 'Lies ab: nach rechts die Figur, nach oben die Anzahl Hölzchen.', rechnung: 'Figur 1: 4' },
+      { text: 'Der Zuwachs ist der Unterschied von Punkt zu Punkt.', rechnung: '7 − 4 = 3' },
+      { text: 'Geh von Figur 1 einen Schritt zurück. Das ist das Startstück.', rechnung: '4 − 3 = 1' },
+      { text: 'Schreibe den Term: Zuwachs vor das n, Startstück nach dem +.', rechnung: '3n+1' },
+    ],
+    fehler: [
+      { nein: 'Als Startstück 4 nehmen, weil der erste Punkt dort liegt.', ja: 'Der erste Punkt ist Figur 1. Geh noch einen Schritt zurück.' },
+      { nein: 'Die Punkte mit einer Linie verbinden.', ja: 'Eine Figur 1.5 gibt es nicht. Zeichne nur Punkte.' },
     ],
   },
   'tv-3-2': {
@@ -412,6 +549,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.bild === 'recht'" class="lp__alltag lp__recht" :class="{ 'lp__umform--zwei': inhalt.recht?.length === 2 }">
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
+        <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
             <p class="lp__kname">{{ k.name }}</p>
@@ -546,7 +684,7 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__umform { --aufg-frage-text: #111; --aufg-text-leise: #444; --aufg-gold-text: #111; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; --aufg-chip-rand: #176f60; --aufg-richtig-2: #176f60; --aufg-gold-hinter: #fff; --aufg-gold-rand: #c99a2e; --aufg-gold-1: #c99a2e; }
 .lp--druck .lp__umform :deep(.ue-brett), .lp--druck .lp__umform :deep(.ue-teil), .lp--druck .lp__umform :deep(.ue-stab), .lp--druck .lp__umform :deep(.ue-seite i) { border: 1.5px solid #111; }
 .lp--druck .lp__umform :deep(.ue-brett--weg) { border-style: dashed; }
-.lp--druck .lp__theorie { --farbe-kopf: #111; --farbe-text: #fff; --aufg-frage-text: #111; --aufg-text-leise: #444; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; }
+.lp--druck .lp__theorie { --aufg-antwort-a-1: #176f60; --farbe-kopf: #111; --farbe-text: #fff; --aufg-frage-text: #111; --aufg-text-leise: #444; --st-einmal: #fff; --st-tafel: #fff; --aufg-karte: #fff; }
 .lp--druck .lp__theorie :deep(.st-brett), .lp--druck .lp__theorie :deep(.ue-teil) { border: 1.5px solid #111; }
 .lp--druck .lp__theorie :deep(.ab-wert), .lp--druck .lp__theorie :deep(.ab-zettel) { border: 1.5px solid #176f60; }
 .lp--druck .lp__theorie :deep(.ab-wert small), .lp--druck .lp__theorie :deep(.ab-pfeil) { color: #333; }

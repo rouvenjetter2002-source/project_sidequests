@@ -8,6 +8,8 @@ import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
 import BeetFigur from './BeetFigur.vue'
+import GraphFeld from './GraphFeld.vue'
+import TreppenFigur from './TreppenFigur.vue'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
@@ -16,11 +18,11 @@ import StationFortschritt from './StationFortschritt.vue'
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[], antworten: { frage: string; gegeben: string; richtig: string; ok: boolean }[]]
   stand: [stand: TeileStand] }>()
-const hinweiseGesamt = ref(0)
-const zweiterVersuch = ref(false)
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
 const gueltigerStart = props.start && props.start.ausgang.length === props.teile.teile.length ? props.start : undefined
+const hinweiseGesamt = ref(gueltigerStart?.hinweise ?? 0)
+const zweiterVersuch = ref(gueltigerStart?.zweiter ?? false)
 const nr = ref(gueltigerStart?.nr ?? 0)
 const ausgang = ref<Ausgang[]>(gueltigerStart ? [...gueltigerStart.ausgang] : props.teile.teile.map(() => 'offen'))
 const gegeben = ref<string[]>(gueltigerStart ? [...gueltigerStart.gegeben] : props.teile.teile.map(() => ''))
@@ -28,7 +30,7 @@ const gegeben = ref<string[]>(gueltigerStart ? [...gueltigerStart.gegeben] : pro
 const wartetAufWeiter = ref(false)
 const eingabe = ref('')
 const wahl = ref(-1)
-const fehler = ref(0)
+const fehler = ref(gueltigerStart?.fehler ?? 0)
 const tipp = ref('')
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
@@ -36,7 +38,7 @@ const feldWahl = ref<string[]>([])
 /** Antwort der neuen Bausteine (Lücken, Regler, Antippen, Karten) als Text */
 const antwort = ref('')
 const baustein = ref(false)
-const hinweisNr = ref(0)
+const hinweisNr = ref(gueltigerStart?.hinweisNr ?? 0)
 /* Wiederkommen mitten in der Kontrolle: Ein schon beantworteter Teil geht dort weiter, wo er aufgehört hat */
 if (gueltigerStart && props.kontrolle && nr.value < props.teile.teile.length) {
   if (ausgang.value[nr.value] === 'loesung') wartetAufWeiter.value = nr.value < props.teile.teile.length - 1
@@ -75,7 +77,7 @@ watch(() => props.teile, () => {
 }, { deep: false })
 
 function hinweis() {
-  if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1 }
+  if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1; if (!props.kontrolle) meldeStand() }
 }
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 function erlaubteRechnungen(t: AufgabeTeil): string[] {
@@ -125,6 +127,8 @@ function fehlerText(): string {
   const f = t.fehler?.find((x) => (t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
+/** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
+const meldeStand = () => emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value], hinweise: hinweiseGesamt.value, zweiter: zweiterVersuch.value, hinweisNr: hinweisNr.value, fehler: fehler.value })
 function weiterZumNaechsten() {
   wartetAufWeiter.value = false
   nr.value += 1
@@ -135,11 +139,9 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
+  meldeStand()
   if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: beispiel(t) && ausgang.value[i] === 'richtig' ? gegeben.value[i] : `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
-  else {
-    emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
-    nextTick(() => feld.value?.focus())
-  }
+  else nextTick(() => feld.value?.focus())
 }
 /** Stimmt, aber noch nicht so geschrieben wie verlangt: Das ist kein Fehler, das Kind darf nochmals schreiben */
 function nochNicht(): string {
@@ -178,6 +180,7 @@ function pruefen() {
     return
   }
   tipp.value = fehlerText()
+  meldeStand()
 }
 function eintippen(e: Event) {
   const el = e.target as HTMLInputElement
@@ -221,6 +224,8 @@ void feldWahl
           </span>
           <span class="teil__frage">{{ t.frage }}</span>
         </div>
+        <div v-if="t.graph && i <= nr" class="teil__graph"><GraphFeld :bild="t.graph" /></div>
+        <div v-if="t.folge && i <= nr" class="teil__graph"><TreppenFigur :bild="t.folge" /></div>
         <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
@@ -302,7 +307,7 @@ void feldWahl
 .teil__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .teil__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .teil__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
-.teil__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); color: var(--aufg-knopf-text); }
+.teil__option--e { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
 .teil__option--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); }
 .teil__option:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
 .teil__option--an { box-shadow: 0 0 0 3px var(--aufg-frage-text), 0 3px 0 var(--kante); }
@@ -310,6 +315,7 @@ void feldWahl
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: var(--stein-radius); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .teil__beet { margin: 10px 0 0 42px; max-width: 420px; }
+.teil__graph { max-width: 420px; margin: 10px 0 0 42px; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__quadrate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 10px 0 0 42px; }
 .teil__quadrat { margin: 0; }
@@ -331,7 +337,7 @@ void feldWahl
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__graph, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }

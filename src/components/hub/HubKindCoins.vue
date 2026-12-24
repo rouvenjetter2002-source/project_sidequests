@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tausender } from '../../api/zahlAnzeige'
 /* Coins eines Schülers: schnell geben, eigener Betrag, Buchungen nach Einnahmen/Ausgaben und Zeitraum */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import AppInput from '../ui/AppInput.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
@@ -25,6 +25,7 @@ async function laden() {
   }
 }
 onMounted(laden)
+watch(() => props.coins, laden)
 
 async function geben(zahl: number) {
   if (laeuft.value) return

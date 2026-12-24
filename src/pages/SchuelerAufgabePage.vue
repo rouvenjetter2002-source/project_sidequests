@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chatAktiv, fragen } from "../composables/chat"
+import { chatAktiv, chatOffen, chatProbe, chatTest, fragen } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, inErklaerungGezeigt, ohneGleiche, rundeMerken, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, zielName, zielVonAufgabe, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -50,6 +50,7 @@ import FlaechenSpiel from '../components/schueler/FlaechenSpiel.vue'
 import GrundSpiel7 from '../components/schueler/GrundSpiel7.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
+import SternReihe from '../components/schueler/SternReihe.vue'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -64,13 +65,19 @@ import BoosterLeiste from '../components/schueler/BoosterLeiste.vue'
 import TruhenLeiste from '../components/schueler/TruhenLeiste.vue'
 import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
-import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
+import { QUEST_COINS, ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
+import { istAuswahl, type QuizAbgabe, type QuizAnsicht } from '../api/quizAufgaben'
+import { loesungStand } from '../api/protokoll'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import LernPlakatSeite from '../components/schueler/LernPlakatSeite.vue'
 
+/** Live-Quiz: Diese Seite zeigt genau eine Aufgabe, ohne Titel, Hinweise und Rückmeldung (siehe QuizAufgabe.vue).
+    «frage» = lösen (ein Versuch), «schauen» = nur anschauen, «loesung» = grün ausgefüllt */
+const props = defineProps<{ quiz?: QuizAnsicht }>()
+const emit = defineEmits<{ abgabe: [abgabe: QuizAbgabe] }>()
 const route = useRoute()
 const router = useRouter()
-const start = inject(startKey)
+const start = inject(startKey, undefined)
 
 type Phase = 'laden' | 'frage' | 'antwort' | 'ende' | 'fehlt'
 const phase = ref<Phase>('laden')
@@ -248,7 +255,7 @@ const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
 /** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
 /* Vertiefen: Die Zusammenfassung (Lernplakat) zum Lernziel steht neben der Aufgabe. Bei Sidequests gibt es vorerst keine. */
-const plakatZiel = computed(() => { if (!vertiefen.value || phase.value === 'ende') return undefined; const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
+const plakatZiel = computed(() => { if (!vertiefen.value || phase.value === 'ende') return undefined; const id = aufgabe.value ? zielVonAufgabe(aufgabe.value, nurLernziele.value) : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
 const plakatOffen = ref(false)
 const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))
 const zeigtErklaerung = computed(() => !!aufgabe.value && (mitmachErklaerung.value || hatErklaerung(aufgabe.value.themaId)))
@@ -266,7 +273,9 @@ const eingabeNenner = ref('')
 /** Zwei Brüche gleichnennerig machen: vier Felder (Zähler und Nenner des ersten, dann des zweiten Bruchs) */
 const ein4 = ref(['', '', '', ''])
 const feld4 = ref<('' | 'richtig' | 'fast' | 'falsch')[]>(['', '', '', ''])
-const versuch = ref(0)
+/* Im Live-Quiz gibt es nur einen Versuch: Es beginnt gleich beim zweiten */
+const ERSTER = props.quiz ? 1 : 0
+const versuch = ref(ERSTER)
 const versuchRueck = ref('')
 /** Welche Bild-Animation zum Fehler gezeigt wird (0 = keine, 1 = alle Teile zählen, 2 = gefärbte zählen) */
 const fehlerModus = ref<0 | 1 | 2>(0)
@@ -309,7 +318,7 @@ const tabBereit = computed(() => {
 })
 /** Fehler-in-der-Tabelle-Aufgabe: Teil 1 = falsche Zelle antippen, Teil 2 = richtige Zahl eintippen. Pro Teil zwei Versuche. */
 const fehlTeil = ref<1 | 2>(1)
-const fehlVersuch = ref(0)
+const fehlVersuch = ref(ERSTER)
 const fehlEin = ref('')
 const fehlMarken = ref<('' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch')[]>([])
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
@@ -411,6 +420,8 @@ function faerbeUmschalten(i: number) {
 const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every((t) => t !== '') : eingabeZaehler.value !== '' && eingabeNenner.value !== ''))
 
 const fachId = computed(() => String(route.params.fachId))
+/** Kurs der Lehrperson: Dort ist nicht versprochen, dass es noch weitere Level gibt */
+const eigenerKurs = computed(() => !GRUNDKURSE.some((g) => g.id === fachId.value))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 /* Die Lehrperson hat unendlich Coins */
@@ -434,8 +445,9 @@ const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.v
 const hinweisWarnung = ref(false)
 /* Vorschau im Editor der Lehrperson: genau diese Seite, aber mit einer einzigen Aufgabe aus dem Editor.
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
-const vorschau = computed(() => route.meta.vorschau === true)
+const vorschau = computed(() => route.meta.vorschau === true || !!props.quiz)
 interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
+const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.stand ? q.stand : q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -453,7 +465,7 @@ function vorschauNachricht(e: MessageEvent) {
   void laden()
 }
 onMounted(() => {
-  if (!vorschau.value) return
+  if (!vorschau.value || props.quiz) return
   window.addEventListener('message', vorschauNachricht)
   window.parent.postMessage({ typ: 'sidequests-vorschau-bereit' }, window.location.origin)
 })
@@ -468,8 +480,8 @@ const vertiefen = computed(() => route.query.vertiefen === '1')
 /** Vertiefen: Überschrift mit dem Lernziel der Aufgabe, die gerade dran ist */
 const vertiefenZiel = computed(() => {
   if (!vertiefen.value || !aufgabe.value) return ''
-  const z = lernzielVon(aufgabe.value.vorlage)
-  return z ? (ICH_KANN[z.id] ?? z.name) : ''
+  const id = zielVonAufgabe(aufgabe.value, nurLernziele.value)
+  return id ? (ICH_KANN[id] ?? zielName(id) ?? '') : ''
 })
 const vertiefenNiveau = computed(() => (['leicht', 'mittel', 'schwer'] as const).find((n) => n === route.query.niveau) ?? 'mittel')
 const zurueckZurLektion = computed(() => {
@@ -479,7 +491,49 @@ const zurueckZurLektion = computed(() => {
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
 const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
+/* ---------- Neu laden mitten in der Runde: an derselben Stelle weitermachen ---------- */
+/** Nur die erste Runde nach dem Öffnen der Seite kann eine angefangene sein */
+let ersteRunde = true
+let sichertRunde = false
+let rundenKind = ''
+/** Wo das Kind in einer Aufgabe mit mehreren Teilen steht */
+const teileStand = ref<TeileStand>()
+const rundenZahlen = () => ({ verlauf, coinsRunde, richtigAnzahl, nachtraeglichAnzahl, hinweiseRunde, hinweiseDa, uebung, serie, fehlerFolge, coinsDiesmal, bonusDiesmal, mal, zweiterVersuch, versuchRueck, fehlerModus, erklaerungPflichtJetzt, erklaerungGelesen })
+/** Nur gewöhnliche Runden: kein Duell, kein Live-Quiz, kein Vertiefen, keine Prüfseite */
+const merkbar = () => !vorschau.value && !props.quiz && !liveId.value && !vertiefen.value && !nurVorlage.value && !nurStufe.value && !nurLernziele.value
+async function angefangeneRunde(neu: Runde) {
+  rundenKind = (await aktuellesKind().catch(() => null))?.id ?? testSchuelerId.value
+  const alt = laufendeRundeVon(rundenKind, fachId.value, themaId.value)
+  /* Ist das Kind inzwischen in einem anderen Level (zum Beispiel an einem zweiten Gerät), passt die alte Runde nicht mehr */
+  return alt && alt.stufe === neu.stufe && alt.istBonus === !!neu.istBonus ? alt : null
+}
+function rundeSichern() {
+  const r = runde.value
+  if (!sichertRunde || !r || (phase.value !== 'frage' && phase.value !== 'antwort')) return
+  laufendeRundeSichern({
+    kind: rundenKind, fach: fachId.value, thema: themaId.value, seit: Date.now(), stufe: r.stufe, istBonus: !!r.istBonus,
+    aufgaben: r.aufgaben, nr: nr.value, phase: phase.value, zahlen: { ...kopie(rundenZahlen()), rundeBeginn },
+    eingaben: { ...kopie(eingaben), ...kopie(marken), gewaehlt: gewaehlt.value }, versuche, teile: teileStand.value,
+  })
+}
+function rundeNichtMehrSichern() {
+  sichertRunde = false
+  laufendeRundeVergessen()
+}
+function rundeFortsetzen(alt: NonNullable<Awaited<ReturnType<typeof angefangeneRunde>>>) {
+  nr.value = alt.nr
+  neueAufgabe()
+  versuche = alt.versuche as Versuch[]
+  eingabenSetzen({ ...alt.eingaben, art: versuche.at(-1)?.stand?.art })
+  for (const [name, feld] of Object.entries(rundenZahlen())) if (alt.zahlen[name] !== undefined) (feld as { value: unknown }).value = alt.zahlen[name]
+  rundeBeginn = Number(alt.zahlen.rundeBeginn) || Date.now()
+  teileStand.value = alt.teile
+  phase.value = alt.phase
+}
+onBeforeUnmount(rundeNichtMehrSichern)
+
 async function laden() {
+  if (!ersteRunde) rundeNichtMehrSichern()
   /* Eine neue Runde gibt es nur, wenn offen ist (eine angefangene darf man fertig machen) */
   if (!vorschau.value && !liveId.value && ortGesperrt(route)) return void router.replace('/schueler')
   phase.value = 'laden'
@@ -516,6 +570,9 @@ async function laden() {
   } else {
     r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value, undefined, vertiefen.value ? vertiefenNiveau.value : undefined)
   }
+  const angefangen = r && ersteRunde && merkbar() ? await angefangeneRunde(r) : null
+  ersteRunde = false
+  if (r && angefangen) r = { ...r, aufgaben: angefangen.aufgaben, vorrat: r.vorrat.filter((a) => !angefangen.aufgaben.some((b) => b.id === a.id)), alleGeloest: false }
   runde.value = r
   rundeMerken(r?.aufgaben ?? [], true)
   if (!r) {
@@ -523,7 +580,7 @@ async function laden() {
     return
   }
   if (r.nurUebung) uebung.value = true
-  if (!nurVorlage.value && !nurStufe.value && !liveId.value && !vertiefen.value && r.aufgaben.length > 0) {
+  if (!vorschau.value && !nurVorlage.value && !nurStufe.value && !liveId.value && !vertiefen.value && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
@@ -539,8 +596,13 @@ async function laden() {
   richtigAnzahl.value = 0
   nachtraeglichAnzahl.value = 0
   hinweiseRunde.value = 0
-  neueAufgabe()
-  phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  if (angefangen) rundeFortsetzen(angefangen)
+  else {
+    neueAufgabe()
+    phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  }
+  sichertRunde = phase.value !== 'fehlt' && merkbar()
+  rundeSichern()
   if (vorschau.value && vorschauDaten.value) standZeigen(vorschauDaten.value)
   if (duell.value) duellCountdown()
   if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
@@ -560,7 +622,7 @@ function neueAufgabe() {
   eingabeNenner.value = vor?.vorgabe === 'nenner' ? String(vor.nenner) : ''
   ein4.value = ['', '', '', '']
   feld4.value = ['', '', '', '']
-  versuch.value = 0
+  versuch.value = ERSTER
   versuchRueck.value = ''
   fehlerModus.value = 0
   feldZ.value = ''
@@ -571,7 +633,7 @@ function neueAufgabe() {
   tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   tabMarken.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   fehlTeil.value = 1
-  fehlVersuch.value = 0
+  fehlVersuch.value = ERSTER
   fehlEin.value = ''
   fehlMarken.value = (aufgabe.value?.tabelleFehler?.figuren ?? []).map(() => '')
   spielEin.value = aufgabe.value?.spiel ? spielStart(aufgabe.value.spiel) : []
@@ -588,6 +650,7 @@ function neueAufgabe() {
   eingabeFrei.value = ''
   feldFrei.value = ''
   freiMeldung.value = ''
+  teileStand.value = undefined
   versuche = []
   aufgabeSeit = Date.now()
 }
@@ -620,9 +683,26 @@ function antwortText(): string {
   return gewaehlteAntwort ? klartext(gewaehlteAntwort.text || gewaehlteAntwort.alt || '') : ''
 }
 
+/** Frage an die Lehrperson: Aufgabe und alles, was das Kind gerade sieht, kommen mit */
+function lehrpersonFragen() {
+  /* Beim Testen gibt es keinen Chat: Ein Fenster erklärt, was ein Kind hier sieht */
+  if (!chatAktiv.value) return void (chatTest.value = true)
+  const a = aufgabe.value
+  const r = runde.value
+  if (!a || !r) return
+  const art = versuche[versuche.length - 1]?.stand?.art
+  fragen(a.frage, '.aufgabe .karte', {
+    aufgabe: a,
+    stand: { ...kopie(eingaben), ...kopie(marken), ...(art ? { art } : {}), gewaehlt: gewaehlt.value, rueck: versuchRueck.value, offen: phase.value === 'frage' },
+    hinweise: hinweiseDa.value, fach: r.fachName, thema: r.themaName, farbe: r.farbe, level: a.stufe,
+    breite: window.innerWidth, hoehe: window.innerHeight,
+  })
+}
+
 /** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
 function merke(text?: string, art?: Record<string, unknown>) {
-  if (vorschau.value) return
+  if (vorschau.value && !props.quiz) return
+  if (props.quiz) return void versuche.push({ text: text ?? antwortText(), stand: { ...kopie(eingaben), ...kopie(marken) } })
   const eintrag: Versuch = { text: text ?? antwortText(), stand: { ...kopie(eingaben), ...(art ? { art } : {}) } }
   versuche.push(eintrag)
   /* Gibt es noch einen Versuch, gehören auch die roten Markierungen und der Hinweis zum Fehler dazu */
@@ -650,18 +730,23 @@ function protokollieren(a: Aufgabe, richtig: boolean) {
   })
 }
 
+/** Gespeicherte Eingaben und Markierungen wieder in die Aufgabe setzen */
+function eingabenSetzen(stand: Record<string, unknown>) {
+  for (const [name, r] of Object.entries({ ...eingaben, ...marken })) {
+    const wert = stand[name]
+    if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
+  }
+  if (bruchTerm()) [bruchZ.value, bruchN.value] = [...eingabeZahl.value.split('/'), ''].map((t) => t.replace(/[()]/g, ''))
+  gewaehlt.value = typeof stand.gewaehlt === 'number' ? stand.gewaehlt : null
+  artStand.value = (stand.art as Record<string, unknown> | undefined) ?? null
+  artStandNr.value += 1
+}
 /** Lehrer-Ansicht: so zeigen, wie es beim Kind nach dem Antworten aussah */
 function standZeigen(d: VorschauDaten) {
   if (!d.stand) return
-  for (const [name, r] of Object.entries({ ...eingaben, ...marken })) {
-    const wert = d.stand[name]
-    if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
-  }
-  gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
+  eingabenSetzen(d.stand)
   versuchRueck.value = String(d.stand.rueck ?? '')
   hinweiseDa.value = d.hinweise ?? 0
-  artStand.value = (d.stand.art as Record<string, unknown> | undefined) ?? null
-  artStandNr.value += 1
   /* «offen»: nach einem ersten Fehler wartet die Aufgabe noch auf den zweiten Versuch */
   if (d.stand.offen) return
   verlauf.value = [gewaehlt.value !== d.aufgabe.richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'richtig']
@@ -922,7 +1007,7 @@ function fehlerTippen(i: number) {
   if (i === t.fehler) {
     fehlMarken.value = mal(i, 'gewaehlt')
     fehlTeil.value = 2
-    fehlVersuch.value = 0
+    fehlVersuch.value = ERSTER
     versuchRueck.value = ''
     return
   }
@@ -1211,9 +1296,53 @@ onBeforeUnmount(() => {
 })
 const tonKnopf = computed(() => soundsErlaubt.value && !!runde.value && ((!!runde.value.sound && hatSounds(runde.value.sound)) || hatGeraeusch(runde.value.effekt)))
 
+/* ---------- Live-Quiz ---------- */
+const quizAbgegeben = ref(false)
+/** Nach «Abgeben» bleibt die eigene Eingabe stehen. Ob sie stimmt, sieht das Kind erst, wenn alle fertig sind. */
+function quizAbgeben(i: number) {
+  if (quizAbgegeben.value || props.quiz?.modus !== 'frage') return
+  quizAbgegeben.value = true
+  const auswahl = !!aufgabe.value && istAuswahl(aufgabe.value)
+  if (auswahl) gewaehlt.value = i
+  const letzter = versuche.at(-1)
+  if (!auswahl && letzter) {
+    for (const [name, feld] of Object.entries({ ...eingaben, ...marken })) (feld as { value: unknown }).value = letzter.stand?.[name] ?? (name === 'gelegtFalsch' ? undefined : null)
+  }
+  versuchRueck.value = ''
+  fehlerModus.value = 0
+  emit('abgabe', { antwort: auswahl ? i : i === aufgabe.value?.richtig, text: auswahl ? antwortText() : letzter?.text ?? '' })
+}
+/** Die Zeit ist um: abgeben, was schon da ist. Ist noch nichts Ganzes da, passiert nichts. */
+function quizZeitUm() {
+  const a = aufgabe.value
+  if (!a || quizAbgegeben.value) return
+  if (a.freieZahl) pruefenFrei(null)
+  else if (a.zahl) pruefenZahl(null)
+  else if (a.ordnen) pruefenOrdnen(null)
+  else if (a.strahl) pruefenStrahl(null)
+  else if (a.spiel) pruefenSpiel(null)
+  else if (a.tabelle) pruefenTabelle(null)
+  else if (a.tabelleFehler) pruefenFehler(null)
+  else if (a.legen) pruefenLegen(null)
+  else if (a.faerben) pruefenFaerben(null)
+  else if (a.eingabe2) pruefenZwei(null)
+  else if (a.eingabe) pruefen(null)
+}
+const quizGesperrt = computed(() => !!props.quiz && (props.quiz.modus !== 'frage' || quizAbgegeben.value))
+const pruefWort = computed(() => (props.quiz ? 'Abgeben' : 'Prüfen'))
+function quizZeigen(q?: QuizAnsicht, alt?: QuizAnsicht) {
+  if (!q || (alt && q.modus === alt.modus && q.aufgabe === alt.aufgabe && q.gewaehlt === alt.gewaehlt)) return
+  if (q.modus === 'loesung' || q.aufgabe !== alt?.aufgabe) { vorschauDaten.value = quizDaten(q); quizAbgegeben.value = false; void laden() }
+  if (q.modus === 'schauen' && typeof q.gewaehlt === 'number') gewaehlt.value = q.gewaehlt
+}
+watch(() => props.quiz, quizZeigen)
+onMounted(() => quizZeigen(props.quiz))
+defineExpose({ quizZeitUm })
+
 async function antworten(i: number, quelle: HTMLElement | null) {
   const a = aufgabe.value
   if (!a || phase.value !== 'frage') return
+  if (props.quiz) return quizAbgeben(i)
   gewaehlt.value = i
   const richtig = i === a.richtig
   /* Beim zweiten Versuch richtig: orange (beim ersten Mal nicht gewusst) */
@@ -1426,12 +1555,16 @@ async function rundeAbschliessen() {
     return
   }
   if (uebung.value) {
+    rundeNichtMehrSichern()
     const gesamt = r.aufgaben.length
     ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
   } else {
-    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r), nurStufe.value || nurVorlage.value ? r.stufe : undefined)
+    const beendet = api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r), nurStufe.value || nurVorlage.value ? r.stufe : undefined)
+    /* Ab jetzt ist die Runde abgegeben: Neu laden darf sie nicht noch einmal zählen */
+    rundeNichtMehrSichern()
+    ergebnis.value = await beendet
     if (start?.value && ergebnis.value.stern && !ergebnis.value.nurTest) start.value.schueler.sterne += 1
-    void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
+    if (!ergebnis.value.nichtGespeichert) void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   if (!vertiefen.value && !uebung.value && !vorschau.value) {
     await questsPruefen()
@@ -1460,6 +1593,9 @@ watch(
   (v) => (liveStand.value = v),
 )
 onBeforeUnmount(() => (liveStand.value = null))
+/* Nach jeder Antwort, jedem Fehlversuch und jedem Hinweis den Stand der Runde merken.
+   «nextTick», weil die roten Markierungen einer Antwort erst dann dabei sind. */
+watch([nr, phase, versuch, fehlTeil, fehlVersuch, hinweiseDa, hinweiseRunde, erklaerungGelesen, teileStand], () => void nextTick(rundeSichern), { flush: 'post' })
 function feierFertig() {
   belohnungsFeier.value = false
   if (ergebnis.value?.stern) sternEffekt(runde.value?.effekt, !!ergebnis.value.neuerRang)
@@ -1484,6 +1620,8 @@ function startUebung() {
   ergebnis.value = null
   neueAufgabe()
   phase.value = 'frage'
+  sichertRunde = merkbar()
+  rundeSichern()
 }
 
 /** Tastatur am Computer: A–D oder 1–4 antwortet, H kauft einen Hinweis, Enter geht weiter */
@@ -1531,6 +1669,7 @@ async function zoomSchliessen() {
 }
 
 function taste(e: KeyboardEvent) {
+  if (quizGesperrt.value) return
   if (zoom.value) {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -1630,7 +1769,6 @@ const feedbackText = computed(() => {
 })
 /* Brüche sind hoch und breit: jeder zählt wie zusätzliche Zeichen */
 const feedbackLaenge = computed(() => klartext(feedbackText.value).length + (feedbackText.value.match(/\{[^|{}]+\|[^|{}]+\}/g)?.length ?? 0) * 8)
-const leisteLang = computed(() => feedbackLaenge.value > 34)
 const feedbackFaktor = computed(() => (feedbackLaenge.value > 110 ? 0.85 : 1))
 /** Bild aus einer Datei oder aus fertig gezeichnetem SVG-Text. Als Bild geladen, also ohne Skripte. */
 const bildUrl = computed(() => {
@@ -1700,23 +1838,34 @@ const titelAbschluss = computed(() => {
 /** Hat das Kind gerade einen Bonusstern geholt? */
 const bonusGeholt = computed(() => ergebnis.value?.stern === true && ergebnis.value.bonus === true)
 const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
+/** Sterne in diesem Thema nach der Runde (null: Die Runde zählt nicht für Sterne) */
+const endeSterne = computed(() => {
+  const r = runde.value
+  if (!r || uebung.value || vertiefen.value || duell.value || r.istMix || r.istBonus || r.bonusIn || route.query.stufe) return null
+  return Math.min(r.stufe - 1 + (aufstieg.value ? 1 : 0), r.sterneMax ?? 7)
+})
+/** Das Kind hat das letzte Level geschafft, das es bis jetzt gibt */
+const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.levelFehlt && ergebnis.value.neueStufe ? ergebnis.value.neueStufe - 1 : null))
 </script>
 
 <template>
   <div v-if="phase === 'fehlt'" :class="['leer-seite', runde ? farbKlasse(runde.farbe) : '']" :style="runde ? farbStil(runde.farbe) : undefined">
-    <h1>{{ runde?.kommtBald ? `Level ${runde.stufe} kommt bald` : runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
-    <p v-if="runde?.kommtBald">Du hast hier schon alles geschafft, was es gibt. Probier solange ein anderes Thema.</p>
+    <h1>{{ runde?.kommtBald ? (eigenerKurs ? 'Alles geschafft' : `Level ${runde.stufe} kommt bald`) : runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
+    <p v-if="runde?.kommtBald">Du hast hier schon alles geschafft, was es gibt. Probier {{ eigenerKurs ? '' : 'solange ' }}ein anderes Thema.</p>
     <p v-else-if="runde?.alleGeloest">Du hast in diesem Thema schon alle Aufgaben gelöst. Frag deine Lehrperson nach neuen Aufgaben oder probier ein anderes Thema.</p>
     <p v-else>Für dieses Thema sind noch keine Aufgaben da. Probier ein anderes Thema.</p>
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
   </div>
 
-  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="[farbKlasse(runde.farbe), { 'aufgabe--plakat': plakatZiel && plakatOffen }]" :style="farbStil(runde.farbe)">
-    <div class="titelzeile">
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :inert="quizGesperrt || undefined" :class="[farbKlasse(runde.farbe), { 'aufgabe--quiz': quiz, 'aufgabe--zu': quizGesperrt, 'aufgabe--plakat': plakatZiel && plakatOffen, 'aufgabe--chat': !quiz && chatOffen }]" :style="farbStil(runde.farbe)">
+    <div v-if="!quiz" class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template><template v-else-if="runde.istBonus"> · Bonusrunde</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
+      <FortschrittsLeiste v-if="runde.fortschritt !== 'weg'" class="titelzeile__stand" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr">
+        <span v-if="boosterChip" class="booster-chip"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
+      </FortschrittsLeiste>
       <button v-if="plakatZiel" type="button" class="beenden plakat-knopf" :class="{ 'plakat-knopf--an': plakatOffen }" :aria-expanded="plakatOffen" aria-controls="lern-plakat" @click="plakatOffen = !plakatOffen">Zusammenfassung<span class="plakat-knopf__lang">&nbsp;{{ plakatOffen ? 'schliessen' : 'ansehen' }}</span></button>
       <button v-if="tonKnopf" type="button" class="beenden ton-knopf" :aria-label="stumm ? 'Töne einschalten' : 'Töne ausschalten'" :title="stumm ? 'Töne einschalten' : 'Töne ausschalten'" @click="stummUmschalten">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h4l5-4v13l-5-4H3z" fill="currentColor" /><path v-if="stumm" d="M16.5 9.5l5 5M21.5 9.5l-5 5" /><path v-else d="M16 9a4.5 4.5 0 0 1 0 6M18.7 6.2a8.5 8.5 0 0 1 0 11.6" /></svg>
@@ -1729,14 +1878,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
 
     <span v-if="boosterChip && runde.fortschritt === 'weg'" class="booster-chip booster-chip--weg"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
-    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr">
-      <span v-if="boosterChip" class="booster-chip"><BoosterBild :faktor="boosterChip.faktor" :size="26" schild />noch {{ boosterChip.rest }}</span>
-    </FortschrittsLeiste>
+    <AufgabeBuehne v-if="!quiz && runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
-    <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
+    <section v-if="phase !== 'ende' && aufgabe" class="karte" aria-live="polite">
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
@@ -1758,18 +1904,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ fehlTeil === 1 ? 'Tippe auf die Zahl, die nicht stimmt.' : `Wie viele Hölzchen hat Figur ${aufgabe.tabelleFehler.figuren[aufgabe.tabelleFehler.fehler]} wirklich? Tippe die richtige Zahl ein.` }}</p>
         <TabelleFinden :figuren="aufgabe.tabelleFehler.figuren" :angezeigt="aufgabe.tabelleFehler.angezeigt" :marken="fehlMarken" :tippbar="phase === 'frage' && fehlTeil === 1" :eingabe-nr="fehlTeil === 2 ? aufgabe.tabelleFehler.fehler : null" :eingabe="fehlEin" :gesperrt="phase !== 'frage'" @tippen="fehlerTippen" @eingabe="fehlerEingabe" @enter="pruefenFehler(null)" />
-        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">Prüfen</button>
+        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.tabelle" class="eingabe eingabe--tabelle">
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <TabelleEingabe :figuren="aufgabe.tabelle.figuren" :werte="aufgabe.tabelle.werte" :gegeben="aufgabe.tabelle.gegeben" :eingaben="tabEin" :marken="tabMarken" :gesperrt="phase !== 'frage'" @eingabe="tabelleTippen" @enter="pruefenTabelle(null)" />
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
-        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="teileFertig" />
+        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" :start="teileStand" @stand="teileStand = $event" @fertig="teileFertig" />
       </div>
 
       <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
@@ -1786,7 +1932,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <GrundSpiel6 v-else-if="istStufe6(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel7 v-else-if="istStufe7(aufgabe.spiel)" :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
         <GrundSpiel2 v-else :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!spielBereit(aufgabe.spiel, spielEin)" @pointerup="tippe($event, pruefenSpiel)" @click="tippe($event, pruefenSpiel)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!spielBereit(aufgabe.spiel, spielEin)" @pointerup="tippe($event, pruefenSpiel)" @click="tippe($event, pruefenSpiel)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
@@ -1799,7 +1945,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <input class="feld" :class="feld4[2 * k + 1] ? `feld--${feld4[2 * k + 1]}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="ein4[2 * k + 1]" :disabled="phase !== 'frage'" :aria-label="`Nenner (unten) des ${k === 0 ? 'ersten' : 'zweiten'} Bruchs`" @input="nurZiffern4($event, 2 * k + 1)" />
           </span>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefenZwei)" @click="tippe($event, pruefenZwei)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefenZwei)" @click="tippe($event, pruefenZwei)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe" class="eingabe">
@@ -1814,7 +1960,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="bruchfeld__name">Nenner</span>
           </label>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">{{ pruefWort }}</button>
       </div>
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge || aufgabe.plaettchenFolge }">
@@ -1847,7 +1993,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </template>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">{{ pruefWort }}</button>
         <p v-if="hochzahlHinweis && phase === 'frage'" class="hochzahl-hinweis">{{ hochzahlHinweis }}</p>
       </div>
 
@@ -1856,7 +2002,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <input class="feld feld--frei" :class="feldFrei ? `feld--${feldFrei}` : ''" type="text" inputmode="decimal" autocomplete="off" maxlength="12" :value="eingabeFrei" :disabled="phase !== 'frage'" aria-label="Deine Zahl" @input="nurZahlZeichen" @keydown.enter.prevent="freiEnter" />
           <span v-if="aufgabe.freieZahl.einheit" class="einheit">{{ aufgabe.freieZahl.einheit }}</span>
         </label>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeFrei === ''" @pointerup="tippe($event, pruefenFrei)" @click="tippe($event, pruefenFrei)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeFrei === ''" @pointerup="tippe($event, pruefenFrei)" @click="tippe($event, pruefenFrei)">{{ pruefWort }}</button>
         <p v-if="freiMeldung" class="frei-meldung" role="alert">{{ freiMeldung }}</p>
       </div>
 
@@ -1872,7 +2018,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         />
         <div class="ordnen-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe die Karten auf die Plätze. Die kleinste kommt zuerst. Ziehe eine gelegte Karte nach unten, um sie zurückzulegen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @pointerup="tippe($event, ordnenKlick)" @click="tippe($event, ordnenKlick)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @pointerup="tippe($event, ordnenKlick)" @click="tippe($event, ordnenKlick)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1882,7 +2028,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ aufgabe.strahl.skala ? 'Ziehe den Punkt auf die richtige Zahl.' : 'Ziehe den Punkt auf die richtige Stelle.' }}</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1896,7 +2042,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <p class="faerbe-hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
         </section>
         <div class="legen-fuss">
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">{{ pruefWort }}</button>
         </div>
       </div>
 
@@ -1906,12 +2052,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. {{ aufgabe.faerben.fest ? 'Deine Farbe kannst du wieder wegnehmen.' : 'Streiche über gefärbte Teile, um die Farbe wegzunehmen.' }}</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">{{ pruefWort }}</button>
         </div>
       </div>
 
       <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }" :style="bilderAntworten ? { '--spalten': aufgabe.vorlage === 'grund-rechnung' ? 2 : Math.min(4, aufgabe.antworten.length) } : undefined">
-        <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
+        <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': (phase === 'antwort' || (quizGesperrt && gewaehlt !== null)) && i !== gewaehlt && !(phase === 'antwort' && i === aufgabe.richtig) }">
           <button
             type="button"
             class="antwort"
@@ -1934,9 +2080,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <!-- Unten: Hinweis oder Rückmeldung -->
-      <div ref="untenEl" class="unten">
+      <div v-if="!quiz" ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
-          <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /> Versuche es noch einmal.</p>
+          <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /><template v-if="!/noch ?(einmal|mal)/i.test(versuchRueck)"> Versuche es noch einmal.</template></p>
           <p v-if="keinSternMehr && !vertiefen" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
@@ -1949,7 +2095,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
-          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="fragen(aufgabe.frage,'.aufgabe .karte')">Lehrperson fragen</button>
+          <button v-if="chatAktiv || chatProbe" type="button" class="hinweis-knopf fragen-knopf" @click="lehrpersonFragen">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z" fill="currentColor" /></svg>
+            <span class="hinweis-knopf__text"><b>Lehrperson fragen</b></span>
+          </button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -1962,13 +2111,17 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </button>
         </div>
 
-        <div v-else class="leiste" :class="[richtigGewaehlt ? 'leiste--richtig' : 'leiste--falsch', { 'leiste--lang': leisteLang || (richtigGewaehlt && mal > 1 && serie >= 3) }]">
+        <div v-else class="leiste" :class="[richtigGewaehlt ? 'leiste--richtig' : 'leiste--falsch']">
           <span class="leiste__kreis">
             <svg v-if="richtigGewaehlt" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
             <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </span>
           <div class="leiste__titel">{{ richtigGewaehlt ? 'Richtig!' : 'Nicht ganz' }}</div>
-          <div class="leiste__trenner" />
+          <div class="leiste__lob">
+            <span v-if="richtigGewaehlt && serie >= 3 && !vertiefen" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
+            <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<BoosterBild v-if="mal === 2 || mal === 3" :faktor="mal" :size="30" schild /><small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+          </div>
           <div class="leiste__text">
             <span v-if="feedbackText" class="leiste__feedback" :style="{ fontSize: `${feedbackFaktor}em` }"><BruchText :text="feedbackText" /></span>
             <!-- Ein einziges Stück, sonst setzt die Leiste Abstände zwischen Wörter und Punkt -->
@@ -1976,14 +2129,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</span>
           </div>
           <div class="leiste__rechts">
-            <span v-if="richtigGewaehlt && serie >= 3 && !vertiefen" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
-            <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<BoosterBild v-if="mal === 2 || mal === 3" :faktor="mal" :size="30" schild /><small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
-            <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
+            <button v-if="(chatAktiv || chatProbe) && !duell && !richtigGewaehlt" type="button" class="knopf fragen-kurz" @click="lehrpersonFragen">Lehrperson fragen</button>
+            <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': erklaerungNoetig }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
             </button>
-            <button type="button" class="knopf" :disabled="erklaerungNoetig" :title="erklaerungNoetig ? 'Schau zuerst die Erklärung an' : ''" @click="weiter">
+            <!-- Ist die Erklärung Pflicht, kommt «Weiter» erst danach -->
+            <button v-if="!erklaerungNoetig" type="button" class="knopf" @click="weiter">
               Weiter
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
@@ -2023,50 +2175,46 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <BelohnungsFeier v-if="belohnungsFeier && ergebnis" :rang="ergebnis.neuerRang" :abzeichen="ergebnis.neueAbzeichen" @fertig="feierFertig" />
 
     <!-- Ende der Runde -->
-    <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg || bonusGeholt }" aria-live="polite">
-      <div class="ende-kopf">
-        <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
-        <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
-          <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
-          <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        </span>
-        <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Level {{ ergebnis.neueStufe }} erreicht!</span><span v-else-if="bonusGeholt" class="ende-titel--gold">Bonusstern geholt!</span><template v-else>{{ titelAbschluss }}</template></h2>
-        <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
+    <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" aria-live="polite">
+      <!-- Oben die Karte in der Farbe des Fachs: Ergebnis und Sterne. Im dunklen Fuss steht, was es gegeben hat. -->
+      <div class="stein ende-held">
+        <div class="stein__feld ende-feld">
+          <div class="ende-kopf">
+            <h2 class="ende-titel">{{ aufstieg ? (geschafftesLevel ? `Level ${geschafftesLevel} geschafft!` : `Level ${ergebnis.neueStufe} erreicht!`) : bonusGeholt ? 'Bonusstern geholt!' : titelAbschluss }}</h2>
+            <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
+            <p v-if="!aufstieg" class="ende-text">
+              <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
+              <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
+              <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
+              <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
+              <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
+              <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
+              <template v-else-if="runde.istBonus">Für den Bonusstern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein. Du kannst es gleich nochmals versuchen.</template>
+              <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
+            </p>
+          </div>
+          <SternReihe v-if="endeSterne !== null" class="ende-sterne" :sterne="endeSterne" :max="runde.sterneMax ?? 7" />
+        </div>
+        <ul class="stein__fuss ende-lohn">
+          <li v-if="aufstieg || bonusGeholt"><img :src="symbolBilder.stern" alt="" /><b>+ 1</b> {{ bonusGeholt ? 'Bonusstern' : 'Stern' }}</li>
+          <li><MuenzeSymbol :size="38" /><b>+ {{ tausender(ergebnis.coins) }}</b> {{ ergebnis.coins === 1 ? 'Coin' : 'Coins' }}</li>
+          <li v-if="aufstieg && ergebnis.neuerRang"><img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" /><b>{{ ergebnis.neuerRang.rang }}</b> in {{ ergebnis.neuerRang.fachName }}</li>
+        </ul>
       </div>
 
-      <ul class="ende-kacheln">
-        <li v-if="aufstieg || bonusGeholt" class="kachel">
-          <img :src="symbolBilder.stern" alt="" class="kachel__bild" />
-          <span class="kachel__klein">{{ bonusGeholt ? 'Bonusstern' : 'Belohnung' }}</span>
-          <span class="kachel__gross">{{ bonusGeholt ? '+ 1' : '+ 1 Stern' }}</span>
-        </li>
-        <li v-if="aufstieg && ergebnis.neuerRang" class="kachel kachel--rang">
-          <img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" class="kachel__bild" />
-          <span class="kachel__klein kachel__klein--gold">Neuer Rang</span>
-          <span class="kachel__gross">{{ ergebnis.neuerRang.fachName }}: {{ ergebnis.neuerRang.rang }}</span>
-        </li>
-        <li class="kachel">
-          <MuenzeSymbol :size="52" class="kachel__bild" />
-          <span class="kachel__klein">Coins</span>
-          <span class="kachel__gross">+ {{ tausender(ergebnis.coins) }}</span>
-        </li>
-      </ul>
-
-      <div v-if="!aufstieg" class="fortschritt">
-        <div v-if="!uebung && !bonusGeholt && !runde.bonusIn" class="fortschritt__zeile">
-          <span class="fortschritt__zahl">{{ ergebnis.prozent }} %</span>
-          <div class="fortschritt__balken"><div class="fortschritt__fuellung" :style="{ width: `${ergebnis.prozent}%` }" /></div>
-          <img class="fortschritt__stern" :src="symbolBilder.stern" alt="" />
+      <!-- Was heute noch läuft: gleiche Karten wie auf der Startseite -->
+      <div v-if="flamme || naechsteQuest" class="ende-ziele">
+        <div v-if="naechsteQuest" class="ziel">
+          <small>Quest von heute</small>
+          <span class="ziel__lohn"><MuenzeSymbol :size="26" />{{ QUEST_COINS }}</span>
+          <span class="ziel__text">{{ questText(naechsteQuest) }}</span>
+          <span class="ziel__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
         </div>
-        <div class="fortschritt__text">
-          <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
-          <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
-          <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
-          <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
-          <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
-          <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
-          <template v-else-if="runde.istBonus">Für den Bonusstern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein. Du kannst es gleich nochmals versuchen.</template>
-          <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
+        <div v-if="flamme" class="ziel">
+          <small>Deine Flamme</small>
+          <span class="ziel__lohn ziel__flamme"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
+          <span class="ziel__text">{{ flammeHeute >= ZIEL_AUFGABEN ? 'Für heute geschafft!' : `Löse heute ${ZIEL_AUFGABEN} Aufgaben richtig.` }}</span>
+          <span class="ziel__balken"><span :style="{ width: `${Math.min(100, (flammeHeute / ZIEL_AUFGABEN) * 100)}%` }" /><b>{{ Math.min(flammeHeute, ZIEL_AUFGABEN) }} von {{ ZIEL_AUFGABEN }}</b></span>
         </div>
       </div>
 
@@ -2074,20 +2222,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <TruhenLeiste v-if="truhen.length > 0" :truhen="truhen" @oeffnen="truhenOffen = true" />
       <TruhenOeffnen v-if="truhenOffen" :truhen="truhen" :schueler-id="testSchuelerId" @stand="setzeKontostand" @zu="truhenZu" />
 
-      <div v-if="flamme" class="flamme-heute">
-        <span class="flamme-heute__bild"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
-        <template v-if="flammeHeute >= ZIEL_AUFGABEN">Tagesziel für deine Flamme geschafft!</template>
-        <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
-      </div>
-
-      <div v-if="naechsteQuest" class="quest-heute">
-        <span>Quest: {{ questText(naechsteQuest) }}</span>
-        <span class="quest-heute__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
-      </div>
-
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
-        <button type="button" class="knopf knopf--gross" @click="naechsteRunde">
+        <p v-if="geschafftesLevel" class="ende-bald">{{ eigenerKurs ? 'Du hast hier alles geschafft. Probier ein anderes Thema.' : `Level ${geschafftesLevel + 1} kommt bald. Probier solange ein anderes Thema.` }}</p>
+        <button v-else type="button" class="knopf knopf--gross" @click="naechsteRunde">
           {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : runde.istBonus && !bonusGeholt && !uebung ? 'Nochmals versuchen' : 'Noch eine Runde' }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
@@ -2138,12 +2276,21 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 16px;
   min-height: 0;
 }
+/* Live-Quiz: nur die Aufgabe, der Rahmen kommt von der Quizseite */
+.aufgabe--quiz .karte { padding: 0; background: none; box-shadow: none; }
+.aufgabe--zu .pruefen, .aufgabe--zu .faerbe-hilfe { display: none; }
 .titelzeile {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 14px 32px;
 }
+/* Der Fortschritt steht in derselben Zeile wie Titel und «Beenden» */
+.titelzeile__stand { flex: 1; min-width: 0; }
+.aufgabe--plakat .titelzeile, .aufgabe--chat .titelzeile { flex-wrap: wrap; }
+.aufgabe--plakat .titelzeile { column-gap: 14px; }
+.aufgabe--plakat .beenden { padding: 0 14px; font-size: 16px; }
+.aufgabe--plakat .titelzeile__stand, .aufgabe--chat .titelzeile__stand { order: 5; flex-basis: 100%; }
 .vertiefen-ziel {
   margin: 10px 0 0;
   padding: 10px 14px;
@@ -2218,15 +2365,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 14px 28px 18px;
-  border-radius: 12px;
+  padding: 24px 32px 28px;
+  border-radius: var(--stein-radius);
   background: var(--aufg-karte);
   box-shadow: var(--aufg-buehne-schatten);
 }
-.karte--ende { padding: 18px 28px 20px; }
-.karte--richtig { box-shadow: 0 0 0 2px var(--aufg-richtig-rand), var(--aufg-buehne-schatten); }
-.karte--falsch { box-shadow: 0 0 0 2px var(--aufg-falsch-rand), var(--aufg-buehne-schatten); }
-.karte--aufstieg { box-shadow: 0 0 0 2px var(--aufg-aufstieg-rand), var(--aufg-buehne-schatten); }
 
 .frage {
   margin: 0;
@@ -2285,7 +2428,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px 24px;
-  margin-top: 10px;
+  margin-top: 22px;
 }
 .antwort-huelle { position: relative; }
 /* Bei 3 oder 5 Antworten steht die letzte allein in der Mitte, gleich breit wie die anderen */
@@ -2342,7 +2485,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); text-shadow: none; }
+.antwort--e { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
 .antwort:not(:disabled):hover { filter: brightness(1.08); }
@@ -2384,23 +2527,25 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .marke--richtig svg { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); }
 .marke--falsch svg { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); }
 
-.unten { margin-top: auto; padding-top: 14px; }
+.unten { margin-top: auto; padding-top: 24px; }
+/* Rückmeldung: Zeichen, Titel mit Belohnung, darunter der Text, rechts die Knöpfe. Flach mit dicker Kante wie alles andere. */
 .leiste {
-  display: flex;
+  display: grid;
+  grid-template: 'kreis titel lob rechts' auto 'kreis text text rechts' auto / auto auto 1fr auto;
   align-items: center;
-  gap: 20px;
-  min-height: 100px;
+  gap: 4px 20px;
+  min-height: 104px;
   box-sizing: border-box;
-  padding: 0 14px 0 20px;
-  border-radius: 12px;
+  padding: 14px 18px 14px 20px;
+  border-radius: var(--stein-radius);
 }
-.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; min-height: 100px; flex-wrap: wrap; padding: 0; }
+.leiste--frage { display: flex; justify-content: flex-end; align-items: center; gap: 16px; min-height: 100px; flex-wrap: wrap; padding: 0; }
 .leiste__hinweis { font-size: 20px; font-weight: 600; color: var(--aufg-falsch); }
 .leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
-.leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
-.leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
+.leiste--richtig { background: var(--aufg-richtig-hinter); box-shadow: 0 var(--stein-kante) 0 var(--aufg-richtig-kante); }
+.leiste--falsch { background: var(--aufg-falsch-hinter); box-shadow: 0 var(--stein-kante) 0 var(--aufg-falsch-kante); }
 .leiste__kreis {
-  flex: none;
+  grid-area: kreis;
   width: 62px;
   height: 62px;
   border-radius: 50%;
@@ -2411,12 +2556,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .leiste--richtig .leiste__kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
 .leiste--falsch .leiste__kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
-.leiste__titel { flex: none; font-size: 40px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.leiste__titel { grid-area: titel; font-size: 32px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .leiste--richtig .leiste__titel { color: var(--aufg-richtig); }
 .leiste--falsch .leiste__titel { color: var(--aufg-falsch); }
-.leiste__trenner { flex: none; width: 2px; height: 44px; border-radius: 1px; background: var(--aufg-trenner); }
-.leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 28px; font-weight: 600; color: var(--aufg-leiste-text); }
-.leiste__rechts { flex: none; display: flex; align-items: center; gap: 12px; }
+.leiste__lob { grid-area: lob; display: flex; align-items: center; gap: 18px; min-width: 0; }
+.leiste__text { grid-area: text; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--aufg-leiste-text); }
+.leiste__rechts { grid-area: rechts; display: flex; align-items: center; gap: 12px; }
 
 .booster-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); white-space: nowrap; }
 .booster-chip--weg { align-self: flex-end; }
@@ -2424,29 +2569,20 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 58px;
-  box-sizing: border-box;
-  padding: 0 22px 0 14px;
-  border-radius: 12px;
-  background: var(--aufg-coin-chip);
-  border: 1px solid var(--aufg-coin-chip-rand);
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--aufg-frage-text);
   white-space: nowrap;
 }
-.coinchip--gross { height: 64px; }
 .serienchip {
-  display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 18px 0 10px; border-radius: 26px;
+  display: inline-flex; align-items: center; gap: 6px;
   font-size: 24px; font-weight: 700; white-space: nowrap; color: var(--aufg-gold-text);
-  background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand);
   animation: serie-pop 0.5s ease-out;
 }
 @keyframes serie-pop { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 .serienchip__bonus, .coinchip__zusatz { display: inline; font-size: 0.55em; font-weight: 600; line-height: 1.1; opacity: 0.85; }
-.serienchip img { height: 34px; width: auto; display: block; }
-.serienchip--stark { box-shadow: 0 0 18px var(--aufg-gold-rand); }
-.serienchip--max { box-shadow: 0 0 28px var(--aufg-gold-1); color: var(--aufg-gold-1); }
+.serienchip img { flex: none; height: 30px; width: auto; display: block; }
+.serienchip--max { color: var(--aufg-gold-1); }
 
 .knopf {
   display: inline-flex;
@@ -2481,8 +2617,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   height: 66px;
   padding: 0 24px;
   border-radius: 12px;
-  border: 2px solid var(--aufg-gold-rand);
-  background: var(--aufg-gold-hinter);
+  border: 0;
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
   color: var(--aufg-gold-text);
   font: inherit;
   font-size: 22px;
@@ -2490,7 +2627,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   white-space: nowrap;
   cursor: pointer;
 }
-.erklaerung-knopf--offen { background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); }
+.erklaerung-knopf--offen { background: var(--aufg-gold-flaeche); box-shadow: 0 5px 0 var(--aufg-gold-kante); color: var(--aufg-aufstieg-zahl); }
 .hinweis-knopf {
   flex: none;
   display: inline-flex;
@@ -2538,6 +2675,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 800; color: var(--aufg-falsch-kante); }
 .hinweis-knopf--warnung .hinweis-knopf__symbol { background: var(--aufg-falsch-kante); color: var(--aufg-frage-text); }
+.fragen-kurz { width: auto; min-width: 0; padding: 0 var(--abstand-5); color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf { gap: 12px; height: 60px; margin-right: auto; padding: 0 22px 0 18px; color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.fragen-knopf .hinweis-knopf__text b { font-size: 20px; }
+.fragen-knopf svg { flex: none; color: var(--knopf-kopf-symbol); }
+.fragen-knopf:not(:disabled):active { box-shadow: none; }
 .hinweis-knopf--sicher { outline: 2px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .hinweis-knopf--leer {
   background: var(--aufg-zweit-flaeche);
@@ -2653,7 +2795,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); }
 
 /* Färbe-Aufgabe */
-.eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+/* Kein Flex: Sonst wird das Feld zu niedrig und die Hölzchen ragen hinaus */
+.eingabe--legen { display: block; margin-top: 4px; }
+.eingabe--legen > * + * { margin-top: 14px; }
 .wahl-folge { margin: 16px auto 14px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: transparent; border: 2px dashed var(--aufg-gold-rand); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
@@ -2666,110 +2810,51 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .faerbe-hilfe { margin: 0; font-size: 17px; line-height: 1.35; color: var(--aufg-text-klein); }
 
 /* Ende: eine Karte in der Mitte, alles zentriert */
-.karte--ende { width: min(820px, 100%); box-sizing: border-box; margin: 0 auto; padding: 24px 32px 24px; align-items: stretch; gap: 18px; }
-.ende-kopf { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.ende-kreis {
-  width: 80px;
-  height: 80px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--aufg-abschluss-kreis);
-  box-shadow: 0 5px 0 var(--aufg-abschluss-kreis-kante);
-  color: var(--aufg-frage-text);
-}
-.ende-kreis--stufe {
-  background: var(--aufg-gold-flaeche);
-  box-shadow: 0 5px 0 var(--aufg-gold-kante);
-  font-size: 40px;
-  font-weight: 700;
-  color: var(--aufg-aufstieg-zahl);
-}
-.ende-titel { margin: 0; font-size: 48px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
-.ende-titel--gold { padding-bottom: 0.15em; background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.ende-klein { font-size: 24px; font-weight: 500; color: var(--aufg-text-leise); }
-
-.flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
-.flamme-heute__bild { flex: none; width: 20px; }
-.quest-heute { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto; font-size: 18px; font-weight: 600; text-align: center; }
-.quest-heute__balken { position: relative; display: grid; place-items: center; height: 26px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
-.quest-heute__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); }
-.quest-heute__balken b { position: relative; font-size: 15px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
-.ende-stern { width: 120px; animation: stern-herein 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-@keyframes stern-herein { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
-@media (prefers-reduced-motion: reduce) { .ende-stern { animation: none; } }
-.ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.kachel {
-  flex: 1 1 200px;
-  max-width: 250px;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  align-content: center;
-  align-items: center;
-  column-gap: 14px;
-  padding: 12px 18px;
-  min-height: 84px;
-  border-radius: 12px;
-  background: var(--aufg-coin-chip);
-  border: 2px solid var(--aufg-coin-chip-rand);
-}
-.kachel .kachel__bild { grid-row: 1 / span 2; height: 52px; width: auto; }
-.kachel--rang { border-color: var(--aufg-aufstieg-rand); }
-.kachel__klein { align-self: end; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aufg-text-klein); }
-.kachel__klein--gold { color: var(--aufg-aufstieg-text); }
-.kachel__gross { align-self: start; font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--aufg-frage-text); }
-
-.fortschritt { display: flex; flex-direction: column; gap: 14px; }
-.fortschritt__zeile { display: flex; align-items: center; gap: 22px; }
-.fortschritt__zahl { flex: none; min-width: 110px; font-size: 44px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); }
-.fortschritt__balken { flex: 1; position: relative; height: 28px; border-radius: 14px; background: var(--aufg-balken-hinter); box-shadow: var(--aufg-balken-schatten); }
-.fortschritt__fuellung { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 14px; background: var(--aufg-gold-flaeche); }
-.fortschritt__stern { flex: none; height: 54px; width: auto; opacity: 0.45; filter: grayscale(1); }
-.fortschritt__text { text-align: center; font-size: 20px; font-weight: 500; color: var(--aufg-text-leise); }
-
-.ende-knoepfe { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.knopf--gross { width: min(100%, 440px); height: 66px; font-size: 24px; }
-.ende-zweit { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.ende-zweit .knopf--zweit { width: 220px; height: 50px; font-size: 18px; }
+.karte--ende { flex: none; padding: 0; gap: 26px; background: none; box-shadow: none; }
+.ende-feld { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px 40px; min-height: 236px; box-sizing: border-box; padding: 28px 52px 28px 44px; }
+.ende-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.ende-titel { margin: 0; font-size: 62px; font-weight: 700; line-height: 1.05; text-shadow: var(--stein-text-schatten); }
+.ende-klein { font-size: 26px; line-height: 1.1; }
+.ende-sterne { --stern-hoehe: 76px; --stern-abstand: 7px; }
+/* Hier zählt, was das Kind hat: Der nächste Stern blinkt nicht, sonst sähe er schon verdient aus */
+.ende-sterne :deep(.ruft) { display: none; }
+.ende-text { margin: 0; max-width: 540px; font-size: 19px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.ende-lohn { flex-wrap: wrap; gap: 10px 40px; min-height: 78px; margin: 0; padding: 10px 44px; list-style: none; font-size: 21px; }
+.ende-lohn li { display: flex; align-items: center; gap: 10px; }
+.ende-lohn img { height: 40px; width: auto; }
+.ende-lohn b { font-size: 30px; line-height: 1; }
+.ende-ziele { display: flex; gap: 20px; }
+.ende-ziele .ziel { flex: 1 1 0; }
+.ziel { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 4px 14px; padding: 16px 20px 18px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); color: var(--farbe-text-hell); }
+.ziel small { font-size: 15px; font-weight: 600; color: var(--quest-text); }
+.ziel__lohn { grid-column: 2; grid-row: 1 / 3; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; color: var(--muenze-text); }
+.ziel__flamme { width: 34px; }
+.ziel__text { font-size: 19px; font-weight: 700; line-height: 1.25; }
+.ziel__balken { grid-column: 1 / -1; position: relative; display: grid; place-items: center; height: 28px; margin-top: 8px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
+.ziel__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); animation: fuellen 0.9s ease-out; }
+.ziel__balken b { position: relative; font-size: 16px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
+.ende-bald { margin: 0; font-size: var(--text-gross); text-align: center; }
+.ende-knoepfe { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: center; gap: 16px; }
+.knopf--gross { width: 340px; height: 66px; font-size: 24px; }
+.ende-zweit { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.ende-zweit .knopf--zweit { width: 230px; height: 66px; font-size: 20px; }
 
 @keyframes rein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes richtig-pop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes wackeln { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-.ende-kopf, .kachel, .fortschritt, .ende-knoepfe { animation: rein 0.5s ease-out backwards; }
-.kachel:nth-child(2) { animation-delay: 0.15s; }
-.kachel:nth-child(3) { animation-delay: 0.3s; }
-.fortschritt__fuellung { animation: fuellen 0.9s ease-out; }
+.ziel, .ende-knoepfe { animation: rein 0.5s 0.25s ease-out backwards; }
 @keyframes fuellen { from { width: 0; } }
-
-/* Tablet: Neben Coins und Knöpfen ist kein Platz für den Text, auch nicht für einen kurzen */
-@media (min-width: 761px) and (max-width: 1180px) {
-  .leiste--richtig, .leiste--falsch { flex-wrap: wrap; row-gap: 6px; padding: 12px 14px 14px 20px; min-height: 0; }
-  .leiste--richtig .leiste__trenner, .leiste--falsch .leiste__trenner { display: none; }
-  .leiste--richtig .leiste__titel, .leiste--falsch .leiste__titel { flex: 1; }
-  .leiste--richtig .leiste__text, .leiste--falsch .leiste__text { order: 5; flex: 1 1 100%; font-size: 24px; line-height: 1.2; }
-}
-
-/* Langes Feedback: Titel und Knöpfe oben, der Text bekommt darunter die ganze Breite */
-@media (min-width: 761px) {
-  .leiste--lang { flex-wrap: wrap; row-gap: 6px; padding: 12px 14px 14px 20px; min-height: 0; }
-  .leiste--lang .leiste__trenner { display: none; }
-  .leiste--lang .leiste__titel { flex: 1; }
-  .leiste--lang .leiste__text { order: 5; flex: 1 1 100%; font-size: 24px; line-height: 1.2; }
-}
 
 @media (max-width: 760px) {
   .aufgabe { height: auto; gap: 12px; }
+  .titelzeile { flex-wrap: wrap; gap: 8px 14px; }
+  .titelzeile__stand { order: 5; flex-basis: 100%; }
   .titelzeile__thema { font-size: 26px; }
   .titelzeile__fach { font-size: 13px; }
   .beenden { height: 44px; padding: 0 16px; font-size: 16px; }
   /* Mit dem Ton-Knopf daneben reicht der Platz auf dem Handy nur für das Kreuz */
   .beenden--kurz .beenden__text { display: none; }
   .karte { padding: 16px 14px 14px; }
-  .karte--ende { padding: 16px 14px; }
   .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
   .antwort-huelle:last-child:nth-child(odd) { width: auto; justify-self: stretch; }
@@ -2808,17 +2893,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .antwort--richtig, .antwort--falsch { outline-width: 4px; outline-offset: 2px; }
   /* Unten: Nach der Antwort scrollt die Seite von selbst zur Rückmeldung */
   .unten { padding-top: 16px; scroll-margin-bottom: 16px; }
-  .leiste { flex-wrap: wrap; gap: 10px 12px; min-height: 0; padding: 12px; background-clip: padding-box; }
-  .leiste--richtig, .leiste--falsch { background-color: var(--aufg-leiste-grund); }
+  .leiste { grid-template: 'kreis titel' auto 'text text' auto 'lob lob' auto 'rechts rechts' auto / auto 1fr; gap: 10px 12px; min-height: 0; padding: 12px 12px 14px; }
+  .leiste__lob:empty { display: none; }
   .leiste__kreis { width: 48px; height: 48px; }
   .leiste__kreis svg { width: 24px; height: 24px; }
-  .leiste__titel { font-size: 30px; flex: 1; }
-  .leiste__trenner { display: none; }
-  .leiste__text { order: 3; flex: 1 1 100%; font-size: 22px; }
-  .leiste__rechts { display: contents; }
-  .leiste .serienchip { order: 2; height: 48px; font-size: 20px; padding: 0 14px 0 8px; }
-  .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
-  .leiste .knopf, .leiste .erklaerung-knopf { order: 4; flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
+  .leiste__titel { font-size: 28px; }
+  .leiste__text { font-size: 20px; }
+  .leiste__rechts { flex-wrap: wrap; gap: 14px 10px; }
+  .leiste .serienchip, .leiste .coinchip { font-size: 19px; }
+  .leiste .fragen-kurz { order: 2; }
+  .leiste .knopf, .leiste .erklaerung-knopf { flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
   .leiste--frage { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; background: none; }
   .hinweise { flex: none; flex-direction: column; gap: 10px; overflow: visible; max-height: none; }
   .hinweis { flex: none; height: auto; min-height: 72px; padding: 12px 16px 12px 12px; gap: 14px; align-items: center; }
@@ -2827,7 +2911,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .hinweis__glut { width: 42px; height: 42px; }
   .hinweis__text { font-size: calc(21px * var(--f, 1)); line-height: 1.3; }
   .hinweis-knopf { width: 100%; height: 72px; }
+  .fragen-knopf { order: 1; height: 54px; margin: 0; justify-content: center; }
   .hinweis-knopf__text { flex: 1; }
+  .fragen-knopf .hinweis-knopf__text { flex: none; }
   .hinweis-knopf__text b { font-size: 21px; white-space: nowrap; }
   .hinweis-knopf__text small { font-size: 13px; }
   .hinweis-knopf__preis { font-size: 24px; }
@@ -2835,21 +2921,28 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
   /* Ende der Runde */
-  .karte--ende { padding: 22px 16px 20px; gap: 18px; }
-  .ende-kreis { width: 72px; height: 72px; }
-  .ende-kreis--stufe { font-size: 34px; }
+  .karte--ende { padding: 0; gap: 18px; }
+  .ende-feld { flex-direction: column; align-items: flex-start; gap: 16px; min-height: 0; padding: 20px 16px 20px; }
+  .ende-kopf { gap: 9px; }
   .ende-titel { font-size: 36px; }
-  .ende-klein { font-size: 20px; }
-  .kachel { flex: 1 1 100%; max-width: none; min-height: 72px; }
-  .kachel__gross { font-size: 24px; }
-  .fortschritt__zeile { gap: 12px; flex-wrap: wrap; }
-  .fortschritt__zahl { font-size: 40px; min-width: 0; }
-  .fortschritt__balken { flex: 1 1 120px; height: 24px; }
-  .fortschritt__stern { height: 40px; }
-  .fortschritt__text { font-size: 19px; }
-  .knopf--gross { width: 100%; height: 64px; font-size: 22px; }
-  .ende-zweit { width: 100%; flex-direction: column; }
-  .ende-zweit .knopf--zweit { width: 100%; }
+  .ende-klein { font-size: 19px; }
+  .ende-sterne { --stern-hoehe: 43px; --stern-abstand: 2px; }
+  .ende-text { font-size: 16px; }
+  .ende-lohn { gap: 8px 22px; min-height: 58px; padding: 8px 16px; font-size: 17px; }
+  .ende-lohn img { height: 30px; }
+  .ende-lohn b { font-size: 23px; }
+  .ende-ziele { flex-direction: column; gap: 14px; }
+  .ziel { padding: 11px 14px 13px; }
+  .ziel small { font-size: 14px; }
+  .ziel__text { font-size: 16px; }
+  .ziel__lohn { font-size: 18px; }
+  .ziel__flamme { width: 26px; }
+  .ziel__balken { height: 22px; margin-top: 5px; }
+  .ziel__balken b { font-size: 14px; }
+  .ende-knoepfe { flex-direction: column; align-items: stretch; gap: 16px; }
+  .knopf--gross { width: 100%; height: 60px; font-size: 21px; }
+  .ende-zweit { flex-wrap: nowrap; gap: 12px; }
+  .ende-zweit .knopf--zweit { flex: 1; width: auto; height: 52px; padding: 0 8px; font-size: 16px; }
 }
 
 .live-wartet { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); padding: var(--abstand-7, var(--abstand-6)) var(--abstand-5); text-align: center; color: var(--farbe-text-hell); }

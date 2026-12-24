@@ -167,6 +167,10 @@ export interface ThemaStand {
   bonus?: number
   /** Ab diesem Tag («2026-12-29») gibt es den nächsten Bonusstern. Leer = noch nicht alle 7 Sterne */
   bonusAb?: string | null
+  /** Hier gibt es noch keine Aufgaben: Das Thema steht grau unter «Kommt bald» und zählt weder für den Rang noch für die Sterne */
+  leer?: boolean
+  /** Das nächste Level hat noch keine Aufgaben: Den nächsten Stern gibt es hier erst später («Level 4 kommt bald») */
+  levelFehlt?: boolean
 }
 
 /** Ein Kurs auf der Seite «Alle Kurse» */
@@ -1218,6 +1222,8 @@ export interface AufgabeLegen {
   rueckwaerts?: boolean
   /** Ohne gestricheltes Kästchen für die gesuchte Figur (zum Beispiel bei «Wie viele kommen dazu?») */
   ohneGesucht?: boolean
+  /** Alle Zahlen stehen auch im Text, das Bild hilft nur. Live-Quiz und Wandtafel zeigen die Frage dann ohne Bild. */
+  nurHilfe?: boolean
   /** Unter jeder gezeigten Figur steht ihre Hölzchenzahl. Die gesuchte Figur steht an ihrem Platz in der Reihe. */
   zahlen?: boolean
 }
@@ -1266,6 +1272,10 @@ export interface AufgabeTeil {
   beet?: { breit: number; lang: number; kurz: number }
   /** Bild: die ersten Quadrate aus Plättchen (Figur n hat n Reihen mit je n Plättchen), auf Wunsch mit farbigen Zusatzreihen darunter */
   quadrate?: { bis: number; zusatz?: number }
+  /** Bild: ein Graph aus Punkten */
+  graph?: import('./lernenSek2Basis').GraphBild
+  /** Bild: eine Treppe aus Kästchen */
+  folge?: import('./lernenSek2L2Treppe').StufenBild
   /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */
   text?: string
   /** Lückentext: pro Lücke Zahl-Eingabe oder Auswahl; Karten: eine Lücke pro Eintrag (ohne Antworten) */
@@ -1454,8 +1464,12 @@ export interface RundenErgebnis {
   bonus?: boolean
   /** Ein anderes Level als das des Kindes wurde ausprobiert: Stern und Level werden nur gezeigt, nicht gespeichert */
   nurTest?: boolean
+  /** Kein Internet: Die Runde wartet im Browser und wird später gespeichert */
+  nichtGespeichert?: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null
+  /** Für die neue Stufe gibt es noch keine Aufgaben */
+  levelFehlt?: boolean
   /** Neuer Rang im Fach, wenn er sich geändert hat */
   neuerRang: { fachName: string; rang: Rang } | null
   /** Abzeichen, die mit dieser Runde neu dazugekommen sind */
@@ -1828,7 +1842,16 @@ export interface CheckInErgebnis {
 
 /** Wo ein Kind in einem Niveau einer Lektion steht. Wird gespeichert, damit es beim nächsten Mal weitergeht. */
 /** Zwischenstand einer Aufgabe mit mehreren Teilen: welcher Teil dran ist und wie die bisherigen ausgingen */
-export interface TeileStand { nr: number; ausgang: ('offen' | 'richtig' | 'loesung')[]; gegeben: string[] }
+export interface TeileStand {
+  nr: number
+  ausgang: ('offen' | 'richtig' | 'loesung')[]
+  gegeben: string[]
+  /** Beim Üben: gebrauchte Hinweise und Fehler, damit sie nach dem Neuladen der Seite noch zählen */
+  hinweise?: number
+  zweiter?: boolean
+  hinweisNr?: number
+  fehler?: number
+}
 
 /** Eine Frage der Lernkontrolle mit der Antwort des Kindes und der richtigen (für die Auswertung) */
 export interface KontrolleAntwort { frage: string; gegeben: string; richtig: string; ok: boolean; station?: string }

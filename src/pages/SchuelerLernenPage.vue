@@ -4,7 +4,7 @@ import {chatKontrolle,chatOffen} from '../composables/chat'
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
+import { api, zielHatVorlagen, zielName, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { klassenKind, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lektionKontrolle, lektionSchritte, lektionSeedsFuerPlatz } from '../api/lektionSchritte'
@@ -35,6 +35,9 @@ import SortierStation from '../components/schueler/SortierStation.vue'
 import SaegeStation from '../components/schueler/SaegeStation.vue'
 import RechenwegStation from '../components/schueler/RechenwegStation.vue'
 import MauerStation from '../components/schueler/MauerStation.vue'
+import TabelleStation from '../components/schueler/TabelleStation.vue'
+import FolgeStation from '../components/schueler/FolgeStation.vue'
+import SprungStation from '../components/schueler/SprungStation.vue'
 import PaketStation from '../components/schueler/PaketStation.vue'
 import PackenStation from '../components/schueler/PackenStation.vue'
 import StimmtStation from '../components/schueler/StimmtStation.vue'
@@ -89,7 +92,7 @@ const niveau = computed<Niveau | null>(() => {
   return NIVEAUS.some((x) => x.id === n) ? (n as Niveau) : null
 })
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
-const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
+const lernzielName = (id: string) => zielName(id) ?? id
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/lernen'))
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
@@ -309,6 +312,11 @@ type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: numbe
 const kNr = ref(0)
 const kErgebnisse = ref<KErgebnis[]>([])
 const kFertigAufgabe = ref(false)
+/* Jede neue Station und jede neue Ansicht beginnt oben. Auf dem Handy scrollt das Fenster, am Computer der Rahmen der Seite. */
+watch([ansicht, schrittNr, stationNr, kNr], () => {
+  window.scrollTo(0, 0)
+  document.querySelector('.aussen')?.scrollTo(0, 0)
+}, { flush: 'post' })
 /** Stand der Aufgabe, die gerade offen ist (nach dem Wiederkommen), damit sie dort weitergeht */
 const kStart = ref<TeileStand | undefined>(undefined)
 const kAufgabe = computed(() => kAufgaben.value[kNr.value])
@@ -350,12 +358,12 @@ async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, r
   await kSpeichern(undefined, kNr.value + 1)
 }
 async function kWeiter() {
+  /* Letzte Aufgabe: Sie bleibt stehen, bis die Auswertung da ist */
+  if (kNr.value >= kAufgaben.value.length - 1) { await kAuswerten(); return }
   kFertigAufgabe.value = false
   kStart.value = undefined
   key.value += 1
-  if (kNr.value < kAufgaben.value.length - 1) { kNr.value += 1; return }
-  kNr.value = kAufgaben.value.length
-  await kAuswerten()
+  kNr.value += 1
 }
 /** Zählt nur, was richtig war (Hinweise kosten nichts): alles richtig = sicher, mindestens 60 % = fast sicher */
 async function kAuswerten() {
@@ -398,7 +406,7 @@ const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmge
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 /** Alle verschiedenen Lernziele dieser Lektion (für «Alle gemischt») */
 /** Zu manchen Lernzielen gibt es noch keine Übungsaufgaben: Sie fehlen bei Vertiefen */
-const hatAufgaben = (lz: string) => (LERNZIELE.find((z) => z.id === lz)?.vorlagen.length ?? 0) > 0
+const hatAufgaben = (lz: string) => zielHatVorlagen(lz)
 const vertiefenSchritte = computed(() => zielSchritte.value.filter((s) => hatAufgaben(s.lernziel)))
 const alleZiele = computed(() => vertiefenSchritte.value.map((s) => s.lernziel))
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
@@ -431,41 +439,36 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
 
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? farbKlasse(fach.farbe) : ''" :style="fach ? farbStil(fach.farbe) : undefined">
-    <Krumen :weg="weg" />
+    <Krumen kurz :weg="weg" />
     <!-- In Stationen und Lernkontrolle steht der Name der Lektion nur im Pfad: So bleibt mehr Platz für die Aufgabe -->
     <div v-if="ansicht !== 'station' && ansicht !== 'kontrolle'" class="lek__titelzeile">
-      <div>
-        <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
-        <h1 class="lek__titel">{{ lektion.name }}</h1>
-      </div>
+      <h1 class="lek__titel">{{ lektion.name }}</h1>
+      <span class="lek__niveau">{{ lektion.klasse }} · {{ niveauName }}</span>
     </div>
 
     <!-- Übersicht -->
     <template v-if="ansicht === 'uebersicht'">
       <section class="lek__seite">
-        <h2>Übersicht</h2>
         <div class="kacheln kacheln--lernen">
           <button v-for="(s, i) in schritte" :key="s.id" type="button" class="kachel" :class="kachelKlasse(i)" @click="oeffneSchritt(i)">
-            <span class="kachel__name">{{ s.titel }}</span>
             <span class="kachel__art">Schritt {{ i + 1 }}</span>
-            <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
+            <span class="kachel__name">{{ s.titel }}</span>
             <span class="kachel__punkte" aria-hidden="true"><i v-for="st in s.stationen" :key="st.id" :class="{ an: stationFertig(st) }" /></span>
             <span class="kachel__status">
               <template v-if="schrittFertig(i)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Geschafft</template>
-              <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen<template v-if="i === naechsterSchritt"> · Hier geht es weiter</template></template>
+              <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen</template>
             </span>
+            <span v-if="i === naechsterSchritt && !schrittFertig(i)" class="stein-knopf kachel__los">{{ s.stationen.some(stationFertig) ? 'Weiter' : 'Los' }}</span>
           </button>
           <button v-if="hatKontrolle" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft ? 'kachel--teil' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleOeffnen">
-            <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Lernkontrolle</span>
-            <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
+            <span class="kachel__name">Kannst du alles?</span>
             <span v-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft" class="kachel__punkte" aria-hidden="true"><i v-for="s in zielSchritte" :key="s.lernziel" :class="{ an: sitzt(s.lernziel) }" /></span>
             <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${zielSchritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
-            <span class="kachel__name">Vertiefen</span>
             <span class="kachel__art">Zusätzliche Übungen</span>
-            <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" /><path d="M14 7l3 3" /></svg>
+            <span class="kachel__name">Vertiefen</span>
             <span class="kachel__status">Gezielt üben</span>
           </button>
         </div>
@@ -495,7 +498,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
         <TheorieStation v-else-if="station.theorie" :key="`t${station.id}${key}`" ref="aufgabeRef" :daten="station.theorie" :start="lauf.stationStand?.[station.id]?.zustand" @stand="standMerken" @fertig="erklaerungFertig" />
-        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" :key="`t${key}`" class="lek__aufgabe">
+        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -532,6 +535,9 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           <SortierStation v-else-if="station.sortieren" ref="aufgabeRef" :daten="station.sortieren" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <SaegeStation v-else-if="station.saege" ref="aufgabeRef" :daten="station.saege" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <RechenwegStation v-else-if="station.rechenweg" ref="aufgabeRef" :daten="station.rechenweg" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <TabelleStation v-else-if="station.tabelle" ref="aufgabeRef" :daten="station.tabelle" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <FolgeStation v-else-if="station.folge" ref="aufgabeRef" :daten="station.folge" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <SprungStation v-else-if="station.sprung" ref="aufgabeRef" :daten="station.sprung" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <MauerStation v-else-if="station.mauer" ref="aufgabeRef" :daten="station.mauer" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <PaketStation v-else-if="station.auspacken" ref="aufgabeRef" :daten="station.auspacken" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <PackenStation v-else-if="station.packen" ref="aufgabeRef" :daten="station.packen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -553,12 +559,12 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?' }}</span>
             </div>
             <div class="lek__rueck-knoepfe">
-              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat)">
+              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat)">
                 <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Ja, üben</button>
                 <button type="button" class="lek__zweit" @click="naechste">Nein, weiter</button>
               </template>
               <template v-else>
-                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.tabelle || station.sprung || station.folge || station.auspacken || station.packen || station.stimmt || station.beet || station.garten || station.randFlaeche || station.zerlegen || station.verbinden || station.trick || station.legenTisch || station.trickBau || station.beweis || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
                 <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
               </template>
             </div>
@@ -677,9 +683,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       </footer>
     </template>
       <section v-if="hatZusammenfassungen && (ansicht === 'uebersicht' || ansicht === 'vertiefenWahl')" class="lek__seite lek__seite--kurz">
-        <div class="lek__art">Nachschlagen</div>
-        <h2>Zusammenfassungen</h2>
         <div class="zus__knoepfe">
+          <h2>Zusammenfassungen</h2>
           <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : schritte.length === 1 ? 'Zusammenfassung öffnen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
           <LektionDossier v-if="lektion" :titel="lektion.name" :fach="`${fach?.name ?? ''} · ${lektion.klasse}`" :schritte="schritte" :kind-id="kind" :samen="[kindEff, platz, klasse, samen, lektion.id, niveau].join('-')" />
         </div>
@@ -701,14 +706,17 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         </div>
       </section>
   </div>
-  <p v-else-if="geladen" class="lek__leer">Diese Lektion gibt es nicht.</p>
+  <div v-else-if="geladen" class="lek__leer">
+    <p>Diese Lektion gibt es nicht.</p>
+    <button type="button" class="lek__weiter" @click="router.push('/schueler/lernen')">Zurück zu «Lernen»</button>
+  </div>
 </template>
 
 <style scoped>
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
-.lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
-.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
+.lek__titelzeile { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--abstand-3); }
+.lek__niveau { font-size: 20px; font-weight: 600; color: var(--farbe-text-leise); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
 .lek__seite { position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 420px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
 .lek__seite--kurz { min-height: 0; }
@@ -751,7 +759,8 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
-.zus__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); }
+.lek__seite .zus__knoepfe h2 { margin-right: auto; font-size: 28px; }
+.zus__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-3); }
 .ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }
 .ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ausw__karte { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--thema-rand); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 60%), var(--thema-flaeche); transition: border-color 0.15s ease, transform 0.15s ease; }
@@ -790,7 +799,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
 .lek__leer { text-align: center; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
-.kacheln--lernen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kacheln--lernen { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
 .kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px; border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell); background: var(--knopf-kopf-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); border: 0; transition: transform 0.2s ease, filter 0.2s ease; }
 .kachel:hover:not(:disabled), .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
 .kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 24px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
@@ -805,12 +814,19 @@ button { font-family: inherit; cursor: pointer; }
 .kachel--weiter .kachel__art { color: inherit; }
 .kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-text-hell); }
 .kachel--weiter .kachel__punkte i { border-color: var(--farbe-text-hell); }
+.kachel--weiter .kachel__punkte i.an { background: var(--farbe-text-hell); }
 .kachel--gut .kachel__symbol { color: var(--farbe-text-hell); }
 .kachel--gut .kachel__status { color: var(--aufg-richtig); }
 .kachel--teil .kachel__symbol { color: var(--farbe-text-hell); }
 .kachel--teil .kachel__status { color: var(--aufg-gold-rand); }
 .kachel--teil .kachel__punkte i { border-color: var(--aufg-gold-rand); }
 .kachel--teil .kachel__punkte i.an { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
+/* Übersicht der Schritte: links ausgerichtet, ruhig, der nächste Schritt farbig mit Knopf */
+.kacheln--lernen .kachel { align-items: flex-start; justify-content: flex-end; gap: 8px; min-height: 176px; padding: 18px 22px; text-align: left; }
+.kacheln--lernen .kachel__art { margin-bottom: auto; font-weight: 700; }
+.kacheln--lernen .kachel__name { min-height: 0; font-size: 26px; text-align: left; }
+.kacheln--lernen .kachel__status { text-align: left; }
+.kachel__los { position: absolute; right: 18px; top: 18px; }
 .kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
 .zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
 .zus__eintrag { border-radius: var(--radius-kachel); background: var(--knopf-kopf-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); overflow: hidden; }
@@ -833,6 +849,13 @@ button { font-family: inherit; cursor: pointer; }
   .lek__intro { font-size: 18px; }
   .kacheln--lernen { grid-template-columns: 1fr; }
   .kachel { min-height: 0; padding: 18px 12px; }
+  .kacheln--lernen { gap: 14px; margin-top: 0; }
+  .kacheln--lernen .kachel { min-height: 118px; padding: 12px 16px; gap: 6px; }
+  .kacheln--lernen .kachel__name { font-size: 21px; }
+  /* Platz für den Knopf über dem Namen */
+  .kacheln--lernen .kachel:has(.kachel__los) { min-height: 150px; }
+  .kachel__los { right: 12px; top: 12px; }
+  .lek__niveau { font-size: 17px; }
   .kachel__name { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lek__rueck, .zus__blatt { animation: none; } }

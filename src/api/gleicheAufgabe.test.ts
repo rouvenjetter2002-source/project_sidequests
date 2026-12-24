@@ -22,20 +22,20 @@ describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
       }
     })
   }
-  for (const stufe of [1, 2] as Stufe[]) it(`m7, Level ${stufe}`, async () => {
+  for (const stufe of [1, 2, 3] as Stufe[]) it(`m7, Level ${stufe}`, async () => {
     for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'mathe', 'm7', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]); expect(doppelt(runde!.aufgaben, genauGleich)).toEqual([]) }
   })
-  for (const stufe of [1, 2, 3, 4, 5, 6] as Stufe[]) it(`Wortarten, Level ${stufe}`, async () => {
+  for (const stufe of [1, 2, 3, 4, 5, 6, 7] as Stufe[]) it(`Wortarten, Level ${stufe}`, async () => {
     for (let r = 0; r < 12; r++) { const runde = await api.startRunde('1', 'deutsch', 'd1', undefined, stufe); expect(runde!.aufgaben).toHaveLength(10); expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([]) }
   })
   it('fehlt ein Level noch, gibt es keine Aufgaben von einem tieferen Level (sonst gäbe es dafür einen Stern)', async () => {
-    const r = await api.startRunde('1', 'deutsch', 'd1', undefined, 7)
+    const r = await api.startRunde('1', 'mathe', 'm7', undefined, 7)
     expect(r!.kommtBald).toBe(true); expect(r!.aufgaben).toEqual([])
-    /* Auch ohne gewünschtes Level: Kinder mit 6 oder mehr Sternen bekommen keine Runde aus Level 1 bis 6 */
-    const runden = await Promise.all(Array.from({ length: 12 }, (_, i) => api.startRunde(String(i + 1), 'deutsch', 'd1')))
-    const weiter = runden.filter((x) => x && x.stufe > 6)
+    /* Auch ohne gewünschtes Level: Kinder mit mehr Sternen bekommen keine Runde aus den fertigen tieferen Levels */
+    const runden = await Promise.all(Array.from({ length: 12 }, (_, i) => api.startRunde(String(i + 1), 'mathe', 'm7')))
+    const weiter = runden.filter((x) => x && !aufgabenPool.some((a) => a.themaId === 'm7' && a.stufe === x.stufe))
     expect(weiter.length).toBeGreaterThan(0)
-    for (const x of weiter) expect(x!.istBonus || x!.aufgaben.length === 0).toBe(true)
+    for (const x of weiter) expect(x!.istBonus || x!.bonusIn !== undefined || x!.aufgaben.length === 0).toBe(true) // Wer schon alle Sterne hat, übt nur noch
   })
   it('auch nicht im Duell und in der Bonusrunde', () => {
     for (const thema of ['m1', 'm2', 'm6', 'm9', 'd1']) {

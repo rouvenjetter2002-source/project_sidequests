@@ -175,9 +175,9 @@ const paare: WErzeuger = (s) => sammle<WRoh>(4400 + s, (z, i) => {
 export const WINKEL3 = { 'winkel3-legen': legen, 'winkel3-rechnen': rechnen, 'winkel3-kreuzung': kreuz, 'winkel3-paare': paare }
 
 /* ═══════ Level 4 ═══════ */
-const dreieckFigur = (l: P[], t: (string | undefined)[], x: { d?: (string | undefined)[]; recht?: number; ecken?: string; extra?: Partial<WFigur>; h?: number } = {}): WFigur => ({
+const dreieckFigur = (l: P[], t: (string | undefined)[], x: { d?: (string | undefined)[]; recht?: number; ecken?: string; extra?: Partial<WFigur>; h?: number; r?: number } = {}): WFigur => ({
   b: 340, h: x.h ?? 230, alt: l.length === 3 ? 'Dreieck' : l.length === 4 ? 'Viereck' : 'Vieleck', linien: [...seiten(l), ...(x.extra?.linien ?? [])],
-  boegen: [...l.map((_, i) => ecke(l, i, { r: 36, t: t[i], d: x.d?.[i], f: t[i] && !/\d/.test(t[i]!) ? 'b' as const : 'a' as const, ...(x.recht === i ? { recht: true } : {}) })), ...(x.extra?.boegen ?? [])], punkte: x.ecken ? namen(l, x.ecken) : [],
+  boegen: [...l.map((_, i) => ecke(l, i, { r: x.r ?? 36, t: t[i], d: x.d?.[i], f: t[i] && !/\d/.test(t[i]!) ? 'b' as const : 'a' as const, ...(x.recht === i ? { recht: true } : {}) })), ...(x.extra?.boegen ?? [])], punkte: x.ecken ? namen(l, x.ecken) : [],
 })
 const mitWert = (t: (string | undefined)[], i: number, w: string) => t.map((x, k) => (k === i ? w : x))
 
@@ -289,9 +289,9 @@ const viereck: WErzeuger = (s) => sammle<WRoh>(4700 + s, (z, i) => {
 
 const VIELECK: Record<number, string> = { 5: 'Fünfeck', 6: 'Sechseck', 7: 'Siebeneck', 8: 'Achteck', 9: 'Neuneck', 10: 'Zehneck', 12: 'Zwölfeck' }
 /** Ein rundes, leicht unregelmässiges Vieleck */
-function vieleckPunkte(z: Zufall | null, n: number, dreh: number, h = 250): P[] {
+function vieleckPunkte(z: Zufall | null, n: number, dreh: number, h = 250, rand = 34): P[] {
   const w = Array.from({ length: n }, (_, i) => 90 + dreh - (360 / n) * i + (z ? von(z, -Math.floor(70 / n), Math.floor(70 / n)) : 0))
-  return einpassen(w.map((x) => dorthin([0, 0], x, 100)), 340, h, 34)
+  return einpassen(w.map((x) => dorthin([0, 0], x, 100)), 340, h, rand)
 }
 const winkelVon = (l: P[], i: number) => { const b = ecke(l, i); return b.bis - b.von }
 const zerlegen: WErzeuger = (s) => sammle<WRoh>(4800 + s, (z, i) => {
@@ -326,10 +326,12 @@ const zerlegen: WErzeuger = (s) => sammle<WRoh>(4800 + s, (z, i) => {
   }
   /* Ein fehlender Winkel im Fünfeck oder Sechseck */
   const n = s === 2 ? 5 + (i % 2) : eins(z, [6, 7]), N = VIELECK[n], sum = (n - 2) * 180
-  const l = vieleckPunkte(z, n, inSchritten(z, 0, 60, 10)), echt = l.map((_, k) => Math.round(winkelVon(l, k)))
+  /* Ohne Buchstaben an den Ecken darf die Figur bis an den Rand gehen. Die Bögen sind so gross, dass die Zahlen darin Platz haben, und berühren sich nicht. */
+  const l = vieleckPunkte(z, n, inSchritten(z, 0, 60, 10), 250, 8), echt = l.map((_, k) => Math.round(winkelVon(l, k)))
+  const bogen = Math.min(44, ...l.map((p, k) => Math.hypot(p[0] - l[(k + 1) % n][0], p[1] - l[(k + 1) % n][1]) / 2 - 1))
   const wo = von(z, 0, n - 1), bekannt = echt.filter((_, k) => k !== wo), x = sum - spielZahl(bekannt)
   if (Math.abs(x - winkelVon(l, wo)) > 4 || x > 172 || x < 60 || bekannt.some((q) => q > 172)) return null
-  const t = echt.map((q, k) => (k === wo ? 'α' : `${q}°`)), f = (tt: string[], d?: string[]) => ({ ...dreieckFigur(l, tt, { d, h: 250 }), alt: N }), sb = sum - x
+  const t = echt.map((q, k) => (k === wo ? 'α' : `${q}°`)), f = (tt: string[], d?: string[]) => ({ ...dreieckFigur(l, tt, { d, h: 250, r: bogen }), alt: N }), sb = sum - x
   return {
     spiel: { art: 'wZahlen', figur: f(t), felder: [{ name: 'α', wert: x, tipp: `Rechne zuerst die Winkelsumme im ${N} aus.`, fehler: [{ wert: sb, text: 'Das ist die Summe der bekannten Winkel.' }] }] },
     frage: `Wie gross ist der Winkel α im ${N}?`, weg: `Winkelsumme: ${n - 2} ⋅ 180° = ${sum}°. Die bekannten Winkel sind zusammen ${sb}°. α = ${sum}° − ${sb}° = ${x}°.`,

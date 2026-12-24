@@ -10,15 +10,18 @@ import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
+import { useQuizAufgabe } from '../composables/quizAufgabe'
+import QuizAufgabe from '../components/schueler/QuizAufgabe.vue'
 import { useQuizUhr } from '../composables/quizUhr'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 import QuizTafelPodest from '../components/schueler/QuizTafelPodest.vue'
 import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
+import BruchText from '../components/schueler/BruchText.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import EmoteTafel from '../components/schueler/EmoteTafel.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
-  quizMischung,
+  quizZusammenstellen,
   hubEigeneGrundkursThemen,
   type GrundkursId,
   GRUNDKURSE,
@@ -33,6 +36,7 @@ import {
   quizBelohnungSetzen,
   quizBildAdresse,
   quizErklaerungKarte,
+  quizAuswahlSetzen,
   quizNamenSetzen,
   quizErklaerungZeigen,
   quizEmotesSetzen,
@@ -40,7 +44,7 @@ import {
   quizGrundkursThemen,
   quizLehrerStand,
   quizStarten,
-  quizStartenMitFragen,
+  quizStartenMitAufgaben,
   quizWeiter,
   restSekunden,
   zeitAnteil,
@@ -50,7 +54,6 @@ import {
   type HubThema,
 } from '../api'
 
-import { quizMerken } from '../composables/quizVerlauf'
 const route = useRoute()
 let vorbereitet: { id: string; query: Record<string, string> } | undefined
 let wiederholen = route.query.auswahl === 'nochmals'
@@ -224,6 +227,15 @@ watch(abfrageFehler, (f) => {
   if (f.includes('nicht mehr')) router.replace({ query: {} })
 })
 
+/* Echte Aufgabe der laufenden Frage */
+const echte = useQuizAufgabe(quizId, stand)
+const zeitText = computed(() => {
+  const s = Number(sekunden.value)
+  return `Auswählen: ${s} s. Eintippen: ${Math.round(s * 1.5)} s. Ziehen und Anmalen: ${s * 2} s. Zeichnen und Bauen: ${s * 3} s.`
+})
+/* Nur beim Quiz, das hier vorbereitet wurde, ist in der Lobby bekannt, woher die Fragen kommen */
+const mehrZeit = computed(() => vorbereitet?.id === quizId.value && !!vorbereitet.query.fach && !eigeneWahl.value)
+
 async function starten() {
   if (startetGerade.value || !kannStarten.value) return
   startetGerade.value = true
@@ -235,15 +247,15 @@ async function starten() {
       id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : auswahl.value[0], Number(anzahl.value), Number(sekunden.value))
     } else {
       const namen = grundThemen.value.filter(t => auswahl.value.includes(t.id))
-      const fragen = quizMischung(auswahl.value, level.value, Number(anzahl.value))
+      const quiz = quizZusammenstellen(auswahl.value, level.value, Number(anzahl.value), Number(sekunden.value))
       const fach = GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''
       const thema = namen.map(t => t.name).join(', ')
-      erklaerungen = fragen.map((f) => f.erklaerung)
-      id = await quizStartenMitFragen(
+      erklaerungen = quiz.erklaerungen
+      id = await quizStartenMitAufgaben(
         klasseId.value,
         `${fach}: ${thema}`.slice(0, 60),
         Number(sekunden.value),
-        fragen.map(({ erklaerung: _e, ...frage }) => frage),
+        quiz.fragen,
       )
     }
     await quizNamenSetzen(id, namenZeigen.value === 'ja').catch(() => undefined)
@@ -255,6 +267,7 @@ async function starten() {
     }
     if (quelle.value === 'eigen') Object.assign(query, { kurs: kursId.value, thema: themaId.value })
     else Object.assign(query, { fach: fachId.value, themen: auswahl.value.join(','), level: level.value.join(',') })
+    await quizAuswahlSetzen(id, query).catch(() => undefined)
     vorbereitet = { id, query }
     await router.push({ query: { quiz: id, rang: rangWahl.value } })
   } catch (e) {
@@ -273,10 +286,7 @@ async function weiter() {
   steuerFehler.value = ''
   try {
     await quizWeiter(quizId.value)
-    if (vorbereitet?.id === quizId.value && stand.value?.status === 'lobby') {
-      quizMerken({ titel: stand.value.thema, anzahl: stand.value.anzahl, zeit: Date.now(), query: vorbereitet.query })
-      vorbereitet = undefined
-    }
+    if (vorbereitet?.id === quizId.value && stand.value?.status === 'lobby') vorbereitet = undefined
     await jetzt()
   } catch (e) {
     steuerFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -424,6 +434,7 @@ function hauptKlick() {
 }
 /* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
 const emotesAn = ref(true)
+const erklaerungGross = computed(() => stand.value?.frage?.art === 'aufgabe' && !!stand.value.erklaerung && !!stand.value.erklaerungOffen)
 const emotesAktiv = computed(() => !!stand.value && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerungOffen))
 async function emotesUmschalten() {
   const neu = !emotesAn.value
@@ -565,7 +576,10 @@ watch(
           </div>
           <div class="reihe">
             <strong><AppIcon name="uhr"/> Zeit pro Frage</strong>
-            <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage"/>
+            <div>
+              <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage"/>
+              <p v-if="quelle === 'grund' && !eigeneWahl" class="leise klein">{{ zeitText }}</p>
+            </div>
           </div>
           <div class="reihe">
             <strong><AppIcon name="abzeichen"/> Rangliste an der Tafel</strong>
@@ -605,7 +619,7 @@ watch(
       <p v-else-if="!stand" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ abfrageFehler }}</p>
 
       <Teleport v-else to="body">
-        <div class="tafel-voll" :class="[`tafel-voll--${stand.status}`, { 'tafel-voll--eilt': eilt }]" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
+        <div data-tafel class="tafel-voll" :class="[`tafel-voll--${stand.status}`, { 'tafel-voll--eilt': eilt }]" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
           <div class="tafel-voll__licht" aria-hidden="true"><i /><i /><i /></div>
           <div class="tafel-voll__rand" aria-hidden="true" />
           <header v-if="stand.status !== 'frage' && !(stand.status === 'auswertung' && phase === 'antworten')" class="tafel-voll__kopf">
@@ -619,7 +633,7 @@ watch(
           <p v-if="anzeigeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Anzeige-Fehler: {{ anzeigeFehler }} <button type="button" @click="neuLaden">Seite neu laden</button></p>
 
           <main class="tafel-voll__inhalt">
-        <div :key="ansicht" class="ansicht">
+        <div :key="ansicht" class="ansicht" data-tafel-inhalt>
         <!-- Lobby -->
         <div v-if="stand.status === 'lobby'" class="lobby">
           <div class="lobby__hinweis">
@@ -633,7 +647,7 @@ watch(
           <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Schüler, die dabei sind">
             <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" />
           </TransitionGroup>
-          <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage</p>
+          <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage{{ mehrZeit ? ', mehr zum Schreiben, Ziehen und Zeichnen' : '' }}</p>
         </div>
 
         <!-- Vorlauf: 3, 2, 1 -->
@@ -651,13 +665,20 @@ watch(
             :anteil="zeitAnteil(uhr.rest.value, stand.sekunden)"
             :teilnehmer="nachName"
             :namen-zeigen="stand.namenZeigen"
-          />
+          >
+            <template v-if="stand.frage.art === 'aufgabe'" #aufgabe>
+              <QuizAufgabe v-if="echte?.nr === stand.nr" :key="stand.nr" gross :quiz="{ aufgabe: echte.aufgabe, modus: 'schauen' }" />
+            </template>
+          </QuizTafelFrage>
         </template>
 
         <!-- Auswertung an der Tafel: die Frage bleibt stehen, auf Wunsch die Erklärung darunter; erst auf Klick die Rangliste -->
         <template v-else-if="stand.status === 'auswertung' && stand.frage">
           <template v-if="phase === 'antworten'">
+            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der echten Aufgabe bleibt die Frage stehen -->
+            <h2 v-if="erklaerungGross" class="erklaerung-frage"><BruchText :text="stand.frage.frage" /></h2>
             <QuizTafelFrage
+              v-show="!erklaerungGross"
               :frage="stand.frage"
               :bild-url="bildUrl"
               :nr="stand.nr"
@@ -667,9 +688,14 @@ watch(
               :anteil="0"
               :teilnehmer="nachName"
               :namen-zeigen="false"
+              :anzahl-antworten="echte?.nr === stand.nr ? echte.aufgabe.antworten.length : undefined"
               :auswertung="{ richtig: stand.frage.richtig ?? [], verteilung: stand.verteilung ?? {}, richtigAnzahl: stand.richtigAnzahl ?? 0 }"
-            />
-            <ul v-if="stand.highlights && (stand.highlights.schnellster || stand.highlights.serien.length)" class="lichtblicke" aria-label="Lichtblicke">
+            >
+              <template v-if="stand.frage.art === 'aufgabe'" #aufgabe>
+                <QuizAufgabe v-if="echte?.nr === stand.nr" :key="stand.nr" gross :quiz="{ aufgabe: echte.aufgabe, modus: 'loesung' }" />
+              </template>
+            </QuizTafelFrage>
+            <ul v-if="!erklaerungGross && stand.highlights && (stand.highlights.schnellster || stand.highlights.serien.length)" class="lichtblicke" aria-label="Lichtblicke">
               <li v-if="stand.highlights.schnellster" class="lichtblick lichtblick--blitz">
                 <span aria-hidden="true">⚡</span> Am schnellsten richtig: <strong>{{ stand.highlights.schnellster.name }}</strong> in {{ stand.highlights.schnellster.sekunden.toFixed(1) }} Sekunden
               </li>
@@ -1061,6 +1087,7 @@ details > * + * { margin-top: var(--abstand-3); }
   border-top: var(--linie-duenn) solid var(--farbe-rand);
 }
 
+.erklaerung-frage { margin: 0; font-size: 2rem; line-height: 1.3; }
 .erklaerung-leiste {
   display: flex;
   flex-wrap: wrap;
@@ -1110,7 +1137,7 @@ details > * + * { margin-top: var(--abstand-3); }
 /* ---------- Weiche Übergänge ----------
    Die neue Ansicht gleitet ein (reine CSS-Animation). Absichtlich ohne «Transition mit Warten»:
    Wechselt der Stand mitten im Übergang, könnte sonst die Tafel leer bleiben. */
-.ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; animation: ansicht-rein 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.ansicht { position: relative; display: flex; flex-direction: column; gap: 1.2rem; flex: 1; animation: ansicht-rein 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes ansicht-rein { from { opacity: 0; transform: translateY(1.4rem) scale(0.985); } }
 
 /* ---------- Vollbild-Tafel ---------- */

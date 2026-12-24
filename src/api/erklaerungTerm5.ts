@@ -1,6 +1,7 @@
 /* Mitmach-Erklärungen für «Terme und Variablen», Level 5 bis 7: Ausklammern, Quadrate, Flächen, Folgen, Beweise, Hochzahlen, Formeln umstellen, Bruchterme. */
 import type { Aufgabe } from './types'
 import type { ErkKarte } from './erklaerungKarte'
+import { tausenderImText } from './zahlAnzeige'
 import { ggt, kgv } from './erklaerungHeft'
 import { kgvKarte } from './erklaerungBruch2'
 import { B, L, abstand, ohneDoppelte, einsetzWeg, ende, fasseKarte, gruppenKarten, idZahlen, istFertig, klammerKarte, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, wertKarte, z, zusammenKarten, type Weg } from './erklaerungTermBasis'
@@ -109,7 +110,13 @@ const binomPruefen: Weg = (a) => {
   const claim = / = (\S+)»/.exec(a.frage)![1]
   return [...quadratKarten(v, p, minus), ende(a, `Vergleiche deine drei Teile mit ${claim}: ${v}², Mitte, letzte Zahl.`, L(`${person(a)}: ${claim}`), `Richtig ist ${v}²${m[2]}${2 * p}${v}+${p * p}.`)]
 }
-const binomRechnen: Weg = (a) => {
+const mitTausendern = (k: ErkKarte): ErkKarte => ({
+  ...k,
+  tipp: k.tipp && tausenderImText(k.tipp), lob: k.lob && tausenderImText(k.lob), loesung: k.loesung && tausenderImText(k.loesung),
+  ...(k.bild?.art === 'heft' ? { bild: { ...k.bild, h: { ...k.bild.h, zeilen: k.bild.h.zeilen?.map((x) => ({ ...x, t: tausenderImText(x.t), ...(x.d ? { d: tausenderImText(x.d) } : {}) })) } } } : {}),
+})
+const binomRechnen: Weg = (a) => binomWeg(a).map(mitTausendern)
+const binomWeg = (a: Aufgabe): ErkKarte[] => {
   const m = /\((\d+)([+−])(\d+)\)²/.exec(a.frage)
   if (m) {
     const [x, y] = [Number(m[1]), Number(m[3])], minus = m[2] === '−'

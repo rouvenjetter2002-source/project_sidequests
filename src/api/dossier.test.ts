@@ -4,7 +4,7 @@ import { dossierUebungen, fuerPapier } from './dossier'
 import { RECHTECK_VORLAGEN } from './rechteckSpiel'
 import { lektionSchritte } from './lektionSchritte'
 
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen']
 
 describe('Übungsseiten im Dossier', () => {
   for (const id of FERTIG) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
@@ -22,7 +22,9 @@ describe('Übungsseiten im Dossier', () => {
             expect(d.loesung.length, d.frage).toBeGreaterThan(0)
             /* Jede Aufgabe hat einen Platz für die Antwort */
             expect(!!(d.etikett || d.optionen || d.gitter || d.aussagen || d.zeichnen || d.rechteck?.flat().includes(null) || d.zeilen?.some((z) => z.includes('____'))), d.frage).toBe(true)
-            if (d.optionen) expect(d.optionen['ABCDEF'.indexOf(d.loesung[0])]).toBe(d.loesung.slice(3))
+            /* Bild-Antworten: Die Lösung nennt nur den Buchstaben, und jede Antwort hat ihr Bild */
+            if (d.optionenBild) { expect(d.loesung).toMatch(/^[A-F]$/); for (const o of d.optionen!) expect(d.optionenBild[o]).toContain('<svg') }
+            else if (d.optionen) expect(d.optionen['ABCDEF'.indexOf(d.loesung[0])]).toBe(d.loesung.slice(3))
           }
         }
         const ids = seiten.flat().map((d) => d.id)

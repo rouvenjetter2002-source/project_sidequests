@@ -1,11 +1,23 @@
 import { supabase } from './supabase'
+import type { Aufgabe, KursFarbe } from './types'
+
+/** Die Aufgabe, wie das Kind sie beim Fragen sah: dieselben Angaben wie bei «Aufgaben anschauen» */
+export interface ChatAnsicht {
+  aufgabe: Aufgabe; stand: Record<string, unknown>; hinweise: number
+  fach: string; thema: string; farbe: KursFarbe; level: number
+  /** Fenster des Kindes, damit Handy und Computer gleich aussehen wie bei ihm */
+  breite: number; hoehe: number
+}
 
 export interface Kontakt {
   figur?:string; klasse:string; kurs:string; kind:string; name:string; zeit:string|null
   vorschau:string|null; neu:boolean; erledigt:boolean|null
+  wartet?:boolean; online?:boolean; von_mir?:boolean|null; zu_aufgabe?:boolean; id?:number|null
+  /** Art der Aufgabe (Thema, Level, Vorlage), zu der die offene Frage gehört */
+  aufgabe_art?:string|null
 }
 export interface Nachricht {
-  id:number; zeit:string; lehrer:boolean; inhalt:string; frage:string|null; datei:string|null; erledigt:boolean
+  id:number; zeit:string; lehrer:boolean; inhalt:string; frage:string|null; datei:string|null; erledigt:boolean; ansicht?:ChatAnsicht|null
 }
 async function rpc<T>(name:string, args:Record<string,unknown> = {}):Promise<T> {
   const {data,error}=await supabase().rpc(name,args)
@@ -14,7 +26,7 @@ async function rpc<T>(name:string, args:Record<string,unknown> = {}):Promise<T> 
 }
 export const chatSchalter=(k:string,wert?:boolean)=>rpc<boolean>('chat_schalter',{k,wert})
 export const chatListe=()=>rpc<Kontakt[]>('chat_liste')
-export function chatDialog(c:Kontakt, extra:{nachricht?:string; aufgabe?:string; anhang?:string; gesehen?:number; fertig?:boolean; vor?:number}={}) {
+export function chatDialog(c:Kontakt, extra:{nachricht?:string; aufgabe?:string; p_ansicht?:ChatAnsicht; anhang?:string; gesehen?:number; fertig?:boolean; vor?:number}={}) {
   return rpc<Nachricht[]>('chat_dialog',{k:c.klasse,s:c.kind,...extra})
 }
 const formate:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','application/pdf':'pdf'}

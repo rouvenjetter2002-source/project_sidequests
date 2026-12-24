@@ -24,7 +24,7 @@ const hilfeOffen = ref(false)
 /* Kurze Anleitung für die Seite, auf der man gerade ist (das Fragezeichen oben rechts) */
 const HILFE = {
   klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Unten auf der Karte kommst du direkt zu Fortschritt, Aktivität und Whiteboard.', 'Über «⋯» lädst du Schüler ein oder bearbeitest eine Klasse.'],
-  klasse: ['Klicke oben auf den Namen der Klasse, um in eine andere Klasse zu wechseln. Du bleibst im gleichen Reiter.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. Die «Rangliste» zählt Sterne.', 'Beim «Fortschritt» wählst du mit «Themen ändern», was du siehst. Fahre mit der Maus über ein Kästchen für Einzelheiten. Ein Klick öffnet die Seite des Kindes, bei Orange und Rot gleich die nicht gelösten Aufgaben.', 'Mit «Schüler einladen» zeigst du den Klassen-Code und den Anmelde-Link. In den «Klassenwerkzeugen» findest du Gruppen, Zufallsauswahl, Whiteboard und Aktuelles.', 'Unter «Aktuelles» gibst du Aufträge: ein Level bei Sidequests oder eine Lektion bei Lernen. Du siehst, wer fertig ist. Beim «Fortschritt» kannst du Kinder anwählen und ihnen direkt einen Auftrag geben.'],
+  klasse: ['Klicke oben auf den Namen der Klasse, um in eine andere Klasse zu wechseln. Du bleibst im gleichen Reiter.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. Die «Rangliste» zählt Sterne.', 'Beim «Fortschritt» wählst du mit «Themen wählen», was du siehst. Bei «Lernen» öffnet ein Klick auf den Namen der Lektion die einzelnen Teile. Fahre mit der Maus über ein Kästchen für Einzelheiten. Ein Klick öffnet die Seite des Kindes, bei Orange und Rot gleich die nicht gelösten Aufgaben.', 'Mit «Schüler einladen» zeigst du den Klassen-Code und den Anmelde-Link. In den «Klassenwerkzeugen» findest du Gruppen, Zufallsauswahl, Whiteboard und Aktuelles.', 'Unter «Aktuelles» gibst du Aufträge: ein Level bei Sidequests oder eine Lektion bei Lernen. Du siehst, wer fertig ist. Beim «Fortschritt» kannst du Kinder anwählen und ihnen direkt einen Auftrag geben.'],
   kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
   kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
   thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
@@ -34,7 +34,6 @@ const HILFE = {
 } as const
 
 const hilfeText = computed(() => {
-  if(route.meta.menu==='nachrichten')return ['Aktiviere den Chat in den Klasseneinstellungen. Klicke auf eine mitgeschickte Aufgabe, um sie zu vergrössern.']
   const pfad = route.path
   if (pfad.includes('/thema/')) return HILFE.thema
   if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
@@ -69,10 +68,10 @@ async function abmelden() {
           >
             {{ punkt.label }}
           </RouterLink>
-          <ChatPost lehrer navigation />
         </nav>
 
         <div class="kopf__rechts">
+          <ChatPost lehrer />
           <button type="button" class="icon-knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
             <AppIcon name="hilfe" :size="22" />
           </button>
@@ -198,7 +197,7 @@ async function abmelden() {
 .inhalt {
   max-width: var(--breite-inhalt);
   margin: 0 auto;
-  padding: var(--abstand-6) var(--abstand-5);
+  padding: var(--abstand-6) var(--abstand-5) var(--abstand-6);
 }
 
 .hilfe-satz {
@@ -232,7 +231,14 @@ async function abmelden() {
     white-space: nowrap;
   }
   .inhalt {
-    padding: var(--abstand-4) var(--abstand-3);
+    padding: var(--abstand-4) var(--abstand-3) var(--abstand-6);
+  }
+}
+
+/* Sehr schmale Handys: nur das Zeichen, damit die drei Knöpfe daneben Platz haben */
+@media (max-width: 340px) {
+  .logo span {
+    display: none;
   }
 }
 </style>

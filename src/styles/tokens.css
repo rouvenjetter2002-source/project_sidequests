@@ -22,6 +22,35 @@
   --farbwahl-regler: 24px;
   --farbwahl-band-hoehe: 14px;
   --farbwahl-regler-schatten: 0 0 0 2px rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.45);
+  /* Chat (Nachrichten): gleich im Lehrer-Hub und bei den Schülern */
+  --chat-grund:
+    radial-gradient(75% 46% at 8% 0%, rgba(63, 111, 224, 0.72), rgba(63, 111, 224, 0) 100%),
+    radial-gradient(80% 48% at 108% 56%, rgba(138, 63, 208, 0.66), rgba(138, 63, 208, 0) 100%),
+    radial-gradient(95% 40% at 28% 106%, rgba(44, 79, 192, 0.66), rgba(44, 79, 192, 0) 100%),
+    #10183a;
+  --chat-glas: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07));
+  --chat-glas-schatten: 0 10px 28px rgba(3, 7, 21, 0.32);
+  --chat-kante: linear-gradient(165deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.11) 32%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.2));
+  --chat-meine: linear-gradient(160deg, rgba(108, 124, 240, 0.82), rgba(118, 74, 214, 0.78));
+  --chat-flaeche: rgba(255, 255, 255, 0.12);
+  --chat-gewaehlt: rgba(255, 255, 255, 0.2);
+  --chat-mulde: rgba(0, 0, 0, 0.24);
+  --chat-feld: #1b2745;
+  --chat-leise: #c3cbe4;
+  --chat-senden: linear-gradient(160deg, #aab4ff, #8d6bff);
+  --chat-senden-text: #0d1430;
+  --chat-senden-schatten: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.32);
+  --chat-leuchten: 0 0 12px #aab4ff;
+  --chat-figur-rand: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  --chat-schleier: rgba(4, 9, 18, 0.55);
+  --chat-schatten: 0 24px 80px rgba(0, 0, 0, 0.6);
+  --chat-bewegung: cubic-bezier(0.22, 1, 0.36, 1);
+  --chat-radius: 28px;
+  --chat-abstand: 12px;
+  --chat-breite: 472px;
+  --chat-breite-seite: 392px;
+  --chat-breite-gross: 1100px;
+  --chat-figur: 48px;
   --farbe-seite: #0f1a2b;
   --farbe-kopf: #0b1424;
   --farbe-flaeche: #13213a;
@@ -201,8 +230,13 @@
   --aktivitaet-zeit-breite: 2.75rem;
   --aktivitaet-wert-min: 3rem;
   --aktivitaet-online-ring: rgba(63, 191, 127, 0.25);
-  --raster-solo-schleier-breite: 64px;
-  --raster-thema-abstand: 32px;
+  --raster-kopf-breite: 8rem;
+  --aufgabenliste-breite: 19rem;
+  --tafel-vorschau-hoehe: min(30rem, 54dvh);
+  --tafel-vorschau-karte: 34rem;
+  --tafel-suche-breite: 9rem;
+  --tafel-vorschau-karte-handy: 14rem;
+  --raster-leer: rgba(148, 178, 220, 0.06);
   --raster-scroll-breite: 10px;
   --raster-scroll-daumen: rgba(148, 178, 220, 0.28);
   --raster-scroll-daumen-hover: rgba(148, 178, 220, 0.45);
@@ -216,7 +250,6 @@
   --raster-hilfe-text: #ffffff;
   --raster-neutral-rand: #3a4d6b;
   --raster-neutral-text: #dfe8f3;
-  --raster-stern: #fff3b0;
   --raster-kopf-flaeche: #1a2740;
   --raster-tipp-breite: 17rem;
   --raster-text-klein: 11px;
@@ -482,8 +515,6 @@
   --rang-7-leuchten: #ffd24a;
   --rang-schild-innen-licht: rgba(255, 255, 255, 0.1);
   --rang-funke: #fff3c4;
-  --rang-leer-flaeche: linear-gradient(180deg, #8d9bb0, #3a475b);
-  --rang-leer-text: rgba(255, 255, 255, 0.58);
 
   /* Karten der Kinderseiten («Stein»): flach, schräges Licht, dicke Kante. Siehe stein.css */
   --stein-winkel: 112deg;
@@ -626,8 +657,10 @@
   /* Rangliste */
   --rl-zeile: linear-gradient(90deg, rgba(8, 14, 28, 0.96) 0%, rgba(8, 14, 28, 0.82) 45%, rgba(8, 14, 28, 0.5) 100%);
   --rl-zeile-oben: linear-gradient(90deg, rgba(8, 14, 28, 0.9) 0%, rgba(8, 14, 28, 0.68) 45%, rgba(8, 14, 28, 0.32) 100%);
+  --rl-podest-dunkel: linear-gradient(100deg, rgba(8, 14, 28, 0.55) 0%, rgba(8, 14, 28, 0.82) 60%);
+  --handy-leiste-abstand: 84px;
   --rl-schlicht: #1c2946;
-  --rl-spalten: 84px minmax(0, 2.4fr) minmax(150px, 0.6fr) 110px 190px 150px;
+  --rl-spalten: 84px minmax(0, 1fr) 220px 110px 170px 150px;
   --rl-dein-hintergrund: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(3, 6, 12, 0.96) 22%);
   --rl-rand: rgba(255, 255, 255, 0.07);
   --rl-ich-hell: #31507a;
@@ -737,6 +770,7 @@
   --spiel-tafel: min(100%, 520px);
   --spiel-geschichte: clamp(17px, 4.6vw, 21px);
   --spiel-text: min(100%, 640px);
+  --spiel-text-breit: min(100%, 820px);
   --spiel-wuerfel: clamp(30px, 8.4vw, 42px);
   --spiel-schale: calc(2 * var(--spiel-wuerfel) + var(--abstand-5));
   --spiel-rechnung: clamp(15px, 4.7vw, 30px);
@@ -763,9 +797,22 @@
   --wort-adjektiv: #ffe04d;
   --wort-pronomen: #ff8f2e;
   --wort-partikel: #9ad65a;
+  --fall-nominativ: #ff8fc3;
+  --fall-akkusativ: #4fd6e6;
+  --fall-dativ: #c4a3ff;
+  --fall-genitiv: #f6e27a;
+  --verb-personalform: #ff9d6b;
+  --verb-infinitiv: #7fdcc0;
+  --zeit-praesens: #8fd0ff;
+  --zeit-praeteritum: #f2b8e0;
+  --zeit-perfekt: #ffc48a;
+  --zeit-plusquamperfekt: #d3bdff;
+  --zeit-futur: #a5e8a0;
   --aufg-antwort-e-1: #ffe27a;
-  --aufg-antwort-e-2: #f2bf1a;
-  --aufg-antwort-e-kante: #a67c05;
+  /* Auf den Knöpfen steht weisse Schrift: kräftiges Goldgelb, gleich gut lesbar wie auf Orange */
+  --aufg-antwort-e-licht: #fbc92e;
+  --aufg-antwort-e-2: #dea300;
+  --aufg-antwort-e-kante: #966b00;
   --aufg-antwort-e-buchstabe: #8a6600;
   --aufg-antwort-f-1: #a9bbd6;
   --aufg-antwort-f-2: #6f87a8;
@@ -843,6 +890,9 @@
   --text-aufg-frage: 44px;
   --text-aufg-antwort: 28px;
   --breite-aufg-breitbild: 560px;
+  /* Bild mit Figur, Ort und Pfeil in der Erklärung («Wo?» und «Wohin?») */
+  --breite-ort-bild: 300px;
+  --hoehe-ort-bild: clamp(130px, 40vw, 180px);
   --breite-erklaerung: 760px;
   --hoehe-erklaerung-karte: clamp(200px, 43dvh, 320px);
   --groesse-erklaerung-bruchbild: clamp(136px, 37dvh, 232px);

@@ -69,10 +69,10 @@ describe('Kopfrechnen', () => {
     }
   })
 
-  it('Kopfrechnen zählt nicht für den Rang', () => {
+  it('Kopfrechnen zählt für den Rang wie jedes Thema mit Aufgaben', () => {
     const themen = [{ themaId: 'm1', sterne: 3 }, { themaId: 'm21', sterne: 0 }] as ThemaStand[]
-    expect(rangThemen(themen)).toHaveLength(1)
-    expect(themenBisRang(themen, 3)).toBe(0)
+    expect(rangThemen(themen)).toHaveLength(2)
+    expect(themenBisRang(themen, 3)).toBe(1)
     expect(hoechsterRang(themen)).toBe(7)
   })
 })

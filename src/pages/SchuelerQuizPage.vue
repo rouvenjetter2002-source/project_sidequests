@@ -10,6 +10,8 @@ import QuizKonfetti from '../components/schueler/QuizKonfetti.vue'
 import ZaehlZahl from '../components/schueler/ZaehlZahl.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
+import { useQuizAufgabe } from '../composables/quizAufgabe'
+import QuizAufgabe from '../components/schueler/QuizAufgabe.vue'
 import { useQuizUhr } from '../composables/quizUhr'
 import {
   QUIZ_ABFRAGE_MS,
@@ -20,6 +22,8 @@ import {
   quizKindStand,
   restSekunden,
   zeitAnteil,
+  type QuizAbgabe,
+  type QuizAnsicht,
 } from '../api'
 import { emoteTeile } from '../emotes/teile'
 import EmoteLeiste from '../components/schueler/EmoteLeiste.vue'
@@ -48,11 +52,16 @@ watch(beigetreten, () => jetzt())
 
 /* ---------- Rangliste und Podest ---------- */
 /* Die Besten mit Platz (gleiche Punkte = gleicher Platz). Ist das Kind nicht darunter, steht es extra am Ende. */
+/* Punkte und Rangliste bleiben während der ganzen Frage stehen. Sonst verraten sie, ob die eigene Antwort stimmt und wer schon richtig geantwortet hat. */
+const punkteStand = ref<{ punkte: number; rang: number; beste: NonNullable<typeof stand.value>['beste'] } | null>(null)
+watch(stand, (s) => {
+  if (s && !(s.status === 'frage' && punkteStand.value)) punkteStand.value = { punkte: s.punkte, rang: s.rang, beste: s.beste }
+}, { immediate: true, flush: 'sync' })
 const bestePlatz = computed(() => {
-  const liste = stand.value?.beste ?? []
+  const liste = punkteStand.value?.beste ?? []
   return liste.map((b) => ({ ...b, platz: 1 + liste.filter((x) => x.punkte > b.punkte).length }))
 })
-const ichUnten = computed(() => !!stand.value && stand.value.rang > (stand.value.beste?.length ?? 0))
+const ichUnten = computed(() => !!punkteStand.value && punkteStand.value.rang > (punkteStand.value.beste?.length ?? 0))
 const podest = computed(() => {
   const liste = stand.value?.podest ?? []
   return [2, 1, 3]
@@ -63,7 +72,7 @@ const podest = computed(() => {
 /* Platz vor der aktuellen Frage: so sieht das Kind in der Auswertung, ob es aufgestiegen ist */
 const rangVorFrage = ref<number | null>(null)
 watch(
-  () => [stand.value?.status, stand.value?.rang] as const,
+  () => [stand.value?.status, punkteStand.value?.rang] as const,
   ([status, rang]) => {
     if (status && status !== 'auswertung' && status !== 'ende' && typeof rang === 'number') rangVorFrage.value = rang
   },
@@ -91,7 +100,7 @@ watch(
   },
 )
 
-async function abschicken(antwort: number | number[]) {
+async function abschicken(antwort: number | number[] | boolean) {
   if (sendet.value || !stand.value || stand.value.beantwortet || stand.value.status !== 'frage') return
   sendet.value = true
   sendeFehler.value = ''
@@ -119,7 +128,7 @@ function tippe(i: number) {
 /* Die gewählten Antworten: bei Mehrfachauswahl aus der Anzeige, sonst die abgegebene */
 const meine = computed<number[]>(() => {
   const a = stand.value?.meineAntwort
-  if (stand.value?.beantwortet && a !== null && a !== undefined) return Array.isArray(a) ? a : [a]
+  if (stand.value?.beantwortet && a !== null && a !== undefined && typeof a !== 'boolean') return Array.isArray(a) ? a : [a]
   return gewaehlt.value
 })
 const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? false
@@ -130,6 +139,49 @@ const countdown = computed(() => restSekunden(uhr.rest.value))
 const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
 /* Letzte 5 Sekunden: Zahl und Balken werden rot */
 const knapp = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
+
+/* ---------- Echte Aufgabe wie bei Sidequests ---------- */
+const echte = useQuizAufgabe(quizId, stand)
+const aufgabenFeld = ref<{ zeitUm: () => void } | null>(null)
+const meineAbgabe = ref<{ nr: number; abgabe: QuizAbgabe } | null>(null)
+const zeitVorbei = ref(false)
+const abgegeben = computed(() => !!stand.value && (stand.value.beantwortet || meineAbgabe.value?.nr === stand.value.nr))
+const ansicht = computed<QuizAnsicht | null>(() => {
+  const s = stand.value
+  if (!s || echte.value?.nr !== s.nr) return null
+  const a = echte.value.aufgabe
+  const nummer = typeof s.meineAntwort === 'number' ? s.meineAntwort : undefined
+  if (s.status === 'auswertung') {
+    /* Bei Auswahl steht die Lösung für Kinder erst jetzt fest */
+    const richtig = s.frage?.richtig?.[0] ?? a.richtig
+    return { aufgabe: { ...a, richtig }, modus: 'loesung', gewaehlt: nummer }
+  }
+  /* Eben abgegeben: die Aufgabe bleibt, wie sie ist. Nach einem Neuladen ist sie leer und gesperrt. */
+  return { aufgabe: a, modus: meineAbgabe.value?.nr !== s.nr && (s.beantwortet || zeitVorbei.value) ? 'schauen' : 'frage', gewaehlt: nummer }
+})
+/* Falsch und keine Auswahl: Das Bild zeigt die Lösung, darunter steht, was das Kind abgegeben hat */
+const meinText = computed(() => {
+  const m = meineAbgabe.value
+  const t = m && m.nr === stand.value?.nr && m.abgabe.antwort === false ? m.abgabe.text.trim() : ''
+  return t.length <= 60 ? t : ''
+})
+async function aufgabeAbgeben(abgabe: QuizAbgabe) {
+  if (!stand.value) return
+  meineAbgabe.value = { nr: stand.value.nr, abgabe }
+  /* Wackelt das Netz, nochmals versuchen, solange die Frage läuft */
+  for (let i = 0; i < 4; i++) {
+    await abschicken(abgabe.antwort)
+    if (!sendeFehler.value || stand.value?.status !== 'frage' || stand.value.beantwortet) break
+    await new Promise((ok) => setTimeout(ok, 700))
+  }
+  if (stand.value?.beantwortet) sendeFehler.value = ''
+}
+/* Zeit um: abgeben, was schon da ist */
+watch(() => stand.value?.status === 'frage' && stand.value.frage?.art === 'aufgabe' && !vorlauf.value && uhr.rest.value === 0, (um) => {
+  if (um && !abgegeben.value) aufgabenFeld.value?.zeitUm()
+  zeitVorbei.value = um
+})
+
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 
 /* Bilder der Emotes schon beim Öffnen laden */
@@ -167,7 +219,7 @@ watch(
         <p class="kopf">
           <span>{{ stand.thema }}</span>
           <span v-if="stand.status === 'frage' || stand.status === 'auswertung'">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
-          <span v-if="stand.status !== 'lobby'" class="punkte">{{ tausender(stand.punkte) }} Punkte</span>
+          <span v-if="stand.status !== 'lobby'" class="punkte">{{ tausender(punkteStand?.punkte ?? 0) }} Punkte</span>
         </p>
 
         <!-- Lobby -->
@@ -191,6 +243,13 @@ watch(
             <span class="zeit__zahl" :class="{ 'zeit__zahl--knapp': knapp }">{{ countdown }}</span>
             <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: zeitBreite }" /></span>
           </div>
+          <template v-if="stand.frage.art === 'aufgabe'">
+            <QuizAufgabe v-if="ansicht" :key="stand.nr" ref="aufgabenFeld" :quiz="ansicht" @abgabe="aufgabeAbgeben" />
+            <p v-else class="warte">Die Aufgabe wird geladen …</p>
+            <p v-if="stand.status === 'auswertung' && meinText" class="klein">Deine Antwort: <BruchText :text="meinText" /></p>
+            <p v-else-if="stand.status === 'frage' && zeitVorbei && !abgegeben" class="klein" role="status">Die Zeit ist um.</p>
+          </template>
+          <template v-else>
           <h1 class="frage"><BruchText :text="stand.frage.frage" /></h1>
           <p v-if="quizHilfeText(stand.frage) && stand.status === 'frage'" class="klein">{{ quizHilfeText(stand.frage) }}</p>
           <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
@@ -228,10 +287,11 @@ watch(
               </span>
             </div>
           </div>
+          </template>
 
           <button v-if="stand.status === 'frage' && stand.frage.art === 'mehrfach' && !stand.beantwortet" type="button" class="knopf" :disabled="!gewaehlt.length || sendet" @click="abschicken(gewaehlt)">Antworten</button>
           <p v-if="sendeFehler" class="meldung" role="alert">{{ sendeFehler }}</p>
-          <p v-if="stand.status === 'frage' && stand.beantwortet" class="klein" role="status">Antwort abgegeben. Warte auf die anderen …</p>
+          <p v-if="stand.status === 'frage' && abgegeben && !sendeFehler" class="klein" role="status">Antwort abgegeben. Warte auf die anderen …</p>
 
           <!-- Rückmeldung: wie unten im Solo-Modus -->
           <div v-if="stand.status === 'auswertung'" class="unten">
@@ -264,7 +324,7 @@ watch(
             <h2 class="rang__titel">Rangliste</h2>
             <ol class="beste beste--karten" aria-label="Die Besten">
               <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" hoehe="4.6rem" kompakt />
-              <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ stand.rang }}</span> Du <span class="beste__punkte">{{ tausender(stand.punkte) }}</span></li>
+              <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ punkteStand?.rang }}</span> Du <span class="beste__punkte">{{ tausender(punkteStand?.punkte ?? 0) }}</span></li>
             </ol>
           </div>
         </template>

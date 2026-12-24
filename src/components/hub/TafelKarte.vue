@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { dunklesBild } from '../../api/dunkelBild'
 import { aufgabenBilder } from '../../assets/aufgaben'
 import type { TafelFrage } from '../../api'
 import BruchText from '../schueler/BruchText.vue'
 
 const props = defineProps<{ inhalt: TafelFrage }>()
-const svgUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+const svgUrl = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dunklesBild(svg))
 const bild = computed(() => {
   const b = props.inhalt.bild
   if (b?.svg) return svgUrl(b.svg)
@@ -20,9 +21,10 @@ const faktor = computed(() => {
 const bilder = computed(() => props.inhalt.antworten.every(a => a.svg))
 const buchstaben = 'ABCDEF'
 function farben(i: number) {
-  const basis = '--aufg-antwort-' + buchstaben.charAt(i).toLowerCase()
+  const buchstabe = buchstaben.charAt(i).toLowerCase()
+  const basis = '--aufg-antwort-' + buchstabe
   return {
-    '--oben': 'var(' + basis + '-1)',
+    '--oben': 'var(' + basis + (buchstabe === 'e' ? '-licht)' : '-1)'),
     '--unten': 'var(' + basis + '-2)',
     '--kante': 'var(' + basis + '-kante)',
     '--buchstabe': 'var(' + basis + '-buchstabe)',
@@ -65,7 +67,7 @@ article {
 }
 .kopf { display: flex; align-items: center; gap: 3cqw; min-width: 0; }
 strong { min-width: 0; flex: 1; font-size: max(3.5cqw, calc(1em * var(--faktor))); font-weight: inherit; white-space: pre-line; text-wrap: pretty; }
-img { display: block; object-fit: contain; background: var(--aufg-buchstabe-flaeche); border-radius: 1.5cqw; padding: 1cqw; }
+img { display: block; object-fit: contain; border-radius: 1.5cqw; }
 .kopf img { width: 37%; height: 27cqw; }
 .breit { flex-direction: column; align-items: stretch; }
 .breit img { align-self: center; width: 90%; height: auto; max-height: 48cqw; }
@@ -77,7 +79,7 @@ img { display: block; object-fit: contain; background: var(--aufg-buchstabe-flae
   gap: 2cqw;
   padding: 1.5cqw 2cqw;
   border-radius: 1.7cqw;
-  background: linear-gradient(180deg, var(--oben), var(--unten));
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--oben) 40%, var(--unten)) 0 57%, var(--unten) 57.2%);
   box-shadow: 0 .65cqw 0 var(--kante);
   font-size: 3.9cqw;
   line-height: 1.15;
@@ -95,7 +97,8 @@ b {
   background: var(--aufg-buchstabe-flaeche);
   color: var(--buchstabe);
 }
-.antwort img { width: 100%; min-width: 0; height: 19cqw; }
+/* Wie auf der Kinderseite: Antwort-Bilder auf dunklem Grund */
+.antwort img { width: 100%; min-width: 0; height: 19cqw; padding: 1cqw; background: var(--aufg-karte); }
 .bilder .antwort { flex-direction: column; gap: 1cqw; }
 .bilder b { align-self: flex-start; }
 </style>

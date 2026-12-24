@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dummyApi } from './dummy'
-import { lernzielVon } from './lernziele'
+import { gehoertZu, lernzielVon, zielVonAufgabe } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { aufgabenPool } from './dummyAufgaben'
 
@@ -45,7 +45,7 @@ describe('Vertiefen: Aufgaben nach Niveau', () => {
 })
 
 describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () => {
-  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks']
+  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen']
   for (const id of FERTIG) {
     for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
       it(`${id} (${niveau}): jedes Lernziel hat Aufgaben, und es kommen keine Lernziele anderer Lektionen vor`, async () => {
@@ -53,12 +53,12 @@ describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () =
         const eigene = lektion.niveaus[niveau]!.lernziele
         const fremde = FERTIG.filter((x) => x !== id).flatMap((x) => LEKTIONEN.find((l) => l.id === x)!.niveaus[niveau]!.lernziele)
         for (const z of eigene) {
-          expect(aufgabenPool.some((a) => lernzielVon(a.vorlage)?.id === z), `${id} ${niveau}: ${z} hat keine Übungsaufgaben`).toBe(true)
+          expect(aufgabenPool.some((a) => gehoertZu(a, z)), `${id} ${niveau}: ${z} hat keine Übungsaufgaben`).toBe(true)
           expect(fremde, `${z} gehört auch einer anderen Lektion`).not.toContain(z)
         }
         for (let i = 0; i < 15; i++) {
           const r = await dummyApi.startRunde('1', 'mathe', 'm6', undefined, undefined, eigene, undefined, niveau)
-          for (const a of r!.aufgaben) expect(eigene, `${id} ${niveau}: ${a.id}`).toContain(lernzielVon(a.vorlage)?.id)
+          for (const a of r!.aufgaben) expect(eigene, `${id} ${niveau}: ${a.id}`).toContain(zielVonAufgabe(a, eigene))
         }
       })
     }
