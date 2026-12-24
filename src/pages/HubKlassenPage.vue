@@ -260,11 +260,12 @@ async function ohneLoeschen() {
           {{ klassen.length }} {{ klassen.length === 1 ? 'Klasse' : 'Klassen' }} · {{ kinderGesamt }} Schüler
         </p>
       </div>
+      <AppButton v-if="!laedt && !ladeFehler" text="Neue Klasse" icon="plus" @click="oeffneNeu" />
     </div>
 
     <HubLaden v-if="laedt" text="Klassen werden geladen …" art="karten" :anzahl="3" />
     <p v-else-if="ladeFehler" class="meldung" role="alert">
-      <AppIcon name="warnung" :size="20" />
+      <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}
     </p>
 
@@ -302,7 +303,7 @@ async function ohneLoeschen() {
         </ul>
         <nav class="wege" :aria-label="`Direkt in Klasse ${klasse.name}`">
           <RouterLink v-for="w in WEGE" :key="w.pfad" :to="`/lehrperson/klasse/${klasse.id}/${w.pfad}`" class="weg">
-            <AppIcon :name="w.icon" :size="18" />
+            <AppIcon :name="w.icon" :size="20" />
             {{ w.text }}
           </RouterLink>
         </nav>
@@ -319,14 +320,14 @@ async function ohneLoeschen() {
         </div>
       </article>
 
-      <button type="button" class="kachel kachel--neu" @click="oeffneNeu">
+      <button v-if="klassen.length === 0" type="button" class="kachel kachel--neu" @click="oeffneNeu">
         <AppIcon name="plus" :size="28" />
         <span>Neue Klasse</span>
       </button>
     </div>
 
     <p v-if="!laedt && !ladeFehler && klassen.length === 0" class="leise hinweis">
-      Du hast noch keine Klasse. Klicke auf «Neue Klasse».
+      Du hast noch keine Klasse. Klicke auf «Neue Klasse», um die erste zu erstellen.
     </p>
 
     <!-- B) Kinder ohne Klasse -->
