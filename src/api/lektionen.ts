@@ -69,12 +69,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
     schwer: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
   }, '2. Sek') },
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Alle Schritte sind gebaut, es fehlt die Freigabe */
   { ...lektion('m6-10-flaechen-volumen', 'Flächen und Volumen', 'Du beschreibst Figuren und Körper aus mehreren Teilen mit einem Term.', {
     leicht: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum'],
     mittel: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
     schwer: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
-  }, '2. Sek'), inArbeit: true },
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
