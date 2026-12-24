@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HubLaden from './HubLaden.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useAuffrischen } from '../../composables/auffrischen'
 import AppButton from '../ui/AppButton.vue'
@@ -233,7 +234,7 @@ watch(
       <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}
     </p>
-    <p v-else-if="laedt" class="leise">Aktuelles wird geladen …</p>
+    <HubLaden v-else-if="laedt" text="Aktuelles wird geladen …" :anzahl="6" />
 
     <template v-else>
       <div v-if="filter !== 'sichtbar'" class="zeile">

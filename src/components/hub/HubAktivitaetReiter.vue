@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Aktivität»: drei Karten, Zeitraum, pro Schüler die letzte Übung; ein Klick öffnet den Verlauf */
+import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -178,7 +179,7 @@ const offen = computed(() => schueler.value.find((s) => s.id === offenId.value) 
 <template>
   <section class="aktivitaet">
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }} <button type="button" class="textknopf" @click="laden()">Nochmals versuchen</button></p>
-    <p v-else-if="laedt" class="leise">Aktivität wird geladen …</p>
+    <HubLaden v-else-if="laedt" text="Aktivität wird geladen …" :anzahl="6" />
     <AppLeer v-else-if="schueler.length === 0" icon="personen" titel="Noch keine Schüler" text="Sobald Schüler in der Klasse sind, siehst du hier, was sie machen." />
 
     <template v-else>

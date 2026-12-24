@@ -4,6 +4,7 @@ const merkStelle = new Map<string, { kindId: string; suche: string }>()
 </script>
 
 <script setup lang="ts">
+import HubLaden from './HubLaden.vue'
 import { tausender } from '../../api/zahlAnzeige'
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -595,7 +596,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
       <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}
     </p>
-    <p v-else-if="laedt" class="leise">Schüler werden geladen …</p>
+    <HubLaden v-else-if="laedt" text="Schüler werden geladen …" :anzahl="6" />
 
     <div v-else-if="schueler.length === 0" class="leer">
       <h2>Noch keine Schüler in dieser Klasse</h2>

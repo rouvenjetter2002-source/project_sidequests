@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Meine Klassen» – Klassen als Kacheln, neue Klasse erstellen, umbenennen, löschen */
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
@@ -257,7 +258,7 @@ async function ohneLoeschen() {
       <AppButton v-if="!laedt && !ladeFehler" text="Neue Klasse" icon="plus" @click="oeffneNeu" />
     </div>
 
-    <p v-if="laedt" class="leise">Klassen werden geladen …</p>
+    <HubLaden v-if="laedt" text="Klassen werden geladen …" art="karten" :anzahl="3" />
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}
