@@ -1,5 +1,5 @@
 /*
-  Thema «Verben und Zeitformen» (Deutsch). Level 1: Personalform, Infinitiv und Präsens (docs/VERBEN-STUFE-1.md). Level 2 steht in verben2.ts, Level 3 in verben3.ts, Level 4 in verben4.ts, Level 5 in verben5.ts, Level 6 in verben6.ts.
+  Thema «Verben und Zeitformen» (Deutsch). Level 1: Personalform, Infinitiv und Präsens (docs/VERBEN-STUFE-1.md). Level 2 steht in verben2.ts, Level 3 in verben3.ts, Level 4 in verben4.ts, Level 5 in verben5.ts, Level 6 in verben6.ts, Level 7 in verben7.ts.
   Jeder Satz ist von Hand geschrieben. Nicht dabei: «sie» ohne Zusammenhang (sie singt, sie singen), die Höflichkeitsform
   und Verben mit zwei möglichen Formen im Präsens (er bäckt, er backt).
 */
@@ -13,6 +13,7 @@ import { habenOderSein, insPerfekt, mitOderOhneGe, partizipTippen } from './verb
 import { gleichesMuster, praesensOderPerfekt, saetzeSortieren, stammformen } from './verben4'
 import { futurBilden, istFutur, plusquamBilden, wasZuerst } from './verben5'
 import { verbTabelle, welcheZeitform, zeitJagd, zeitWechseln } from './verben6'
+import { verbenVerbessern, wasPasst, welcheZeitGemeint, zeitsprung } from './verben7'
 import { sprachAufgaben, type Roh } from './wortarten'
 
 /* ---------- Präsens ---------- */
@@ -593,6 +594,7 @@ const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'verben1-person'
   'verben4-sortieren': saetzeSortieren, 'verben4-perfekt': praesensOderPerfekt, 'verben4-stamm': stammformen, 'verben4-muster': gleichesMuster,
   'verben5-futur': istFutur, 'verben5-bilden': futurBilden, 'verben5-zuerst': wasZuerst, 'verben5-plusquam': plusquamBilden,
   'verben6-welche': welcheZeitform, 'verben6-jagd': zeitJagd, 'verben6-wechseln': zeitWechseln, 'verben6-tabelle': verbTabelle,
+  'verben7-gemeint': welcheZeitGemeint, 'verben7-passt': wasPasst, 'verben7-sprung': zeitsprung, 'verben7-fehler': verbenVerbessern,
 }
 export const VERBEN_VORLAGEN = Object.keys(ERZEUGER)
 export const VERBEN_NAMEN: Record<string, string> = { 'verben1-person': 'Personalform oder Infinitiv?', 'verben1-wer': 'Wer passt zum Verb?', 'verben1-tippen': 'Form im Präsens eintippen', 'verben1-stimmt': 'Welche Form stimmt?',
@@ -601,6 +603,7 @@ export const VERBEN_NAMEN: Record<string, string> = { 'verben1-person': 'Persona
   'verben4-sortieren': 'Sätze sortieren', 'verben4-perfekt': 'Präsens oder Perfekt?', 'verben4-stamm': 'Stammformen ergänzen', 'verben4-muster': 'Gleiches Muster',
   'verben5-futur': 'Ist das Futur?', 'verben5-bilden': 'Futur bilden', 'verben5-zuerst': 'Was geschah zuerst?', 'verben5-plusquam': 'Plusquamperfekt bilden',
   'verben6-welche': 'Welche Zeitform?', 'verben6-jagd': 'Fehlerjagd: Zeitformen', 'verben6-wechseln': 'Zeitform wechseln', 'verben6-tabelle': 'Verbtabelle ergänzen',
+  'verben7-gemeint': 'Welche Zeit ist gemeint?', 'verben7-passt': 'Was passt?', 'verben7-sprung': 'Zeitsprung finden', 'verben7-fehler': 'Fehler verbessern',
 }
 /** Alle Aufgaben einer Vorlage */
 export const verbenAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd5', Number(vorlage[6]) as Aufgabe['stufe'], ERZEUGER[vorlage])

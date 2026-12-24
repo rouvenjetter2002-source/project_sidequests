@@ -27,7 +27,7 @@ export function praeteritum(v: string, p: Person = 2): string {
   return mehrzahl(p) ? `${h}${h.endsWith('e') ? 'n' : 'en'}` : h
 }
 /** Diese Verben bekommen kein «ge». Bei «beten» und «ernten» gehört der Anfang zum Stamm */
-export const ohneGe = (v: string) => /^(be|er|ver|zer|ent)|ieren$/.test(v) && !/^(beissen|bellen|beten|ernten|erben|frieren)$/.test(v)
+export const ohneGe = (v: string) => /^(be|er|ver|zer|ent|umarm|gehör)|ieren$/.test(v) && !/^(beissen|bellen|beten|ernten|erben|frieren)$/.test(v)
 export const partizip = (v: string) => UNREGELMAESSIG.get(v)?.[1] ?? `${ohneGe(v) ? '' : 'ge'}${stammVon(v)}${mitE(v)}t`
 /** So würde ein Kind das Verb regelmässig machen: gehte, rennte */
 const mitTe = (v: string, p: Person) => `${stammVon(v)}${mitE(v)}te${mehrzahl(p) ? 'n' : ''}`
