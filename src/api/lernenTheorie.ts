@@ -9,6 +9,7 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
+import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
 import { aufgeloest, geldSchilder, klammerTerm, MERKSATZ_KLAMMER, packungBild, type PackungBild } from './lernenSek2L3Klammer'
@@ -54,6 +55,8 @@ export type TheorieBild =
   | MurmelBild | KorbBild | StabBild | PackungBild
   /** Figur mit rechten Winkeln und angeschriebenen Seiten */
   | FigurBild
+  /** Quader aus Würfeln */
+  | KoerperBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1102,6 +1105,37 @@ function umfangGarten(h: number): Theorie {
     },
   }
 }
+/** Rauminhalt: eine Kiste, die mit Scheiben aus Würfeln gefüllt wird */
+function kisteFuellen(b: number, h: number): Theorie {
+  const s = b * h, K = (mehr: Parameters<typeof quader>[3] = {}) => quader('n', b, h, mehr), eins = `1 Scheibe: ${b} ⋅ ${h} = ${s}`, alle = `n Scheiben: ${s}n`
+  return {
+    bildText: 'Eine Kiste, die mit Scheiben aus Würfeln gefüllt wird',
+    schritte: [
+      { text: `Diese Kiste ist n lang, ${b} breit und ${h} hoch. Du füllst sie mit Würfeln.`, bild: K({ scheiben: 0 }) },
+      { text: `Du beginnst mit einer Scheibe. Sie ist ${b} breit, ${h} hoch und einen Würfel dick.`, bild: K({ scheiben: 1 }),
+        frage: zahl('Eine Scheibe hat ', s, ' Würfel.', 'Zähle die Würfel am rechten Ende.', 'Ja, Breite ⋅ Höhe.'), geloest: { tafel: [eins] } },
+      { text: 'Dann schiebst du die nächste Scheibe hinein. Jede Scheibe hat gleich viele Würfel.', bild: K({ scheiben: 3 }), tafel: [eins, `3 Scheiben: 3 ⋅ ${s} = ${3 * s}`] },
+      { text: `Die Kiste ist n lang. Es passen also n Scheiben hinein. Das sind ${s}n Würfel.`, bild: K({ hell: true, text: `${s}n` }), tafel: [eins, alle] },
+      { text: 'So viele Würfel passen hinein. Das heisst Rauminhalt.', bild: K({ hell: true, text: `${s}n` }), tafel: [eins, alle, `Rauminhalt: ${s}n`] },
+      { text: 'Jetzt ist die Kiste 5 lang, also n = 5.', bild: K({ n: 5, zahl: true, alle: true }), tafel: [eins, alle],
+        frage: zahl('In die Kiste passen ', 5 * s, ' Würfel.', `Setze 5 für n ein. Es sind 5 Scheiben mit je ${s} Würfeln.`, 'Genau, 5 volle Scheiben.'), geloest: { tafel: [eins, alle, `n = 5: ${s} ⋅ 5 = ${5 * s}`] } },
+    ],
+    merke: MERKSATZ_RAUM,
+    plakat: {
+      bilder: [{ bild: K({ hell: true, text: `${s}n`, term: `Rauminhalt: ${s}n` }) }],
+      schritte: [
+        { text: 'Rechne die Würfel einer Scheibe: Breite ⋅ Höhe.', rechnung: `${b} ⋅ ${h} = ${s}` },
+        { text: `Die Kiste ist n lang. Das sind n Scheiben mit je ${s} Würfeln.`, rechnung: `${s}n` },
+        { text: 'Kennst du die Länge, setzt du sie ein: n = 5.', rechnung: `${s} ⋅ 5 = ${5 * s}` },
+      ],
+      spaeter: [{ text: 'Bei zwei Quadern rechnest du jeden einzeln und zählst zusammen.', rechnung: '6a+4a = 10a' }],
+      fehler: [
+        { nein: `Länge, Breite und Höhe zusammenzählen: n+${b + h}.`, ja: `Beim Rauminhalt rechnest du ⋅: ${s}n.` },
+        { nein: `Die Länge zur Scheibe dazuzählen: n+${s}.`, ja: `Jede der n Scheiben hat ${s} Würfel: ${s}n.` },
+      ],
+    },
+  }
+}
 /** Fläche: Zimmer mit Nische. Ausser bei leicht danach ein Rechteck, bei dem eine Ecke fehlt */
 function flaecheTeile(h: number, s: number, leicht: boolean): Theorie {
   const name = (a: string, b: string): Mehr4 => ({ namen: [[0.5, 0, h / 2, a], [1, s / 2, h - s / 2, b]] }), Z = (mehr: Mehr4 = {}) => anbau('n', h, s, s, mehr)
@@ -1319,6 +1353,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
     'schritt-2': { titel: 'Zusammenzählen oder abziehen?', erarbeiten: 2, bauen: (s) => { const t = s.figur!.theorie!; return flaecheTeile(t.h, t.s, t.leicht) } },
+    'schritt-3': { titel: 'Wie viele Würfel passen hinein?', erarbeiten: 2, bauen: (s) => { const k = s.figur!.raum!; return kisteFuellen(k.b, k.h) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },
