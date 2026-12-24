@@ -32,6 +32,7 @@ import { KOPF_VORLAGEN, kopfrechnen } from './kopfrechnen'
 import { faelleAufgaben, FAELLE_VORLAGEN } from './faelle'
 import { verbenAufgaben, VERBEN_VORLAGEN } from './verben'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
+import { negativAufgaben, NEGATIV_VORLAGEN } from './negativAufgaben'
 import { flaechenAufgaben, FLAECHEN_VORLAGEN } from './flaechenAufgaben'
 import { winkelAufgaben, WINKEL_VORLAGEN } from './winkelAufgaben'
 import type { Aufgabe } from './types'
@@ -43,6 +44,7 @@ const pools: [string, Aufgabe[]][] = [
   ...VERBEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, verbenAufgaben(v)]),
   ...WORTARTEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortartenAufgaben(v)]),
   ...WINKEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, winkelAufgaben(v)]),
+  ...NEGATIV_VORLAGEN.map((v): [string, Aufgabe[]] => [v, negativAufgaben(v)]),
   ...FLAECHEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, flaechenAufgaben(v)]),
   ...[...new Set(bruchDazuAufgaben().map((a) => a.vorlage!))].map((v): [string, Aufgabe[]] => [`${v} (neu)`, bruchDazuAufgaben().filter((a) => a.vorlage === v)]),
   ...GRUND7_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe7(v)]),

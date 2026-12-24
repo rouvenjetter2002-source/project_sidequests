@@ -109,3 +109,4 @@
 20270220_kurs_bereiche.sql
 20270221_quiz_zuletzt_gespielt.sql
 20270222_konto_mehrere_lehrpersonen.sql
+20270223_chat_whiteboard.sql

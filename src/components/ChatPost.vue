@@ -1,18 +1,23 @@
 <script setup lang="ts">
-/* Der Chat zwischen der Lehrperson und einem Schüler. Lehrperson: runder Knopf unten rechts, Leiste am rechten Rand: zuerst die Liste, dann das Gespräch.
+/* Der Chat zwischen der Lehrperson und einem Schüler. Lehrperson: Knopf in der Kopfzeile, Leiste am rechten Rand: zuerst die Liste, dann das Gespräch.
    Schüler: Knopf in der Kopfzeile, Fenster am rechten Rand neben der Aufgabe. Verläufe lädt nur die Datenbank (chat_liste, chat_dialog). */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { chatDialog, chatDownload, chatListe, chatUpload, tafelBlattAnlegen, tafelBlattSpeichern, tagText, uhrzeit, type ChatAnsicht, type Kontakt, type Nachricht } from '../api'
+import { chatDialog, chatDownload, chatListe, chatUpload, neueId, tafelBlaetterLaden, tafelBlattLaden, tagText, uhrzeit, type ChatAnsicht, type Kontakt, type Nachricht, type TafelBlattKurz } from '../api'
 import { chatAktiv, chatAnsicht, chatBild, chatFrage, chatOffen } from '../composables/chat'
 import { figurKarten } from '../assets/design'
 import AppIcon from '../icons/AppIcon.vue'
 import ChatKnopf from './schueler/ChatKnopf.vue'
 import ChatAufgabe from './ChatAufgabe.vue'
 import ChatBild from './ChatBild.vue'
+import type { TafelStart } from './ChatTafel.vue'
 import BruchText from './schueler/BruchText.vue'
 import { gleicheFrage, namenListe } from './chatGleiche'
 import { chatZeit, neuerAbschnitt } from './chatZeit'
+
+/* Das Whiteboard ist gross: erst laden, wenn eines da ist */
+const ChatTafel = defineAsyncComponent(() => import('./ChatTafel.vue'))
+const ChatTafelBild = defineAsyncComponent(() => import('./ChatTafelBild.vue'))
 
 const props = defineProps<{ lehrer?: boolean }>()
 const router = useRouter()
@@ -24,7 +29,6 @@ const SAETZE_NACH_FEHLER = ['Ich verstehe die Frage nicht.', 'Warum ist meine An
 
 const fenster = ref<HTMLDialogElement | null>(null)
 const verlauf = ref<HTMLElement | null>(null)
-const dateiwahl = ref<HTMLInputElement | null>(null)
 const feld = ref<HTMLTextAreaElement | null>(null)
 const offen = ref(false)
 const geladen = ref(false)
@@ -32,7 +36,6 @@ const kontakte = ref<Kontakt[]>([])
 const ziel = ref<Kontakt>()
 const post = ref<Nachricht[]>([])
 const text = ref('')
-const datei = ref<File>()
 const fehler = ref('')
 const wartet = ref(false)
 const mehr = ref(false)
@@ -124,8 +127,9 @@ function reset() {
   anAlle.value = false
   gesendet.value = ''
   gross.value = undefined
+  tafelOffen.value = undefined
+  plusZu()
   loesung.value = new Set()
-  dateiWeg()
   fehler.value = ''
 }
 async function waehlen(c: Kontakt) {
@@ -212,8 +216,12 @@ function geschlossen() {
   planen()
 }
 function esc(e: Event) {
+  /* Esc in einem Fenster des Whiteboards schliesst nur dieses */
+  if ((e.target as Element).closest?.('dialog') !== fenster.value) return
   e.preventDefault()
-  if (gross.value) gross.value = undefined
+  if (plus.value) plusZu()
+  else if (tafelOffen.value) void tafelRef.value?.zu()
+  else if (gross.value) gross.value = undefined
   else if (!wartet.value) zu()
 }
 function verwerfen() {
@@ -269,19 +277,18 @@ function satz(s: string) {
   text.value = s
   void nextTick(() => feld.value?.focus())
 }
-const darfSenden = computed(() => !wartet.value && !erstellt.value && (!!text.value.trim() || !!datei.value))
+const darfSenden = computed(() => !wartet.value && !erstellt.value && !!text.value.trim())
 function senden() {
   if (!darfSenden.value) return
   void aktion(async (c) => {
-    const f = datei.value ?? vorschau.value
-    const inhalt = text.value.trim() || 'Anhang'
+    const inhalt = text.value.trim()
     const andere = anAlle.value ? [...gleiche.value] : []
     const da: string[] = []
     gesendet.value = ''
     /* Zuerst die anderen: Klappt es bei jemandem nicht, wartet dieses Gespräch noch, und ein neuer Versuch geht nur an die, die noch fehlen */
     for (const a of andere) {
       try {
-        await chatDialog(a, { nachricht: inhalt, anhang: f ? await chatUpload(a, f) : undefined, gesehen: a.id ?? undefined })
+        await chatDialog(a, { nachricht: inhalt, gesehen: a.id ?? undefined })
       } catch (e) {
         if (da.length) fehler.value = `${namenListe(da)} ${da.length === 1 ? 'hat' : 'haben'} die Antwort schon. Tippe nochmals auf Senden für die anderen.`
         throw e
@@ -289,14 +296,13 @@ function senden() {
       a.wartet = a.neu = false
       da.push(vorname(a)!)
     }
-    const anhang = f ? await chatUpload(c, f) : undefined
+    const anhang = vorschau.value ? await chatUpload(c, vorschau.value) : undefined
     await laden(c, { nachricht: inhalt, aufgabe: frage.value || undefined, p_ansicht: ansicht.value, anhang, gesehen: letzte.value?.id })
     text.value = ''
     anAlle.value = false
     if (andere.length) gesendet.value = `Gesendet an ${namenListe([c, ...andere].map((a) => vorname(a)!), 4)}.`
     entwuerfe.delete(kennung(c))
     verwerfen()
-    dateiWeg()
     unten()
   })
 }
@@ -306,30 +312,75 @@ function enter(e: KeyboardEvent) {
   e.preventDefault()
   senden()
 }
-function dateiWeg() {
-  datei.value = undefined
-  if (dateiwahl.value) dateiwahl.value.value = ''
-}
-function anhaengen() {
-  const f = dateiwahl.value?.files?.[0]
-  fehler.value = ''
-  if (f && (f.size > 5242880 || !['image/png', 'image/webp', 'image/jpeg', 'application/pdf'].includes(f.type))) {
-    dateiWeg()
-    fehler.value = 'Bitte wähle ein Bild oder PDF bis 5 MB.'
-  } else datei.value = f
-}
 const erledigt = () => aktion((c) => laden(c, { gesehen: letzte.value?.id, fertig: !letzte.value?.erledigt }))
 function loesungUm(id: number) {
   const neu = new Set(loesung.value)
   if (!neu.delete(id)) neu.add(id)
   loesung.value = neu
 }
-function tafel(f: string) {
+
+/* ---------- Whiteboard ---------- */
+/** Gross offen: ein geschicktes Blatt, oder (nur Lehrperson) ein neues mit diesem Anfang */
+const tafelOffen = ref<{ blatt?: string; start?: TafelStart }>()
+const tafelRef = ref<{ zu: () => Promise<void> } | null>(null)
+/** Das Menü hinter «+» der Lehrperson: zuerst die Wahl, dann die Blätter der Klasse */
+const plus = ref<'' | 'wahl' | 'blaetter'>('')
+const plusWurzel = ref<HTMLElement | null>(null)
+const blaetter = ref<TafelBlattKurz[]>()
+function plusZu() {
+  plus.value = ''
+  blaetter.value = undefined
+}
+function plusKnopf() {
+  if (plus.value) plusZu()
+  else plus.value = 'wahl'
+}
+function daneben(e: Event) {
+  if (plus.value && !plusWurzel.value?.contains(e.target as Node)) plusZu()
+}
+const eigenerName = () => `Für ${vorname(ziel.value!)}`.slice(0, 60)
+function neueTafel(start?: Partial<TafelStart>) {
+  plusZu()
+  tafelOffen.value = { start: { name: eigenerName(), hintergrund: 'leer', teile: [], ...start } }
+}
+async function blaetterZeigen() {
+  plus.value = 'blaetter'
+  const c = ziel.value!
+  try {
+    const liste = await tafelBlaetterLaden(c.klasse)
+    if (ziel.value === c && plus.value) blaetter.value = liste
+  } catch {
+    plusZu()
+    fehler.value = 'Die Whiteboards konnten nicht geladen werden.'
+  }
+}
+/** Ein vorhandenes Blatt kommt als eigene Kopie ins Gespräch: Was später auf dem Blatt der Klasse steht, sieht der Schüler nicht */
+function blattNehmen(b: TafelBlattKurz) {
   void aktion(async (c) => {
-    const blatt = await tafelBlattAnlegen(c.klasse, 'Frage aus dem Chat')
-    await tafelBlattSpeichern(blatt.id, { teile: [{ art: 'aufgabe', id: crypto.randomUUID(), frage: f, antworten: [], x: 60, y: 80, breite: 560 }] })
-    await router.push({ path: '/lehrperson/klasse/' + c.klasse + '/whiteboard', query: { blatt: blatt.id } })
+    const voll = await tafelBlattLaden(b.id)
+    if (!voll) throw new Error()
+    neueTafel({ name: `${b.name.slice(0, 57 - vorname(c)!.length)} – ${vorname(c)}`.slice(0, 60), hintergrund: voll.hintergrund, teile: voll.teile })
   })
+}
+/** Die Aufgabe des Schülers liegt so auf dem Whiteboard, wie er sie beim Fragen sah: darauf zeichnen und zurückschicken */
+function frageAufsBlatt(n: Nachricht) {
+  const bild = n.datei && !n.datei.endsWith('.pdf') ? n.datei : undefined
+  const chat = n.ansicht ? { ansicht: n.ansicht } : bild ? { datei: bild } : undefined
+  const breite = !chat ? 560 : n.ansicht && n.ansicht.breite < 700 ? 480 : 860
+  neueTafel({ teile: [{ art: 'aufgabe', id: neueId(), frage: n.frage!, antworten: [], x: 40, y: 80, breite, ...(chat && { chat }) }] })
+}
+function tafelSenden(blatt: string) {
+  void aktion(async (c) => {
+    await laden(c, { nachricht: text.value.trim() || 'Whiteboard', p_tafel: blatt, gesehen: letzte.value?.id })
+    text.value = gesendet.value = ''
+    entwuerfe.delete(kennung(c))
+    tafelOffen.value = undefined
+    unten()
+  })
+}
+function tafelZu(ungesendet: boolean) {
+  tafelOffen.value = undefined
+  if (ungesendet) gesendet.value = 'Nicht gesendet. Du findest es beim «+» unter «Vorhandenes Whiteboard».'
 }
 </script>
 
@@ -344,7 +395,7 @@ function tafel(f: string) {
   <ChatKnopf v-else-if="kontakte.length" :neu="ungelesen" @click="oeffnen" />
 
   <Teleport to="body">
-    <dialog ref="fenster" class="chat" :class="[lehrer ? 'chat--lehrer' : 'chat--seite', { 'chat--weit': gross, 'chat--geht': geht }]" aria-label="Nachrichten" @keydown.stop @keydown.esc="esc" @cancel="esc" @close="geschlossen" @click.self="lehrer && !wartet && zu()">
+    <dialog ref="fenster" class="chat" :class="[lehrer ? 'chat--lehrer' : 'chat--seite', { 'chat--weit': gross, 'chat--tafel': tafelOffen, 'chat--geht': geht }]" aria-label="Nachrichten" @keydown.stop @keydown.esc="esc" @cancel="esc" @close="geschlossen" @pointerdown="daneben" @click.self="lehrer && !wartet && zu()">
       <div class="innen">
         <aside v-if="!ziel">
           <header class="titel">
@@ -402,8 +453,18 @@ function tafel(f: string) {
                       <button type="button" :aria-pressed="!loesung.has(n.id)" @click="loesung.has(n.id) && loesungUm(n.id)">Antwort</button>
                       <button type="button" :aria-pressed="loesung.has(n.id)" @click="loesung.has(n.id) || loesungUm(n.id)">Lösung</button>
                     </span>
-                    <button v-if="lehrer" type="button" class="still" title="Frage aufs Whiteboard" aria-label="Frage aufs Whiteboard" :disabled="wartet" @click="tafel(n.frage)"><AppIcon name="tafel" :size="20" /></button>
+                    <button v-if="lehrer" type="button" class="ruhig" :disabled="wartet" @click="frageAufsBlatt(n)"><AppIcon name="stift" :size="18" /> Aufs Whiteboard</button>
                     <button v-if="n.ansicht || (n.datei && !n.datei.endsWith('.pdf'))" type="button" class="still" title="Gross zeigen" aria-label="Gross zeigen" @click="gross = n"><AppIcon name="vollbild" :size="20" /></button>
+                  </div>
+                </div>
+                <div v-else-if="n.tafel" class="karte glas">
+                  <small>Whiteboard</small>
+                  <p v-if="n.inhalt !== 'Whiteboard'" class="karte__frage karte__frage--lang">{{ n.inhalt }}</p>
+                  <button type="button" class="bild tafel" :aria-label="lehrer ? 'Whiteboard bearbeiten' : 'Whiteboard gross zeigen'" @click="tafelOffen = { blatt: n.tafel }">
+                    <ChatTafelBild :key="`${n.id}-${!!tafelOffen}`" :kontakt="ziel" :blatt="n.tafel" />
+                  </button>
+                  <div class="karte__fuss">
+                    <button type="button" class="ruhig" @click="tafelOffen = { blatt: n.tafel }"><AppIcon :name="lehrer ? 'stift' : 'vollbild'" :size="18" /> {{ lehrer ? 'Weiterzeichnen' : 'Gross ansehen' }}</button>
                   </div>
                 </div>
                 <p v-else class="blase glas">{{ n.inhalt }}</p>
@@ -419,20 +480,34 @@ function tafel(f: string) {
           </div>
 
           <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
-          <p v-if="gesendet && !text" class="gesendet" role="status"><AppIcon name="haken" :size="16" /> {{ gesendet }}</p>
+          <p v-if="gesendet && !text" class="gesendet" role="status"><AppIcon v-if="gesendet.startsWith('Gesendet')" name="haken" :size="16" /> {{ gesendet }}</p>
           <form @submit.prevent="senden">
             <div v-if="zeigeSaetze" class="saetze" :class="{ 'saetze--kind': !lehrer }"><button v-for="s in saetze" :key="s" type="button" class="glas" @click="satz(s)">{{ s }}</button></div>
             <label v-if="gleiche.length" class="auch"><input v-model="anAlle" type="checkbox" :disabled="wartet" /><span>Auch an {{ namenListe(gleiche.map((c) => vorname(c)!)) }} <small>(gleiche Aufgabe)</small></span></label>
-            <button v-if="datei" type="button" class="ruhig anhang" @click="dateiWeg"><span>{{ datei.name }}</span> <AppIcon name="schliessen" :size="16" /></button>
             <div class="eingabe glas">
-              <input ref="dateiwahl" hidden type="file" accept="image/png,image/jpeg,image/webp,application/pdf" @change="anhaengen" />
-              <button type="button" class="still" :disabled="wartet || !!vorschau || erstellt" title="Bild oder PDF bis 5 MB" aria-label="Bild oder PDF anhängen" @click="dateiwahl?.click()"><AppIcon name="plus" :size="22" /></button>
+              <div v-if="lehrer" ref="plusWurzel" class="plus">
+                <button type="button" class="still" :disabled="wartet" title="Whiteboard senden" aria-label="Whiteboard senden" :aria-expanded="!!plus" @click="plusKnopf"><AppIcon name="plus" :size="22" /></button>
+                <div v-if="plus" class="plus__menue">
+                  <template v-if="plus === 'wahl'">
+                    <button type="button" @click="neueTafel()">Neues Whiteboard</button>
+                    <button type="button" @click="blaetterZeigen">Vorhandenes Whiteboard</button>
+                  </template>
+                  <template v-else>
+                    <p v-if="!blaetter?.length">{{ blaetter ? 'Diese Klasse hat noch keine Whiteboards.' : 'Wird geladen …' }}</p>
+                    <button v-for="b in blaetter" :key="b.id" type="button" :disabled="wartet" @click="blattNehmen(b)"><span>{{ b.name }}</span><small>{{ chatZeit(b.geaendertAm) }}</small></button>
+                  </template>
+                </div>
+              </div>
               <textarea ref="feld" v-model="text" rows="1" maxlength="2000" :placeholder="lehrer ? (anAlle && gleiche.length ? `Antwort an ${gleiche.length === 1 ? 'beide' : `alle ${gleiche.length + 1}`} …` : `${letzte?.lehrer === false ? 'Antwort' : 'Nachricht'} an ${vorname(ziel)} …`) : zeigeSaetze ? 'Oder schreibe selbst …' : 'Schreib deine Nachricht …'" aria-label="Nachricht" :disabled="wartet" @keydown.enter="enter" />
               <button class="senden" aria-label="Senden" :disabled="!darfSenden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
             </div>
           </form>
         </main>
 
+        <div v-if="tafelOffen && ziel" class="gross">
+          <ChatTafel ref="tafelRef" :kontakt="ziel" :vorname="vorname(ziel)!" :lehrer="lehrer" :blatt="tafelOffen.blatt" :start="tafelOffen.start" :sendet="wartet" @senden="tafelSenden" @zu="tafelZu" />
+          <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
+        </div>
         <div v-if="gross" class="gross" role="group" aria-label="Aufgabe gross">
           <header class="titel"><h2>{{ gross.ansicht?.thema ?? (istLernschritt(gross) ? 'Lernschritt' : 'Aufgabe') }}<small v-if="gross.ansicht && loesung.has(gross.id)">Lösung</small></h2>
             <button type="button" class="still" aria-label="Zurück zum Gespräch" @click="gross = undefined"><AppIcon name="schliessen" :size="24" /></button></header>
@@ -449,6 +524,7 @@ function tafel(f: string) {
 .chat[open] { animation: herein 0.38s var(--chat-bewegung); }
 .chat--seite { --chat-platz: var(--chat-breite-seite); }
 .chat--weit { width: min(var(--chat-breite-gross), calc(100vw - 2 * var(--chat-abstand))); }
+.chat--tafel { width: calc(100vw - 2 * var(--chat-abstand)); }
 .chat::backdrop { background: var(--chat-schleier); animation: auf 0.3s ease; }
 .chat--geht[open] { transform: translateX(40px); opacity: 0; transition: transform 0.2s ease-in, opacity 0.2s ease-in; animation: none; }
 .chat--geht::backdrop { opacity: 0; transition: opacity 0.2s ease-in; }
@@ -515,6 +591,7 @@ article.neu { animation: steigt 0.36s var(--chat-bewegung); }
 .karte__kopf p { flex: 1; padding-block: var(--abstand-2); }
 .bild { display: block; width: 100%; padding: 0; border-radius: 10px; text-align: left; }
 button.bild { cursor: zoom-in; }
+button.tafel { margin-top: 6px; cursor: pointer; }
 /* Vor dem Senden reicht der Anfang: am Handy würde die hohe Aufgabe sonst den ganzen Chat füllen. Gesendet wird sie ganz */
 .karte--neu .bild { max-height: 230px; overflow: hidden; mask-image: linear-gradient(#000 190px, transparent 230px); }
 .frage { padding: var(--abstand-3); border-radius: 10px; background: var(--chat-feld); font-weight: var(--gewicht-halbfett); white-space: pre-line; }
@@ -533,10 +610,16 @@ form { flex: none; padding-top: var(--abstand-2); }
 .auch input:checked { border-color: transparent; background: var(--chat-senden); }
 .auch input:checked::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--chat-senden-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-2); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
-.anhang { max-width: 100%; margin-bottom: var(--abstand-3); }
-.anhang span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .eingabe { display: flex; align-items: flex-end; gap: var(--abstand-1); padding: 7px; border-radius: 10px; }
+.eingabe > textarea:first-child { padding-left: var(--abstand-3); }
 .eingabe:focus-within::after { padding: 2px; background: var(--chat-senden); }
+.plus { position: relative; flex: none; }
+.plus__menue { position: absolute; bottom: calc(100% + 16px); left: -7px; z-index: 2; width: 340px; max-height: 340px; overflow-y: auto; padding: 6px; border-radius: 10px; background: var(--chat-feld); box-shadow: var(--chat-schatten); animation: steigt 0.2s var(--chat-bewegung); }
+.plus__menue button { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); width: 100%; min-height: 46px; padding: 0 var(--abstand-3); border-radius: 10px; font-weight: var(--gewicht-halbfett); text-align: left; }
+.plus__menue button:hover { background: var(--chat-flaeche); }
+.plus__menue span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plus__menue small { flex: none; }
+.plus__menue p { padding: var(--abstand-3); color: var(--chat-leise); }
 textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 10px 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 24px; resize: none; field-sizing: content; }
 .senden { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; background: var(--chat-senden); color: var(--chat-senden-text); box-shadow: var(--chat-senden-schatten); transition: opacity 0.2s; }
 .fehler { padding: var(--abstand-2); color: var(--farbe-warn); font-size: var(--text-klein); }
@@ -553,7 +636,7 @@ textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 
 }
 
 @media (max-width: 860px) {
-  .chat { --chat-platz: 100vw; inset: 0; width: 100vw; height: 100dvh; border-radius: 0; }
+  .chat, .chat--tafel { --chat-platz: 100vw; inset: 0; width: 100vw; height: 100dvh; border-radius: 0; }
   aside, main, .gross { padding: calc(var(--abstand-3) + env(safe-area-inset-top, 0px)) var(--abstand-3) calc(var(--abstand-3) + env(safe-area-inset-bottom, 0px)); }
   .innen::after { display: none; }
   header { gap: var(--abstand-2); }
