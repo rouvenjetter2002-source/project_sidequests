@@ -138,6 +138,12 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w7-kreise', stufe: 7, name: 'Mit Umkreis, Inkreis und Thaleskreis arbeiten', vorlagen: ['winkel7-kreismitte', 'winkel7-thales', /* früher */ 'umkreis-inkreis', 'thaleskreis'] },
 ]
 
+/* Thema «Negative Zahlen» (Mathe, docs/STUFENPLAN-NEGATIVE-ZAHLEN.md). Die weiteren Level kommen einzeln dazu */
+export const LERNZIELE_NEGATIV: Lernziel[] = [
+  { id: 'nz1-alltag', stufe: 1, name: 'Negative Zahlen im Alltag verstehen und darstellen', vorlagen: ['negativ1-thermometer', 'negativ1-null'] },
+  { id: 'nz1-strahl', stufe: 1, name: 'Negative Zahlen auf dem Zahlenstrahl ablesen und eintragen', vorlagen: ['negativ1-haengen', 'negativ1-frosch'] },
+]
+
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */
 export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl1-umfang', stufe: 1, name: 'Den Umfang als Weg rund um eine Figur bestimmen', vorlagen: ['flaechen1-rand', 'flaechen1-gehege'] },
@@ -242,7 +248,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
 
 /** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
