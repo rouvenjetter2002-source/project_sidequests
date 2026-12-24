@@ -63,7 +63,7 @@ export const LEKTIONEN: Lektion[] = [
     leicht: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln'],
     mittel: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
     schwer: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
-  }, '2. Sek'), inArbeit: true },
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
