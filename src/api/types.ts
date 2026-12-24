@@ -1487,6 +1487,8 @@ export interface AufgabenTyp {
   proSchwierigkeit: [number, number, number]
   stufe: Stufe
   fachId: Id
+  /** Name des Kurses, zum Beispiel «Mathe» */
+  fachName: string
   themaId: Id
   themaName: string
   /** Noch keinem Level zugeordnet: kommt nicht im Solo-Modus, nur auf der Testseite und in Lektionen */
