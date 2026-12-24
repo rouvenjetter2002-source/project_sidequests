@@ -12,6 +12,8 @@ export interface QuizAnsicht {
   modus: 'frage' | 'schauen' | 'loesung'
   /** Auswahl: die abgegebene Antwort (bei der Lösung: ohne Angabe die richtige) */
   gewaehlt?: number
+  /** Lehrer-Hub: Eingaben und Markierungen eines Schülers statt der richtigen Lösung */
+  stand?: Record<string, unknown>
 }
 /** Auswahl: Nummer der Antwort (die Datenbank prüft sie). Sonst: ob es stimmt (geprüft wie bei Sidequests). */
 export interface QuizAbgabe { antwort: number | boolean; text: string }

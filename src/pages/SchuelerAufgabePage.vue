@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, zielName, zielVonAufgabe, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -255,7 +255,7 @@ const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
 /** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
 /* Vertiefen: Die Zusammenfassung (Lernplakat) zum Lernziel steht neben der Aufgabe. Bei Sidequests gibt es vorerst keine. */
-const plakatZiel = computed(() => { if (!vertiefen.value || phase.value === 'ende') return undefined; const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
+const plakatZiel = computed(() => { if (!vertiefen.value || phase.value === 'ende') return undefined; const id = aufgabe.value ? zielVonAufgabe(aufgabe.value, nurLernziele.value) : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
 const plakatOffen = ref(false)
 const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))
 const zeigtErklaerung = computed(() => !!aufgabe.value && (mitmachErklaerung.value || hatErklaerung(aufgabe.value.themaId)))
@@ -447,7 +447,7 @@ const hinweisWarnung = ref(false)
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
 const vorschau = computed(() => route.meta.vorschau === true || !!props.quiz)
 interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
-const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
+const quizDaten = (q: QuizAnsicht): VorschauDaten => ({ aufgabe: q.aufgabe, fachName: '', themaName: '', farbe: 'mathe', stand: q.stand ? q.stand : q.modus === 'loesung' ? { ...loesungStand(q.aufgabe), ...(q.gewaehlt === undefined ? {} : { gewaehlt: q.gewaehlt }) } : undefined })
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -480,8 +480,8 @@ const vertiefen = computed(() => route.query.vertiefen === '1')
 /** Vertiefen: Überschrift mit dem Lernziel der Aufgabe, die gerade dran ist */
 const vertiefenZiel = computed(() => {
   if (!vertiefen.value || !aufgabe.value) return ''
-  const z = lernzielVon(aufgabe.value.vorlage)
-  return z ? (ICH_KANN[z.id] ?? z.name) : ''
+  const id = zielVonAufgabe(aufgabe.value, nurLernziele.value)
+  return id ? (ICH_KANN[id] ?? zielName(id) ?? '') : ''
 })
 const vertiefenNiveau = computed(() => (['leicht', 'mittel', 'schwer'] as const).find((n) => n === route.query.niveau) ?? 'mittel')
 const zurueckZurLektion = computed(() => {
@@ -2777,7 +2777,9 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); }
 
 /* Färbe-Aufgabe */
-.eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+/* Kein Flex: Sonst wird das Feld zu niedrig und die Hölzchen ragen hinaus */
+.eingabe--legen { display: block; margin-top: 4px; }
+.eingabe--legen > * + * { margin-top: 14px; }
 .wahl-folge { margin: 16px auto 14px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: transparent; border: 2px dashed var(--aufg-gold-rand); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }

@@ -5,7 +5,7 @@ import { leitStation, type Theorie, type TheorieBild } from './lernenTheorie'
 import { rechnungenStimmen } from './rechnungTest'
 import { termGleich } from './termPruefen'
 
-const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen']
+const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen']
 /* Neue Lektion? Hier eintragen, dann prüft der Test sie mit */
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const alle = (id: string, n: (typeof NIVEAUS)[number], platz: number) => lektionSchritte(id, n, 'klasse-t', 1, platz, 't', lektionSeedsFuerPlatz(id, n, 't', platz))

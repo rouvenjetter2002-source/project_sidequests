@@ -24,7 +24,7 @@ const reihe = computed(() => {
   <p v-else-if="bild.art === 'umdrehen'" class="ud">
     <span v-for="(w, i) in (bild.satz?.[0] ?? '').split(' ').filter(Boolean)" :key="`v${i}`">{{ w }}</span>
     <span class="ud__karte" :class="{ 'ud__karte--um': fertig, 'ud__karte--nomen': bild.zurNomen, [`ud__karte--art${bild.wortart}`]: bild.wortart !== undefined, [`ud__karte--von${bild.vonArt}`]: bild.vonArt !== undefined }"><b class="ud__vorn" :aria-hidden="fertig">{{ bild.vorn }}</b><b class="ud__hinten" :aria-hidden="!fertig">{{ bild.hinten }}</b></span>
-    <span v-for="(w, i) in (bild.satz?.[1] ?? '').split(' ').filter(Boolean)" :key="`n${i}`">{{ w }}</span>
+    <span v-for="(w, i) in (bild.satz?.[1] ?? '').split(' ').filter(Boolean)" :key="`n${i}`" :class="{ ud__fest: bild.rahmen && w.endsWith('.') }">{{ w }}</span>
   </p>
   <p v-else-if="bild.art === 'bruecke'" class="br" :class="{ 'br--fertig': fertig, 'br--falsch': bild.falsch && fertig, 'br--satz': bild.links && bild.rechts }">
     <span v-if="bild.links" class="br__teil" :class="{ 'br__offen': bild.gleitet === 'links' }">{{ bild.links }}</span>
@@ -68,7 +68,10 @@ const reihe = computed(() => {
 .ud .ud__karte--art2 b { background: var(--wort-adjektiv); }
 .ud .ud__karte--art3 b { background: var(--wort-pronomen); }
 .ud .ud__karte--art5 b { background: var(--wort-partikel); }
+.ud .ud__karte--art10 b { background: var(--verb-personalform); }
+.ud .ud__karte--art13 b { background: var(--zeit-praeteritum); }
 .ud .ud__karte--von4 .ud__vorn { box-sizing: border-box; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
+.ud__fest { box-sizing: border-box; display: flex; align-items: center; min-height: 54px; padding: 0 var(--abstand-4); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }
 .ud .ud__karte--von1 .ud__vorn { background: var(--wort-verb); }
 .ud .ud__karte--von2 .ud__vorn { background: var(--wort-adjektiv); }

@@ -166,6 +166,14 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
   { id: 'wa7-begruenden', stufe: 7, name: 'Wortarten begründen', vorlagen: ['wortarten7-unsinn', 'wortarten7-raetsel'] },
 ]
 
+/* Thema «Verben und Zeitformen» (Deutsch, docs/STUFENPLAN-VERBEN.md) */
+export const LERNZIELE_VERBEN: Lernziel[] = [
+  { id: 've1-form', stufe: 1, name: 'Personalform und Infinitiv unterscheiden', vorlagen: ['verben1-person', 'verben1-wer'] },
+  { id: 've1-praesens', stufe: 1, name: 'Das Präsens bilden', vorlagen: ['verben1-tippen', 'verben1-stimmt'] },
+  { id: 've2-erkennen', stufe: 2, name: 'Das Präteritum erkennen', vorlagen: ['verben2-sortieren', 'verben2-finden'] },
+  { id: 've2-bilden', stufe: 2, name: 'Das Präteritum bilden', vorlagen: ['verben2-tippen', 'verben2-geschichte'] },
+]
+
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
 export const LERNZIELE_FAELLE: Lernziel[] = [
   { id: 'fa1-artikel', stufe: 1, name: 'Den richtigen Artikel kennen', vorlagen: ['faelle1-artikel', 'faelle1-zusammen'] },
@@ -216,7 +224,26 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+
+/** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
+    Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
+interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
+const TEILZIELE: Teilziel[] = [
+  { id: 'tv-6-5-fibonacci', eltern: 'tv-6-5', name: 'Die Fibonacci-Folge weiterführen und fehlende Zahlen finden', passt: (v, s) => v === 'folgen-fibonacci' || (v === 'folgen-pruefen' && s === 1) },
+  { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },
+  { id: 'tv-6-5-regeln', eltern: 'tv-6-5', name: 'Erkennen, nach welcher Regel eine Folge wächst', passt: (v) => v === 'folgen-unterscheiden' },
+]
+type AufgabeArt = { vorlage?: string; schwierigkeit?: number }
+/** Gehört die Aufgabe zu diesem Lernziel oder Teilziel? */
+export function gehoertZu(a: AufgabeArt, zielId: string): boolean {
+  const t = TEILZIELE.find((x) => x.id === zielId)
+  return lernzielVon(a.vorlage)?.id === (t?.eltern ?? zielId) && (!t || t.passt(a.vorlage, a.schwierigkeit))
+}
+/** Das passende dieser Ziele (in «Vertiefen»: die Ziele der Lektion), sonst das ganze Lernziel */
+export function zielVonAufgabe(a: AufgabeArt, ziele: string[] = []): string | undefined { return ziele.find((z) => gehoertZu(a, z)) ?? lernzielVon(a.vorlage)?.id }
+export const zielName = (id: string): string | undefined => (LERNZIELE.find((z) => z.id === id) ?? TEILZIELE.find((z) => z.id === id))?.name
+export const zielHatVorlagen = (id: string): boolean => TEILZIELE.some((z) => z.id === id) || (LERNZIELE.find((z) => z.id === id)?.vorlagen.length ?? 0) > 0
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {

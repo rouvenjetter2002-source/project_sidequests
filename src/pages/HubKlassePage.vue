@@ -20,6 +20,7 @@ const route = useRoute()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
 
 const klasse = ref<HubKlasse | null>(null)
+const werkzeuge = ref<InstanceType<typeof HubKlassenwerkzeuge> | null>(null)
 const laedt = ref(true)
 const fehler = ref('')
 
@@ -116,7 +117,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
           </p>
         </div>
         <div class="kopf__einladen">
-          <HubKlassenwerkzeuge :key="klasse.id" :klasse="klasse" />
+          <HubKlassenwerkzeuge ref="werkzeuge" :key="klasse.id" :klasse="klasse" />
           <HubEinladen :klasse="klasse" />
         </div>
       </div>
@@ -124,7 +125,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" @geaendert="(n) => klasse && (klasse.anzahlSchueler = n)" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
       <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
-      <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
+      <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" @whiteboard="werkzeuge?.blattOeffnen($event)" />
       <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
       <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
       <HubRangliste v-else :klasse="klasse" />

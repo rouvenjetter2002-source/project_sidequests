@@ -30,7 +30,13 @@ const mitKlassenliste = computed(() => werkzeug.value === 'gruppen' || werkzeug.
 const beamer = ref(false)
 
 // Alte Lesezeichen öffnen dasselbe Fenster wie der Knopf in der Klasse.
-const startblatt = route.meta.reiter === 'whiteboard' && typeof route.query.blatt === 'string' ? route.query.blatt : ''
+const startblatt = ref(route.meta.reiter === 'whiteboard' && typeof route.query.blatt === 'string' ? route.query.blatt : '')
+/** Aus einem anderen Bereich der Klasse direkt ein Blatt öffnen */
+function blattOeffnen(id: string) {
+  startblatt.value = id
+  direktOeffnen('whiteboard')
+}
+defineExpose({ blattOeffnen })
 onMounted(() => {
   const ziel = route.meta.reiter
   if (ziel === 'whiteboard' || ziel === 'aktuelles') {
@@ -228,7 +234,7 @@ function loeschen(id: string) {
         </div>
       </div>
       <KeepAlive>
-        <HubWhiteboardReiter v-if="werkzeug === 'whiteboard'" :klasse="klasse" :startblatt="startblatt" />
+        <HubWhiteboardReiter v-if="werkzeug === 'whiteboard'" :key="startblatt" :klasse="klasse" :startblatt="startblatt" />
         <HubBeamerReiter v-else-if="werkzeug === 'beamer'" @oeffnen="dialog?.close()" />
         <HubAktuellesReiter v-else-if="werkzeug === 'aktuelles'" :klasse="klasse" />
       </KeepAlive>

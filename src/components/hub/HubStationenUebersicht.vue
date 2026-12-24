@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /* Für die Lehrperson: Wer hat in der Lektion wo geübt oder die Lösung gesehen?
    Pro Kind eine Zeile (Schritte 1 bis 4); ein Klick zeigt die einzelnen Stationen. */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import AppPillGroup from '../ui/AppPillGroup.vue'
+import AppSelect from '../ui/AppSelect.vue'
+import type { Niveau } from '../../api/types'
 import { lektionSchritte } from '../../api/lektionSchritte'
 import type { HubSchueler } from '../../api/hubSchueler'
 import type { LernenZeile } from '../../api/hubLernen'
@@ -14,15 +17,16 @@ const LEKTIONEN = [
   { id: 'm6-3-summen-klammern', name: 'Terme umformen' },
   { id: 'm6-6-rechtecke-zahlentricks', name: 'Rechtecke und Zahlentricks' },
   { id: 'm6-7-folgen-darstellen', name: 'Folgen darstellen (2. Sek)' },
+  { id: 'm6-8-besondere-folgen', name: 'Besondere Folgen (2. Sek)' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
-const lektionName = computed(() => LEKTIONEN.find((l) => l.id === lektion.value)?.name ?? '')
 const NIVEAUS = [{ id: 'leicht', name: 'Leicht' }, { id: 'mittel', name: 'Mittel' }, { id: 'schwer', name: 'Schwer' }] as const
-const niveau = ref<(typeof NIVEAUS)[number]['id']>('mittel')
+const niveau = ref('mittel')
 const offen = ref<string | null>(null)
+watch([lektion, niveau], () => { offen.value = null })
 
 /** Schritte mit ihren Stationen (Namen aus der Lektion selbst) */
-const schritte = computed(() => lektionSchritte(lektion.value, niveau.value, 'uebersicht', 1, undefined, undefined, {}).map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.filter((st) => !st.theorie).map((st) => ({ id: st.id, titel: st.titel })) })))
+const schritte = computed(() => lektionSchritte(lektion.value, niveau.value as Niveau, 'uebersicht', 1, undefined, undefined, {}).map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.filter((st) => !st.theorie).map((st) => ({ id: st.id, titel: st.titel })) })))
 const zeileVon = (kindId: string) => props.lernen.find((z) => z.schuelerId === kindId && z.lektion === lektion.value && z.niveau === niveau.value)
 
 interface Zusammen { fertig: number; gesamt: number; schwer: number; ueben: number }
@@ -46,14 +50,10 @@ const umschalten = (id: string) => { offen.value = offen.value === id ? null : i
 </script>
 
 <template>
-  <section class="su" aria-labelledby="su-titel">
-    <h3 id="su-titel" class="su__titel">{{ lektionName }}: Stationen, Lösungen und Übungen</h3>
-    <p class="su__hilfe">Pro Kind und Schritt: wie viele Stationen fertig sind, wo die Lösung gesehen wurde («schwierig») und wie oft das Kind mit neuen Zahlen geübt hat. Ein Klick auf den Namen zeigt die einzelnen Stationen.</p>
-    <div class="su__niveau" role="group" aria-label="Lektion wählen">
-      <button v-for="l in LEKTIONEN" :key="l.id" type="button" class="su__knopf" :class="{ 'su__knopf--an': lektion === l.id }" :aria-pressed="lektion === l.id" @click="lektion = l.id; offen = null">{{ l.name }}</button>
-    </div>
-    <div class="su__niveau" role="group" aria-label="Niveau wählen">
-      <button v-for="n in NIVEAUS" :key="n.id" type="button" class="su__knopf" :class="{ 'su__knopf--an': niveau === n.id }" :aria-pressed="niveau === n.id" @click="niveau = n.id">{{ n.name }}</button>
+  <section class="su" aria-label="Stationen der Lektion">
+    <div class="su__wahl">
+      <AppSelect v-model="lektion" label="Lektion" :optionen="LEKTIONEN.map((l) => ({ wert: l.id, label: l.name }))" />
+      <AppPillGroup v-model="niveau" :optionen="NIVEAUS.map((n) => ({ id: n.id, label: n.name }))" label="Niveau wählen" />
     </div>
     <p v-if="kinderMitDaten === 0" class="su__leer">In diesem Niveau hat noch kein Kind eine Station gemacht.</p>
     <div v-else class="su__scroll">
@@ -102,21 +102,9 @@ const umschalten = (id: string) => { offen.value = offen.value === id ? null : i
 </template>
 
 <style scoped>
-.su { margin-top: var(--abstand-6); display: grid; gap: var(--abstand-3); }
-.su__titel { margin: 0; font-size: var(--text-gross); }
-.su__hilfe, .su__leer { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-klein); }
-.su__niveau { display: flex; gap: var(--abstand-2); flex-wrap: wrap; }
-.su__knopf { padding: var(--abstand-1) var(--abstand-3);    color: var(--farbe-text); cursor: pointer; font: inherit;
-  border: 0;
-  border-radius: var(--hub-knopf-radius);
-  background: var(--hub-knopf-ruhig);
-  box-shadow: var(--hub-knopf-ruhig-schatten);
-}
-.su__knopf--an {  font-weight: var(--gewicht-halbfett);
-  background: var(--hub-knopf-flaeche);
-  box-shadow: var(--hub-knopf-schatten);
-  color: var(--hub-knopf-text);
-}
+.su { display: grid; gap: var(--abstand-3); }
+.su__wahl { display: flex; flex-wrap: wrap; align-items: end; gap: var(--abstand-3); }
+.su__leer { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-klein); }
 .su__scroll { overflow-x: auto; }
 .su__tabelle { border-collapse: collapse; width: 100%; font-size: var(--text-klein); }
 .su__tabelle th, .su__tabelle td { text-align: left; padding: var(--abstand-2); border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft); vertical-align: top; }
