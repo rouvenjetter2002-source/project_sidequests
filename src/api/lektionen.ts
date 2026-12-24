@@ -64,11 +64,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
     schwer: ['tv-6-5-fibonacci', 'tv-6-5-treppen', 'tv-6-5-regeln', 'tv-7-3'],
   }, '2. Sek') },
-  /* Schritt 4 kommt noch */
+  /* Fertig gebaut: Die Lehrperson entscheidet, wann die Kinder sie sehen */
   { ...lektion('m6-9-mehrere-buchstaben', 'Terme mit mehreren Buchstaben', 'Du rechnest Terme in der richtigen Reihenfolge aus und lernst Terme mit zwei Buchstaben kennen.', {
     leicht: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen'],
-    mittel: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen'],
-    schwer: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen'],
+    mittel: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
+    schwer: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
   }, '2. Sek'), inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
@@ -87,7 +87,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-6-rechtecke-zahlentricks': [3, 4, 4],
   'm6-7-folgen-darstellen': [3, 4, 4],
   'm6-8-besondere-folgen': [3, 4, 4],
-  'm6-9-mehrere-buchstaben': [3, 3, 3],
+  'm6-9-mehrere-buchstaben': [3, 4, 4],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
