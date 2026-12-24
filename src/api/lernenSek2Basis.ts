@@ -20,6 +20,8 @@ export function reihe(r: Zufall, niveau: Niveau, meide: number[] = []): TabReihe
   const k = r.wahl(ohne(ZUWACHS[VON[niveau]], meide))
   return { k, s: r.wahl(ohne([[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 5, 6, 7, 8, 9]][VON[niveau]], [k])) }
 }
+/** Typische falsche Zahlen mit ihrem Tipp. Kommt eine Zahl zweimal vor, zählt der erste Tipp */
+export const fallen = (richtig: number, l: [number, string][]): Record<number, string> => Object.fromEntries(l.filter(([z]) => z !== richtig && z > 0).reverse())
 export interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'tabelle' | 'sprung'> }
 
 /** Strahl mit Figurnummern: Ein Punkt springt von Figur zu Figur. Liegen zwei Orte nicht nebeneinander, ist die Linie dazwischen gestrichelt */

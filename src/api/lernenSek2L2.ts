@@ -1,15 +1,16 @@
-/* 2. Sek, Lektion 2 «Besondere Folgen». Schritt 1: Fibonacci-Folge. Jede Zahl ist die Summe der zwei Zahlen davor. Alle Zahlen hängen vom Kind ab. */
+/* 2. Sek, Lektion 2 «Besondere Folgen». Schritt 1: Fibonacci-Folge (Schritt 2 steht in lernenSek2L2Treppe.ts). Jede Zahl ist die Summe der zwei Zahlen davor. Alle Zahlen hängen vom Kind ab. */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
-import { NAMEN, VON, type Niveau, type Zufall } from './lernenSek2Basis'
+import { fallen, NAMEN, VON, type Niveau, type Zufall } from './lernenSek2Basis'
+import { kontrolleTreppen, MERKE_2, STATIONEN_2, ZIEL_TREPPEN, type StufenBild } from './lernenSek2L2Treppe'
 
 /** Türme aus Kästchen nebeneinander, darunter ihre Höhe. platz: so viele Türme haben Platz, max: so viele Kästchen nach oben */
 export interface TurmBild { art: 'tuerme'; hoehen: number[]; platz: number; max: number; /** Dieser Turm (ab 0 gezählt) steht aus den zwei Türmen davor zusammengesetzt da */ stapel?: number }
 /** Zahlenkarten in einer Zeile. namen stehen über den Karten */
 export interface KartenBild { art: 'karten'; zahlen: (number | '?')[]; namen?: string[]; hell?: number }
 export interface TreppenBild { art: 'treppe'; stufen: number }
-export type FolgeBilder = TurmBild | KartenBild | TreppenBild
+export type FolgeBilder = TurmBild | KartenBild | TreppenBild | StufenBild
 
 interface Grund extends StandSchritt {
   /** Neues Bild: Diese Sätze stehen dann statt der Einleitung darüber */
@@ -30,9 +31,19 @@ export type FolgeAufgabe = Grund & (
   | { art: 'wege'; stufen: number }
   | { art: 'wahl'; antworten: string[]; richtig: number; tipps: string[] }
   | { art: 'satz'; muster: string }
+  /** Die nächste Reihe der Treppe legen: richtig = so viele Kästchen, felder = so viele haben Platz */
+  | { art: 'legen'; felder: number; richtig: number }
+  /** Die zweite Treppe drehen und an die erste ziehen */
+  | { art: 'anlegen' }
+  /** Mehrere Zahlen in einen Satz schreiben (teile: Text vor, zwischen und nach den Feldern). tausch: Die ersten zwei Zahlen dürfen vertauscht sein */
+  | { art: 'zahlen'; teile: string[]; richtig: number[]; fallen: Record<number, string>[]; tausch?: boolean }
+  /** Term mit n; fallen: typische falsche Terme */
+  | { art: 'term'; vor: string; nach: string; richtig: string; fallen: [string, string][] }
+  /** Eine Treppe grösser und kleiner ziehen, bis sie genau «vorrat» Kästchen braucht. max: so viele Reihen gehen */
+  | { art: 'bauen'; vorrat: number; max: number }
 )
 export interface Folge { rede: string; bildText: string; aufgaben: FolgeAufgabe[]; lob: string }
-interface Plan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Folge }
+export interface Plan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Folge }
 
 export const START_MAX = 12
 /** Folge, bei der jede Zahl die Summe der zwei Zahlen davor ist */
@@ -52,7 +63,6 @@ export function wegeUeber(stufen: number): string[] {
 const REGEL = 'Jede Zahl ist die Summe der zwei Zahlen davor.'
 const NICHT_GLEICH = 'Hier kommt nicht immer gleich viel dazu. Welche zwei Zahlen stehen direkt davor?'
 const DOPPELT = 'Du hast die letzte Zahl verdoppelt. Nimm die zwei Zahlen direkt davor.'
-const fallen = (richtig: number, l: [number, string][]): Record<number, string> => Object.fromEntries(l.filter(([z]) => z !== richtig && z > 0).reverse())
 /** Falsche Zahlen für die nächste Zahl der Folge w (ohne die gesuchte) */
 const weiterFallen = (w: number[]): [number, string][] => { const [x, y] = w.slice(-2); return [[y + (y - x), NICHT_GLEICH], [2 * y, DOPPELT], [y + 1, NICHT_GLEICH]] }
 const paare = (a: [number, number], b: [number, number], passt: (a: number, b: number) => boolean): [number, number][] => {
@@ -201,6 +211,7 @@ export function besondereNiveau(niveau: Niveau, kind: string, seeds: Seeds = {})
   return [
     { id: 'schritt-1', lernziel: ZIEL_FIBO, titel: 'Fibonacci-Folge', stationen: stationen(STATIONEN_1, ZIEL_FIBO),
       zusammenfassung: [REGEL, niveau === 'leicht' ? 'Zwei Startzahlen legen die ganze Folge fest.' : 'Fehlt eine Zahl weiter vorne, rechnest du mit − zurück.'] },
+    { id: 'schritt-2', lernziel: ZIEL_TREPPEN, titel: 'Treppen', stationen: stationen(STATIONEN_2, ZIEL_TREPPEN), zusammenfassung: MERKE_2(niveau) },
   ]
 }
 
@@ -217,14 +228,15 @@ export function kontrolleBesondere(niveau: Niveau, kind: string, samen = 1, plat
     zahl(`${REGEL} Die Folge beginnt so: ${anfang} Wie heisst die fünfte Zahl?`, w[4], ['Welche zwei Zahlen stehen direkt davor?', 'Zähle die letzten zwei Zahlen zusammen.', `Rechne ${w[2]} + ${w[3]}.`], weiterFallen(w.slice(0, 4))),
     zahl(`Die Folge ${anfang} geht nach der gleichen Regel weiter. Wie heisst die ${n}. Zahl?`, w[n - 1], ['Wie viele Zahlen fehlen noch bis dorthin?', 'Zähle Schritt für Schritt immer die letzten zwei Zahlen zusammen.', 'Schreibe zuerst die fünfte Zahl auf und rechne von dort weiter.'], [[w[n - 2], 'Rechne noch einen Schritt weiter.'], [w[n], 'Das ist ein Schritt zu viel.']]),
   ] }
-  if (niveau === 'leicht') return [k1]
+  const treppen = kontrolleTreppen(niveau, wurzel, samen, platz ?? 0)
+  if (niveau === 'leicht') return [k1, ...treppen]
   const v = fibo(c, d, 5), schwer = niveau === 'schwer'
   const k2: KontrollAufgabe = { id: 'k2', station: 'fi2', lernziel: ZIEL_FIBO, titel: 'Lücken füllen', teile: [
     zahl(schwer ? `${REGEL} Zwei Zahlen fehlen: __, __, ${v[2]}, ${v[3]}, ${v[4]}. Wie heisst die zweite Zahl?` : `${REGEL} Welche Zahl fehlt? ${v[0]}, __, ${v[2]}, ${v[3]}`, v[1], ['Welche zwei Zahlen kommen nach der Lücke?', 'Ziehe von der grösseren dieser zwei Zahlen die kleinere ab.', `Rechne ${v[3]} − ${v[2]}.`], [[v[2] + v[3], 'Die Zahl muss kleiner sein. Rechne mit −.'], [2 * v[2] - v[3], 'Hier kommt nicht immer gleich viel dazu.']]),
     schwer ? zahl(`${REGEL} Wie heisst die erste Zahl dieser Folge: __, __, ${v[2]}, ${v[3]}, ${v[4]}?`, v[0], ['Du kennst jetzt auch die zweite Zahl.', 'Ziehe die zweite Zahl von der dritten ab.', `Die dritte Zahl ist ${v[2]}.`], [[v[2], 'Das ist die dritte Zahl.'], [v[1], 'Das ist die zweite Zahl. Gesucht ist die erste.']])
       : zahl(`${REGEL} In dieser Folge fehlt die erste Zahl: __, ${w[1]}, ${w[2]}, ${w[3]}. Wie heisst sie?`, w[0], ['Welche zwei Zahlen kommen nach der Lücke?', 'Die erste und die zweite Zahl ergeben zusammen die dritte.', `Rechne ${w[2]} − ${w[1]}.`], [[w[1] + w[2], 'Die Zahl muss kleiner sein. Rechne mit −.'], [2 * w[1] - w[2], 'Hier kommt nicht immer gleich viel dazu.']]),
   ] }
-  return [k1, k2]
+  return [k1, k2, ...treppen]
 }
 
 /* Jeder Platz in der Klasse bekommt pro Station eine eigene Aufgabe (wie in den anderen Lektionen) */

@@ -9,7 +9,7 @@ import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 import UmformErklaerungBild from './UmformErklaerungBild.vue'
 import RechteckErklaerungBild from './RechteckErklaerungBild.vue'
 import FolgeBild from './FolgeBild.vue'
-import type { TurmBild } from '../../api/lernenSek2L2'
+import type { FolgeBilder } from '../../api/lernenSek2L2'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
@@ -24,7 +24,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'tuerme'; tuerme?: TurmBild; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge'; folge?: FolgeBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -117,8 +117,8 @@ const INHALT: Record<string, Inhalt> = {
     titel: 'Fibonacci-Folge',
     satz: 'Jede Zahl ist die Summe der zwei Zahlen davor.',
     chips: [],
-    bild: 'tuerme',
-    tuerme: { art: 'tuerme', hoehen: [1, 1, 2, 3, 5, 8], platz: 6, max: 8, stapel: 5 },
+    bild: 'folge',
+    folge: { art: 'tuerme', hoehen: [1, 1, 2, 3, 5, 8], platz: 6, max: 8, stapel: 5 },
     schritte: [
       { text: 'Nimm die zwei Zahlen direkt davor und zähle sie zusammen.', rechnung: '3 + 5 = 8' },
       { text: 'Der Anfang darf anders sein. Die Regel bleibt gleich.', rechnung: '2 + 5 = 7' },
@@ -127,6 +127,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Nach 3 und 5 noch einmal 2 dazuzählen: 7.', ja: 'Der Abstand wird immer grösser. Rechne 3 + 5 = 8.' },
       { nein: 'Die letzte Zahl verdoppeln: 5 + 5 = 10.', ja: 'Nimm die letzten zwei Zahlen: 3 + 5 = 8.' },
+    ],
+  },
+  'tv-6-5-treppen': {
+    titel: 'Treppen',
+    satz: 'Zwei gleiche Treppen ergeben ein Rechteck. Rechne das Rechteck aus und nimm die Hälfte.',
+    chips: [],
+    bild: 'folge',
+    folge: { art: 'stufen', reihen: 4, platz: 4, zweite: 'daran', seiten: [4, 5] },
+    schritte: [
+      { text: 'Lege eine zweite, gleiche Treppe daran. Das Rechteck ist um 1 Kästchen breiter als die Treppe.', rechnung: '4 ⋅ 5 = 20' },
+      { text: 'Eine Treppe ist die Hälfte.', rechnung: '20 ÷ 2 = 10' },
+      { text: 'Kommt eine Reihe dazu, hat sie 1 Kästchen mehr als die letzte.', rechnung: '10 + 5 = 15' },
+      { text: 'Ein Quadrat hat so viele Reihen wie Kästchen pro Reihe.', rechnung: '4 ⋅ 4 = 16' },
+    ],
+    fehler: [
+      { nein: 'Eine Treppe mit 4 Reihen hat 20 Kästchen.', ja: 'Das ist das ganze Rechteck. Teile noch durch 2.' },
+      { nein: 'Das Rechteck hat 4 ⋅ 4 Kästchen.', ja: 'Es ist um 1 breiter: 4 ⋅ 5.' },
     ],
   },
   'tv-3-4': {
@@ -494,7 +511,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.bild === 'recht'" class="lp__alltag lp__recht" :class="{ 'lp__umform--zwei': inhalt.recht?.length === 2 }">
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
-        <div v-else-if="inhalt.tuerme" class="lp__theorie" role="group" aria-label="Türme aus Kästchen"><FolgeBild :bild="inhalt.tuerme" still /></div>
+        <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
         <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
           <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
             <p class="lp__kname">{{ k.name }}</p>

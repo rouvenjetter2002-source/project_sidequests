@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/* Bilder zu «Besondere Folgen» (2. Sek): Türme aus Kästchen, Zahlenkarten in einer Zeile, Treppe mit Figur.
+/* Bilder zu «Besondere Folgen» (2. Sek): Türme aus Kästchen, Zahlenkarten in einer Zeile, Treppe mit Figur, Treppen aus Kästchen.
    Gemeinsam für Theorie, Plakat und Stationen. */
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import KaestchenTurm from './KaestchenTurm.vue'
+import TreppenFigur from './TreppenFigur.vue'
 
 const props = defineProps<{
   bild: FolgeBilder
@@ -17,8 +18,10 @@ const props = defineProps<{
   /** Treppe: Hier steht die Figur, diese Stufen hat sie betreten */
   steht?: number
   betreten?: number[]
+  /** Treppe aus Kästchen: Stand der Station */
+  stufen?: { gelegt?: number; viertel?: number; daran?: boolean; fort?: boolean; max?: number }
 }>()
-const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; zurueck: [] }>()
+const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; zurueck: []; reihe: [k: number]; reihen: [n: number] }>()
 /** Aus diesen zwei Türmen besteht der neue */
 const quelle = (i: number) => props.bild.art === 'tuerme' && props.bild.stapel !== undefined ? i - props.bild.stapel + 2 : -1
 const farbeVon = (i: number): 'a' | 'b' => ((props.gelegt?.[1] === i || quelle(i) === 1) ? 'b' : 'a')
@@ -54,6 +57,8 @@ const istStapel = (i: number) => props.bild.art === 'tuerme' && props.bild.stape
       <slot name="karte" :i="i"><span class="fo__karte" :class="{ 'fo__karte--leer': z === '?', 'fo__karte--hell': bild.hell === i }"><b :key="z">{{ z }}</b></span></slot>
     </span>
   </div>
+
+  <TreppenFigur v-else-if="bild.art === 'stufen'" :bild="bild" :still="still" :aktiv="aktiv" v-bind="stufen" :ueber="ueber === 'platz'" @greif="emit('greif', $event, 0)" @tippe="emit('tippe', 0)" @reihe="emit('reihe', $event)" @reihen="emit('reihen', $event)" />
 
   <div v-else class="fo fo--treppe" :style="{ '--stufen': bild.stufen }" role="group">
     <button v-for="s in bild.stufen + 1" :key="s" type="button" class="fo__stufe" :class="{ 'fo__stufe--da': betreten?.includes(s - 1), 'fo__stufe--ueber': ueber === String(s - 1) }" :style="{ '--s': s - 1 }" :data-ziel="s - 1" :disabled="!aktiv" :aria-label="s === 1 ? 'Boden' : `Stufe ${s - 1}`" @click="emit('tippe', s - 1)">
