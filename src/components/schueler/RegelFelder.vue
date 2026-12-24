@@ -41,6 +41,6 @@ const emit = defineEmits<{ feld: [q: number]; greif: [e: PointerEvent, k: number
   .rf__feld { min-height: 122px; padding: 6px 3px; }
   .rf__name { min-height: 36px; padding-bottom: 4px; font-size: 14px; }
   .rf__liegt { gap: 4px; }
-  .rf__karte { min-height: 34px; padding: 0 8px; font-size: 15px; }
+  .rf__karte { min-height: 34px; padding: 0 5px; font-size: 14px; }
 }
 </style>

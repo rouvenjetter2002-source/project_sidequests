@@ -19,6 +19,11 @@ function passend(w: number[]): string[] {
   if (w.slice(1).every((x, i) => x / w[i] === 2)) l.push('doppelt')
   return l
 }
+/** Lässt sich die Folge mit einer anderen Zahl an der Stelle i zu einer Treppe machen? Die Zahl liegt zwischen ihren Nachbarn */
+function verbessert(f: number[], i: number): boolean {
+  const von = f[i - 1] ?? 0, zu = f[i + 1] ?? 2 * f[i]
+  return Array.from({ length: zu - von + 1 }, (_, x) => f.map((y, k) => (k === i ? von + x : y))).some((w) => passend(w).includes('um 1 grösser'))
+}
 /** Setzt die Folge nach der genannten Regel fort */
 function weiter(satz: string, w: number[], bis: number): number[] {
   const l = [...w]
@@ -71,7 +76,7 @@ describe('2. Sek, Lektion 2, Schritt 3: Welche Regel gilt?', () => {
             expect(passend(f)).toEqual([])
             expect(z.every((x) => x > 0)).toBe(true)
             /* Nur an dieser einen Stelle lässt sich die Folge verbessern */
-            const stellen = f.map((_, i) => i).filter((i) => Array.from({ length: 400 }, (_, x) => f.map((y, k) => (k === i ? x : y))).some((w) => passend(w).includes('um 1 grösser')))
+            const stellen = f.map((_, i) => i).filter((i) => verbessert(f, i))
             expect(stellen).toEqual([a.falsch])
           }
           if (a.art === 'rennen' && b.art === 'wettlauf') { let n = 1; while (b.b * 2 ** (n - 1) <= b.a * n) n++; expect(a.ziel).toBe(n); expect(n).toBeLessThan(b.bis) }
@@ -107,7 +112,7 @@ describe('2. Sek, Lektion 2, Schritt 3: Welche Regel gilt?', () => {
         const z = nrn(t.frage), anfang = t.frage.startsWith('Eine Folge beginnt') ? z.slice(0, t.art === 'wahl' ? 4 : 2) : z.slice(0, 4)
         if (t.art === 'wahl') { const l = passend(anfang); expect(l).toHaveLength(1); expect(t.antworten![Number(t.richtig)]).toContain(l[0]) }
         else if (t.frage.includes('sollte')) {
-          const f = z.slice(0, 6), i = f.findIndex((_, k) => Array.from({ length: 400 }, (_, x) => f.map((y, m) => (m === k ? x : y))).some((w) => passend(w).includes('um 1 grösser')))
+          const f = z.slice(0, 6), i = f.findIndex((_, k) => verbessert(f, k))
           if (t.frage.endsWith('Welche?')) expect(Number(t.richtig)).toBe(f[i]); else expect(passend(f.map((y, m) => (m === i ? Number(t.richtig) : y)))).toEqual(['um 1 grösser'])
         }
         else if (t.frage.startsWith('Die Folge')) expect(Number(t.richtig)).toBe(weiter(passend(anfang)[0], anfang, 5)[4])
