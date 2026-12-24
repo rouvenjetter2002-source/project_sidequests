@@ -1,7 +1,8 @@
 <script setup lang="ts">
-/* Bilder zu «Besondere Folgen» (2. Sek): Türme aus Kästchen, Zahlenkarten in einer Zeile, Treppe mit Figur, Treppen aus Kästchen.
+/* Bilder zu «Besondere Folgen» (2. Sek): Türme aus Kästchen, Zahlenkarten in einer Zeile, Treppe mit Figur, Treppen aus Kästchen, Karten mit Bögen, Wettlauf.
    Gemeinsam für Theorie, Plakat und Stationen. */
 import type { FolgeBilder } from '../../api/lernenSek2L2'
+import BogenFigur, { type BogenStand } from './BogenFigur.vue'
 import KaestchenTurm from './KaestchenTurm.vue'
 import TreppenFigur from './TreppenFigur.vue'
 
@@ -20,8 +21,10 @@ const props = defineProps<{
   betreten?: number[]
   /** Treppe aus Kästchen: Stand der Station */
   stufen?: { gelegt?: number; viertel?: number; daran?: boolean; fort?: boolean; max?: number }
+  /** Karten mit Bögen: Stand der Station */
+  bogen?: BogenStand
 }>()
-const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; zurueck: []; reihe: [k: number]; reihen: [n: number] }>()
+const emit = defineEmits<{ greif: [e: PointerEvent, i: number]; tippe: [i: number]; zurueck: []; reihe: [k: number]; reihen: [n: number]; eingabe: [k: number, e: Event]; enter: []; waehle: [i: number] }>()
 /** Aus diesen zwei Türmen besteht der neue */
 const quelle = (i: number) => props.bild.art === 'tuerme' && props.bild.stapel !== undefined ? i - props.bild.stapel + 2 : -1
 const farbeVon = (i: number): 'a' | 'b' => ((props.gelegt?.[1] === i || quelle(i) === 1) ? 'b' : 'a')
@@ -59,6 +62,8 @@ const istStapel = (i: number) => props.bild.art === 'tuerme' && props.bild.stape
   </div>
 
   <TreppenFigur v-else-if="bild.art === 'stufen'" :bild="bild" :still="still" :aktiv="aktiv" v-bind="stufen" :ueber="ueber === 'platz'" @greif="emit('greif', $event, 0)" @tippe="emit('tippe', 0)" @reihe="emit('reihe', $event)" @reihen="emit('reihen', $event)" />
+
+  <BogenFigur v-else-if="bild.art === 'bogen' || bild.art === 'wettlauf'" :bild="bild" :still="still" :stand="bogen" @eingabe="(k, e) => emit('eingabe', k, e)" @enter="emit('enter')" @waehle="emit('waehle', $event)" />
 
   <div v-else class="fo fo--treppe" :style="{ '--stufen': bild.stufen }" role="group">
     <button v-for="s in bild.stufen + 1" :key="s" type="button" class="fo__stufe" :class="{ 'fo__stufe--da': betreten?.includes(s - 1), 'fo__stufe--ueber': ueber === String(s - 1) }" :style="{ '--s': s - 1 }" :data-ziel="s - 1" :disabled="!aktiv" :aria-label="s === 1 ? 'Boden' : `Stufe ${s - 1}`" @click="emit('tippe', s - 1)">

@@ -18,6 +18,7 @@ export const ICH_KANN: Record<string, string> = {
   'tv-3-3': 'Ich kann mit einem Term vorwärts und rückwärts rechnen und sagen, ob es eine Figur gibt.',
   'tv-6-5-fibonacci': 'Ich kann eine Fibonacci-Folge weiterführen und fehlende Zahlen finden.',
   'tv-6-5-treppen': 'Ich kann berechnen, wie viele Kästchen eine Treppe hat.',
+  'tv-6-5-regeln': 'Ich kann herausfinden, nach welcher Regel eine Folge wächst.',
   'tv-3-4': 'Ich kann eine Reihe als Bild, Tabelle, Term und Graph zeigen und die Darstellungen einander zuordnen.',
   'tv-1-5': 'Ich erkenne, ob eine Reihe linear oder quadratisch wächst.',
   'tv-6-8': 'Ich erkenne, ob eine Reihe linear oder quadratisch wächst.',
