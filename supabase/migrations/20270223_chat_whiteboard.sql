@@ -1,5 +1,6 @@
 -- Chat: Die Lehrperson schickt ein echtes Whiteboard, kein Bild davon. Die Nachricht zeigt auf das Blatt,
 -- darum sieht der Schüler immer den neusten Stand. Zeichnen kann nur die Lehrperson.
+-- Eigene Bilder und PDF gehen nicht mehr. Nur das Bild des Lernschritts, das der Chat bei einer Frage selbst macht, bleibt.
 -- Kein Fremdschlüssel: Wird das Blatt gelöscht, sagt die Nachricht das, statt leer dazustehen.
 alter table public.chat_post add column tafel uuid check (tafel is null or lehrer);
 
@@ -14,7 +15,7 @@ begin
     where l.id = k and m.schueler_id = s and auth.uid() in (s, l.lehrperson_id);
   if lehr is null then raise exception 'Kein Zugriff'; end if;
   if nachricht is not null then
-    if btrim(nachricht) = '' or (anhang is not null and anhang !~ ('^' || auth.uid()::text || '/' || k::text || '/' || s::text || '/[0-9a-f-]{36}[.](png|jpg|webp|pdf)$')) then
+    if btrim(nachricht) = '' or (anhang is not null and (lehr or aufgabe is null or anhang !~ ('^' || auth.uid()::text || '/' || k::text || '/' || s::text || '/[0-9a-f-]{36}[.]png$'))) then
       raise exception 'Ungültige Nachricht';
     end if;
     -- Nur die Lehrperson, und nur ein Blatt dieser Klasse
@@ -53,3 +54,5 @@ begin
 end $$;
 revoke execute on function public.chat_tafel(uuid, uuid, uuid, timestamptz) from public, anon;
 grant execute on function public.chat_tafel(uuid, uuid, uuid, timestamptz) to authenticated;
+
+update storage.buckets set allowed_mime_types = array['image/png'] where id = 'chat-privat';

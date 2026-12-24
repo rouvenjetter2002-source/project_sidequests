@@ -40,14 +40,13 @@ export async function chatTafel(c:Kontakt, blatt:string, seit?:string):Promise<C
   if(!d.teile) return 'unveraendert'
   return {zeit:d.zeit,name:d.name ?? 'Whiteboard',hintergrund:d.hintergrund ?? 'leer',teile:teileAus(d.teile)}
 }
-const formate:Record<string,string>={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','application/pdf':'pdf'}
+/** Das Bild des Lernschritts, das der Chat bei einer Frage selbst macht. Eigene Bilder oder PDF kann niemand schicken */
 export async function chatUpload(c:Kontakt,f:File) {
-  const typ=formate[f.type]
-  if(!typ || f.size>5242880) throw new Error('Bitte ein Bild oder PDF bis 5 MB wählen.')
+  if(f.type!=='image/png' || f.size>5242880) throw new Error('Das Bild ist zu gross.')
   const db=supabase()
   const id=(await db.auth.getUser()).data.user?.id
   if(!id) throw new Error('Bitte erneut anmelden.')
-  const pfad=[id,c.klasse,c.kind,crypto.randomUUID()+'.'+typ].join('/')
+  const pfad=[id,c.klasse,c.kind,crypto.randomUUID()+'.png'].join('/')
   const {error}=await db.storage.from('chat-privat').upload(pfad,f)
   if(error) throw new Error('Hochladen fehlgeschlagen.')
   return pfad

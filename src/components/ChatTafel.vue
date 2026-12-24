@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
         <AppButton v-else class="haupt" :text="`An ${vorname} senden`" :gesperrt="!teile.length || sendet" @click="senden" />
       </template>
     </HubWhiteboard>
-    <HubWhiteboard v-else-if="!lehrer && tafel && !geloescht" klassenname="" :teile="tafel.teile" :hintergrund="tafel.hintergrund" :lesemodus="kamera">
+    <HubWhiteboard v-else-if="!lehrer && tafel && !geloescht" klassenname="" :teile="tafel.teile" :hintergrund="tafel.hintergrund" :lesemodus="kamera" naeher>
       <template #kopf>
         <div class="titel"><strong>Whiteboard</strong><small>{{ getrennt ? 'Keine Verbindung' : `Von ${kontakt.name}` }}</small></div>
         <button type="button" class="zurueck" aria-label="Zurück zum Gespräch" @click="zu"><AppIcon name="schliessen" :size="24" /></button>

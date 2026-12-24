@@ -1,4 +1,5 @@
 import type { Aufgabe, CheckInFrage, Erklaerung } from './types'
+import type { ChatAnsicht } from './chat'
 import { mischen } from './arten'
 import { BLATT_NAME_MAX, blattNameBereinigen, neueId, tafelBlaetterLaden, tafelBlattAnlegen, tafelBlattLoeschen, tafelBlattSpeichern } from './whiteboard'
 
@@ -9,6 +10,8 @@ export interface TafelFrage {
   antworten: TafelOption[]
   /** Aufgaben zum Ziehen, Legen, Ausfüllen usw.: die ganze Aufgabe, gezeichnet wie bei den Schülern (ohne Hinweise und Rückmeldungen) */
   echt?: Aufgabe
+  /** Aus dem Chat: die Aufgabe, wie das Kind sie beim Fragen sah (Aufgabenseite mit seinem Stand, oder das Bild des Lernschritts) */
+  chat?: { ansicht: ChatAnsicht } | { datei: string }
 }
 export interface TafelAufgabe extends TafelFrage {
   art: 'aufgabe'
@@ -92,7 +95,11 @@ export function tafelAufgabeAus(o: Record<string, unknown>, id: string): TafelAu
   }
   const e = o.echt as Aufgabe | undefined
   const echt = e && typeof e === 'object' && typeof e.frage === 'string' && Array.isArray(e.antworten) ? { echt: e } : {}
-  return { art: 'aufgabe', id, x: o.x, y: o.y, breite: o.breite, frage: o.frage, bild, antworten, ...echt }
+  const c = o.chat as { ansicht?: ChatAnsicht; datei?: unknown } | undefined
+  let chat: Pick<TafelFrage, 'chat'> = {}
+  if (typeof c?.ansicht?.aufgabe?.frage === 'string' && c.ansicht.stand && typeof c.ansicht.stand === 'object') chat = { chat: { ansicht: c.ansicht } }
+  else if (typeof c?.datei === 'string') chat = { chat: { datei: c.datei } }
+  return { art: 'aufgabe', id, x: o.x, y: o.y, breite: o.breite, frage: o.frage, bild, antworten, ...echt, ...chat }
 }
 
 /** Neues Blatt mit einer gelösten Aufgabe. Gibt die Kennung des Blattes zurück. */

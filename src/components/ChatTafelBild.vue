@@ -20,7 +20,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
 
 <template>
   <span ref="wurzel" class="tafelbild">
-    <HubWhiteboard v-if="tafel && !geloescht" inert klassenname="" :teile="tafel.teile" :hintergrund="tafel.hintergrund" :lesemodus="kamera" />
+    <HubWhiteboard v-if="tafel && !geloescht" inert klassenname="" :teile="tafel.teile" :hintergrund="tafel.hintergrund" :lesemodus="kamera" naeher />
     <span v-else class="leer">{{ geloescht ? 'Dieses Whiteboard gibt es nicht mehr.' : fehler ? 'Keine Verbindung' : 'Wird geladen …' }}</span>
   </span>
 </template>

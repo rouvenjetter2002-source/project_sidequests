@@ -13,7 +13,7 @@ do $$
 declare
  k uuid:='00000000-0000-0000-0000-00000000aa01';
  a uuid:='00000000-0000-0000-0000-0000000000c1';
- d text:=a||'/'||k||'/'||a||'/'||gen_random_uuid()||'.pdf';
+ d text:=a||'/'||k||'/'||a||'/'||gen_random_uuid()||'.png';
  n bigint;
  w uuid;
 begin
@@ -58,6 +58,21 @@ begin
  perform pg_temp.als('a1');
  assert public.chat_liste()->0->>'wartet'='true';
  assert public.chat_liste()->0->>'aufgabe_art' is null;
+ /* Eigene Bilder und PDF gehen nicht mehr */
+ begin
+   perform public.chat_dialog(k,a,'Bild',anhang=>'00000000-0000-0000-0000-0000000000a1/'||k||'/'||a||'/'||gen_random_uuid()||'.png');
+   raise exception 'Lehrperson konnte ein Bild schicken';
+ exception when others then assert sqlerrm='Ungültige Nachricht'; end;
+ perform pg_temp.als('c1');
+ begin
+   perform public.chat_dialog(k,a,'Bild',null,a||'/'||k||'/'||a||'/'||gen_random_uuid()||'.png');
+   raise exception 'Kind konnte ein eigenes Bild schicken';
+ exception when others then assert sqlerrm='Ungültige Nachricht'; end;
+ begin
+   perform public.chat_dialog(k,a,'PDF','1+2',a||'/'||k||'/'||a||'/'||gen_random_uuid()||'.pdf');
+   raise exception 'PDF möglich';
+ exception when others then assert sqlerrm='Ungültige Nachricht'; end;
+ perform pg_temp.als('a1');
  /* Whiteboard: nur die Lehrperson schickt es, nur dieses Kind liest es, immer der neuste Stand */
  insert into public.klassen_whiteboards(klasse_id,name) values(k,'Für Testkind') returning id into w;
  perform pg_temp.als('c1');

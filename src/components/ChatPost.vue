@@ -3,7 +3,7 @@
    Schüler: Knopf in der Kopfzeile, Fenster am rechten Rand neben der Aufgabe. Verläufe lädt nur die Datenbank (chat_liste, chat_dialog). */
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { chatDialog, chatDownload, chatListe, chatUpload, tafelBlaetterLaden, tafelBlattLaden, tagText, uhrzeit, type ChatAnsicht, type Kontakt, type Nachricht, type TafelBlattKurz } from '../api'
+import { chatDialog, chatDownload, chatListe, chatUpload, neueId, tafelBlaetterLaden, tafelBlattLaden, tagText, uhrzeit, type ChatAnsicht, type Kontakt, type Nachricht, type TafelBlattKurz } from '../api'
 import { chatAktiv, chatAnsicht, chatBild, chatFrage, chatOffen } from '../composables/chat'
 import { figurKarten } from '../assets/design'
 import AppIcon from '../icons/AppIcon.vue'
@@ -29,7 +29,6 @@ const SAETZE_NACH_FEHLER = ['Ich verstehe die Frage nicht.', 'Warum ist meine An
 
 const fenster = ref<HTMLDialogElement | null>(null)
 const verlauf = ref<HTMLElement | null>(null)
-const dateiwahl = ref<HTMLInputElement | null>(null)
 const feld = ref<HTMLTextAreaElement | null>(null)
 const offen = ref(false)
 const geladen = ref(false)
@@ -37,7 +36,6 @@ const kontakte = ref<Kontakt[]>([])
 const ziel = ref<Kontakt>()
 const post = ref<Nachricht[]>([])
 const text = ref('')
-const datei = ref<File>()
 const fehler = ref('')
 const wartet = ref(false)
 const mehr = ref(false)
@@ -132,7 +130,6 @@ function reset() {
   tafelOffen.value = undefined
   plusZu()
   loesung.value = new Set()
-  dateiWeg()
   fehler.value = ''
 }
 async function waehlen(c: Kontakt) {
@@ -280,19 +277,18 @@ function satz(s: string) {
   text.value = s
   void nextTick(() => feld.value?.focus())
 }
-const darfSenden = computed(() => !wartet.value && !erstellt.value && (!!text.value.trim() || !!datei.value))
+const darfSenden = computed(() => !wartet.value && !erstellt.value && !!text.value.trim())
 function senden() {
   if (!darfSenden.value) return
   void aktion(async (c) => {
-    const f = datei.value ?? vorschau.value
-    const inhalt = text.value.trim() || 'Anhang'
+    const inhalt = text.value.trim()
     const andere = anAlle.value ? [...gleiche.value] : []
     const da: string[] = []
     gesendet.value = ''
     /* Zuerst die anderen: Klappt es bei jemandem nicht, wartet dieses Gespräch noch, und ein neuer Versuch geht nur an die, die noch fehlen */
     for (const a of andere) {
       try {
-        await chatDialog(a, { nachricht: inhalt, anhang: f ? await chatUpload(a, f) : undefined, gesehen: a.id ?? undefined })
+        await chatDialog(a, { nachricht: inhalt, gesehen: a.id ?? undefined })
       } catch (e) {
         if (da.length) fehler.value = `${namenListe(da)} ${da.length === 1 ? 'hat' : 'haben'} die Antwort schon. Tippe nochmals auf Senden für die anderen.`
         throw e
@@ -300,14 +296,13 @@ function senden() {
       a.wartet = a.neu = false
       da.push(vorname(a)!)
     }
-    const anhang = f ? await chatUpload(c, f) : undefined
+    const anhang = vorschau.value ? await chatUpload(c, vorschau.value) : undefined
     await laden(c, { nachricht: inhalt, aufgabe: frage.value || undefined, p_ansicht: ansicht.value, anhang, gesehen: letzte.value?.id })
     text.value = ''
     anAlle.value = false
     if (andere.length) gesendet.value = `Gesendet an ${namenListe([c, ...andere].map((a) => vorname(a)!), 4)}.`
     entwuerfe.delete(kennung(c))
     verwerfen()
-    dateiWeg()
     unten()
   })
 }
@@ -316,18 +311,6 @@ function enter(e: KeyboardEvent) {
   if (e.shiftKey || e.isComposing || window.matchMedia('(pointer: coarse)').matches) return
   e.preventDefault()
   senden()
-}
-function dateiWeg() {
-  datei.value = undefined
-  if (dateiwahl.value) dateiwahl.value.value = ''
-}
-function anhaengen() {
-  const f = dateiwahl.value?.files?.[0]
-  fehler.value = ''
-  if (f && (f.size > 5242880 || !['image/png', 'image/webp', 'image/jpeg', 'application/pdf'].includes(f.type))) {
-    dateiWeg()
-    fehler.value = 'Bitte wähle ein Bild oder PDF bis 5 MB.'
-  } else datei.value = f
 }
 const erledigt = () => aktion((c) => laden(c, { gesehen: letzte.value?.id, fertig: !letzte.value?.erledigt }))
 function loesungUm(id: number) {
@@ -349,8 +332,7 @@ function plusZu() {
   blaetter.value = undefined
 }
 function plusKnopf() {
-  if (!props.lehrer) dateiwahl.value?.click()
-  else if (plus.value) plusZu()
+  if (plus.value) plusZu()
   else plus.value = 'wahl'
 }
 function daneben(e: Event) {
@@ -380,8 +362,13 @@ function blattNehmen(b: TafelBlattKurz) {
     neueTafel({ name: `${b.name.slice(0, 57 - vorname(c)!.length)} – ${vorname(c)}`.slice(0, 60), hintergrund: voll.hintergrund, teile: voll.teile })
   })
 }
-/** Die Frage des Schülers kommt aufs Whiteboard, dort erklären und zurückschicken */
-const frageAufsBlatt = (f: string) => neueTafel({ teile: [{ art: 'aufgabe', id: crypto.randomUUID(), frage: f, antworten: [], x: 60, y: 80, breite: 560 }] })
+/** Die Aufgabe des Schülers liegt so auf dem Whiteboard, wie er sie beim Fragen sah: darauf zeichnen und zurückschicken */
+function frageAufsBlatt(n: Nachricht) {
+  const bild = n.datei && !n.datei.endsWith('.pdf') ? n.datei : undefined
+  const chat = n.ansicht ? { ansicht: n.ansicht } : bild ? { datei: bild } : undefined
+  const breite = !chat ? 560 : n.ansicht && n.ansicht.breite < 700 ? 480 : 860
+  neueTafel({ teile: [{ art: 'aufgabe', id: neueId(), frage: n.frage!, antworten: [], x: 40, y: 80, breite, ...(chat && { chat }) }] })
+}
 function tafelSenden(blatt: string) {
   void aktion(async (c) => {
     await laden(c, { nachricht: text.value.trim() || 'Whiteboard', p_tafel: blatt, gesehen: letzte.value?.id })
@@ -466,7 +453,7 @@ function tafelZu(ungesendet: boolean) {
                       <button type="button" :aria-pressed="!loesung.has(n.id)" @click="loesung.has(n.id) && loesungUm(n.id)">Antwort</button>
                       <button type="button" :aria-pressed="loesung.has(n.id)" @click="loesung.has(n.id) || loesungUm(n.id)">Lösung</button>
                     </span>
-                    <button v-if="lehrer" type="button" class="still" title="Frage aufs Whiteboard" aria-label="Frage aufs Whiteboard" :disabled="wartet" @click="frageAufsBlatt(n.frage)"><AppIcon name="tafel" :size="20" /></button>
+                    <button v-if="lehrer" type="button" class="ruhig" :disabled="wartet" @click="frageAufsBlatt(n)"><AppIcon name="stift" :size="18" /> Aufs Whiteboard</button>
                     <button v-if="n.ansicht || (n.datei && !n.datei.endsWith('.pdf'))" type="button" class="still" title="Gross zeigen" aria-label="Gross zeigen" @click="gross = n"><AppIcon name="vollbild" :size="20" /></button>
                   </div>
                 </div>
@@ -497,16 +484,13 @@ function tafelZu(ungesendet: boolean) {
           <form @submit.prevent="senden">
             <div v-if="zeigeSaetze" class="saetze" :class="{ 'saetze--kind': !lehrer }"><button v-for="s in saetze" :key="s" type="button" class="glas" @click="satz(s)">{{ s }}</button></div>
             <label v-if="gleiche.length" class="auch"><input v-model="anAlle" type="checkbox" :disabled="wartet" /><span>Auch an {{ namenListe(gleiche.map((c) => vorname(c)!)) }} <small>(gleiche Aufgabe)</small></span></label>
-            <button v-if="datei" type="button" class="ruhig anhang" @click="dateiWeg"><span>{{ datei.name }}</span> <AppIcon name="schliessen" :size="16" /></button>
             <div class="eingabe glas">
-              <input ref="dateiwahl" hidden type="file" accept="image/png,image/jpeg,image/webp,application/pdf" @change="anhaengen" />
-              <div ref="plusWurzel" class="plus">
-                <button type="button" class="still" :disabled="wartet || !!vorschau || erstellt" :title="lehrer ? 'Whiteboard, Bild oder PDF senden' : 'Bild oder PDF bis 5 MB'" :aria-label="lehrer ? 'Whiteboard, Bild oder PDF senden' : 'Bild oder PDF anhängen'" :aria-expanded="lehrer ? !!plus : undefined" @click="plusKnopf"><AppIcon name="plus" :size="22" /></button>
+              <div v-if="lehrer" ref="plusWurzel" class="plus">
+                <button type="button" class="still" :disabled="wartet" title="Whiteboard senden" aria-label="Whiteboard senden" :aria-expanded="!!plus" @click="plusKnopf"><AppIcon name="plus" :size="22" /></button>
                 <div v-if="plus" class="plus__menue">
                   <template v-if="plus === 'wahl'">
                     <button type="button" @click="neueTafel()">Neues Whiteboard</button>
                     <button type="button" @click="blaetterZeigen">Vorhandenes Whiteboard</button>
-                    <button type="button" @click="plusZu(); dateiwahl?.click()">Bild oder PDF</button>
                   </template>
                   <template v-else>
                     <p v-if="!blaetter?.length">{{ blaetter ? 'Diese Klasse hat noch keine Whiteboards.' : 'Wird geladen …' }}</p>
@@ -626,9 +610,8 @@ form { flex: none; padding-top: var(--abstand-2); }
 .auch input:checked { border-color: transparent; background: var(--chat-senden); }
 .auch input:checked::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--chat-senden-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .gesendet { display: flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-2); font-size: var(--text-klein); font-weight: var(--gewicht-halbfett); }
-.anhang { max-width: 100%; margin-bottom: var(--abstand-3); }
-.anhang span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .eingabe { display: flex; align-items: flex-end; gap: var(--abstand-1); padding: 7px; border-radius: 10px; }
+.eingabe > textarea:first-child { padding-left: var(--abstand-3); }
 .eingabe:focus-within::after { padding: 2px; background: var(--chat-senden); }
 .plus { position: relative; flex: none; }
 .plus__menue { position: absolute; bottom: calc(100% + 16px); left: -7px; z-index: 2; width: 340px; max-height: 340px; overflow-y: auto; padding: 6px; border-radius: 10px; background: var(--chat-feld); box-shadow: var(--chat-schatten); animation: steigt 0.2s var(--chat-bewegung); }
