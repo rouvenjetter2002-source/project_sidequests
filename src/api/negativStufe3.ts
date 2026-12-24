@@ -150,7 +150,7 @@ const konto: NErzeuger = (s) => sammle(9000 + s, (z, i) => {
 
 /* ---------- Karten der Erklärung zu Lernziel B ---------- */
 /** Welche Zahlen auf dem Strahl zu sehen sind */
-const sicht = (...l: number[]) => { const a = Math.min(0, ...l), b = Math.max(0, ...l), r = (b - a) * 0.12; return { von: a - r, bis: b + r } }
+export const sicht = (...l: number[]) => { const a = Math.min(0, ...l), b = Math.max(0, ...l), r = (b - a) * 0.12; return { von: a - r, bis: b + r } }
 const richtungKarte = (a: number, v: Richtung, b: number) => wk('Links oder rechts?', `Der Frosch sitzt bei ${mz(a)}. Die Rechnung heisst ${term(a, v, b)}. In welche Richtung springt er?`, ['nach links', 'nach rechts'], seite(v), 'Nach rechts werden die Zahlen grösser, nach links kleiner.', `Bei ${wort(v)} springt der Frosch ${seite(v)}.`, { art: 'richtung', ...sicht(a, a + v * b), schrift: [a, 0], start: a, nach: v })
 const haltKarten = (a: number, v: Richtung, b: number): ErkKarte[] => {
   const n = Math.abs(a), r = b - n, w = a + v * b
