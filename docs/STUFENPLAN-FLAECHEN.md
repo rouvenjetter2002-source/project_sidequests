@@ -1,10 +1,10 @@
 # Stufenplan «Flächen und Umfang»
 
 7 Level mit je 2 Lernzielen und je 2 Aufgabentypen, aufgebaut wie «Winkel und Konstruktionen», orientiert am Lehrplan 21.
-Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2 und 3**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
+Freigegeben am 23.12.2026. Gebaut sind **Level 1, 2, 3 und 4**. Die anderen Level kommen einzeln dazu: zuerst beschreiben, dann das OK der Lehrperson, dann bauen. Bis dahin zeigt das Spiel dort «kommt bald».
 
-Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe3.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
-Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenBild.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`.
+Dateien (alle in `src/api`): Figuren aus Kästchen `flaechenFigur.ts`, Spielregeln `flaechenSpiel.ts`, Karten der Erklärungen `flaechenBau.ts`, Aufgaben `flaechenStufe1.ts` bis `flaechenStufe4.ts`, Zusammenbau `flaechenAufgaben.ts`, Prüfung `flaechen.test.ts`.
+Bausteine (in `src/components/schueler`): `FlaechenSpiel.vue` (Aufgabe), `FlaechenLinien.vue` (Dreiecke und Parallelogramme zum Anfassen), `FlaechenBild.vue` und `FlaechenBild4.vue` (Erklärung), `FlaechenFigur.vue` (Zeichnung aus Kästchen), `FlaechenSkizze.vue` (Umriss mit Längen, auch zum Schneiden), `AmeiseBild.vue`.
 Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -21,6 +21,10 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 | 3 | Rahmen und Wege | Rahmen mit Bild | Weg rundherum, ohne Bild | Breite des Wegs aus seiner Fläche |
 | 3 | Treppenfigur | Treppe | Einschnitt mit Tiefe | Tiefe aus dem Umfang |
 | 3 | Schere | Ecke oder Streifen weg | Quadrat herausgeschnitten oder angeklebt | Kästchen antippen, das wegkann |
+| 4 | Schneiden und schieben | Dreieck verschieben, Fläche des Rechtecks | Grundseite, schräge Seite und Höhe ohne Bild | Höhe auf die andere Seite |
+| 4 | Welche Linie ist die Höhe? | Parallelogramm, 3 Linien | gedrehtes Dreieck, 4 Linien | Höhe ausserhalb des Dreiecks |
+| 4 | Das halbe Rechteck | rechtwinkliges Dreieck mit Bild | Grundseite und Höhe ohne Bild | Höhe aus der Fläche |
+| 4 | Ecke verschieben | AB waagrecht, Fläche gegeben | dazu rechter Winkel bei A | AB schräg |
 
 ## Regeln, die der Test prüft
 - Umfang und Fläche werden aus der Figur neu gezählt, nicht vom Generator übernommen.
@@ -31,3 +35,5 @@ Die Sterne hängen am Thema `m7` und an der Nummer des Levels. Beides darf nie �
 - «Schnitt setzen»: Jeder Schnitt gilt, wenn danach nur noch Rechtecke da sind. Ein Schnitt geht immer von Rand zu Rand und rastet bei einer Ecke ein.
 - «Schere», schwer: Jedes passende Kästchen zählt. Es darf kein Loch entstehen, und die Figur darf nicht auseinanderfallen.
 - Beim gesuchten Einschnitt (Treppenfigur, schwer) ist die Tiefe immer gleich gezeichnet, damit das Bild die Antwort nicht verrät.
+- «Welche Linie ist die Höhe?»: Genau eine Linie steht senkrecht auf der Grundseite. Alle Linien sind mit mindestens 13 Grad Unterschied gut zu unterscheiden.
+- «Ecke verschieben»: Jeder Gitterpunkt mit der verlangten Fläche zählt. Während des Ziehens zeigt das Bild keine Fläche an, das würde die Antwort verraten.

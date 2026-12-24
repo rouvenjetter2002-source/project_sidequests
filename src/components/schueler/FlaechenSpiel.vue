@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Spiel-Aufgaben zu «Flächen und Umfang»: Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen,
-   Rechteck aufziehen, Zahlen berechnen, Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen.
+   Rechteck aufziehen, Zahlen berechnen, Figur zerschneiden, Dreiecke und Parallelogramme (FlaechenLinien.vue), vorher und nachher vergleichen, Kästchen wegnehmen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in flaechenSpiel.ts). */
 import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
@@ -9,6 +9,7 @@ import { FIGUR_NAMEN, gezogen, VERGLEICH } from '../../api/flaechenSpiel'
 import { useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
+import FlaechenLinien from './FlaechenLinien.vue'
 import FlaechenSkizze from './FlaechenSkizze.vue'
 
 const props = defineProps<{ spiel: FlaechenSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -249,6 +250,11 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
       </div>
       <div class="fs-hilfe" :class="{ 'fs-unsichtbar': gesperrt }"><p class="fs-klein">Ziehe mit dem Finger oder der Maus einen Schnitt durch die Figur.</p><button type="button" class="fs-knopf" :disabled="!ein[0] || gesperrt" @click="setze(0, '')">Schnitte löschen</button></div>
       <label class="fs-antwort"><span>Fläche:</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>cm²</span></label>
+    </template>
+
+    <template v-else-if="s.art === 'fSchieben' || s.art === 'fLinie' || s.art === 'fEcke'">
+      <FlaechenLinien :spiel="s" :wert="ein[0] ?? ''" :marke="marken[0] ?? ''" :gesperrt="gesperrt" @setze="(w) => setze(0, w)" />
+      <label v-if="s.art === 'fSchieben'" class="fs-antwort"><span>Fläche:</span><input type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="dezimal($event, 1)" /><span>cm²</span></label>
     </template>
 
     <template v-else-if="s.art === 'fSchere'">

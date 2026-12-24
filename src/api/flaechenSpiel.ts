@@ -2,9 +2,9 @@
   Spielregeln zu «Flächen und Umfang»: Start, Lösung, Text und Prüfung der Handlungen
   (Zahl zur Figur, Gehege bauen, Figuren ordnen, Figur ergänzen, Rechteck aufziehen, Zahlen berechnen,
   Figur zerschneiden, vorher und nachher vergleichen, Kästchen wegnehmen).
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe3.ts.
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in FlaechenSpiel.vue, die Aufgaben stehen in flaechenStufe1.ts bis flaechenStufe4.ts.
 */
-import { alsText, ausText, flaeche, hatLoch, istRechteck, masse, stuecke, umfang, verbunden, type FFigur, type FSkizze, type FTeppich, type Z } from './flaechenFigur'
+import { alsText, ausText, dreieck, flaeche, hatLoch, istRechteck, masse, stuecke, umfang, verbunden, type FFigur, type FSkizze, type FTeppich, type Z } from './flaechenFigur'
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export interface FZiel { umfang: number; /** So viele Kästchen */ anzahl?: number; rechteck?: boolean; /** Eine Seite des Rechtecks */ seite?: number }
@@ -30,6 +30,12 @@ export type FlaechenSpiel =
   | { art: 'fSchere'; vorher: Z[]; nachher: Z[]; umfang: FVergleich; flaeche: FVergleich; tippU: string; tippF: string }
   /** Ein Kästchen wegnehmen, damit sich der Umfang um «plus» verändert */
   | { art: 'fTippen'; figur: Z[]; plus: 0 | 2; loesung: string }
+  /** Parallelogramm (Grundseite g, Höhe h, oben um v verschoben): Das linke Dreieck verschieben, dann die Fläche eintippen. Eingaben: «nach rechts, nach unten», Zahl */
+  | { art: 'fSchieben'; g: number; h: number; v: number; wert: number; fehler: { wert: number; text: string }[]; tipp: string }
+  /** Die Linie antippen, die die Höhe auf die Seite «grund» zeigt. «weiter»: bis hierher ist die Grundseite gestrichelt verlängert */
+  | { art: 'fLinie'; ecken: Z[]; grund: [Z, Z]; weiter?: Z; linien: { a: Z; b: Z; tipp: string }[]; richtig: number }
+  /** Die Ecke C auf einen Gitterpunkt setzen, bis das Dreieck die verlangte Fläche hat. «recht»: mit rechtem Winkel bei A */
+  | { art: 'fEcke'; b: number; h: number; A: Z; B: Z; flaeche: number; recht?: boolean; loesung: string }
 
 export const FIGUR_NAMEN = 'ABCDEF'
 export const fehltNoch = (s: Extract<FlaechenSpiel, { art: 'fErgaenzen' }>, ein = '') => flaeche(s.a) - flaeche(s.zu) - flaeche(ausText(ein))
@@ -40,7 +46,7 @@ export const alsZahl = (t = '') => (/^\d+([.,]\d+)?$/.test(t.trim()) ? Number(t.
 export const gezogen = (t = ''): { x: number; y: number; b: number; h: number } | null => { const [x, y, b, h] = t.split(',').map(Number); return t && b > 0 && h > 0 ? { x, y, b, h } : null }
 
 export function spielStartF(s: FlaechenSpiel): string[] {
-  return s.art === 'fSchnitt' || s.art === 'fSchere' ? ['', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
+  return s.art === 'fSchnitt' || s.art === 'fSchere' || s.art === 'fSchieben' ? ['', ''] : s.art === 'fRechnen' ? s.felder.map(() => '') : s.art === 'fBauen' || s.art === 'fZiehen' ? s.ziele.map(() => '') : s.art === 'fOrdnen' ? s.karten.map(() => '') : ['']
 }
 export function spielLoesungF(s: FlaechenSpiel): string[] {
   switch (s.art) {
@@ -52,10 +58,12 @@ export function spielLoesungF(s: FlaechenSpiel): string[] {
     case 'fRechnen': return s.felder.map((f) => String(f.wert))
     case 'fSchnitt': return [s.loesung, String(s.wert)]
     case 'fSchere': return [s.umfang, s.flaeche]
-    case 'fTippen': return [s.loesung]
+    case 'fTippen': case 'fEcke': return [s.loesung]
+    case 'fSchieben': return [`${s.g},0`, String(s.wert)]
+    case 'fLinie': return [String(s.richtig)]
   }
 }
-export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || (s.art === 'fSchnitt' && i === 1) ? !Number.isNaN(alsZahl(x)) : x !== ''))
+export const spielBereitF = (s: FlaechenSpiel, ein: string[]): boolean => ein.every((x, i) => (s.art === 'fRechnen' || ((s.art === 'fSchnitt' || s.art === 'fSchieben') && i === 1) ? !Number.isNaN(alsZahl(x)) : x !== ''))
 export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
   switch (s.art) {
     case 'fZahl': return `${ein[0]} ${s.einheit}`
@@ -64,6 +72,9 @@ export function spielTextF(s: FlaechenSpiel, ein: string[]): string {
     case 'fZiehen': return ein.map((t) => { const r = gezogen(t); return r ? `Rechteck ${r.b} mal ${r.h}` : '–' }).join(' und ')
     case 'fRechnen': return s.felder.map((f, i) => `${s.felder.length > 1 ? `${f.name}: ` : ''}${ein[i] || '?'} ${f.einheit}`).join(', ')
     case 'fSchnitt': { const n = stuecke(s.figur, ein[0]).length; return `${n} ${n === 1 ? 'Stück' : 'Stücke'}, Fläche ${ein[1]} cm²` }
+    case 'fSchieben': return `Dreieck verschoben, Fläche ${ein[1]} cm²`
+    case 'fLinie': return `Linie ${Number(ein[0]) + 1}`
+    case 'fEcke': { const [x, y] = ein[0].split(',').map(Number); return `C bei (${x}, ${s.h - y})` }
     case 'fSchere': return `Umfang: ${ein[0]}, Fläche: ${ein[1]}`
     case 'fTippen': { const [x, y] = ein[0].split(',').map(Number); return `Kästchen in Reihe ${y + 1}, Spalte ${x + 1}` }
     case 'fErgaenzen': { const f = ausText(ein[0]), g = f.ganz.length, h = f.halb?.length ?? 0; return [g ? `${g} ${g === 1 ? 'ganzes' : 'ganze'}` : '', h ? `${h} ${h === 1 ? 'halbes' : 'halbe'}` : ''].filter(Boolean).join(' und ') + ' dazugelegt' }
@@ -140,6 +151,20 @@ export function pruefeSpielF(s: FlaechenSpiel, ein: string[]): SpielPruefung {
     case 'fSchere': {
       const u = ein[0] === s.umfang, f = ein[1] === s.flaeche
       return u && f ? gut : { richtig: false, marken: [u ? 'richtig' : 'fast', f ? 'richtig' : 'fast'], rueck: u ? `Der Umfang stimmt. ${s.tippF}` : f ? `Die Fläche stimmt. ${s.tippU}` : `Beides stimmt noch nicht. ${s.tippU}` }
+    }
+    case 'fSchieben': {
+      if (ein[0] !== `${s.g},0`) return falsch(ein[0] ? 'Es ist noch kein Rechteck. Schau, wo die Lücke ist.' : 'Schiebe zuerst das Dreieck an seinen neuen Platz.', 0)
+      const w = alsZahl(ein[1])
+      return w === s.wert ? gut : { richtig: false, marken: ['richtig', 'fast'], rueck: s.fehler.find((f) => f.wert === w)?.text ?? s.tipp }
+    }
+    case 'fLinie': return ein[0] === String(s.richtig) ? gut : falsch(s.linien[Number(ein[0] || -1)]?.tipp ?? 'Tippe eine Linie an.', 0)
+    case 'fEcke': {
+      if (!ein[0]) return falsch('Setze zuerst die Ecke C.', 0)
+      const c = ein[0].split(',').map(Number) as Z, f = dreieck(s.A, s.B, c)
+      if (!f) return falsch('So entsteht kein Dreieck. Ziehe C weg von AB.', 0)
+      if (f === s.flaeche) return s.recht && (s.B[0] - s.A[0]) * (c[0] - s.A[0]) + (s.B[1] - s.A[1]) * (c[1] - s.A[1]) !== 0 ? falsch('Die Fläche stimmt. Bei A ist aber noch kein rechter Winkel.', 0) : gut
+      if (f * 2 === s.flaeche && (s.A[0] === s.B[0] || s.A[1] === s.B[1])) return falsch('Du hast nur an das Rechteck gedacht. Das Dreieck ist halb so gross.', 0)
+      return falsch(f < s.flaeche ? 'Das Dreieck ist noch zu klein. Ziehe C weiter weg von AB.' : 'Das Dreieck ist zu gross. Ziehe C näher zu AB.', 0)
     }
     case 'fTippen': {
       const p = ein[0].split(',').map(Number), rest = s.figur.filter(([x, y]) => x !== p[0] || y !== p[1])

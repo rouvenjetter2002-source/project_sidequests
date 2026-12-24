@@ -146,6 +146,8 @@ export const LERNZIELE_FLAECHEN: Lernziel[] = [
   { id: 'fl2-berechnen', stufe: 2, name: 'Umfang, Fläche und fehlende Seiten berechnen', vorlagen: ['flaechen2-zimmer', 'flaechen2-plan'] },
   { id: 'fl3-zerlegen', stufe: 3, name: 'Flächen durch Zerlegen oder Ergänzen berechnen', vorlagen: ['flaechen3-schnitt', 'flaechen3-rahmen'] },
   { id: 'fl3-umfang', stufe: 3, name: 'Den Umfang zusammengesetzter Figuren bestimmen und Veränderungen erkennen', vorlagen: ['flaechen3-treppe', 'flaechen3-schere'] },
+  { id: 'fl4-hoehe', stufe: 4, name: 'Die Höhe erkennen und die Fläche von Parallelogrammen berechnen', vorlagen: ['flaechen4-schieben', 'flaechen4-hoehe'] },
+  { id: 'fl4-dreieck', stufe: 4, name: 'Die Fläche von Dreiecken berechnen und Dreiecke mit gegebener Fläche bauen', vorlagen: ['flaechen4-halb', 'flaechen4-ecke'] },
 ]
 
 /* Thema «Wortarten» (Deutsch, docs/STUFENPLAN-WORTARTEN.md) */
