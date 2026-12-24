@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Ein Schüler: «Übersicht» (Kennzahlen, Kurve, Themen, häufige Fehler), «Aufgaben», «Verlauf» und «Coins» */
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuffrischen } from '../composables/auffrischen'
@@ -212,7 +213,7 @@ function beitragFertig() {
       </div>
     </div>
 
-    <p v-if="laedt" class="leise">Wird geladen …</p>
+    <HubLaden v-if="laedt" text="Wird geladen …" />
     <p v-else-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
     <p v-else-if="!kind" class="leise">Diesen Schüler gibt es in der Klasse nicht.</p>
 

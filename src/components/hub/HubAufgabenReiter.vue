@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Ganze Klasse: welche Aufgaben viele nicht lösen konnten. Links die Liste, daneben die echte Aufgabe wie bei den Schülern. */
+import HubLaden from './HubLaden.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuffrischen } from '../../composables/auffrischen'
@@ -92,7 +93,7 @@ async function waehlen(vorlage: string, e: Event) {
 <template>
   <div class="reiter-aufgaben">
     <p v-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
-    <p v-else-if="laedt" class="leise">Wird geladen …</p>
+    <HubLaden v-else-if="laedt" text="Wird geladen …" :anzahl="6" />
     <AppLeer v-else-if="!vorlagen.length" icon="haken" titel="Noch keine Aufgaben" text="Hier erscheinen Aufgaben, die Schüler nicht auf Anhieb lösen konnten. Gespeichert wird seit dem Einbau dieser Funktion." />
     <div v-else class="aufteilung">
       <div class="auswahl">

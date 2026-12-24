@@ -83,7 +83,12 @@ async function abmelden() {
     </header>
 
     <main class="inhalt">
-      <RouterView />
+      <RouterView v-slot="{ Component, route: seite }">
+        <Transition name="hubwechsel" mode="out-in">
+          <!-- Reiter der gleichen Klasse bleiben dieselbe Seite: nur ihr Inhalt wechselt -->
+          <div :key="seite.meta.reiter ? 'klasse' : seite.matched.at(-1)?.path" class="wechsel"><component :is="Component" /></div>
+        </Transition>
+      </RouterView>
     </main>
 
     <AppModal v-model:offen="hilfeOffen" titel="So geht es hier">
@@ -199,6 +204,14 @@ async function abmelden() {
   margin: 0 auto;
   padding: var(--abstand-6) var(--abstand-5) var(--abstand-6);
 }
+
+/* Gleiches Gefühl wie bei den Kinderseiten: die alte Seite blendet schnell aus, die neue gleitet sanft ein */
+@media (prefers-reduced-motion: no-preference) {
+  .hubwechsel-leave-active { transition: opacity 90ms ease-in; }
+  .hubwechsel-leave-to { opacity: 0; }
+  .hubwechsel-enter-active { animation: hub-ein 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+@keyframes hub-ein { from { opacity: 0; transform: translateY(var(--abstand-3)); } }
 
 .hilfe-satz {
   margin: 0 0 var(--abstand-3);

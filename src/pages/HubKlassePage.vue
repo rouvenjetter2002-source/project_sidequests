@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
@@ -85,7 +86,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
       Alle Klassen
     </RouterLink>
 
-    <p v-if="laedt" class="leise">Klasse wird geladen …</p>
+    <HubLaden v-if="laedt" text="Klasse wird geladen …" art="klasse" />
 
     <p v-else-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
@@ -124,18 +125,25 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
         </div>
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" art="felder" class="reiter" />
-      <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" @geaendert="(n) => klasse && (klasse.anzahlSchueler = n)" />
-      <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
-      <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
-      <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
-      <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
-      <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
-      <HubRangliste v-else :klasse="klasse" />
+      <div :key="aktiverReiter" class="reiter-inhalt">
+        <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" @geaendert="(n) => klasse && (klasse.anzahlSchueler = n)" />
+        <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
+        <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
+        <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
+        <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
+        <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
+        <HubRangliste v-else :klasse="klasse" />
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .reiter-inhalt { animation: reiter-ein 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+@keyframes reiter-ein { from { opacity: 0; transform: translateY(var(--abstand-2)); } }
+
 .zurueck {
   display: inline-flex;
   align-items: center;

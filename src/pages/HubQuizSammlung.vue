@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HubLaden from '../components/hub/HubLaden.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { hubKurseLaden, hubThemaLoeschen, hubThemaUmbenennen, quizKopieren, quizOrdnerAnlegen, quizSammlung, quizVerschieben, type QuizKarte, type QuizOrdner } from '../api'
@@ -105,7 +106,7 @@ async function bestaetigen() {
       <AppButton text="Ordner" icon="plus" variante="sekundaer" @click="oeffnen('Ordner erstellen')"/>
     </div>
     <p v-if="fehler" role="alert">{{ fehler }} <button @click="laden">Erneut versuchen</button></p>
-    <p v-else-if="laedt" role="status">Quiz werden geladen …</p>
+    <HubLaden v-else-if="laedt" text="Quiz werden geladen …" art="karten" :anzahl="4" />
     <p v-else-if="!sichtbar.length">{{ suche ? 'Keine Treffer für diese Suche.' : filter ? 'Dieser Ordner ist leer. Erstelle hier ein Quiz oder verschiebe eines aus «Alle».' : 'Hier findest du deine selbst erstellten Quiz.' }}</p>
     <div v-else class="raster">
       <article v-for="q in sichtbar" :key="q.id">

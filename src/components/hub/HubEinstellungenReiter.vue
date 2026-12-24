@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
+import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ChatSchalter from '../ChatSchalter.vue'
 import HubFerien from './HubFerien.vue'
@@ -251,7 +252,7 @@ async function waehlen(neu: string) {
       <HubSchulstufe v-if="standard && standards" :klasse="klasse" :stufe="standard.stufe" :werte="standard.werte" :standards="standards" @umgestellt="umgestellt" />
     </HubPassend>
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
-    <p v-if="laedt" class="leise">Wird geladen …</p>
+    <HubLaden v-if="laedt" text="Wird geladen …" :anzahl="6" />
     <template v-else>
       <section>
         <h2>An oder aus</h2>

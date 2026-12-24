@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Reiter «Rangliste» einer Klasse: genau gleich wie die Rangliste auf der Schülerseite, aber mit allen Kindern */
+import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import RanglisteAnsicht from '../schueler/RanglisteAnsicht.vue'
@@ -60,7 +61,7 @@ const liste = computed<Rangliste | null>(() =>
     <AppIcon name="warnung" :size="18" />
     {{ fehler }}
   </p>
-  <p v-else-if="!liste" class="leise">Rangliste wird geladen …</p>
+  <HubLaden v-else-if="!liste" text="Rangliste wird geladen …" :anzahl="6" />
   <div v-else class="buehne" data-thema="schueler">
     <RanglisteAnsicht v-model:zeitraum="zeitraum" :liste="liste" lehrperson />
   </div>
