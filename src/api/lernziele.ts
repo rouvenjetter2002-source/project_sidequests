@@ -142,6 +142,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz1-alltag', stufe: 1, name: 'Negative Zahlen im Alltag verstehen und darstellen', vorlagen: ['negativ1-thermometer', 'negativ1-null'] },
   { id: 'nz1-strahl', stufe: 1, name: 'Negative Zahlen auf dem Zahlenstrahl ablesen und eintragen', vorlagen: ['negativ1-haengen', 'negativ1-frosch'] },
+  { id: 'nz2-ordnen', stufe: 2, name: 'Ganze Zahlen vergleichen und ordnen', vorlagen: ['negativ2-kaelter', 'negativ2-bauen'] },
+  { id: 'nz2-gegenzahl', stufe: 2, name: 'Gegenzahlen finden und Abstände bestimmen', vorlagen: ['negativ2-spiegel', 'negativ2-abstand'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */

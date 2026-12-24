@@ -1,7 +1,7 @@
 /* Gemeinsame Helfer für die Aufgaben zu «Negative Zahlen». */
 import type { ErkKarte } from './erklaerungKarte'
 import { sammle as wuerfle, von } from './grundStufe1'
-import type { NegativSpiel, NFehler, NSzene } from './negativSpiel'
+import type { NegativSpiel, NFehler, NFeld, NSzene } from './negativSpiel'
 import type { Schwierigkeit } from './types'
 
 /** Bilder der Mitmach-Erklärungen (NegativBild.vue). Alles bewegt sich erst, wenn die Karte gelöst ist */
@@ -17,10 +17,25 @@ export type NBild =
   /** Danach fallen die Kärtchen an ihre Haken */
   | { art: 'leine'; von: number; bis: number; schritt: number; da: number[]; karten: number[] }
   /** Strecke von a (unter null) bis b (über null). Danach leuchten die zwei Stücke bis zur Null auf, oder zwei Frösche hüpfen zur Mitte */
-  | { art: 'mitte'; a: number; b: number; zeigt: 'abstand' | 'treffen' }
+  | { art: 'mitte'; a: number; b: number; zeigt: 'abstand' | 'treffen'; /** Die beiden Enden sind erst nach dem Lösen angeschrieben */ verdeckt?: boolean }
+  /** Das Thermometer kippt um und wird zum Zahlenstrahl. Die Zahlen bleiben angeschrieben */
+  | { art: 'kippen'; von: number; bis: number; zahlen: number[] }
+  /** Danach wächst von der Null aus zu jeder Zahl ein Balken und zählt mit */
+  | { art: 'weit'; von: number; bis: number; zahlen: number[] }
+  /** Danach fällt die nächste Karte an ihren Platz (Minus, Zehner, Einer). «neu»: Nummer des Platzes. */
+  | { art: 'plaetze'; karten: [string, string, string]; neu: 0 | 1 | 2 }
+  /** Zahlen als Punkte neben der Zielzahl. Danach leuchtet eine davon auf */
+  | { art: 'nahe'; ziel: number; zahlen: number[]; richtig: number }
+  /** Danach klappt der Zahlenstrahl bei der Null zusammen und die Zahl landet auf ihrer Gegenzahl */
+  | { art: 'falten'; zahl: number }
+  /** Danach wächst die Strecke von a nach b */
+  | { art: 'strecke'; a: number; b: number; von: number; bis: number; schrift: number[] }
+
+/** Antworten einer Auswahl-Aufgabe. «tipp»: Tipp in der Erklärung */
+export interface NWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
 
 /** Eine Aufgabe mit ihrem Rechenweg, drei Hinweisen und den Schritten der Mitmach-Erklärung */
-export interface NRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel: NegativSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
+export interface NRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel?: NegativSpiel; /** Gewöhnliche Aufgabe mit Antworten statt einer Handlung */ wahl?: NWahl; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type NErzeuger = (s: Schwierigkeit) => NRoh[]
 
 const bild = (n: NBild): ErkKarte['bild'] => ({ art: 'negativ', n })
@@ -48,5 +63,7 @@ export function sammle(samen: number, wurf: (z: Zufall, i: number) => (NRoh & { 
 /** Typische Fehler: nie die Lösung selbst und jede Zahl nur einmal */
 export const fehler = (wert: number, l: [number, string][]): NFehler[] => l.filter(([w], i) => w !== wert && l.findIndex((x) => x[0] === w) === i).map(([w, text]) => ({ wert: w, text }))
 export const waehle = <T,>(z: Zufall, l: readonly T[]): T => l[von(z, 0, l.length - 1)]
+/** Ein Feld für einen Abstand oder eine Zahl ohne Einheit */
+export const feld = (name: string, wert: number, vorzeichen: string, l: [number, string][] = []): NFeld => ({ name, wert, einheit: '', vorzeichen, fehler: fehler(wert, l) })
 /** 1 Strich, 3 Striche */
 export const zahlwort = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`
