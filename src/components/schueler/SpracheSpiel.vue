@@ -100,7 +100,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     <template v-if="s.art === 'sKoerbe'">
       <p v-if="s.satz" class="sp-lauf"><template v-for="(w, i) in s.satz" :key="i"><b v-if="w.an" class="sp-markiert" :class="{ 'sp-markiert--pa': s.farbe === 5 }"><sup v-if="w.nr">{{ w.nr }}</sup>{{ w.t.replace(/[.,!?]+$/, '') }}</b><span v-if="w.an">{{ /[.,!?]*$/.exec(w.t)![0] }}</span><span v-if="!w.an">{{ w.t }}</span>{{ ' ' }}</template></p>
       <p v-if="!gesperrt" class="sp-klein">Ziehe jede Karte in einen Korb. Oder tippe zuerst die Karte an und dann den Korb.</p>
-      <div class="sp-karten" :class="{ 'sp-karten--lang': karten.some((k) => k.length > 11) }">
+      <div class="sp-karten" :class="{ 'sp-karten--lang': karten.some((k) => k.length > 10) }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
       </div>
       <div class="sp-koerbe" :class="`sp-koerbe--${s.koerbe.length}`">
