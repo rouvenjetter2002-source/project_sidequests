@@ -261,6 +261,7 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-6-5-regeln', eltern: 'tv-6-5', name: 'Erkennen, nach welcher Regel eine Folge wächst', passt: (v) => v === 'folgen-unterscheiden' },
   { id: 'tv-7-2-einsetzen', eltern: 'tv-7-2', name: 'Terme mit zwei Buchstaben aufschreiben und berechnen', passt: (v) => v === 'mehr-buchstaben-situation' || v === 'mehr-buchstaben-einsetzen' },
   { id: 'tv-7-2-zusammen', eltern: 'tv-7-2', name: 'Terme mit zwei Buchstaben zusammenfassen', passt: (v) => v === 'mehr-buchstaben-zusammen' },
+  { id: 'tv-7-2-klammer', eltern: 'tv-7-2', name: 'Klammern mit zwei Buchstaben auflösen', passt: (v) => v === 'mehr-buchstaben-klammer' },
 ]
 type AufgabeArt = { vorlage?: string; schwierigkeit?: number }
 /** Gehört die Aufgabe zu diesem Lernziel oder Teilziel? */

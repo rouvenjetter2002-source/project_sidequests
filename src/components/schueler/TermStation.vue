@@ -2,11 +2,13 @@
 /* Stationen der 2. Sek, Lektion «Terme mit mehreren Buchstaben». Schritt 1: Säcke mit Murmeln füllen, Rechenschritte ordnen, den Fehler in einer Rechnung finden, Klammern setzen.
    Schritt 2: Waren in den Korb legen, Terme mit a und b schreiben, Preise einsetzen und passende Preise suchen.
    Schritt 3: Stäbe zusammenschieben, Teile in Felder sortieren, Behauptungen mit Zahlen prüfen, Zahlenmauer mit Termen.
+   Schritt 4: Packungen öffnen, Zeichen nach einem Minus vor der Klammer drehen, Paare finden, Klammern Zeile für Zeile auflösen.
    Überall wird Zeile für Zeile gerechnet. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { kettenTipp, klammerWert, VORRAT, type TermBilder, type TermStation } from '../../api/lernenSek2L3'
 import { korbTerm, PREIS_MAX, preisLoesungen, preisTipp, termTipp } from '../../api/lernenSek2L3Zwei'
 import { fasseTipp, istGeordnet, mauerTipp, stabTerm } from '../../api/lernenSek2L3Fassen'
+import { klammerTipp } from '../../api/lernenSek2L3Klammer'
 import { stuecke } from '../../api/rechenZeilen'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld, termStimmt } from '../../api/termEingabe'
@@ -16,7 +18,7 @@ import StabStueck from './StabStueck.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import TermBild from './TermBild.vue'
 import WareBild from './WareBild.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: TermStation; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -61,7 +63,10 @@ const steine = ref<Record<string, string>>(f.z('steine', {}))
 const falscheSteine = ref<string[]>([])
 const reihe = computed(() => { const b = jetzt.value.bild; return b.art !== 'staebe' ? [] : folge.value.length ? folge.value : b.staebe.map((_, i) => i) })
 const staebe = computed(() => { const b = jetzt.value.bild; return b.art === 'staebe' ? reihe.value.map((i) => b.staebe[i]) : [] })
-function leeren() { folge.value = []; feld.value = {}; steine.value = {}; falscheSteine.value = []; raus.value = []; preise.value = [1, 1]; zahl.value = ''; wahl.value = null; drin.value = 0; ein.value = {}; falschesFeld.value = -1; plaetze.value = {}; gewaehlt.value = null; klammern.value = [] }
+/** Offene Packungen und eingestellte Zeichen */
+const offen = ref<number[]>(f.z('offen', []))
+const dreh = ref<Record<number, string>>(f.z('dreh', {}))
+function leeren() { offen.value = []; dreh.value = {}; folge.value = []; feld.value = {}; steine.value = {}; falscheSteine.value = []; raus.value = []; preise.value = [1, 1]; zahl.value = ''; wahl.value = null; drin.value = 0; ein.value = {}; falschesFeld.value = -1; plaetze.value = {}; gewaehlt.value = null; klammern.value = [] }
 function anders() { tipp.value = ''; falschesFeld.value = -1; falscheSteine.value = [] }
 const bild = computed((): TermBilder => {
   const a = jetzt.value, b = gemacht.value && a.geloest ? a.geloest : a.bild
@@ -122,7 +127,9 @@ function greifTeil(e: PointerEvent, i: number) {
 function tippe(i: number) {
   if (!spielt.value) return
   const a = jetzt.value
-  if (a.art === 'fuellen') lege(1)
+  if (a.bild.art === 'packungen') offen.value = offen.value.includes(i) ? offen.value.filter((x) => x !== i) : [...offen.value, i]
+  else if (a.art === 'dreher') { dreh.value = { ...dreh.value, [i]: dreh.value[i] === '−' ? '+' : '−' }; anders() }
+  else if (a.art === 'fuellen') lege(1)
   else if (a.art === 'schieben') { if (gewaehlt.value === null) gewaehlt.value = i; else { if (gewaehlt.value !== i) schiebeStab(gewaehlt.value, i); gewaehlt.value = null } }
   else if (a.art === 'sortieren') { if (gewaehlt.value !== null) legeTeil(gewaehlt.value, i) }
   else if (a.art === 'legen') nimm([i])
@@ -200,6 +207,7 @@ const kannPruefen = computed(() => {
   if (a.art === 'legen') return raus.value.length > 0
   if (a.art === 'schieben') return folge.value.length > 0
   if (a.art === 'sortieren') return a.karten.every((_, k) => feld.value[k] !== undefined)
+  if (a.art === 'dreher') return a.richtig.every((_, i) => !!dreh.value[i])
   if (a.art === 'seiten') return !!ein.value[0] && !!ein.value[1]
   if (a.art === 'mauer' && a.bild.art === 'mauer') return a.bild.fehlt.every((p) => !!steine.value[p.join('-')]?.trim())
   return a.art === 'zahl' || a.art === 'term' ? zahl.value !== '' : wahl.value !== null
@@ -216,6 +224,7 @@ function loesen() {
   else if (a.art === 'preise') preise.value = [...preisLoesungen(korb.value[0], korb.value[1], a.betrag).find((x) => !schonDa(x))!]
   else if (a.art === 'schieben' && a.bild.art === 'staebe') { const b = a.bild.staebe; folge.value = [...b.keys()].sort((x, y) => b[x].localeCompare(b[y]) || x - y) }
   else if (a.art === 'sortieren') feld.value = Object.fromEntries(a.soll.map((q, k) => [k, q]))
+  else if (a.art === 'dreher') dreh.value = Object.fromEntries(a.richtig.map((z, i) => [i, z]))
   else if (a.art === 'seiten') ein.value = { 0: String(a.richtig[0]), 1: String(a.richtig[1]) }
   else if (a.art === 'mauer' && a.bild.art === 'mauer') { const b = a.bild; falscheSteine.value = []; steine.value = Object.fromEntries(b.fehlt.map(([y, x]) => [`${y}-${x}`, b.reihen[y][x]])) }
   else if (a.art === 'kette') ein.value = Object.fromEntries(felder.value.map((x, i) => [i, String(x.soll)]))
@@ -229,8 +238,9 @@ function pruefen() {
   const a = jetzt.value
   if (a.art === 'fuellen') { if (drin.value === a.richtig) f.richtig(); else f.falsch(a.fallen[drin.value] ?? a.tipp, loesen) }
   else if (a.art === 'zahl') { const w = Number(zahl.value); if (w === a.richtig) f.richtig(); else f.falsch(a.fallen[w] ?? a.tipp, loesen) }
-  else if (a.art === 'term' && 'lang' in a.frage) {
-    const t = fasseTipp(a.frage, zahl.value)
+  else if (a.art === 'dreher') { const i = a.richtig.findIndex((z, k) => dreh.value[k] !== z); if (i < 0) f.richtig(); else f.falsch(a.tipps[i], loesen) }
+  else if (a.art === 'term' && !('waren' in a.frage)) {
+    const t = 'lang' in a.frage ? fasseTipp(a.frage, zahl.value) : klammerTipp(a.frage, zahl.value)
     if (!t) f.richtig(); else if (t.kurz) tipp.value = t.text; else f.falsch(t.text, loesen)
   }
   else if (a.art === 'schieben') { if (istGeordnet(staebe.value)) f.richtig(); else f.falsch(a.tipp, loesen) }
@@ -282,7 +292,7 @@ function pruefen() {
     if (w === a.bild.ziel) f.richtig(); else f.falsch(`So gibt die Rechnung ${String(w).replace('-', '−')}. Es soll ${a.bild.ziel} sein.`, loesen)
   }
 }
-standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, drin: drin.value, ein: ein.value, plaetze: plaetze.value, klammern: klammern.value, raus: raus.value, preise: preise.value, gefunden: gefunden.value, folge: folge.value, feld: feld.value, steine: steine.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, drin: drin.value, ein: ein.value, plaetze: plaetze.value, klammern: klammern.value, raus: raus.value, preise: preise.value, gefunden: gefunden.value, folge: folge.value, feld: feld.value, steine: steine.value, offen: offen.value, dreh: dreh.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -312,7 +322,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
         :class="{ 'st-wackel': wackeln && !['zahl', 'term', 'kette', 'wahl', 'seiten', 'mauer'].includes(jetzt.art) }" :bild="bild" :aktiv="spielt" :ueber="zug?.aktiv ? zug.ueber : null"
         :drin="jetzt.art === 'fuellen' && !gemacht ? drin : undefined" :tippbar="jetzt.art === 'finde' && spielt" :gewaehlt="jetzt.art === 'schieben' ? gewaehlt : wahl" :klammern="jetzt.art === 'klammern' && !gemacht ? klammern : undefined" :gelegt="gelegt"
         @greif="greifTeil" @tippe="(i) => getippt(() => tippe(i))" @weg="(k) => (jetzt.art === 'sortieren' ? getippt(() => (gewaehlt === null ? legeTeil(k, null) : legeTeil(gewaehlt, feld[k]))) : zurueck(k))" @preis="stelle"
-        :reihe="jetzt.art === 'schieben' && !gemacht ? reihe : undefined" :in-feld="inFeld" :steine="jetzt.art === 'mauer' && !gemacht ? steine : undefined" :falsche-steine="falscheSteine" @stein="schreibeStein" @enter="pruefen"
+        :offen="bild.art === 'packungen' && bild.zu ? offen : undefined" :dreh="jetzt.art === 'dreher' && !gemacht ? dreh : undefined" :reihe="jetzt.art === 'schieben' && !gemacht ? reihe : undefined" :in-feld="inFeld" :steine="jetzt.art === 'mauer' && !gemacht ? steine : undefined" :falsche-steine="falscheSteine" @stein="schreibeStein" @enter="pruefen"
         :raus="jetzt.art === 'legen' && !gemacht ? imRegal : undefined" :preise="jetzt.art === 'preise' && !gemacht ? preise : undefined" :betrag="jetzt.art === 'preise' && jetzt.live && !gemacht ? `${summe(preise)} Franken` : undefined"
       />
     </section>
@@ -345,7 +355,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
             <p v-for="(z, q) in kette" :key="q">= <template v-for="(t, k) in z.teile" :key="k"><input v-if="t.neu" class="st-eingabe" :class="{ 'st-eingabe--falsch': falschesFeld === t.feld }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Zeile ${q + 2}, neue Zahl`" :value="ein[t.feld] ?? ''" @input="ein = { ...ein, [t.feld]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /><template v-else>{{ t.text }}</template></template></p>
           </div>
           <div v-if="a.art === 'seiten'" class="tm__seiten">
-            <label v-for="(t, k) in a.seiten" :key="t"><span>{{ t }} gibt</span><input class="st-eingabe" :class="{ 'st-eingabe--falsch': falschesFeld === k }" type="text" inputmode="numeric" autocomplete="off" :value="ein[k] ?? ''" @input="ein = { ...ein, [k]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /></label>
+            <label v-for="(t, k) in a.seiten" :key="t"><span>{{ a.zaehlen ? `${t}:` : `${t} gibt` }}</span><input class="st-eingabe" :class="{ 'st-eingabe--falsch': falschesFeld === k }" type="text" inputmode="numeric" autocomplete="off" :value="ein[k] ?? ''" @input="ein = { ...ein, [k]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /></label>
           </div>
           <div v-if="a.art === 'ordnen' || a.art === 'sortieren'" class="tm__karten" :class="{ 'tm__karten--teile': a.art === 'sortieren' }" role="group" aria-label="Karten">
             <button v-for="(x, k) in a.karten" :key="k" type="button" class="tm__karte" :class="{ 'tm__karte--fort': liegt(k), 'tm__karte--an': gewaehlt === k }" :disabled="a.art === 'sortieren' ? feld[k] !== undefined : Object.values(plaetze).includes(k)" @pointerdown="greif($event, { art: 'karte', i: k })" @click="getippt(() => tippeKarte(k))">{{ x }}</button>
@@ -364,10 +374,10 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
     <Teleport to="body">
-      <span v-if="inHand && zug" class="tm__karte tm__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ inHand }}</span>
-      <span v-if="stabInHand && zug" class="tm__hand" :style="{ width: `${stabInHand.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><StabStueck :sorte="stabInHand.s" /></span>
-      <span v-if="wareInHand && zug" class="tm__hand tm__ware" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><WareBild :bild="wareInHand" /></span>
-      <span v-if="murmelInHand && zug" class="tm__hand tm__murmel" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true" />
+      <span v-if="inHand && zug" class="tm__karte tm__hand" :style="handStil(zug)" aria-hidden="true">{{ inHand }}</span>
+      <span v-if="stabInHand && zug" class="tm__hand" :style="{ width: `${stabInHand.breite}px`, ...handStil(zug, 0) }" aria-hidden="true"><StabStueck :sorte="stabInHand.s" /></span>
+      <span v-if="wareInHand && zug" class="tm__hand tm__ware" :style="handStil(zug, 0)" aria-hidden="true"><WareBild :bild="wareInHand" /></span>
+      <span v-if="murmelInHand && zug" class="tm__hand tm__murmel" :style="handStil(zug, 0)" aria-hidden="true" />
     </Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>

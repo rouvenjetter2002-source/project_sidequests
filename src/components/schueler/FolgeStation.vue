@@ -18,7 +18,7 @@ import TreppenFigur from './TreppenFigur.vue'
 import WuerfelFelder from './WuerfelFelder.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Folge; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -342,10 +342,10 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       </section>
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <Teleport to="body"><span v-if="turm && zug" class="fs__hand" :style="{ '--k': `min(22px, ${150 / turm.max}px)`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><KaestchenTurm :n="turm.n" :farbe="gelegt.length === 1 ? 'b' : 'a'" /></span>
-      <span v-if="treppeInHand && zug" class="fs__hand fs__hand--treppe" :style="{ width: `${kasten * (treppeInHand + 2)}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%) rotate(${viertel * 90}deg)` }" aria-hidden="true"><TreppenFigur :bild="{ art: 'stufen', reihen: treppeInHand, platz: treppeInHand, neu: treppeInHand }" still /></span></Teleport>
-    <Teleport to="body"><span v-if="mitKarten && zug?.aktiv" class="fs__folge fs__hand" :class="{ 'fs__folge--term': jetzt.art === 'zuordnen' }" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ aufKarten(jetzt)[zug.teil] }}</span>
-      <span v-if="schichtInHand && zug" class="fs__hand" :style="{ width: `${kasten / 20 * schichtInHand * 1.42}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><KleinWuerfel :bild="{ art: 'wuerfel', figuren: [{ k: schichtInHand, schichten: 1 }] }" still /></span></Teleport>
+    <Teleport to="body"><span v-if="turm && zug" class="fs__hand" :style="{ '--k': `min(22px, ${150 / turm.max}px)`, ...handStil(zug) }" aria-hidden="true"><KaestchenTurm :n="turm.n" :farbe="gelegt.length === 1 ? 'b' : 'a'" /></span>
+      <span v-if="treppeInHand && zug" class="fs__hand fs__hand--treppe" :style="{ width: `${kasten * (treppeInHand + 2)}px`, ...handStil({ ...zug, mass: 1, griffX: 0.5, griffY: 0.5 }, viertel * 90) }" aria-hidden="true"><TreppenFigur :bild="{ art: 'stufen', reihen: treppeInHand, platz: treppeInHand, neu: treppeInHand }" still /></span></Teleport>
+    <Teleport to="body"><span v-if="mitKarten && zug?.aktiv" class="fs__folge fs__hand" :class="{ 'fs__folge--term': jetzt.art === 'zuordnen' }" :style="handStil(zug)" aria-hidden="true">{{ aufKarten(jetzt)[zug.teil] }}</span>
+      <span v-if="schichtInHand && zug" class="fs__hand" :style="{ width: `${kasten / 20 * schichtInHand * 1.42}px`, ...handStil({ ...zug, mass: 1, griffX: 0.5, griffY: 0.5 }, 0) }" aria-hidden="true"><KleinWuerfel :bild="{ art: 'wuerfel', figuren: [{ k: schichtInHand, schichten: 1 }] }" still /></span></Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>
 </template>

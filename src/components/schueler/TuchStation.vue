@@ -9,6 +9,7 @@ import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { neuesBrett, brettBreite, type Liegt } from './bretter'
 import { useEinstieg } from './einstieg'
+import { massstabBei } from './ziehen'
 
 const props = defineProps<{ daten: Tuch; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -28,10 +29,10 @@ const als = (l: Brett[]) => latteTerm(langeVon(l), kurzeVon(l))
 const ganz = computed(() => (jetzt.value.art === 'ganz' && !auf.value ? '?' : als([...jetzt.value.offen, ...jetzt.value.verdeckt])))
 
 /* ---------- Das Tuch: wegziehen prüft die Antwort. Stimmt sie nicht, rutscht es zurück. ---------- */
-const zug = ref<{ x0: number; dx: number } | null>(null)
+const zug = ref<{ x0: number; dx: number; mass: number } | null>(null)
 const kannPruefen = computed(() => offen.value && (tippt.value ? term.value.trim() !== '' : liegt.value.length > 0))
-function greif(e: PointerEvent) { if (!kannPruefen.value) return; zug.value = { x0: e.clientX, dx: 0 }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) }
-function schieb(e: PointerEvent) { if (zug.value) zug.value.dx = Math.max(0, e.clientX - zug.value.x0) }
+function greif(e: PointerEvent) { if (!kannPruefen.value) return; zug.value = { x0: e.clientX, dx: 0, mass: massstabBei(e.currentTarget as HTMLElement) }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) }
+function schieb(e: PointerEvent) { if (zug.value) zug.value.dx = Math.max(0, (e.clientX - zug.value.x0) / zug.value.mass) }
 function lassLos(e: PointerEvent) { const weit = zug.value && zug.value.dx > 40; zug.value = null; if (weit && e.type === 'pointerup') pruefen() }
 
 function loesen() { if (tippt.value) term.value = als(jetzt.value.art === 'ganz' ? [...jetzt.value.offen, ...jetzt.value.verdeckt] : jetzt.value.verdeckt); else liegt.value = jetzt.value.verdeckt.map((b) => neuesBrett(b)) }

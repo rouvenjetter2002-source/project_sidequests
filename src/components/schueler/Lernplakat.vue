@@ -12,6 +12,7 @@ import FolgeBild from './FolgeBild.vue'
 import type { FolgeBilder } from '../../api/lernenSek2L2'
 import TermBild from './TermBild.vue'
 import { murmeln, type TermBilder } from '../../api/lernenSek2L3'
+import { packungBild } from '../../api/lernenSek2L3Klammer'
 import { stabBild } from '../../api/lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI } from '../../api/lernenSek2L3Zwei'
 import type { RechteckBild } from '../../api/erklaerungRechteck'
@@ -166,6 +167,22 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '3a+2b zu 5ab zusammenfassen.', ja: 'a und b sind verschieden. 3a+2b bleibt so stehen.' },
       { nein: 'Bei 4a+b−a die a zu 5a zusammenzählen.', ja: 'Vor dem zweiten a steht ein −. 4a−a = 3a.' },
+    ],
+  },
+  'tv-7-2-klammer': {
+    titel: 'Klammern mit zwei Buchstaben',
+    satz: 'Die Zahl vor der Klammer gilt für jeden Teil. Steht ein Minus vor der Klammer, dreht jedes Zeichen in der Klammer.',
+    chips: [],
+    bild: 'term',
+    term: packungBild(2, 2, 1, { term: '2(2a+b) = 4a+2b' }),
+    schritte: [
+      { text: 'Multipliziere jeden Teil in der Klammer mit 2.', rechnung: '2(2a+b) = 4a+2b' },
+      { text: 'Steht ein Minus vor der Klammer, dreht jedes Zeichen.', rechnung: '5a−(2a−b) = 5a−2a+b' },
+      { text: 'Fasse am Schluss gleiche Buchstaben zusammen.', rechnung: '5a−2a+b = 3a+b' },
+    ],
+    fehler: [
+      { nein: '2(2a+b) = 4a+b schreiben.', ja: 'Die 2 gilt auch für das b: 4a+2b.' },
+      { nein: '5a−(2a−b) = 3a−b schreiben.', ja: 'Das zweite Zeichen dreht auch: 3a+b.' },
     ],
   },
   'tv-6-5-fibonacci': {

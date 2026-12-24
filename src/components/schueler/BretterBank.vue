@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { latteBreite, type Brett } from '../../api/lernenL4'
 import { brettBreite, neuesBrett, type Liegt } from './bretter'
+import { griffVon, handStil, type Griff } from './ziehen'
 
 const props = withDefaults(defineProps<{ stuecke: number[]; legt: boolean; ordnet?: boolean; name?: string; masszahl: string; wackeln?: boolean; leer?: string; hierher?: string }>(), { hierher: 'Ziehe Bretter hierher', name: 'n', leer: 'Hier entsteht die Latte' })
 const liegt = defineModel<Liegt[]>({ required: true })
@@ -24,13 +25,13 @@ function nimm(id: number) { if (props.legt) { liegt.value = liegt.value.filter((
 
 /* ---------- Ziehen: aus dem Vorrat auf die Werkbank, in der Latte verschieben oder von der Werkbank weg. Antippen geht weiterhin. ---------- */
 const bank = ref<HTMLElement>()
-interface Zug { teil: Liegt; zeiger: number; x0: number; y0: number; x: number; y: number; breite: number; vorher: Liegt[]; aktiv: boolean }
+interface Zug extends Griff { teil: Liegt; zeiger: number; x0: number; y0: number; vorher: Liegt[]; aktiv: boolean }
 const zug = ref<Zug | null>(null)
 let geradeGezogen = false
 function greif(e: PointerEvent, b: Brett, teil?: Liegt, von?: number) {
   geradeGezogen = false
   if (zug.value || !(props.legt || (props.ordnet && teil)) || (e.pointerType === 'mouse' && e.button !== 0)) return
-  zug.value = { teil: teil ?? neuesBrett(b, von), zeiger: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, breite: ((bank.value?.clientWidth ?? 0) * latteBreite([b])) / 100, vorher: [...liegt.value], aktiv: false }
+  zug.value = { teil: teil ?? neuesBrett(b, von), zeiger: e.pointerId, x0: e.clientX, y0: e.clientY, ...griffVon(e), breite: ((bank.value?.clientWidth ?? 0) * latteBreite([b])) / 100, vorher: [...liegt.value], aktiv: false }
 }
 function schieb(e: PointerEvent) {
   const z = zug.value
@@ -85,7 +86,7 @@ watch(() => props.legt || props.ordnet, (an) => { if (!an) zug.value = null })
       <div class="la__mass" :class="{ 'la__mass--da': liegt.length }"><span :style="{ width: `${latteBreite(bretter)}%` }"><b>{{ masszahl }}</b></span></div>
     </div>
     <Teleport to="body">
-      <span v-if="zug?.aktiv" class="st-brett la__hand" :class="zug.teil.b ? 'st-brett--kurz' : 'st-brett--lang'" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><i /><b>{{ zug.teil.b || 'n' }}</b></span>
+      <span v-if="zug?.aktiv" class="st-brett la__hand" :class="zug.teil.b ? 'st-brett--kurz' : 'st-brett--lang'" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true"><i /><b>{{ zug.teil.b || 'n' }}</b></span>
     </Teleport>
   </div>
 </template>

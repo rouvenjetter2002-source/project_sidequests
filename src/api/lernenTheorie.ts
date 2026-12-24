@@ -9,6 +9,7 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { murmeln, saecke, type MurmelBild } from './lernenSek2L3'
+import { aufgeloest, geldSchilder, klammerTerm, MERKSATZ_KLAMMER, packungBild, type PackungBild } from './lernenSek2L3Klammer'
 import { geordnet, merksatzFassen, stabBild, stabTerm, type Stab, type StabBild } from './lernenSek2L3Fassen'
 import { HEFT_STIFT, korbBild, MERKSATZ_ZWEI, type KorbBild } from './lernenSek2L3Zwei'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
@@ -48,7 +49,7 @@ export type TheorieBild =
   /** Würfel aus Kleinwürfeln */
   | WuerfelBild
   /** Einzelne Murmeln und Säcke mit gleich vielen Murmeln */
-  | MurmelBild | KorbBild | StabBild
+  | MurmelBild | KorbBild | StabBild | PackungBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -1064,6 +1065,38 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+function klammern(k: number, p: number, q: number): Theorie {
+  const auf = [{ k, z: [p, q, 0] as [number, number, number], kl: true }], mit = klammerTerm(auf), ohne = aufgeloest(auf), P = (mehr: Partial<PackungBild> = {}) => packungBild(k, p, q, mehr)
+  const G = (term: string | undefined, a = 'a', b = 'b'): PackungBild => ({ art: 'packungen', anzahl: 0, innen: [], term, geld: geldSchilder(10, a, b) })
+  return {
+    bildText: 'Packungen mit Stäben, danach drei Schilder mit Geld, Preis und Rabatt',
+    schritte: [
+      { text: `In jeder Packung liegen ${p} Stäbe der Länge a und ${q === 1 ? 'ein Stab' : `${q} Stäbe`} der Länge b. Es sind ${k} Packungen.`, bild: P() },
+      { text: 'Die Packungen gehen auf. Die Stäbe liegen jetzt nach Sorten da.', bild: P({ aus: true }),
+        frage: { art: 'term', vor: 'Der Term ohne Klammer heisst ', nach: '.', richtig: ohne, tipp: 'Zähle zuerst die türkisen Stäbe, dann die orangen.', danach: 'Genau, jede Sorte wird in allen Packungen gezählt.' }, geloest: { tafel: [`${mit} = ${ohne}`] } },
+      { text: 'Die Zahl vor der Klammer gilt also für jeden Teil in der Klammer.', bild: P({ aus: true }), tafel: [`${mit} = ${ohne}`] },
+      { text: 'Jetzt kommt ein anderes Beispiel. Du hast 10 Franken. Ein Buch kostet a Franken, und du bekommst b Franken Rabatt.', bild: G(undefined) },
+      { text: 'Du zahlst a−b Franken. Das wird von deinen 10 Franken weggenommen.', bild: G('10−(a−b)') },
+      { text: 'Jetzt ist a = 6 und b = 2. Du zahlst nur 4 Franken.', bild: G('10−(a−b)', '6', '2'),
+        frage: zahl('Es bleiben dir ', 6, ' Franken.', 'Nimm von den 10 Franken weg, was du zahlst.', 'Ja, so viel bleibt dir.'), geloest: { tafel: ['10 − (6 − 2) = 6'] } },
+      { text: 'Der Rabatt bleibt bei dir. Darum steht ohne Klammer ein + vor dem b.', bild: G('10−(a−b) = 10−a+b', '6', '2'), tafel: ['10 − (6 − 2) = 6', '10 − 6 + 2 = 6'] },
+    ],
+    merke: MERKSATZ_KLAMMER,
+    plakat: {
+      bilder: [{ bild: P({ term: `${mit} = ${ohne}` }) }],
+      schritte: [
+        { text: `Multipliziere jeden Teil in der Klammer mit ${k}.`, rechnung: `${mit} = ${ohne}` },
+        { text: 'Steht ein Minus vor der Klammer, dreht jedes Zeichen.', rechnung: '10−(a−b) = 10−a+b' },
+        { text: 'Fasse am Schluss gleiche Buchstaben zusammen.', rechnung: '5a−2a+b = 3a+b' },
+      ],
+      fehler: [
+        { nein: `${mit} = ${k * p}a+${q === 1 ? '' : q}b schreiben.`, ja: `Die ${k} gilt auch für das b: ${ohne}.` },
+        { nein: '10−(a−b) = 10−a−b schreiben.', ja: 'Das zweite Zeichen dreht auch: 10−a+b.' },
+      ],
+    },
+  }
+}
+
 function treppen(n: number, niveau: string): Theorie {
   const B = (mehr: Partial<StufenBild> = {}): StufenBild => ({ art: 'stufen', reihen: n, platz: n, breit: true, ...mehr })
   const D = dreieck(n), R = n * (n + 1), alle = Array.from({ length: n }, (_, i) => i + 1)
@@ -1208,6 +1241,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Was rechne ich zuerst?', erarbeiten: 2, bauen: (s, n) => { const [a, b, c] = s.term!.aufgaben[0].bild.art === 'murmeln' ? s.term!.aufgaben[0].bild.term!.match(/\d+/g)!.map(Number) : [2, 2, 1]; return reihenfolge(a, b, c, n) } },
     'schritt-2': { titel: 'Warum braucht es zwei Buchstaben?', erarbeiten: 2, bauen: (s, n) => { const k = s.term!.aufgaben[0]; return zweiBuchstaben(...(k.art === 'legen' ? k.ziel : [2, 3] as [number, number]), n) } },
     'schritt-3': { titel: 'Was darf ich zusammenzählen?', erarbeiten: 2, bauen: (s, n) => { const b = s.term!.aufgaben[0].bild; return gleicheFassen(b.art === 'staebe' ? b.staebe : ['a', 'b', 'a', 'b'], n) } },
+    'schritt-4': { titel: 'Was macht das Minus vor der Klammer?', erarbeiten: 2, bauen: (s) => { const b = s.term!.aufgaben[0].bild; return b.art === 'packungen' ? klammern(b.anzahl, b.innen.filter((x) => x === 'a').length, b.innen.filter((x) => x === 'b').length) : klammern(2, 2, 1) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

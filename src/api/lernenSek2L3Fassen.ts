@@ -24,16 +24,16 @@ export type Abc = [number, number, number]
 const TEIL = ['a', 'b', '']
 /** Ein Teil mit Zeichen: «+4a», «−b», «+2» */
 export const teilText = (k: number, v: string) => `${k < 0 ? '−' : '+'}${Math.abs(k) === 1 && v ? '' : Math.abs(k)}${v}`
-const ohnePlus = (t: string) => t.replace(/^\+/, '')
+export const ohnePlus = (t: string) => t.replace(/^\+/, '')
 /** «3a−b+2» */
 export const schreibe = (z: Abc) => ohnePlus(z.map((k, i) => (k ? teilText(k, TEIL[i]) : '')).join('')) || '0'
-type Teile = [number, 0 | 1 | 2][]
-const langer = (t: Teile) => ohnePlus(t.map(([k, i]) => teilText(k, TEIL[i])).join(''))
-const summe = (t: Teile): Abc => t.reduce<Abc>((s, [k, i]) => { const n: Abc = [...s]; n[i] += k; return n }, [0, 0, 0])
+export type Teile = [number, 0 | 1 | 2][]
+export const langer = (t: Teile) => ohnePlus(t.map(([k, i]) => teilText(k, TEIL[i])).join(''))
+export const summe = (t: Teile): Abc => t.reduce<Abc>((s, [k, i]) => { const n: Abc = [...s]; n[i] += k; return n }, [0, 0, 0])
 const abc = (term: string): Abc | null => { const z = leseZweiBuchstaben(term); return z && [z.a, z.b, z.c] }
 const teileVon = (term: string) => term.toLowerCase().replace(/\s+/g, '').replace(/[-–—‐]/g, '−').match(/[+−]?[^+−]+/g) ?? []
 
-const VERSCHIEDEN = 'a und b sind verschiedene Zahlen. Zähle die a und die b einzeln.'
+export const VERSCHIEDEN = 'a und b sind verschiedene Zahlen. Zähle die a und die b einzeln.'
 /** Rückmeldung zum kurzen Term. null: richtig. kurz: Der Wert stimmt, es geht aber kürzer (kein Fehler) */
 export function fasseTipp(f: FasseFrage, eingabe: string): { text: string; kurz?: boolean } | null {
   const e = abc(eingabe), r = abc(f.richtig)!
