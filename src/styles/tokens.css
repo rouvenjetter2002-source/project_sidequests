@@ -636,6 +636,8 @@
   --quest-kante: #131c36;
   --quest-trenner: rgba(255, 255, 255, 0.1);
   --quest-rille: rgba(6, 10, 24, 0.6);
+  /* Grund hinter dem Farblicht im Live-Quiz (Tafel und Geräte) */
+  --quiz-grund: #070c1a;
   --quest-balken: linear-gradient(180deg, #ffc94d, #f79a1f);
   --quest-zahl-schatten: 0 1px 3px rgba(0, 0, 0, 0.75);
   --quest-fertig-hell: #35b862;

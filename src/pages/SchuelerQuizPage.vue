@@ -6,9 +6,9 @@ import { useRoute, useRouter } from 'vue-router'
 import BruchText from '../components/schueler/BruchText.vue'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
-import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
-import { figurKarten } from '../assets/design'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
+import QuizLicht from '../components/schueler/QuizLicht.vue'
+import QuizPodest from '../components/schueler/QuizPodest.vue'
 import QuizKonfetti from '../components/schueler/QuizKonfetti.vue'
 import ZaehlZahl from '../components/schueler/ZaehlZahl.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -27,7 +27,6 @@ import {
   zeitAnteil,
   type QuizAbgabe,
   type QuizAnsicht,
-  duellFigur,
 } from '../api'
 import { emoteTeile } from '../emotes/teile'
 import EmoteLeiste from '../components/schueler/EmoteLeiste.vue'
@@ -66,18 +65,6 @@ const bestePlatz = computed(() => {
   return liste.map((b) => ({ ...b, platz: 1 + liste.filter((x) => x.punkte > b.punkte).length }))
 })
 const ichUnten = computed(() => !!punkteStand.value && punkteStand.value.rang > (punkteStand.value.beste?.length ?? 0))
-const podest = computed(() => {
-  const liste = stand.value?.podest ?? []
-  return [2, 1, 3]
-    .map((platz) => ({ platz, kinder: liste.filter((p) => p.platz === platz), coins: liste.find((p) => p.platz === platz)?.coins ?? 0 }))
-    .filter((e) => e.kinder.length > 0)
-})
-
-/** Die Spielerkarte eines Kindes auf dem Podest. Die Ausrüstung kommt aus der Rangliste. */
-function figurVon(name: string) {
-  const figur = duellFigur(stand.value?.beste?.find((b) => b.name === name)?.ausruestung)
-  return figur ? figurKarten[figur] : undefined
-}
 
 /* Platz vor der aktuellen Frage: so sieht das Kind in der Auswertung, ob es aufgestiegen ist */
 const rangVorFrage = ref<number | null>(null)
@@ -192,6 +179,12 @@ watch(() => stand.value?.status === 'frage' && stand.value.frage?.art === 'aufga
   zeitVorbei.value = um
 })
 
+/* Zeigt die Lehrperson die Erklärung, bekommt sie den ganzen Platz: Antworten und Rangliste treten zurück */
+const erklaertJetzt = computed(() => stand.value?.status === 'auswertung' && !!stand.value.erklaerung)
+
+/* Am Computer grösser, damit Hintergrund, Rahmen und Name gut zu sehen sind */
+const kachelHoehe = window.innerWidth > 760 ? '5.6rem' : '4.6rem'
+
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 
 /* Bilder der Emotes schon beim Öffnen laden */
@@ -225,6 +218,7 @@ watch(
     <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }} <RouterLink to="/schueler">Zur Startseite</RouterLink></p>
 
     <template v-else>
+      <QuizLicht :status="stand.status" />
       <div class="karte" :class="{ 'karte--knapp': knapp }">
         <p class="kopf">
           <span class="thema" :class="{ 'thema--frage': stand.status === 'frage' || stand.status === 'auswertung' }">{{ stand.thema }}</span>
@@ -242,7 +236,7 @@ watch(
           </ol>
           <p class="klein">{{ stand.teilnehmerZahl }} {{ stand.teilnehmerZahl === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
           <TransitionGroup v-if="stand.lobbyKinder?.length" tag="ul" name="kind" class="lobby__kinder" aria-label="Kinder, die dabei sind">
-            <QuizKindKachel v-for="k in stand.lobbyKinder" :key="k.name" :name="k.name" :ausruestung="k.ausruestung" :stand="k.stand" hoehe="4.4rem" kompakt />
+            <QuizKindKachel v-for="k in stand.lobbyKinder" :key="k.name" :name="k.name" :ausruestung="k.ausruestung" :stand="k.stand" :hoehe="kachelHoehe" kompakt />
           </TransitionGroup>
         </div>
 
@@ -256,17 +250,20 @@ watch(
             <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: zeitBreite }" /></span>
           </div>
           <template v-if="stand.frage.art === 'aufgabe'">
-            <QuizAufgabe v-if="ansicht" :key="stand.nr" ref="aufgabenFeld" :quiz="ansicht" @abgabe="aufgabeAbgeben" />
-            <p v-else class="warte">Die Aufgabe wird geladen …</p>
-            <p v-if="stand.status === 'auswertung' && meinText" class="klein">Deine Antwort: <BruchText :text="meinText" /></p>
+            <h1 v-if="erklaertJetzt" class="frage"><BruchText :text="stand.frage.frage" /></h1>
+            <div v-show="!erklaertJetzt">
+              <QuizAufgabe v-if="ansicht" :key="stand.nr" ref="aufgabenFeld" :quiz="ansicht" @abgabe="aufgabeAbgeben" />
+              <p v-else class="warte">Die Aufgabe wird geladen …</p>
+            </div>
+            <p v-if="stand.status === 'auswertung' && meinText && !erklaertJetzt" class="klein">Deine Antwort: <BruchText :text="meinText" /></p>
             <p v-else-if="stand.status === 'frage' && zeitVorbei && !abgegeben" class="klein" role="status">Die Zeit ist um.</p>
           </template>
           <template v-else>
           <h1 class="frage"><BruchText :text="stand.frage.frage" /></h1>
           <p v-if="quizHilfeText(stand.frage) && stand.status === 'frage'" class="klein">{{ quizHilfeText(stand.frage) }}</p>
-          <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
+          <img v-if="bildUrl && !erklaertJetzt" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
 
-          <div class="antworten">
+          <div v-if="!erklaertJetzt" class="antworten">
             <div
               v-for="(a, i) in stand.frage.antworten"
               :key="i"
@@ -306,7 +303,7 @@ watch(
           <p v-if="stand.status === 'frage' && abgegeben && !sendeFehler" class="klein" role="status">Antwort abgegeben. Warte auf die anderen …</p>
 
           <!-- Rückmeldung: wie unten im Solo-Modus -->
-          <div v-if="stand.status === 'auswertung'" class="unten">
+          <div v-if="stand.status === 'auswertung' && !erklaertJetzt" class="unten">
             <div class="leiste" :class="stand.richtig ? 'leiste--richtig' : 'leiste--falsch'" role="status">
               <span class="leiste__kreis">
                 <svg v-if="stand.richtig" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -327,15 +324,15 @@ watch(
           </div>
 
           <!-- Erklärung: erscheint, sobald die Lehrperson sie zeigt -->
-          <div v-if="stand.status === 'auswertung' && stand.erklaerung" class="erklaerung erklaerung-kompakt">
+          <div v-if="stand.status === 'auswertung' && stand.erklaerung" class="erklaerung">
             <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="zuschauer" :karte-extern="stand.erklaerungKarte" />
           </div>
 
           <!-- Rangliste: immer sichtbar -->
-          <div v-if="bestePlatz.length" class="rang">
+          <div v-if="bestePlatz.length && !erklaertJetzt" class="rang">
             <h2 class="rang__titel">Rangliste</h2>
             <ol class="beste beste--karten" aria-label="Die Besten">
-              <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" hoehe="4.6rem" kompakt />
+              <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" :hoehe="kachelHoehe" kompakt />
               <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ punkteStand?.rang }}</span> Du <span class="beste__punkte">{{ tausender(punkteStand?.punkte ?? 0) }}</span></li>
             </ol>
           </div>
@@ -350,17 +347,7 @@ watch(
             <span><b><ZaehlZahl :wert="stand.punkte" :dauer="1200" /></b> Punkte</span>
             <span v-if="(stand.coinsErhalten ?? 0) > 0" class="fazit__coins"><MuenzeSymbol :size="34" /><b>+<ZaehlZahl :wert="stand.coinsErhalten ?? 0" :dauer="1200" /></b><span class="nur-vorlesen"> Coins</span></span>
           </div>
-          <div v-if="podest.length" class="podest" aria-label="Die ersten drei Plätze">
-            <div v-for="e in podest" :key="e.platz" class="podest__platz">
-              <ul class="podest__kinder">
-                <li v-for="k in e.kinder" :key="k.name">
-                  <span v-if="e.kinder.length < 3" class="podest__karte"><img v-if="figurVon(k.name)" :src="figurVon(k.name)" alt="" /><FigurPlatzhalter v-else /></span>
-                  <span class="podest__name">{{ k.name }}</span>
-                </li>
-              </ul>
-              <div class="podest__sockel" :class="`podest__sockel--${e.platz}`"><span>{{ e.platz }}</span></div>
-            </div>
-          </div>
+          <QuizPodest v-if="stand.podest?.length" :podest="stand.podest" :kinder="stand.beste ?? []" />
           <button type="button" class="knopf" @click="router.push('/schueler')">Zur Startseite</button>
         </div>
       </div>
@@ -587,18 +574,6 @@ watch(
 
 
 
-.podest { display: flex; align-items: flex-end; justify-content: center; gap: 14px; width: 100%; }
-.podest__platz { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; max-width: 220px; }
-.podest__kinder { display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0 0 14px; list-style: none; }
-.podest__kinder:has(li:nth-child(3)) { flex-direction: column; gap: 2px; }
-.podest__kinder li { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
-.podest__karte { width: min(100%, 118px); aspect-ratio: 0.72; border-radius: var(--stein-radius); overflow: hidden; box-shadow: var(--karte-schatten); }
-.podest__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.podest__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; font-weight: 700; }
-.podest__sockel { display: grid; place-items: center; border-radius: var(--stein-radius) var(--stein-radius) 0 0; color: var(--rl-platz-text); font-size: 44px; font-weight: 800; }
-.podest__sockel--1 { height: 130px; background: linear-gradient(var(--stein-winkel), var(--rl-gold-1) 0 50%, var(--rl-gold-2) 50.2%); }
-.podest__sockel--2 { height: 92px; background: linear-gradient(var(--stein-winkel), var(--rl-silber-1) 0 50%, var(--rl-silber-2) 50.2%); }
-.podest__sockel--3 { height: 62px; background: linear-gradient(var(--stein-winkel), var(--rl-bronze-1) 0 50%, var(--rl-bronze-2) 50.2%); }
 
 @media (max-width: 700px) {
   .antworten {
@@ -628,7 +603,7 @@ watch(
 .platz--1 { background: linear-gradient(var(--stein-winkel), var(--rl-gold-1) 0 50%, var(--rl-gold-2) 50.2%); }
 .platz--2 { background: linear-gradient(var(--stein-winkel), var(--rl-silber-1) 0 50%, var(--rl-silber-2) 50.2%); }
 .platz--3 { background: linear-gradient(var(--stein-winkel), var(--rl-bronze-1) 0 50%, var(--rl-bronze-2) 50.2%); }
-.lobby__kinder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+.lobby__kinder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(14px) scale(0.7); }
 .beste--karten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -685,8 +660,6 @@ watch(
   .preise li { gap: 5px; padding: 5px 9px 5px 5px; font-size: 18px; }
   .fazit { gap: 4px 20px; font-size: 19px; }
   .fazit b { font-size: 30px; }
-  .podest { gap: 8px; }
-  .podest__name { font-size: 18px; }
   .karte { padding: 14px 14px 16px; }
   .frage { font-size: max(20px, 28px); min-height: 0; margin-bottom: 6px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
@@ -708,18 +681,16 @@ watch(
 }
 
 /* ---------- Ganzer Bildschirm ---------- */
-.quiz { flex: 1; }
+.quiz { position: relative; z-index: 0; flex: 1; background: var(--quiz-grund); }
 .quiz > .warte, .quiz > .meldung { margin: 24px; }
 .meldung a { color: inherit; }
-.karte { flex: 1; padding: 22px 48px 26px; border-radius: 0; box-shadow: none; }
+.karte { flex: 1; padding: 22px 48px 26px; border-radius: 0; background: none; box-shadow: none; }
 /* Platz, damit die Emotes unten nichts verdecken */
 .quiz--emotes .karte { padding-bottom: 112px; }
 .kopf { align-items: center; }
 .raus { flex: none; padding: 9px 16px; border-radius: var(--stein-radius); background: var(--quest-rille); color: inherit; font-size: 17px; font-weight: 700; text-decoration: none; }
 .mitte { flex: 1; justify-content: center; gap: 20px; }
 @media (min-width: 761px) {
-  .antworten { flex: 1; grid-auto-rows: minmax(84px, 1fr); max-height: 380px; }
-  .antwort { height: 100%; }
   .unten { padding-top: 6px; }
   .leiste { min-height: 82px; }
 }

@@ -19,6 +19,7 @@ import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import EmoteTafel from '../components/schueler/EmoteTafel.vue'
+import QuizLicht from '../components/schueler/QuizLicht.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
   quizZusammenstellen,
@@ -436,7 +437,7 @@ function hauptKlick() {
 }
 /* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
 const emotesAn = ref(true)
-const erklaerungGross = computed(() => stand.value?.frage?.art === 'aufgabe' && !!stand.value.erklaerung && !!stand.value.erklaerungOffen)
+const erklaerungGross = computed(() => !!stand.value?.erklaerung && !!stand.value.erklaerungOffen)
 const emotesAktiv = computed(() => !!stand.value && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerungOffen))
 async function emotesUmschalten() {
   const neu = !emotesAn.value
@@ -622,7 +623,7 @@ watch(
 
       <Teleport v-else to="body">
         <div data-tafel class="tafel-voll" :class="[`tafel-voll--${stand.status}`, { 'tafel-voll--eilt': eilt }]" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
-          <div class="tafel-voll__licht" aria-hidden="true"><i /><i /><i /></div>
+          <QuizLicht :status="stand.status" />
           <div class="tafel-voll__rand" aria-hidden="true" />
           <header v-if="stand.status !== 'frage' && !(stand.status === 'auswertung' && phase === 'antworten')" class="tafel-voll__kopf">
             <span class="tafel-voll__thema">{{ stand.thema }}</span>
@@ -677,7 +678,7 @@ watch(
         <!-- Auswertung an der Tafel: die Frage bleibt stehen, auf Wunsch die Erklärung darunter; erst auf Klick die Rangliste -->
         <template v-else-if="stand.status === 'auswertung' && stand.frage">
           <template v-if="phase === 'antworten'">
-            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der echten Aufgabe bleibt die Frage stehen -->
+            <!-- Offene Erklärung: Sie bekommt den ganzen Platz, von der Aufgabe bleibt die Frage stehen -->
             <h2 v-if="erklaerungGross" class="erklaerung-frage"><BruchText :text="stand.frage.frage" /></h2>
             <QuizTafelFrage
               v-show="!erklaerungGross"
@@ -1153,32 +1154,9 @@ details > * + * { margin-top: var(--abstand-3); }
   padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 6rem;
   overflow-y: auto;
   color: #fff;
-  --licht-a: #2b4f9e;
-  --licht-b: #1f7a8c;
-  --licht-c: #5b3a9e;
-  background: #070c1a;
+  background: var(--quiz-grund);
   isolation: isolate;
 }
-.tafel-voll--frage { --licht-a: #1f6fb8; --licht-b: #1a9c8a; --licht-c: #3a56c4; }
-.tafel-voll--auswertung { --licht-a: #8a6a1f; --licht-b: #2f8a5a; --licht-c: #6a3a9e; }
-.tafel-voll--ende { --licht-a: #9e6b1f; --licht-b: #9e3a6b; --licht-c: #3a56c4; }
-.tafel-voll__licht { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.tafel-voll__licht i {
-  position: absolute;
-  width: 60vmax;
-  height: 60vmax;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.4;
-  background: var(--licht-a);
-  transition: background 1.5s;
-  animation: licht-a 26s ease-in-out infinite alternate;
-}
-.tafel-voll__licht i:nth-child(2) { background: var(--licht-b); animation-name: licht-b; animation-duration: 32s; }
-.tafel-voll__licht i:nth-child(3) { background: var(--licht-c); animation-name: licht-c; animation-duration: 38s; }
-@keyframes licht-a { from { left: -20vmax; top: -25vmax; } to { left: 35vw; top: 5vh; } }
-@keyframes licht-b { from { right: -25vmax; top: 10vh; } to { right: 20vw; top: -20vmax; } }
-@keyframes licht-c { from { left: 10vw; bottom: -30vmax; } to { left: 50vw; bottom: -15vmax; } }
 .tafel-voll__rand { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; box-shadow: inset 0 0 8rem 1rem rgba(255, 40, 60, 0.75); transition: opacity 0.6s; }
 .tafel-voll--eilt .tafel-voll__rand { opacity: 1; animation: rand-puls 1s ease-in-out infinite; }
 @keyframes rand-puls { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
