@@ -136,7 +136,7 @@ const figurVon = (t: QuizTeilnehmer) => {
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
+.antwort--e { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort__buchstabe { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--groesse-tafel-buchstabe); height: var(--groesse-tafel-buchstabe); border-radius: 0.8rem; background: var(--aufg-buchstabe-flaeche); color: var(--bu); font-size: var(--text-tafel-buchstabe); }
 .stand { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 0.4rem; }

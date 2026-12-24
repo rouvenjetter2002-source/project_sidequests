@@ -389,7 +389,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__antwort:nth-child(2) { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .ae__antwort:nth-child(3) { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .ae__antwort:nth-child(4) { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
-.ae__antwort:nth-child(5) { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); color: var(--aufg-knopf-text); text-shadow: none; }
+.ae__antwort:nth-child(5) { --a1: var(--aufg-antwort-e-licht); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
 .ae__antwort:nth-child(6) { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); }
 .ae__antwort:not(:disabled):hover { filter: brightness(1.08); }
 .ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
