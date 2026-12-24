@@ -71,6 +71,7 @@ async function abmelden() {
         </nav>
 
         <div class="kopf__rechts">
+          <ChatPost lehrer />
           <button type="button" class="icon-knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
             <AppIcon name="hilfe" :size="22" />
           </button>
@@ -84,8 +85,6 @@ async function abmelden() {
     <main class="inhalt">
       <RouterView />
     </main>
-
-    <ChatPost lehrer />
 
     <AppModal v-model:offen="hilfeOffen" titel="So geht es hier">
       <p v-for="satz in hilfeText" :key="satz" class="hilfe-satz">{{ satz }}</p>
@@ -198,7 +197,7 @@ async function abmelden() {
 .inhalt {
   max-width: var(--breite-inhalt);
   margin: 0 auto;
-  padding: var(--abstand-6) var(--abstand-5) var(--hub-platz-chat);
+  padding: var(--abstand-6) var(--abstand-5) var(--abstand-6);
 }
 
 .hilfe-satz {
@@ -232,7 +231,7 @@ async function abmelden() {
     white-space: nowrap;
   }
   .inhalt {
-    padding: var(--abstand-4) var(--abstand-3) var(--hub-platz-chat);
+    padding: var(--abstand-4) var(--abstand-3) var(--abstand-6);
   }
 }
 </style>
