@@ -69,11 +69,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
     schwer: ['tv-5-3', 'tv-7-2-einsetzen', 'tv-7-2-zusammen', 'tv-7-2-klammer'],
   }, '2. Sek') },
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlen die Schritte 2 bis 4 */
+  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlen die Schritte 3 und 4 */
   { ...lektion('m6-10-flaechen-volumen', 'Flächen und Volumen', 'Du beschreibst Figuren und Körper aus mehreren Teilen mit einem Term.', {
-    leicht: ['tv-5-4-umfang'],
-    mittel: ['tv-5-4-umfang'],
-    schwer: ['tv-5-4-umfang'],
+    leicht: ['tv-5-4-umfang', 'tv-5-4-flaeche'],
+    mittel: ['tv-5-4-umfang', 'tv-5-4-flaeche'],
+    schwer: ['tv-5-4-umfang', 'tv-5-4-flaeche'],
   }, '2. Sek'), inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
@@ -93,7 +93,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-7-folgen-darstellen': [3, 4, 4],
   'm6-8-besondere-folgen': [3, 4, 4],
   'm6-9-mehrere-buchstaben': [3, 4, 4],
-  'm6-10-flaechen-volumen': [1, 1, 1],
+  'm6-10-flaechen-volumen': [2, 2, 2],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

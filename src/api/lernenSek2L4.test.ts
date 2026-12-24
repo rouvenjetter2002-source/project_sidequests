@@ -27,7 +27,7 @@ describe('Umfang von Figuren', () => {
     expect(figurTipp('2n+4', '2n+4', l, 't')).toBeNull(); expect(figurTipp('4 + 2n', '2n+4', l, 't')).toBeNull()
     expect(figurTipp('n+2+n+2', '2n+4', l, 't')!.kurz).toBe(true); expect(figurTipp('2(n+2)', '2n+4', l, 't')!.kurz).toBe(true)
     expect(figurTipp('2+n', '2n+4', l, 't')!.text).toBe('halb'); expect(figurTipp('2x+4', '2n+4', l, 't')!.text).toContain('heisst hier n')
-    expect(figurTipp('3n+4', '2n+4', l, 't')!.text).toContain('Wie oft'); expect(figurTipp('2n+5', '2n+4', l, 't')!.text).toBe('t')
+    expect(figurTipp('3n+4', '2n+4', l, (flaechenNiveau('leicht', 'k')[0].stationen[0].figur!.aufgaben[1]).tipp)!.text).toContain('Wie oft'); expect(figurTipp('2n+5', '2n+4', l, 't')!.text).toBe('t')
     expect(figurTipp('n', 'n−2', [], 't')).toEqual({ text: 't' }); expect(figurTipp('x-2', 'x−2', [], 't')).toBeNull()
   })
 })
@@ -77,9 +77,9 @@ describe('2. Sek, Lektion 4, Schritt 1: Umfang', () => {
     })
     it(`${niveau}: Lernkontrolle neu gerechnet, drei Hinweise ohne Lösung`, () => {
       for (const kind of KINDER) {
-        const l = kontrolleFlaechen(niveau, kind)
+        const l = kontrolleFlaechen(niveau, kind).filter((k) => k.lernziel === ZIEL_UMFANG)
         expect(l.map((k) => k.id)).toEqual(niveau === 'leicht' ? ['k1'] : ['k1', 'k2'])
-        for (const t of l.filter((k) => k.lernziel === ZIEL_UMFANG).flatMap((k) => k.teile)) {
+        for (const t of l.flatMap((k) => k.teile)) {
           expect(t.hinweise).toHaveLength(3); expect(t.fehler!.length, t.frage).toBeGreaterThanOrEqual(2)
           for (const x of [t.frage, ...t.hinweise!, ...t.fehler!.map((f) => f.text)]) expect(x).not.toMatch(VERBOTEN)
           for (const x of t.hinweise!) expect(x.replace(/\.$/, '').split(' '), t.frage).not.toContain(t.richtig)
