@@ -7,7 +7,7 @@ defineProps<{ bild: Extract<ErkBild, { art: 'wortteile' }>; fertig: boolean }>()
 
 <template>
   <div class="wt" :class="{ 'wt--fertig': fertig, 'wt--weg': bild.weg }">
-    <p v-for="(z, i) in bild.zeilen" :key="i" class="wt-wort"><span class="wt-vorne">{{ z[0] }}</span><b class="wt-hinten">{{ z[1] }}</b></p>
+    <p v-for="(z, i) in bild.zeilen" :key="i" class="wt-wort"><span class="wt-vorne">{{ z[0] }}</span><b class="wt-hinten" :class="{ 'wt-mitte': z[2] !== undefined }">{{ z[1] }}</b><span v-if="z[2] !== undefined" class="wt-ende">{{ z[2] }}</span></p>
   </div>
 </template>
 
@@ -17,6 +17,8 @@ defineProps<{ bild: Extract<ErkBild, { art: 'wortteile' }>; fertig: boolean }>()
 .wt-vorne, .wt-hinten { padding: var(--abstand-2) 0; border: var(--linie-mittel) solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); }
 .wt-vorne { padding-left: var(--abstand-3); border-right: 0; border-radius: var(--radius-klein) 0 0 var(--radius-klein); transition: transform 0.6s ease-in-out, opacity 0.5s ease-in 0.1s; }
 .wt-hinten { padding-right: var(--abstand-3); border-left: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; transition: color 0.4s ease 0.2s, background 0.4s ease 0.2s; }
+.wt-ende { padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) 0; border: var(--linie-mittel) solid var(--aufg-gold-rand); border-left: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: var(--aufg-zweit-flaeche); }
+.wt-mitte { padding-right: 0; border-right: 0; border-radius: 0; }
 .wt--fertig .wt-hinten { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
 .wt--fertig.wt--weg .wt-vorne { transform: translateX(-48px); opacity: 0; }
 .wt--fertig.wt--weg .wt-hinten { box-shadow: -8px 0 0 var(--aufg-gold-1); }
