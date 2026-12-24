@@ -1,5 +1,5 @@
 /*
-  Thema «Verben und Zeitformen» (Deutsch). Level 1: Personalform, Infinitiv und Präsens (docs/VERBEN-STUFE-1.md).
+  Thema «Verben und Zeitformen» (Deutsch). Level 1: Personalform, Infinitiv und Präsens (docs/VERBEN-STUFE-1.md). Level 2 steht in verben2.ts.
   Jeder Satz ist von Hand geschrieben. Nicht dabei: «sie» ohne Zusammenhang (sie singt, sie singen), die Höflichkeitsform
   und Verben mit zwei möglichen Formen im Präsens (er bäckt, er backt).
 */
@@ -8,23 +8,25 @@ import { gross, wahlKarte, zeilen } from './faelle2'
 import { mische, zufallVon } from './grundStufe1'
 import { nurWort, wortSchluessel, type SpracheSpiel } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
+import { finden, formTippen as praeteritumTippen, geschichte, sortieren } from './verben2'
 import { sprachAufgaben, type Roh } from './wortarten'
 
 /* ---------- Präsens ---------- */
 /** 0 ich, 1 du, 2 er/sie/es, 3 wir, 4 ihr, 5 sie (Mehrzahl) */
-type Person = 0 | 1 | 2 | 3 | 4 | 5
+export type Person = 0 | 1 | 2 | 3 | 4 | 5
 const PRONOMEN = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'] as const
 /** Verben, bei denen sich der Vokal bei «du» und «er» ändert: der neue Stamm */
-const NEUER_STAMM: Record<string, string> = { lesen: 'lies', sehen: 'sieh', fahren: 'fähr', schlafen: 'schläf', tragen: 'träg', essen: 'iss', geben: 'gib', nehmen: 'nimm', sprechen: 'sprich', treffen: 'triff', werfen: 'wirf', helfen: 'hilf', laufen: 'läuf', fangen: 'fäng', waschen: 'wäsch', vergessen: 'vergiss', fallen: 'fäll', halten: 'hält', brechen: 'brich', stehlen: 'stiehl', stossen: 'stöss', lassen: 'läss', raten: 'rät', braten: 'brät', treten: 'tritt', messen: 'miss', fressen: 'friss', wachsen: 'wächs', graben: 'gräb', schlagen: 'schläg', laden: 'läd', blasen: 'bläs', empfehlen: 'empfiehl', verderben: 'verdirb', stechen: 'stich' }
+const NEUER_STAMM: Record<string, string> = { lesen: 'lies', sehen: 'sieh', fahren: 'fähr', schlafen: 'schläf', tragen: 'träg', essen: 'iss', geben: 'gib', nehmen: 'nimm', sprechen: 'sprich', treffen: 'triff', werfen: 'wirf', helfen: 'hilf', laufen: 'läuf', fangen: 'fäng', waschen: 'wäsch', vergessen: 'vergiss', fallen: 'fäll', halten: 'hält', brechen: 'brich', stehlen: 'stiehl', stossen: 'stöss', lassen: 'läss', raten: 'rät', braten: 'brät', treten: 'tritt', messen: 'miss', fressen: 'friss', wachsen: 'wächs', graben: 'gräb', schlagen: 'schläg', laden: 'läd', blasen: 'bläs', empfehlen: 'empfiehl', verderben: 'verdirb', stechen: 'stich', erschrecken: 'erschrick' }
 /** So hiessen diese Verben gestern (für den Tipp, wenn das Kind die Vergangenheit schreibt) */
 const GESTERN: Record<string, string> = { lesen: 'las', sehen: 'sah', fahren: 'fuhr', schlafen: 'schlief', tragen: 'trug', essen: 'ass', geben: 'gab', nehmen: 'nahm', sprechen: 'sprach', treffen: 'traf', werfen: 'warf', helfen: 'half', laufen: 'lief', fangen: 'fing', waschen: 'wusch', vergessen: 'vergass', fallen: 'fiel', halten: 'hielt', brechen: 'brach', stehlen: 'stahl', stossen: 'stiess', lassen: 'liess', raten: 'riet', braten: 'briet', scheinen: 'schien', treten: 'trat', messen: 'mass', fressen: 'frass', wachsen: 'wuchs', graben: 'grub', schlagen: 'schlug', laden: 'lud', blasen: 'blies', empfehlen: 'empfahl', singen: 'sang', trinken: 'trank', schreiben: 'schrieb', kommen: 'kam', gehen: 'ging', stehen: 'stand', ziehen: 'zog', bringen: 'brachte', rufen: 'rief', bleiben: 'blieb', finden: 'fand', schwimmen: 'schwamm', sitzen: 'sass', springen: 'sprang', steigen: 'stieg', beginnen: 'begann', stechen: 'stach' }
 export const stammVon = (v: string) => v.replace(/(?<=e[lr])n$|en$/, '')
 /** Diese Stämme brauchen ein «e» vor der Endung: arbeitest, rechnest, atmet */
-const MIT_E = /[td]$|tm$|chn$|[^aeiouäöülrhm]n$/
+export const MIT_E = /[td]$|tm$|chn$|[^aeiouäöülrhmn]n$/
 /** Stamm und Endung im Präsens */
 export function teileVon(v: string, p: Person): [string, string] {
   const s = stammVon(v), neu = NEUER_STAMM[v], e = MIT_E.test(s) ? 'e' : ''
   if (p === 3 || p === 5) return [s, v.slice(s.length)]
+  if (v === 'wissen' && p < 3) return ['weiss', p === 1 ? 't' : '']
   /* ich sammle, aber ich klettere */
   if (p === 0) return [v.endsWith('eln') ? `${s.slice(0, -2)}l` : s, 'e']
   if (p === 4) return [s, `${e}t`]
@@ -410,7 +412,7 @@ auf+wachen|Du|mitten in der Nacht
 hin+fallen|Das Baby|immer wieder
 mit+bringen|Ihr|einen Kuchen`]
 /** Vokal im alten und im neuen Stamm */
-const vokal = (t: string) => /ie|äu|au|ei|eu|[aeiouäöü]/.exec(t.replace(/^(ver|emp)/, ''))![0]
+export const vokal = (t: string) => /ie|äu|au|ei|eu|[aeiouäöü]/.exec(t.replace(/^(ver|emp)/, ''))![0]
 /** Tipps zu allem, was ein Kind statt der richtigen Form schreiben kann */
 export function formTipps(verb: string, p: Person): Record<string, string> {
   const l: Record<string, string> = {}, da = (t: string, tipp: string) => { l[wortSchluessel(t)] ??= tipp }
@@ -445,6 +447,8 @@ function endKarte(verb: string, wer: string): ErkKarte {
   return wahlKarte('Die Endung', `Welche Endung passt zu «${klein(wer)}»?`, e ? { art: 'zusammen', teile: [n, e] } : { art: 'umdrehen', vorn: `${n}-`, hinten: n, wortart: 10, vonArt: 4 }, wahl.map(zeig), zeig(e), `Sprich laut: «${klein(wer)} ${n}…». Wie geht das Wort weiter?`, e ? `«${klein(wer)} ${n}${e}»: Das passt zusammen.` : `«${klein(wer)} ${n}»: Hier kommt keine Endung dazu.`)
 }
 
+/** anhalten: «an» steht am Schluss */
+export const vorderenTeilKarte = (vorn: string, verb: string, form: string, anfang: string, ganz: string): ErkKarte => wahlKarte('Der vordere Teil', `«${vorn}${verb}» trennt sich. Welcher Teil steht am Schluss?`, { art: 'zusammen', teile: [`… ${form} … \u00a0`, vorn] }, [verb, vorn], vorn, `Sprich laut: «${anfang}». Was fehlt noch?`, ganz)
 function formTippen(s: Schwierigkeit): Roh[] {
   return zeilen(TIPPEN[s - 1]).map((t): Roh => {
     const [v, wer, rest] = t.split('|'), [vorn, verb] = v.includes('+') ? v.split('+') : ['', v], p = personVon(wer), form = praesens(verb, p), kurz = pronomenFuer(wer)
@@ -457,7 +461,7 @@ function formTippen(s: Schwierigkeit): Roh[] {
       art: `t${s}${p}`, frage: `Schreibe das Verb im Präsens (heute).${vorn ? ' Es hat zwei Teile.' : ''}`, spiel, weg: `${ganz} Zu «${klein(wer)}»${sieht} gehört «${form}».${vorn ? ` Der Teil «${vorn}» steht am Schluss.` : ''}`,
       hinweise: ['Sprich den Satz laut und beginne mit «Heute».', NEUER_STAMM[verb] ? 'Die Endung richtet sich danach, wer etwas tut. Bei «du» und «er» ändert sich manchmal auch der Vokal.' : 'Die Endung richtet sich danach, wer etwas tut.', vorn ? `Ein ähnliches Verb als Muster: ${vorn === 'zu' ? 'mitmachen: Nina macht heute mit' : 'zuschauen: Nina schaut heute zu'}.` : `Ein anderes Verb als Muster: ${musterZu(verb)}.`],
       schritte: () => [vokalKarte(verb, wer), endKarte(verb, wer),
-        ...(vorn ? [wahlKarte('Der vordere Teil', `«${vorn}${verb}» trennt sich. Welcher Teil steht am Schluss?`, { art: 'zusammen', teile: [`… ${form} … \u00a0`, vorn] }, [verb, vorn], vorn, `Sprich laut: «${wer} ${form} …». Was fehlt noch?`, ganz)] : [])],
+        ...(vorn ? [vorderenTeilKarte(vorn, verb, form, `${wer} ${form} …`, ganz)] : [])],
     }
   })
 }
@@ -579,8 +583,12 @@ function welcheForm(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'verben1-person': personOderInfinitiv, 'verben1-wer': werPasst, 'verben1-tippen': formTippen, 'verben1-stimmt': welcheForm }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'verben1-person': personOderInfinitiv, 'verben1-wer': werPasst, 'verben1-tippen': formTippen, 'verben1-stimmt': welcheForm,
+  'verben2-sortieren': sortieren, 'verben2-finden': finden, 'verben2-tippen': praeteritumTippen, 'verben2-geschichte': geschichte,
+}
 export const VERBEN_VORLAGEN = Object.keys(ERZEUGER)
-export const VERBEN_NAMEN: Record<string, string> = { 'verben1-person': 'Personalform oder Infinitiv?', 'verben1-wer': 'Wer passt zum Verb?', 'verben1-tippen': 'Form im Präsens eintippen', 'verben1-stimmt': 'Welche Form stimmt?' }
+export const VERBEN_NAMEN: Record<string, string> = { 'verben1-person': 'Personalform oder Infinitiv?', 'verben1-wer': 'Wer passt zum Verb?', 'verben1-tippen': 'Form im Präsens eintippen', 'verben1-stimmt': 'Welche Form stimmt?',
+  'verben2-sortieren': 'Regelmässig oder unregelmässig?', 'verben2-finden': 'Präteritum finden', 'verben2-tippen': 'Form im Präteritum eintippen', 'verben2-geschichte': 'Geschichte erzählen',
+}
 /** Alle Aufgaben einer Vorlage */
 export const verbenAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd5', Number(vorlage[6]) as Aufgabe['stufe'], ERZEUGER[vorlage])

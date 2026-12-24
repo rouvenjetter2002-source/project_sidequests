@@ -170,6 +170,8 @@ export const LERNZIELE_WORTARTEN: Lernziel[] = [
 export const LERNZIELE_VERBEN: Lernziel[] = [
   { id: 've1-form', stufe: 1, name: 'Personalform und Infinitiv unterscheiden', vorlagen: ['verben1-person', 'verben1-wer'] },
   { id: 've1-praesens', stufe: 1, name: 'Das Präsens bilden', vorlagen: ['verben1-tippen', 'verben1-stimmt'] },
+  { id: 've2-erkennen', stufe: 2, name: 'Das Präteritum erkennen', vorlagen: ['verben2-sortieren', 'verben2-finden'] },
+  { id: 've2-bilden', stufe: 2, name: 'Das Präteritum bilden', vorlagen: ['verben2-tippen', 'verben2-geschichte'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { nurWort, pruefeSpielS, spielLoesungS, spielStartS, spielTextS, type SpracheSpiel } from './spracheSpiel'
-import { praesens, verbenAufgaben, VERBEN_VORLAGEN } from './verben'
+import { praesens, verbenAufgaben, VERBEN_VORLAGEN as ALLE } from './verben'
 import { wortartenAufgaben, wortartenWeg } from './wortarten'
 
 type Art<T extends SpracheSpiel['art']> = Extract<SpracheSpiel, { art: T }>
+const VERBEN_VORLAGEN = ALLE.filter((v) => v.startsWith('verben1'))
 const [PERSON, WER, TIPPEN, STIMMT] = VERBEN_VORLAGEN
 const von = <T extends SpracheSpiel['art']>(v: string, s: number) => verbenAufgaben(v).filter((a) => a.schwierigkeit === s).map((a) => ({ a, s: a.spiel as Art<T> }))
 /** Eigene Liste, unabhängig von verben.ts: Infinitiv, du, er. Die übrigen Formen sind regelmässig */
