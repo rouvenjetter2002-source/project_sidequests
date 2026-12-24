@@ -18,7 +18,7 @@ import StabStueck from './StabStueck.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import TermBild from './TermBild.vue'
 import WareBild from './WareBild.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: TermStation; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -374,10 +374,10 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
     <Teleport to="body">
-      <span v-if="inHand && zug" class="tm__karte tm__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ inHand }}</span>
-      <span v-if="stabInHand && zug" class="tm__hand" :style="{ width: `${stabInHand.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><StabStueck :sorte="stabInHand.s" /></span>
-      <span v-if="wareInHand && zug" class="tm__hand tm__ware" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true"><WareBild :bild="wareInHand" /></span>
-      <span v-if="murmelInHand && zug" class="tm__hand tm__murmel" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%)` }" aria-hidden="true" />
+      <span v-if="inHand && zug" class="tm__karte tm__hand" :style="handStil(zug)" aria-hidden="true">{{ inHand }}</span>
+      <span v-if="stabInHand && zug" class="tm__hand" :style="{ width: `${stabInHand.breite}px`, ...handStil(zug, 0) }" aria-hidden="true"><StabStueck :sorte="stabInHand.s" /></span>
+      <span v-if="wareInHand && zug" class="tm__hand tm__ware" :style="handStil(zug, 0)" aria-hidden="true"><WareBild :bild="wareInHand" /></span>
+      <span v-if="murmelInHand && zug" class="tm__hand tm__murmel" :style="handStil(zug, 0)" aria-hidden="true" />
     </Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>

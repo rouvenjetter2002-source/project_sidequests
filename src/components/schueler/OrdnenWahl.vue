@@ -253,7 +253,7 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 .karte:not(:disabled):not(.karte--zieht):hover { transform: rotate(var(--dreh, 0deg)) translateY(-3px); filter: brightness(1.06); }
 .karte:disabled { cursor: default; }
 .karte:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 3px; }
-.karte--zieht { position: relative; z-index: 20; cursor: grabbing; transition: none; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1.07)) rotate(0deg) !important; box-shadow: 0 14px 18px -8px rgba(0, 0, 0, 0.6), 0 5px 0 var(--kante); }
+.karte--zieht { scale: 1; position: relative; z-index: 20; cursor: grabbing; transition: none; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1.07)) rotate(0deg) !important; box-shadow: 0 14px 18px -8px rgba(0, 0, 0, 0.6), 0 5px 0 var(--kante); }
 .ordnen__platz .karte--zieht { position: absolute; }
 .karte--zieht.karte--gleitet { transition: transform 0.15s ease-out !important; }
 .karte--richtig { --a1: var(--aufg-richtig-1); --a2: var(--aufg-richtig-2); --kante: var(--aufg-richtig-kante); }

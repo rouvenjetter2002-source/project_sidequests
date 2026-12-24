@@ -6,7 +6,7 @@ import { computed, reactive, ref } from 'vue'
 import type { FlaechenSpiel, SpielMarke } from '../../api'
 import { alsText, ausText, ecken, masse, randStuecke, rechteck, schnittBei, schnitte, type FFigur, type Z } from '../../api/flaechenFigur'
 import { FIGUR_NAMEN, gezogen, PIZZA_WAHL, VERGLEICH } from '../../api/flaechenSpiel'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 import AmeiseBild from './AmeiseBild.vue'
 import FlaechenFigur from './FlaechenFigur.vue'
 import FlaechenLinien from './FlaechenLinien.vue'
@@ -342,7 +342,7 @@ const amA = computed(() => (s.value.art === 'fErgaenzen' ? masse(s.value.a) : { 
         </li>
       </ol>
       <p class="fs-klein" :class="{ 'fs-unsichtbar': gesperrt }">Auf Platz 1 kommt die Figur mit der kleinsten Fläche.</p>
-      <div v-if="zug?.aktiv" class="fs-karte fs-geist" :style="{ left: `${zug.x}px`, top: `${zug.y}px`, width: `${zug.breite}px` }" aria-hidden="true"><b>{{ FIGUR_NAMEN[zug.teil] }}</b><FlaechenFigur :figur="s.karten[zug.teil]" v-bind="kartenFeld" klein /></div>
+      <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="fs-karte fs-geist" :style="{ width: `${zug.breite}px`, minHeight: `${zug.hoehe}px`, ...handStil(zug, 0) }" aria-hidden="true"><b>{{ FIGUR_NAMEN[zug.teil] }}</b><FlaechenFigur :figur="s.karten[zug.teil]" v-bind="kartenFeld" klein /></div></Teleport>
     </template>
   </div>
 </template>
@@ -409,7 +409,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .fs-platz { display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box; min-height: 156px; padding: var(--abstand-1); background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--aufg-chip-rand); border-radius: var(--radius-klein); }
 .fs-platz--ueber { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .fs-nr { font-size: var(--text-normal); font-weight: var(--gewicht-fett); color: var(--aufg-text-klein); }
-.fs-geist { position: fixed; z-index: 50; transform: translate(-50%, -50%); pointer-events: none; background: var(--aufg-karte); border-color: var(--aufg-gold-1); }
+.fs-geist { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); color: var(--aufg-frage-text); pointer-events: none; background: var(--aufg-karte); border-color: var(--aufg-gold-1); }
 
 .fs .fs-richtig { border-color: var(--aufg-richtig); }
 .fs .fs-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }

@@ -13,6 +13,20 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Der Platz für die Bildlaufleiste bleibt immer frei: Beim Seitenwechsel und beim Öffnen eines Fensters wird die Seite nicht breiter oder schmaler */
+  scrollbar-gutter: stable;
+}
+
+/* Vollbild-Ansichten brauchen die ganze Breite */
+html:has(dialog.beamer[open], dialog[open] .whiteboard--vollbild) {
+  scrollbar-gutter: auto;
+}
+
+/* Kinderseiten am Computer: Dort scrollt nie das Fenster, sondern der innere Rahmen (SchuelerLayout) */
+@media (min-width: 761px) {
+  html[data-thema='schueler'] {
+    scrollbar-gutter: auto;
+  }
 }
 
 body {

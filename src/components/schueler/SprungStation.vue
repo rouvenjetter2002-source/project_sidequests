@@ -15,7 +15,7 @@ import WegBild from './WegBild.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Springen; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -218,7 +218,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
                 <div class="sp__liegt"><template v-for="(w, k) in a.karten" :key="k"><button v-if="korb[k] === q" type="button" class="sp__karte sp__karte--reihe" aria-label="Karte zurücklegen" @pointerdown="greif($event, k)" @click.stop="getippt(() => tippeZahl(k))"><ReihenKarte :typ="w.typ" :r="w.r ? a.b : a.a" :max="a.max" /></button></template></div>
               </div>
             </div>
-            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :class="a.art === 'sorten' ? 'sp__karte--reihe' : 'sp__karte--text'" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><ReihenKarte v-if="a.art === 'sorten'" :typ="a.karten[zug.teil].typ" :r="a.karten[zug.teil].r ? a.b : a.a" :max="a.max" /><template v-else>{{ a.karten[zug.teil] }}</template></span></Teleport>
+            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :class="a.art === 'sorten' ? 'sp__karte--reihe' : 'sp__karte--text'" :style="handStil(zug)" aria-hidden="true"><ReihenKarte v-if="a.art === 'sorten'" :typ="a.karten[zug.teil].typ" :r="a.karten[zug.teil].r ? a.b : a.a" :max="a.max" /><template v-else>{{ a.karten[zug.teil] }}</template></span></Teleport>
           </template>
           <template v-if="a.art === 'rechnung' || a.art === 'schritte'">
             <div class="sp__rechnung" :class="{ 'st-wackel': wackeln }">
@@ -231,7 +231,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
             <div class="sp__karten" :class="{ 'sp__karten--vier': a.karten.length === 4 }" role="group" aria-label="Karten">
               <button v-for="(w, k) in a.karten" :key="k" type="button" class="sp__karte" :class="{ 'sp__karte--fort': !lose(k) || (zug?.aktiv && zug.teil === k), 'sp__karte--an': gewaehlt === k }" :disabled="!lose(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippeKarte(k))">{{ w }}</button>
             </div>
-            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ a.karten[zug.teil] }}</span></Teleport>
+            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :style="handStil(zug)" aria-hidden="true">{{ a.karten[zug.teil] }}</span></Teleport>
           </template>
  <template v-if="a.art === 'koerbe'">
             <div class="sp__karten sp__karten--vorne" :class="{ 'sp__karten--vier': a.zahlen.length === 4 }" role="group" aria-label="Zahlen">
@@ -243,7 +243,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
                 <div class="sp__liegt"><template v-for="(w, k) in a.zahlen" :key="k"><button v-if="korb[k] === q" type="button" class="sp__karte" :aria-label="`${w} zurücklegen`" @pointerdown="greif($event, k)" @click.stop="getippt(() => tippeZahl(k))">{{ w }}</button></template></div>
               </div>
             </div>
-            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ a.zahlen[zug.teil] }}</span></Teleport>
+            <Teleport to="body"><span v-if="zug?.aktiv" class="sp__karte sp__hand" :style="handStil(zug)" aria-hidden="true">{{ a.zahlen[zug.teil] }}</span></Teleport>
           </template>
           <div v-if="a.art === 'wahl'" class="sp__wahl wahlgruppe" role="radiogroup">
             <button v-for="(t, k) in a.antworten" :key="k" type="button" class="wahlknopf sp__antwort" :class="[farbe(k), { 'wahlknopf--an': wahl === k }]" role="radio" :aria-checked="wahl === k" @click="wahl = k; anders()">{{ t }}</button>

@@ -7,7 +7,7 @@ import BeetFigur from './BeetFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ daten: Garten; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -84,7 +84,7 @@ defineExpose({ richtigEinsetzen })
       <div v-if="nr === 0" class="ga__vorrat" :data-ziel="steckt ? 'vorrat' : undefined" aria-label="Schilder">
         <button v-for="(s, i) in d.schilder" :key="i" type="button" class="ga__schild" :disabled="!steckt || !frei(i)" :class="{ 'ga__schild--weg': !frei(i), 'ga__schild--an': hand === i, 'ga__schild--fort': zug?.aktiv && zug.teil === i }" @pointerdown="greif($event, i)" @click="getippt(() => tippeSchild(i))">{{ s.term }}</button>
       </div>
-      <Teleport to="body"><span v-if="zug?.aktiv" class="ga__schild ga__hand" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ d.schilder[zug.teil].term }}</span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="ga__schild ga__hand" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ d.schilder[zug.teil].term }}</span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 

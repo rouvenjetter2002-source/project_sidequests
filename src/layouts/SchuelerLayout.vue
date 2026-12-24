@@ -87,6 +87,11 @@ const buehneStil = computed(() =>
       },
 )
 function messen() {
+  /* Tippt das Kind in ein Feld, verkleinert die Bildschirmtastatur das Fenster. Mit zwei Fingern vergrössert, meldet das iPad ein kleineres Fenster.
+     Beides darf die Seite nicht verkleinern. */
+  const niedriger = window.innerWidth === fenster.value.b && window.innerHeight < fenster.value.h
+  if (niedriger && matchMedia('(pointer: coarse)').matches && document.activeElement?.matches('input, textarea')) return
+  if ((window.visualViewport?.scale ?? 1) > 1.01) return
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
 

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { gleicherStand, schrittKurz, standTerm, trickEnde, trickStaende, trickWert, type TrickBau } from '../../api/lernenL5'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import TrickFigur from './TrickFigur.vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 import StationFortschritt from './StationFortschritt.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
@@ -79,7 +79,7 @@ defineExpose({ richtigEinsetzen })
         </div>
       </template>
       <TrickFigur v-else :schritte="jetzt.karten" :terme="jetzt.art === 'satz' || !offen ? jetzt.karten.length + 1 : 3" :luecke="offen && jetzt.art === 'luecke' ? jetzt.fehlt : undefined" :hell="jetzt.art === 'luecke' ? jetzt.fehlt! + 1 : undefined" />
-      <Teleport to="body"><span v-if="zug?.aktiv" class="tb__karte tb__hand" :style="{ width: `${zug.breite}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ schrittKurz(jetzt.karten[zug.teil]) }}</span></Teleport>
+      <Teleport to="body"><span v-if="zug?.aktiv" class="tb__karte tb__hand" :style="{ width: `${zug.breite}px`, ...handStil(zug) }" aria-hidden="true">{{ schrittKurz(jetzt.karten[zug.teil]) }}</span></Teleport>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
