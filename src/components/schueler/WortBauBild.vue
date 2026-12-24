@@ -7,7 +7,7 @@ import type { ErkBild } from '../../api/erklaerungKarte'
 const props = defineProps<{ bild: Extract<ErkBild, { art: 'wortbau' }>; fertig: boolean }>()
 const lang = computed(() => props.bild.teile.map((x) => `${x.vor ?? ''}${x.t}${x.weg ?? ''}`).join('').length)
 /** Nach dem Zusammengleiten steht nur vorne ein grosser Buchstabe */
-const zeige = (t: string, i: number) => (props.fertig ? (i ? t.toLowerCase() : `${t[0].toUpperCase()}${t.slice(1)}`) : t)
+const zeige = (t: string, i: number) => (props.fertig && props.bild.teile.length > 1 ? (i ? t.toLowerCase() : `${t[0].toUpperCase()}${t.slice(1)}`) : t)
 </script>
 
 <template>

@@ -24,8 +24,8 @@ function texte(a: Aufgabe): { wo: string; text: string }[] {
   return liste
 }
 
-/** Hauptwörter, die immer gross geschrieben werden. Klein geschrieben ist es ein Fehler (zum Beispiel «jede pizza»). */
-const HAUPTWOERTER = ['pizza', 'pizzen', 'getränk', 'getränke', 'getränken', 'stunde', 'stunden', 'woche', 'wochen', 'kind', 'kinder', 'kindern', 'lektion', 'lektionen', 'glace', 'glaces', 'besuch', 'besuche', 'besuchen', 'gigabyte', 'eintritt', 'abo', 'einzeleintritt', 'franken', 'liter', 'tank', 'sparschwein', 'klassenkasse', 'grundpreis', 'grundgebühr', 'figur', 'figuren', 'hölzchen', 'zähler', 'nenner', 'bruch', 'brüche']
+/** Hauptwörter, die immer gross geschrieben werden. Klein geschrieben ist es ein Fehler (zum Beispiel «jede pizza»). «besuchen» gibt es auch als Verb, darum nur nach einer Zahl. */
+const HAUPTWOERTER = ['pizza', 'pizzen', 'getränk', 'getränke', 'getränken', 'stunde', 'stunden', 'woche', 'wochen', 'kind', 'kinder', 'kindern', 'lektion', 'lektionen', 'glace', 'glaces', 'besuch', 'besuche', '(?<=\\d )besuchen', 'gigabyte', 'eintritt', 'abo', 'einzeleintritt', 'franken', 'liter', 'tank', 'sparschwein', 'klassenkasse', 'grundpreis', 'grundgebühr', 'figur', 'figuren', 'hölzchen', 'zähler', 'nenner', 'bruch', 'brüche']
 const KLEIN = new RegExp(`(?<![\\p{L}\\d])(${HAUPTWOERTER.join('|')})(?![\\p{L}\\d])`, 'u')
 
 const REGELN: { name: string; test: (t: string) => string | null }[] = [

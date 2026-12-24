@@ -1,21 +1,20 @@
 /*
-  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md).
+  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md). Level 2 steht in wortschatz2.ts.
   Jedes Wort ist von Hand ausgewählt. Nicht dabei: Wörter mit zwei möglichen Artikeln (Erdbeerjoghurt), Wörter, die es mit und ohne
   Verbindungsbuchstaben gibt (Bahnhofuhr, Bahnhofsuhr), wenn das Kind sie bilden muss, und Teile, die heute nichts mehr sagen (Himbeere).
 */
 import type { ErkBild, ErkKarte } from './erklaerungKarte'
 import { gross, wahlKarte, zeilen } from './faelle2'
-import { wortSchluessel, type SatzSpiel } from './spracheSpiel'
+import { wortSchluessel } from './spracheSpiel'
 import type { Aufgabe, Schwierigkeit } from './types'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { spielKarte } from './wortarten2'
+import { antippen, ERZEUGER2, NAMEN2 } from './wortschatz2'
 
 type Tipps = Record<string, string>
 const DER = ['der', 'die', 'das']
 /** «Sonnenblume» mit dem letzten Wort «Blume»: Sonnen, blume */
 const schnitt = (ganz: string, kopf: string): [string, string] => { const i = ganz.toLowerCase().lastIndexOf(kopf.toLowerCase()); return [ganz.slice(0, i), ganz.slice(i)] }
-/** Ein Wort antippen: genau die markierten sind richtig */
-const antippen = (woerter: string[], an: boolean[], falle: (w: string) => string, fehlt = 'Es sind mehrere.'): SatzSpiel => ({ art: 'sSatz', woerter, richtig: an.map((x) => (x ? '4' : '')), farben: [4], fallen: woerter.map((w, i) => (an[i] ? '' : falle(w))), fehlt })
 /** Das letzte Wort suchen. Das ganze Wort geht dabei auseinander */
 const letztesKarte = (ganz: string, teile: string[], bild: ErkBild = { art: 'wortteile', zeilen: [schnitt(ganz, teile.at(-1)!)], auf: true }): ErkKarte =>
   spielKarte('Das letzte Wort', 'Welches Wort steht am Schluss? Tippe es an.', antippen(teile, teile.map((_, i) => i === teile.length - 1), (w) => `«${w}» steht weiter vorne. Lies das Wort bis zum Schluss.`), `«${teile.at(-1)}» steht am Schluss.`, '', bild)
@@ -462,8 +461,8 @@ function derDieDas(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas, ...ERZEUGER2 }
 export const WORTSCHATZ_VORLAGEN = Object.keys(ERZEUGER)
-export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?' }
+export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?', ...NAMEN2 }
 /** Alle Aufgaben einer Vorlage */
 export const wortschatzAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd10', Number(vorlage[10]) as Aufgabe['stufe'], ERZEUGER[vorlage])

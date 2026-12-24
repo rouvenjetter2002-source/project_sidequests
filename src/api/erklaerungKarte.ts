@@ -61,6 +61,8 @@ export type ErkBild =
   | { art: 'wortteile'; /** Der zweite Teil leuchtet auf. Ein dritter steht dahinter («r-u-fe») */ zeilen: ([string, string] | [string, string, string])[]; weg?: boolean; /** Die Teile rücken nach der Antwort auseinander */ auf?: boolean; /** Der vordere Teil leuchtet auf statt der hintere */ vorne?: boolean }
   /** Wortbildung: Karten gleiten zu einem Wort zusammen. weg und vor fallen weg, fuge steht danach zwischen den ersten zwei. davor: Dieser Begleiter bleibt */
   | { art: 'wortbau'; teile: { t: string; vor?: string; weg?: string }[]; fuge?: string; davor?: string; ganz?: string }
+  /** Vorsilbe, Stamm und Nachsilbe (f: Farbe aus WORTFARBEN). vorher: So stand der Teil vor der Antwort da. modus: siehe BausteinBild.vue */
+  | { art: 'bausteine'; teile: { t: string; f?: number; vorher?: string }[]; modus: 'farbe' | 'zu' | 'auf' | 'ganz' | 'dazu' }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
