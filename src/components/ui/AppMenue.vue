@@ -234,7 +234,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-text);
+  /* Gleiche Schrift wie auf den Knöpfen */
   font: inherit;
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
   line-height: var(--zeilenhoehe-eng);
   text-align: left;
   cursor: pointer;
