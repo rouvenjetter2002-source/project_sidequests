@@ -9,8 +9,7 @@ import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
 import { api, GRUNDKURSE, inErklaerungGezeigt, ohneGleiche, rundeMerken, laufendeRundeSichern, laufendeRundeVergessen, laufendeRundeVon, istAlltag, istRechteck, istUmform, istWinkel, istFlaechen, istSprache, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type TeileStand, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
-import { figurKarten, rangBilder, symbolBilder } from '../assets/design'
-import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
+import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
 import { liveDuell, liveDuellUebernehmen, liveEnde, liveMeinId } from '../composables/liveDuell'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
@@ -2159,13 +2158,12 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" aria-live="polite">
-      <!-- Oben die Karte in der Farbe des Fachs: Ergebnis, Sterne und die eigene Figur. Im dunklen Fuss steht, was es gegeben hat. -->
+      <!-- Oben die Karte in der Farbe des Fachs: Ergebnis und Sterne. Im dunklen Fuss steht, was es gegeben hat. -->
       <div class="stein ende-held">
         <div class="stein__feld ende-feld">
           <div class="ende-kopf">
             <h2 class="ende-titel">{{ aufstieg ? (geschafftesLevel ? `Level ${geschafftesLevel} geschafft!` : `Level ${ergebnis.neueStufe} erreicht!`) : bonusGeholt ? 'Bonusstern geholt!' : titelAbschluss }}</h2>
             <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
-            <SternReihe v-if="endeSterne !== null" class="ende-sterne" :sterne="endeSterne" :max="runde.sterneMax ?? 7" />
             <p v-if="!aufstieg" class="ende-text">
               <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
               <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
@@ -2177,10 +2175,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
               <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
             </p>
           </div>
-          <div class="ende-figur">
-            <img v-if="runde.figur && figurKarten[runde.figur]" :src="figurKarten[runde.figur]" alt="" />
-            <FigurPlatzhalter v-else />
-          </div>
+          <SternReihe v-if="endeSterne !== null" class="ende-sterne" :sterne="endeSterne" :max="runde.sterneMax ?? 7" />
         </div>
         <ul class="stein__fuss ende-lohn">
           <li v-if="aufstieg || bonusGeholt"><img :src="symbolBilder.stern" alt="" /><b>+ 1</b> {{ bonusGeholt ? 'Bonusstern' : 'Stern' }}</li>
@@ -2796,17 +2791,14 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
 
 /* Ende: eine Karte in der Mitte, alles zentriert */
 .karte--ende { flex: none; padding: 0; gap: 26px; background: none; box-shadow: none; }
-.ende-feld { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; min-height: 300px; box-sizing: border-box; padding: 24px 90px 24px 44px; }
+.ende-feld { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px 40px; min-height: 236px; box-sizing: border-box; padding: 28px 52px 28px 44px; }
 .ende-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
 .ende-titel { margin: 0; font-size: 62px; font-weight: 700; line-height: 1.05; text-shadow: var(--stein-text-schatten); }
 .ende-klein { font-size: 26px; line-height: 1.1; }
-.ende-sterne { --stern-hoehe: 54px; --stern-abstand: 5px; margin-left: -2px; }
-.ende-text { margin: 0; max-width: 620px; font-size: 19px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
-.ende-figur { flex: none; position: relative; width: 188px; aspect-ratio: 0.73; border-radius: 6% / 4.36%; overflow: hidden; rotate: 4deg; filter: var(--stat-schatten); animation: figur-rein 0.6s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
-.ende-figur::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--karte-ohne-kante); }
-.ende-figur > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-@keyframes figur-rein { from { opacity: 0; transform: translateY(40px) rotate(8deg); } }
-@media (prefers-reduced-motion: reduce) { .ende-figur { animation: none; } }
+.ende-sterne { --stern-hoehe: 76px; --stern-abstand: 7px; }
+/* Hier zählt, was das Kind hat: Der nächste Stern blinkt nicht, sonst sähe er schon verdient aus */
+.ende-sterne :deep(.ruft) { display: none; }
+.ende-text { margin: 0; max-width: 540px; font-size: 19px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .ende-lohn { flex-wrap: wrap; gap: 10px 40px; min-height: 78px; margin: 0; padding: 10px 44px; list-style: none; font-size: 21px; }
 .ende-lohn li { display: flex; align-items: center; gap: 10px; }
 .ende-lohn img { height: 40px; width: auto; }
@@ -2910,13 +2902,12 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
   /* Ende der Runde */
   .karte--ende { padding: 0; gap: 18px; }
-  .ende-feld { gap: 10px; min-height: 0; padding: 18px 20px 18px 16px; }
+  .ende-feld { flex-direction: column; align-items: flex-start; gap: 16px; min-height: 0; padding: 20px 16px 20px; }
   .ende-kopf { gap: 9px; }
-  .ende-titel { font-size: 32px; }
+  .ende-titel { font-size: 36px; }
   .ende-klein { font-size: 19px; }
-  .ende-sterne { --stern-hoehe: 27px; --stern-abstand: 1px; }
+  .ende-sterne { --stern-hoehe: 43px; --stern-abstand: 2px; }
   .ende-text { font-size: 16px; }
-  .ende-figur { width: 92px; }
   .ende-lohn { gap: 8px 22px; min-height: 58px; padding: 8px 16px; font-size: 17px; }
   .ende-lohn img { height: 30px; }
   .ende-lohn b { font-size: 23px; }
