@@ -95,7 +95,7 @@ export const nichtGeloest = (e: { ergebnis: ProtokollErgebnis }) => e.ergebnis !
 export function ergebnisText(e: Pick<ProtokollEintrag, 'art' | 'ergebnis' | 'hinweise' | 'sekunden'>): string {
   if (e.art !== 'solo') return 'Nicht gelöst'
   const hinweise = e.hinweise === 0 ? 'Kein Hinweis' : e.hinweise === 1 ? '1 Hinweis' : `${e.hinweise} Hinweise`
-  const zeit = e.sekunden < 90 ? `${e.sekunden} Sekunden` : `${Math.round(e.sekunden / 60)} Minuten`
+  const zeit = e.sekunden === 1 ? '1 Sekunde' : e.sekunden < 90 ? `${e.sekunden} Sekunden` : `${Math.round(e.sekunden / 60)} Minuten`
   const wie = e.ergebnis === 'falsch' ? 'nicht gelöst' : e.ergebnis === 'spaeter' ? 'beim 2. Versuch richtig' : 'richtig mit Hinweis'
   return `${hinweise}, ${zeit}, ${wie}`
 }
@@ -181,6 +181,13 @@ export function loesungStand(a: Aufgabe): Record<string, unknown> {
   if (a.eigeneArt) stand.art = { loesung: true }
   if (a.spiel) Object.assign(stand, { spielEin: spielLoesung(a.spiel), spielMarken: spielLoesung(a.spiel).map((t) => (t ? 'richtig' : '')) })
   return stand
+}
+
+/** Der Lösungsstand zum Anzeigen, auch für Fragen aus Lernkontrollen */
+export function loesungAnsicht(a: Aufgabe): Record<string, unknown> {
+  const k = (a as { kontrolle?: { zahl?: number; wahl?: { richtig: number }; term?: { a: number; b: number; variable: string } } }).kontrolle
+  if (!k) return loesungStand(a)
+  return { antwort: k.wahl ? k.wahl.richtig : k.term ? `${k.term.a}${k.term.variable}+${k.term.b}` : k.zahl }
 }
 
 export interface Fehlerart {

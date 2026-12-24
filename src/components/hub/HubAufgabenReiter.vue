@@ -10,7 +10,6 @@ import HubFehlerAufgabe from './HubFehlerAufgabe.vue'
 import { anzeigename, hubHinweisGesehen, hubSchuelerLaden, lernzielTitel, nachVorlagen, protokollLaden, type HubKlasse, type ProtokollEintrag, type VorlagenFehler } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
-const emit = defineEmits<{ whiteboard: [blattId: string] }>()
 const route = useRoute()
 
 const eintraege = ref<ProtokollEintrag[]>([])
@@ -110,12 +109,12 @@ async function waehlen(vorlage: string, e: Event) {
               <span class="titel">{{ titel(v) }}</span>
               <span class="anzahl">{{ v.kinder.length === 1 ? name(v.kinder[0]!) : kinderText(v.kinder.length) }}</span>
             </button>
-            <HubFehlerAufgabe v-if="handy && offeneVorlage === v.vorlage" :key="v.vorlage" class="innen" :klasse-id="klasse.id" :fehler="v" :titel="titel(v)" :namen="namen" schmal @whiteboard="emit('whiteboard', $event)" />
+            <HubFehlerAufgabe v-if="handy && offeneVorlage === v.vorlage" :key="v.vorlage" class="innen" :klasse-id="klasse.id" :fehler="v" :titel="titel(v)" :namen="namen" schmal />
           </section>
         </div>
       </template>
       </div>
-      <HubFehlerAufgabe v-if="!handy && gewaehlt" :key="gewaehlt.vorlage" class="feld" :klasse-id="klasse.id" :fehler="gewaehlt" :titel="titel(gewaehlt)" :namen="namen" @whiteboard="emit('whiteboard', $event)" />
+      <HubFehlerAufgabe v-if="!handy && gewaehlt" :key="gewaehlt.vorlage" class="feld" :klasse-id="klasse.id" :fehler="gewaehlt" :titel="titel(gewaehlt)" :namen="namen" />
     </div>
   </div>
 </template>
