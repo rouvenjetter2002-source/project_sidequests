@@ -2,14 +2,22 @@
 /* Rangliste mit Karten (Figur, Rahmen, Hintergrund, Rang, Sterne).
    Gleiches Aussehen auf der Schülerseite und im Lehrer-Hub. Laden muss die Seite selbst. */
 import type { Id, Rangliste, RanglistenZeitraum } from '../../api'
+import { computed } from 'vue'
+import RanglistePodest from './RanglistePodest.vue'
 import RanglisteZeile from './RanglisteZeile.vue'
 
-defineProps<{ liste: Rangliste; zeitraum: RanglistenZeitraum; lehrperson?: boolean }>()
+const props = defineProps<{ liste: Rangliste; zeitraum: RanglistenZeitraum; lehrperson?: boolean }>()
 const emit = defineEmits<{ 'update:zeitraum': [RanglistenZeitraum]; klasse: [Id] }>()
 const REITER: { id: RanglistenZeitraum; text: string }[] = [
   { id: 'gesamt', text: 'Gesamt' },
   { id: 'letzte30', text: 'Letzte 30 Tage' },
 ]
+/* Das Podest gibt es erst, wenn drei Kinder Sterne haben. Sonst stehen alle in der Liste. */
+const podest = computed(() => {
+  const oben = props.liste.eintraege.slice(0, 3)
+  return oben.length === 3 && oben.every((e) => e.sterne > 0) ? oben : []
+})
+const weitere = computed(() => props.liste.eintraege.slice(podest.value.length))
 </script>
 
 <template>
@@ -27,14 +35,16 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
       </div>
     </header>
 
-    <div class="spalten" aria-hidden="true">
+    <RanglistePodest v-if="podest.length" :eintraege="podest" />
+
+    <div v-if="weitere.length" class="spalten" aria-hidden="true">
       <span class="spalten__platz">Platz</span><span>Spieler</span><span>Rang</span><span class="spalten__mitte">Flamme</span><span class="spalten__mitte">Coins</span><span class="spalten__sterne">Sterne</span>
     </div>
 
     <p v-if="lehrperson && liste.anzahl === 0" class="leise">In dieser Klasse sind noch keine Kinder.</p>
 
-    <ol class="liste" aria-label="Rangliste der Klasse">
-      <RanglisteZeile v-for="e in liste.eintraege" :key="e.schuelerId" :eintrag="e" />
+    <ol v-if="weitere.length" class="liste" aria-label="Rangliste der Klasse">
+      <RanglisteZeile v-for="e in weitere" :key="e.schuelerId" :eintrag="e" />
     </ol>
 
     <p v-if="!lehrperson && liste.anzahl === 1 && !liste.klassen.length" class="leise">Sobald andere Kinder aus deiner Klasse mitspielen, siehst du sie hier.</p>
@@ -47,7 +57,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: 104px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
+.rangliste { --rl-hoehe: 88px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
@@ -99,7 +109,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   .spalten > :nth-child(3), .spalten > :nth-child(4), .spalten > :nth-child(5) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
-  .rangliste { --rl-hoehe: 82px; padding-bottom: 28px; }
+  .rangliste { --rl-hoehe: 74px; padding-bottom: 28px; }
   .klasse { width: 100%; margin-left: 0; justify-content: space-between; }
 }
 </style>
