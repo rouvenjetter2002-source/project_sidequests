@@ -8,6 +8,7 @@ import type { Springen } from './lernenSek2L1Sprung'
 import type { Folge } from './lernenSek2L2'
 import type { TermStation } from './lernenSek2L3'
 import type { FigurStation } from './lernenSek2L4'
+import type { KlammerStation } from './lernenSek2L5'
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
 import type { Beet, Garten, Legen, RandFlaeche, Trick, TrickBau, Verbinden, Zerlegen } from './lernenL5'
 import type { Aufgabe, AufgabeTeil } from './types'
@@ -78,6 +79,8 @@ export interface Station {
   folge?: Folge
   /** 2. Sek, «Terme mit mehreren Buchstaben» */
   term?: TermStation
+  /** 2. Sek, «Klammern und binomische Formeln» */
+  klammer?: KlammerStation
   /** 2. Sek, «Flächen und Volumen» */
   figur?: FigurStation
   auspacken?: Auspacken
