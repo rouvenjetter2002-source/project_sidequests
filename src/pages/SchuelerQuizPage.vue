@@ -220,16 +220,17 @@ watch(
 
 <template>
   <section class="quiz" :class="{ 'quiz--emotes': emotesOffen }">
-    <p v-if="startFehler" class="meldung" role="alert">{{ startFehler }}</p>
+    <p v-if="startFehler" class="meldung" role="alert">{{ startFehler }} <RouterLink to="/schueler">Zur Startseite</RouterLink></p>
     <p v-else-if="!stand && !fehler" class="warte">Live-Quiz wird geladen …</p>
-    <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }}</p>
+    <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }} <RouterLink to="/schueler">Zur Startseite</RouterLink></p>
 
     <template v-else>
       <div class="karte" :class="{ 'karte--knapp': knapp }">
         <p class="kopf">
-          <span>{{ stand.thema }}</span>
+          <span class="thema" :class="{ 'thema--frage': stand.status === 'frage' || stand.status === 'auswertung' }">{{ stand.thema }}</span>
           <span v-if="stand.status === 'frage' || stand.status === 'auswertung'">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
           <span v-if="stand.status !== 'lobby'" class="punkte">{{ tausender(punkteStand?.punkte ?? 0) }} Punkte</span>
+          <RouterLink v-if="stand.status !== 'ende'" to="/schueler" class="raus">Verlassen</RouterLink>
         </p>
 
         <!-- Lobby -->
@@ -370,8 +371,6 @@ watch(
 
 <style scoped src="../styles/quizAntwort.css"></style>
 <style scoped>
-/* Platz, damit die Leiste unten nichts verdeckt */
-.quiz--emotes { padding-bottom: 170px; }
 .quiz {
   display: flex;
   flex-direction: column;
@@ -706,5 +705,29 @@ watch(
   .leiste__rechts { display: contents; }
   .leiste .serienchip { order: 2; height: 48px; font-size: 20px; padding: 0 14px 0 8px; }
   .leiste .coinchip { order: 2; height: 42px; font-size: 18px; padding: 0 10px; }
+}
+
+/* ---------- Ganzer Bildschirm ---------- */
+.quiz { flex: 1; }
+.quiz > .warte, .quiz > .meldung { margin: 24px; }
+.meldung a { color: inherit; }
+.karte { flex: 1; padding: 22px 48px 26px; border-radius: 0; box-shadow: none; }
+/* Platz, damit die Emotes unten nichts verdecken */
+.quiz--emotes .karte { padding-bottom: 112px; }
+.kopf { align-items: center; }
+.raus { flex: none; padding: 9px 16px; border-radius: var(--stein-radius); background: var(--quest-rille); color: inherit; font-size: 17px; font-weight: 700; text-decoration: none; }
+.mitte { flex: 1; justify-content: center; gap: 20px; }
+@media (min-width: 761px) {
+  .antworten { flex: 1; grid-auto-rows: minmax(84px, 1fr); max-height: 380px; }
+  .antwort { height: 100%; }
+  .unten { padding-top: 6px; }
+  .leiste { min-height: 82px; }
+}
+@media (max-width: 760px) {
+  .karte { padding: calc(12px + env(safe-area-inset-top)) 16px 16px; }
+  .kopf { gap: 10px; font-size: 16px; }
+  .raus { padding: 8px 11px; font-size: 15px; }
+  /* Neben Frage, Punkten und «Verlassen» hat das Thema keinen Platz */
+  .thema--frage { display: none; }
 }
 </style>
