@@ -46,8 +46,8 @@ import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, q
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben } from './vorlagenKlammer5'
 
-/** Grosse Zahlen in den Texten der Aufgaben bekommen überall ein Apostroph (1'440°). Eigene Aufgaben der Lehrperson bleiben, wie sie sind: Dort kann eine Jahreszahl stehen. */
-const mitTausendern = (l: Aufgabe[]): Aufgabe[] => l.map((a) => ({
+/** Grosse Zahlen in den Texten der Aufgaben bekommen überall ein Apostroph (1'440°). Eigene Aufgaben der Lehrperson bleiben, wie sie sind: Dort kann eine Jahreszahl stehen. Bei «Schaltjahr» sind alle grossen Zahlen Jahreszahlen. */
+const mitTausendern = (l: Aufgabe[]): Aufgabe[] => l.map((a) => (a.vorlage === 'teiler2-schaltjahr' ? a : {
   ...a,
   frage: tausenderImText(a.frage),
   hinweise: a.hinweise.map(tausenderImText),

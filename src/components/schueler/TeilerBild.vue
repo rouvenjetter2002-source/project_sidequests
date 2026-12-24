@@ -22,6 +22,13 @@ watch(() => props.fertig, (f) => {
 })
 onBeforeUnmount(() => cancelAnimationFrame(uhr))
 
+/* ---------- Ziffern: das vordere Stück fliegt weg oder tritt zurück ---------- */
+const ziffern = computed(() => {
+  const b = props.bild
+  if (b.art !== 'ziffern') return []
+  const t = String(b.zahl).split(''), n = t.length
+  return t.map((z, i) => { const hinten = i >= n - b.hinten, weg = b.weg && !hinten; return { z, hinten, x: 240 + (i - (n - 1) / 2) * 66 + (b.weg && hinten ? lauf.value * 14 : 0), y: weg ? -lauf.value * 46 : 0, o: hinten ? 1 : 1 - lauf.value * (weg ? 0.75 : 0.5) } })
+})
 const lampen = computed(() => { const b = props.bild; return b.art === 'reihe' ? Array.from({ length: b.da + 1 }, (_, i) => b.k * (b.ab + i)) : [] })
 /* ---------- Sprünge auf dem Zahlenstrahl ---------- */
 const sprung = computed(() => {
@@ -62,9 +69,12 @@ const bogen = computed(() => {
       <g v-if="sprung.erst === 1"><path :d="`M${sprung.x(sprung.weit)} 108V128`" class="tb-linie" /><text :x="sprung.x(sprung.weit)" y="156" class="tb-text">{{ sprung.weit }}</text></g>
       <g v-if="sprung.ziel"><path :d="`M${sprung.x(sprung.ziel)} 44V128`" class="tb-ziel" /><text :x="sprung.x(sprung.ziel)" y="34" class="tb-text tb-text--ziel">{{ sprung.ziel }}</text></g>
     </svg>
+    <svg v-else-if="bild.art === 'ziffern'" viewBox="0 0 480 150" class="tb-strahl" role="img" :aria-label="`Die Zahl ${bild.zahl}`">
+      <g v-for="(z, i) in ziffern" :key="i" :transform="`translate(${z.x} ${z.y})`" :opacity="z.o"><rect x="-29" y="54" width="58" height="76" rx="10" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': z.hinten && lauf > 0 }" /><text y="105" class="tb-text tb-text--ziffer">{{ z.z }}</text></g>
+    </svg>
     <svg v-else-if="bild.art === 'zwischen'" viewBox="0 0 480 130" class="tb-strahl" role="img" :aria-label="`Zahlenstrahl von ${bild.a} bis ${bild.b}`">
       <path d="M20 74H460" class="tb-linie" />
-      <g v-for="i in bild.b - bild.a + 1" :key="i"><path :d="`M${50 + ((i - 1) * 380) / (bild.b - bild.a)} ${i === 1 || i > bild.b - bild.a ? 58 : 66}V${i === 1 || i > bild.b - bild.a ? 90 : 82}`" class="tb-linie" /></g>
+      <g v-for="i in bild.b - bild.a + 1" :key="i"><path v-if="bild.b - bild.a <= 10 || (i - 1) % 5 === 0" :d="`M${50 + ((i - 1) * 380) / (bild.b - bild.a)} ${i === 1 || i > bild.b - bild.a ? 58 : 66}V${i === 1 || i > bild.b - bild.a ? 90 : 82}`" class="tb-linie" /></g>
       <circle cx="50" cy="34" r="14" class="tb-lampe" /><circle cx="430" cy="34" r="14" class="tb-lampe" />
       <text x="50" y="120" class="tb-text">{{ bild.a }}</text><text x="430" y="120" class="tb-text">{{ bild.b }}</text>
       <g :style="{ opacity: lauf }"><circle :cx="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" cy="74" r="10" class="tb-punkt" /><text :x="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" y="46" class="tb-text tb-text--ziel">{{ bild.x }}</text></g>
@@ -82,6 +92,9 @@ const bogen = computed(() => {
 .tb-text { fill: var(--aufg-frage-text); font-size: 24px; font-weight: 700; text-anchor: middle; }
 .tb-text--gross { fill: var(--aufg-bild-blau); }
 .tb-text--ziel { fill: var(--aufg-bild-rosa); }
+.tb-text--ziffer { font-size: 36px; }
+.tb-ziffer { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-chip-rand); stroke-width: 3; }
+.tb-ziffer--hinten { fill: var(--aufg-antwort-a-kante); stroke: var(--aufg-antwort-a-1); }
 .tb-lampe { fill: var(--aufg-bild-gelb); }
 .tb-punkt { fill: var(--aufg-bild-rosa); }
 </style>

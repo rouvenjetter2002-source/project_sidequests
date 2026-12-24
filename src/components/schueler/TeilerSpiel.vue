@@ -5,8 +5,11 @@ import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
 import { nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
 import TeilerBogen from './TeilerBogen.vue'
+import TeilerKisten from './TeilerKisten.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
+import TeilerSchere from './TeilerSchere.vue'
+import TeilerZiffern from './TeilerZiffern.vue'
 
 const props = defineProps<{ spiel: TeilerSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
@@ -46,6 +49,17 @@ const lage = computed(() => {
     <div v-if="s.art === 'tTippen'" class="ts-feld" :class="{ 'ts-feld--viel': s.zahlen.length > 6 }" role="group" aria-label="Zahlen zum Antippen">
       <button v-for="(z, i) in s.zahlen" :key="z" type="button" class="ts-karte" :class="[{ 'ts-karte--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ z }}</button>
     </div>
+
+    <TeilerKisten v-else-if="s.art === 'tKisten'" :zahlen="s.zahlen" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
+    <TeilerZiffern v-else-if="s.art === 'tZiffern'" :karten="s.karten" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
+
+    <template v-else-if="s.art === 'tWaehlen'">
+      <p v-if="s.fleck" class="ts-fleck" :aria-label="`${s.fleck.slice(0, -1)} und eine verdeckte Ziffer`">{{ s.fleck.slice(0, -1) }}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M23 5c7-3 9 5 14 7s8 6 5 12 1 9-4 13-10 1-15 5-10-1-13-6-6-7-4-13 0-9 5-12 6-4 12-6z" /><circle cx="42" cy="40" r="3" /><circle cx="6" cy="9" r="2.4" /></svg></p>
+      <div class="ts-feld" :class="s.karten.length > 6 ? 'ts-feld--fuenf' : s.karten.length === 5 ? 'ts-feld--reihe' : ''" role="group" aria-label="Zum Antippen">
+        <button v-for="(k, i) in s.karten" :key="k.text" type="button" class="ts-karte" :class="[{ 'ts-karte--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ k.text }}</button>
+      </div>
+    </template>
 
     <template v-else-if="s.art === 'tRechtecke'">
       <TeilerPlaettchen :n="s.n" :reihen="reihen" />
@@ -94,6 +108,11 @@ button { font: inherit; color: inherit; }
 .ts-unsichtbar { visibility: hidden; }
 .ts-feld { display: grid; grid-template-columns: repeat(3, 84px); gap: var(--abstand-3); }
 .ts-feld--viel { grid-template-columns: repeat(10, minmax(0, 56px)); gap: var(--abstand-2); }
+.ts-feld--fuenf { grid-template-columns: repeat(5, 56px); }
+.ts-feld--reihe { display: flex; flex-wrap: wrap; justify-content: center; }
+.ts-feld--reihe .ts-karte { width: 84px; }
+.ts-fleck { display: flex; align-items: center; font-size: 40px; font-weight: var(--gewicht-fett); letter-spacing: 0.06em; }
+.ts-fleck svg { width: 52px; height: 52px; fill: var(--aufg-bild-violett); }
 .ts-karte { height: 56px; padding: 0; font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-chip-rand); border-radius: var(--radius-klein); }
 .ts-karte--an { background: var(--aufg-antwort-a-kante); border-color: var(--aufg-antwort-a-1); }
 .ts-karte:disabled { opacity: 1; }
