@@ -40,21 +40,29 @@ function aussen(e: Event) {
   const ziel = e.target as Node
   if (!liste.value?.contains(ziel) && !knopf.value?.contains(ziel)) zu()
 }
-/* Bewegt sich die Seite, bleibt die Liste am Knopf. Ist er nicht mehr zu sehen, geht sie zu. */
-function mitgehen(e: Event) {
-  if (liste.value?.contains(e.target as Node)) return
+/* Bewegt sich die Seite (rollen, einblenden), bleibt die Liste am Knopf. Ist er nicht mehr zu sehen, geht sie zu. */
+let bild = 0
+let zuletzt = ''
+function mitgehen() {
   const k = knopf.value?.getBoundingClientRect()
-  if (!k || k.bottom < 0 || k.top > innerHeight) zu()
-  else platzieren()
+  const l = liste.value?.getBoundingClientRect()
+  if (!k || !l || k.bottom < 0 || k.top > innerHeight) return zu()
+  if ([k.left, k.top, l.left, l.top].map(Math.round).join() !== zuletzt) {
+    platzieren()
+    const neu = liste.value!.getBoundingClientRect()
+    zuletzt = [k.left, k.top, neu.left, neu.top].map(Math.round).join()
+  }
+  bild = requestAnimationFrame(mitgehen)
 }
 async function auf() {
   if (offen.value) return
   offen.value = true
   addEventListener('pointerdown', aussen, true)
-  addEventListener('scroll', mitgehen, true)
   addEventListener('resize', zu)
   await nextTick()
-  platzieren()
+  if (!offen.value) return
+  zuletzt = ''
+  mitgehen()
   const ziel = liste.value?.querySelector<HTMLElement>('[aria-selected="true"]') ?? punkte()[0]
   ziel?.focus({ preventScroll: true })
   if (ziel && liste.value) liste.value.scrollTop = ziel.offsetTop - liste.value.clientHeight / 2
@@ -62,7 +70,7 @@ async function auf() {
 function zu() {
   offen.value = false
   removeEventListener('pointerdown', aussen, true)
-  removeEventListener('scroll', mitgehen, true)
+  cancelAnimationFrame(bild)
   removeEventListener('resize', zu)
 }
 function waehle(neu: T) {
