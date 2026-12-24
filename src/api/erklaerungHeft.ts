@@ -3,6 +3,7 @@
    Was gesucht ist, steht als «?» da. Erst wenn die Karte gelöst ist, erscheint die Antwort. */
 import type { Aufgabe, AufgabeLegen } from './types'
 import type { WFigur } from './winkelFigur'
+import type { FelderBild } from './felder'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
 import { gemischt, type BruchFeld } from './erklaerungBruch1'
 
@@ -37,6 +38,8 @@ export interface HeftZeile { t: string; d?: string }
 export interface HeftBild {
   /** Winkel und Konstruktionen: Figur, die sich nach der Antwort bewegt */
   winkel?: WFigur
+  /** Klammer mal Klammer: Rechteck aus vier Feldern. dann: So sind die Felder danach gefüllt */
+  felder?: FelderBild & { dann?: string[] }
   svg?: string
   alt?: string
   streifen?: HeftStreifen[]
@@ -77,7 +80,7 @@ export const aufgabenSvg = (a: Aufgabe): HeftBild => ({
   ...(a.zahl?.rechnung ? { zeilen: [zeile(`${a.zahl.rechnung.vor}?${a.zahl.rechnung.nach}`, `${a.zahl.rechnung.vor}${a.zahl.wert}${a.zahl.rechnung.nach}`)] } : {}),
 })
 export const bildName = (i: number) => 'ABCDEF'[i]
-const leer = (h: HeftBild) => !h.svg && !h.tabelle && !h.folge && !h.schachtel && !h.bilder && !h.streifen && !h.strahl && !h.menge && !h.gitter && !h.zeilen?.length
+const leer = (h: HeftBild) => !h.svg && !h.felder && !h.tabelle && !h.folge && !h.schachtel && !h.bilder && !h.streifen && !h.strahl && !h.menge && !h.gitter && !h.zeilen?.length
 
 /* ---------- Karten ---------- */
 export const zahl = (titel: string, auftrag: string, label: string, r: number, tipp: string, weg: string, h: HeftBild | null = null, x: Partial<ErkKarte> = {}): ErkKarte =>

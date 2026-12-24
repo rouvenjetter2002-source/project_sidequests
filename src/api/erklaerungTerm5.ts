@@ -1,8 +1,9 @@
 /* Mitmach-Erklärungen für «Terme und Variablen», Level 5 bis 7: Ausklammern, Quadrate, Flächen, Folgen, Beweise, Hochzahlen, Formeln umstellen, Bruchterme. */
 import type { Aufgabe } from './types'
 import type { ErkKarte } from './erklaerungKarte'
+import { langeSumme, malText, stueck, vierTeile, flaechenTerm, type FelderBild } from './felder'
 import { tausenderImText } from './zahlAnzeige'
-import { ggt, kgv } from './erklaerungHeft'
+import { ggt, heft, kgv, type HeftBild } from './erklaerungHeft'
 import { kgvKarte } from './erklaerungBruch2'
 import { B, L, abstand, ohneDoppelte, einsetzWeg, ende, fasseKarte, gruppenKarten, idZahlen, istFertig, klammerKarte, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, wertKarte, z, zusammenKarten, type Weg } from './erklaerungTermBasis'
 import { bausteine, buchstaben, fasseZusammen, hoch, schreibeTerm, wertVon, type Werte } from './termRechner'
@@ -109,6 +110,74 @@ const binomPruefen: Weg = (a) => {
   if (a.zahl) { const e = einsatz(a.frage), t1 = `(${v}+${p})²`, t2 = `${v}²+${p * p}`; return [wertKarte(t1, e, 'Der erste Term'), wertKarte(t2, e, 'Der zweite Term', [`${t1} = ${wertVon(t1, e)}`]), ende(a, 'Ziehe das kleinere Ergebnis vom grösseren ab.', L(`${t1} = ${wertVon(t1, e)}`, `${t2} = ${wertVon(t2, e)}`))] }
   const claim = / = (\S+)»/.exec(a.frage)![1]
   return [...quadratKarten(v, p, minus), ende(a, `Vergleiche deine drei Teile mit ${claim}: ${v}², Mitte, letzte Zahl.`, L(`${person(a)}: ${claim}`), `Richtig ist ${v}²${m[2]}${2 * p}${v}+${p * p}.`)]
+}
+
+/* ═══════ Klammer mal Klammer ═══════ */
+
+/** L+p lang und L+q breit, aus der Frage der Aufgabe */
+function seitenVon(a: Aufgabe): { v: string; p: number; q: number } {
+  const zahlVon = (t: string) => Number(t.replace('−', '-'))
+  const m = /\(([a-z])([+−]\d+)\)\([a-z]([+−]\d+)\)/.exec(a.frage) ?? /([a-z])(\+\d+) lang und [a-z](\+\d+) breit/.exec(a.frage)
+  if (m) return { v: m[1], p: zahlVon(m[2]), q: zahlVon(m[3]) }
+  const [p, q] = idZahlen(a).slice(-2)
+  return { v: /([a-z])²/.exec(a.frage)![1], p, q }
+}
+/** Bild mit den Feldern, die schon bekannt sind. frage: Dieses Feld ist gesucht und füllt sich nach der Antwort */
+function felderBild(v: string, p: number, q: number, da: number[], frage?: number, hell?: number[]): HeftBild {
+  const voll = vierTeile(v, p, q)
+  const felder = voll.map((t, i) => (i === frage ? '?' : da.includes(i) ? t : '')) as FelderBild['felder']
+  return { felder: { art: 'felder', L: v, p, q, felder, ...(hell ?? (frage !== undefined ? [frage] : undefined) ? { hell: hell ?? [frage!] } : {}), ...(frage !== undefined ? { dann: voll.map((t, i) => (i === frage || da.includes(i) ? t : '')) } : {}) } }
+}
+/** Ein Feld, das auf einer Seite den Buchstaben hat. k: die Zahl auf der anderen Seite */
+const feldMitN = (v: string, p: number, q: number, feld: 1 | 2, da: number[], titel: string): ErkKarte => {
+  const k = feld === 1 ? p : q, n = Math.abs(k), lang = feld === 1 ? stueck(k) : v, breit = feld === 1 ? v : stueck(k), h = felderBild(v, p, q, da, feld)
+  return k < 0
+    ? w(titel, `Das helle Feld gehört zu ${v} und zu −${n}. Was steht darin?`, [stueck(k, v), stueck(n, v), `${v}−${n}`], 'Das Feld wird abgezogen. Welches Zeichen steht dann davor?', `Das Feld wird abgezogen: ${stueck(k, v)}`, h)
+    : w(titel, `Das helle Feld ist ${lang} lang und ${breit} breit. Wie gross ist es?`, [stueck(k, v), `${v}+${n}`, `${stueck(k, v)}²`], 'Die Fläche ist Länge ⋅ Breite. Der Buchstabe kommt nur auf einer Seite vor.', `Das Feld ist ${stueck(k, v)} gross.`, h)
+}
+const kleinstesFeld = (v: string, p: number, q: number): ErkKarte => {
+  const P = Math.abs(p), Q = Math.abs(q), h = felderBild(v, p, q, [0, 1, 2], 3)
+  return p * q < 0
+    ? w('Das Feld ohne Buchstaben', `Das helle Feld gehört zu ${stueck(p)} und zu ${stueck(q)}. Was steht darin?`, [`−${P * Q}`, `${P * Q}`, stueck(p + q)], `Rechne ${P} ⋅ ${Q}. Weil das Feld abgezogen wird, steht ein − davor.`, `${P} ⋅ ${Q} = ${P * Q}, mit − davor: −${P * Q}`, h)
+    : z('Das Feld ohne Buchstaben', `Das helle Feld ist ${P} lang und ${Q} breit. Wie gross ist es?`, 'Fläche:', P * Q, `Zähle nicht zusammen. ${rechenTipp('⋅', P, Q)}`, mal(P, Q), h)
+}
+const beideFelder = (v: string, p: number, q: number): ErkKarte => {
+  const [x, y] = [stueck(p, v), stueck(q, v)], summe = p + q
+  return z(`Die Felder mit ${v}`, `Fasse ${x} und ${y} zusammen. Wie viele ${v} sind es?`, `Anzahl ${v}:`, summe, `Rechne nur mit den Zahlen vor dem ${v}. ${q < 0 || p < 0 ? 'Eine davon wird abgezogen.' : 'Zähle sie zusammen.'}`, `${x} und ${y} sind zusammen ${stueck(summe, v)}.`, felderBild(v, p, q, [0, 1, 2, 3], undefined, [1, 2]))
+}
+/** Die Frage der Aufgabe, daneben das fertig gefüllte Rechteck */
+const endeMitFeldern = (a: Aufgabe, tipp: string, weg: string, h: HeftBild): ErkKarte => ({ ...ende(a, tipp, null, weg), bild: heft(h) })
+const vierFelder: Weg = (a) => {
+  const { v, p, q } = seitenVon(a)
+  if (a.schwierigkeit === 1) {
+    const feld = 1 + (idZahlen(a)[1] % 3), l = feld === 2 ? v : String(p), b = feld === 1 ? v : String(q)
+    return [
+      w('Die Seiten', 'Schau an den Rand. Wie lang und wie breit ist das Feld mit dem Fragezeichen?', [`${l} lang und ${b} breit`, `${feld === 2 ? p : v} lang und ${b} breit`, `${v}+${p} lang und ${v}+${q} breit`], 'Gehe vom Feld gerade zum Rand. Was steht dort?', `Das Feld ist ${l} lang und ${b} breit.`, B(a)),
+      w('Fläche rechnen', 'Wie rechnest du seine Fläche?', ['Länge ⋅ Breite', 'Länge + Breite', 'Länge − Breite'], 'In jeder Reihe liegen gleich viele Kästchen.', 'Fläche = Länge ⋅ Breite', B(a)),
+      endeMitFeldern(a, feld === 3 ? rechenTipp('⋅', p, q) : 'Schreibe zuerst die Zahl, dann den Buchstaben. Das ⋅ lässt du weg.', `Das Feld ist ${vierTeile(v, p, q)[feld]} gross.`, felderBild(v, p, q, [], feld)),
+    ]
+  }
+  const mitN = [feldMitN(v, p, q, 1, [0], 'Das erste Feld'), feldMitN(v, p, q, 2, [0, 1], 'Das zweite Feld')]
+  if (a.schwierigkeit === 2) return [...mitN, kleinstesFeld(v, p, q), endeMitFeldern(a, 'Vergleiche alle vier Felder mit den Antworten.', `Die Felder sind ${und(vierTeile(v, p, q))}.`, felderBild(v, p, q, [0, 1, 2, 3]))]
+  return [...mitN, endeMitFeldern(a, `Zähle nur die Zahlen vor dem ${v} zusammen: ${p} und ${q}.`, `${p}${v} + ${q}${v} = ${p + q}${v}`, felderBild(v, p, q, [0, 1, 2, 3], undefined, [1, 2]))]
+}
+const ausmultKarten = (v: string, p: number, q: number) => [feldMitN(v, p, q, p < 0 ? 1 : 2, [0, p < 0 ? 2 : 1], `Ein Feld mit ${v}`), kleinstesFeld(v, p, q), beideFelder(v, p, q)]
+const klammernAusmult: Weg = (a) => {
+  const { v, p, q } = seitenVon(a), t = malText(v, p, q)
+  return [...ausmultKarten(v, p, q), endeMitFeldern(a, `Schreibe zuerst ${v}², dann die ${v} zusammen, dann die Zahl.`, `${t} = ${langeSumme(v, p, q)} = ${flaechenTerm(v, p, q)}`, felderBild(v, p, q, [0, 1, 2, 3]))]
+}
+const klammernPruefen: Weg = (a) => {
+  const { v, p, q } = seitenVon(a)
+  if (a.zahl) {
+    const [s, m] = [p + q, p * q], f: HeftBild = { felder: { art: 'felder', L: v, p, q, felder: [`${v}²`, '', '', String(m)], ohneZahl: 'q', hell: [3] } }
+    return [
+      w('Das Feld ohne Buchstaben', `Die ganze Fläche ist ${flaechenTerm(v, p, q)}. Wie gross ist das Feld ohne ${v}?`, [String(m), String(s), String(p)], `Suche den Teil, der kein ${v} hat.`, `Das Feld ohne ${v} ist ${m} gross.`, { felder: { ...f.felder!, felder: [`${v}²`, '', '', '?'], dann: [`${v}²`, '', '', String(m)] } }),
+      w('Die fehlende Seite', `Das helle Feld ist ${m} gross. Eine Seite davon ist ${p}. Wie findest du die andere?`, [`${m} : ${p}`, `${m} − ${p}`, `${s} : ${p}`], 'Fläche = Länge ⋅ Breite. Du kennst die Fläche und eine Seite.', `Rechne ${m} : ${p}.`, f),
+      endeMitFeldern(a, rechenTipp(':', m, p), `${m} : ${p} = ${q}. Probe: ${p} + ${q} = ${s}`, f),
+    ]
+  }
+  const da = / = (\S+)»/.exec(a.frage)![1]
+  return [...ausmultKarten(v, p, q), endeMitFeldern(a, `Vergleiche deine Felder mit ${da}.`, `Richtig ist ${flaechenTerm(v, p, q)}.`, { ...felderBild(v, p, q, [0, 1, 2, 3]), ...L(`${person(a)}: ${da}`) })]
 }
 const mitTausendern = (k: ErkKarte): ErkKarte => ({
   ...k,
@@ -602,6 +671,7 @@ const bruchAlltag: Weg = (a) => {
 export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
   'faktor-gemeinsam': faktorGemeinsam, 'faktor-klammer': faktorKlammer, 'faktor-luecke': faktorLuecke, 'faktor-pruefen': faktorPruefen,
   'binom-flaeche': binomFlaeche, 'binom-ausmult': binomAusmult, 'binom-pruefen': binomPruefen, 'binom-rechnen': binomRechnen,
+  'klammern-felder': vierFelder, 'klammern-ausmult': klammernAusmult, 'klammern-pruefen': klammernPruefen,
   'flaeche-zusammen': flaecheZusammen, 'flaeche-loch': flaecheLoch, 'flaeche-formen': flaecheFormen, 'flaeche-pruefen': flaechePruefen,
   'folgen-fibonacci': fibonacci, 'folgen-treppe': treppe, 'folgen-unterscheiden': unterscheiden, 'folgen-pruefen': folgenPruefen,
   'beweis-uebersetzen': uebersetzen, 'beweis-ergebnis': beweisErgebnis, 'beweis-teilbar': beweisTeilbar, 'beweis-pruefen': beweisPruefen,

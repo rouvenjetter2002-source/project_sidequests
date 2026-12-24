@@ -13,6 +13,7 @@ import { buchstabenZusammenAufgaben, buchstabenKlammerAufgaben, buchstabenEinset
 import { bruchTermGleichnamigAufgaben, bruchTermKuerzenAufgaben, bruchTermEinsetzenAufgaben, bruchTermAlltagAufgaben } from './vorlagenBruchTerm7'
 import { umstellenProduktAufgaben, umstellenPlusMinusAufgaben, umstellenEinsetzenAufgaben, umstellenPruefenAufgaben } from './vorlagenUmstellen7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
+import { klammernAusmultAufgaben, klammernFelderAufgaben, klammernPruefenAufgaben } from './vorlagenKlammer6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben, quadratVergleichAufgaben, quadratZusatzAufgaben } from './vorlagenQuadrat6'
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
@@ -117,6 +118,9 @@ const pools: [string, Aufgabe[]][] = [
   ['binom-ausmult', binomAusmultAufgaben('m6', 6)],
   ['binom-pruefen', binomPruefenAufgaben('m6', 6)],
   ['binom-rechnen', binomRechnenAufgaben('m6', 6)],
+  ['klammern-felder', klammernFelderAufgaben('m6', 6)],
+  ['klammern-ausmult', klammernAusmultAufgaben('m6', 6)],
+  ['klammern-pruefen', klammernPruefenAufgaben('m6', 6)],
   ['flaeche-zusammen', flaecheZusammenAufgaben('m6', 6)],
   ['flaeche-loch', flaecheLochAufgaben('m6', 6)],
   ['flaeche-formen', flaecheFormenAufgaben('m6', 6)],
