@@ -5,6 +5,7 @@ const merkStelle = new Map<string, { kindId: string; suche: string }>()
 
 <script setup lang="ts">
 import HubLaden from './HubLaden.vue'
+import HubNamenKreis from './HubNamenKreis.vue'
 import { tausender } from '../../api/zahlAnzeige'
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -571,7 +572,6 @@ function alleUmschalten() {
   const ids = angezeigt.value.map((s) => s.id)
   markiert.value = alleMarkiert.value ? markiert.value.filter((id) => !ids.includes(id)) : [...new Set([...markiert.value, ...ids])]
 }
-const initialen = (s: HubSchueler) => `${s.vorname.charAt(0)}${s.initial.charAt(0)}`.toLocaleUpperCase('de-CH')
 /** Jedes Kind behält seine Farbe, auch wenn man sortiert oder sucht */
 const farbeVon = (id: string) => (schueler.value.findIndex((s) => s.id === id) % 6) + 1
 
@@ -649,7 +649,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
               <td class="haken"><input v-model="markiert" type="checkbox" :value="s.id" :aria-label="`${anzeigename(s)} auswählen`" /></td>
               <th scope="row">
                 <span class="person">
-                  <span class="person__kreis" :class="`person__kreis--${farbeVon(s.id)}`" aria-hidden="true">{{ initialen(s) }}</span>
+                  <HubNamenKreis :vorname="s.vorname" :initial="s.initial" :farbe="farbeVon(s.id)" />
                   <RouterLink class="person__link" :to="`/lehrperson/klasse/${klasse.id}/kind/${s.id}`" title="Sterne, Runden und Fehler ansehen" @click="merken(s.id)">{{ anzeigename(s) }}</RouterLink>
                 </span>
               </th>
@@ -1293,24 +1293,6 @@ const HINZUFUEGEN: MenuePunkt[] = [
   gap: var(--abstand-3);
   font-weight: var(--gewicht-halbfett);
 }
-
-.person__kreis {
-  display: grid;
-  place-items: center;
-  width: var(--abstand-6);
-  height: var(--abstand-6);
-  border-radius: var(--radius-rund);
-  color: var(--rang-text);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-fett);
-}
-
-.person__kreis--1 { background: var(--farbe-akzent); }
-.person__kreis--2 { background: var(--rang-6); }
-.person__kreis--3 { background: var(--rang-3); }
-.person__kreis--4 { background: var(--rang-1); }
-.person__kreis--5 { background: var(--rang-2); }
-.person__kreis--6 { background: var(--rang-5); }
 
 .passwort,
 .aktiv {
