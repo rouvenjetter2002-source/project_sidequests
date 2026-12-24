@@ -36,6 +36,7 @@ import {
   quizBelohnungSetzen,
   quizBildAdresse,
   quizErklaerungKarte,
+  quizAuswahlSetzen,
   quizNamenSetzen,
   quizErklaerungZeigen,
   quizEmotesSetzen,
@@ -53,7 +54,6 @@ import {
   type HubThema,
 } from '../api'
 
-import { quizMerken } from '../composables/quizVerlauf'
 const route = useRoute()
 let vorbereitet: { id: string; query: Record<string, string> } | undefined
 let wiederholen = route.query.auswahl === 'nochmals'
@@ -267,6 +267,7 @@ async function starten() {
     }
     if (quelle.value === 'eigen') Object.assign(query, { kurs: kursId.value, thema: themaId.value })
     else Object.assign(query, { fach: fachId.value, themen: auswahl.value.join(','), level: level.value.join(',') })
+    await quizAuswahlSetzen(id, query).catch(() => undefined)
     vorbereitet = { id, query }
     await router.push({ query: { quiz: id, rang: rangWahl.value } })
   } catch (e) {
@@ -285,10 +286,7 @@ async function weiter() {
   steuerFehler.value = ''
   try {
     await quizWeiter(quizId.value)
-    if (vorbereitet?.id === quizId.value && stand.value?.status === 'lobby') {
-      quizMerken({ titel: stand.value.thema, anzahl: stand.value.anzahl, zeit: Date.now(), query: vorbereitet.query })
-      vorbereitet = undefined
-    }
+    if (vorbereitet?.id === quizId.value && stand.value?.status === 'lobby') vorbereitet = undefined
     await jetzt()
   } catch (e) {
     steuerFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
