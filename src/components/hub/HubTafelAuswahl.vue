@@ -39,6 +39,11 @@ watch([thema, level], () => { vorlage.value = '' })
 watch(arten, () => { if (!arten.value.some(t => t.vorlage === vorlage.value)) vorlage.value = '' })
 watch(liste, () => { index.value = 0 })
 
+/** «Bruch färben (Teile anklicken)» → «Bruch färben», ausser zwei Typen hiessen dann gleich */
+function kurzName(t: AufgabenTyp) {
+  const kurz = (n: string) => n.replace(/\s*\([^()]*\)$/, '')
+  return arten.value.filter((x) => kurz(x.name) === kurz(t.name)).length > 1 ? t.name : kurz(t.name)
+}
 const SCHWERE = ['Jede Schwierigkeit', 'Leicht', 'Mittel', 'Schwer']
 /** Die vier Filter als Knöpfe mit Liste: Auf dem Knopf steht, was gewählt ist */
 const menues = computed(() => {
@@ -50,7 +55,7 @@ const menues = computed(() => {
   return [
     menue('thema', 'Thema', thema.value, [...themen.value], (w) => (thema.value = w)),
     menue('level', 'Level', String(level.value), stufen.value.map((n) => [String(n), `Level ${n}`]), (w) => (level.value = Number(w))),
-    menue('typ', 'Aufgabentyp', vorlage.value, [['', 'Alle Aufgabentypen'], ...arten.value.map((t): [string, string] => [t.vorlage, t.name])], (w) => (vorlage.value = w)),
+    menue('typ', 'Aufgabentyp', vorlage.value, [['', 'Alle Aufgabentypen'], ...arten.value.map((t): [string, string] => [t.vorlage, kurzName(t)])], (w) => (vorlage.value = w)),
     menue('schwere', 'Schwierigkeit', String(schwere.value), SCHWERE.map((name, i) => [String(i), name]), (w) => (schwere.value = Number(w))),
   ]
 })
@@ -150,6 +155,8 @@ h2 {
 .filter :deep(.menue__liste) {
   right: auto;
   left: 0;
+  width: max-content;
+  max-width: var(--menue-breite-klassen);
   max-height: var(--tafel-vorschau-hoehe);
   overflow-y: auto;
 }
