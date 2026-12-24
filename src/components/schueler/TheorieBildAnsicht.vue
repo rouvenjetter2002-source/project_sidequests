@@ -100,7 +100,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 
   <GraphFeld v-else-if="b.art === 'graph'" :bild="b" :still="still" />
 
-  <FolgeBild v-else-if="b.art === 'tuerme'" :bild="b" :still="still" />
+  <FolgeBild v-else-if="b.art === 'tuerme' || b.art === 'stufen'" :bild="b" :still="still" />
 
   <WegBild v-else-if="b.art === 'weg'" :bild="b" :still="still" />
 

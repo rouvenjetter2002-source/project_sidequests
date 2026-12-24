@@ -77,7 +77,7 @@ describe('2. Sek, Lektion 2, Schritt 1: Fibonacci-Folge', () => {
     })
     it(`${niveau}: Lernkontrolle neu gerechnet, drei Hinweise ohne Lösung`, () => {
       for (const kind of KINDER) {
-        const alle = kontrolleBesondere(niveau, kind), nrn = (t: string) => t.match(/\d+/g)!.map(Number)
+        const alle = kontrolleBesondere(niveau, kind).filter((k) => k.station?.startsWith('fi')), nrn = (t: string) => t.match(/\d+/g)!.map(Number)
         expect(alle).toHaveLength(niveau === 'leicht' ? 1 : 2)
         const [x, y] = alle[0].teile, [a, b] = nrn(x.frage), n = Number(/die (\d+)\. Zahl/.exec(y.frage)![1])
         expect([x.richtig, y.richtig]).toEqual([String(fibo(a, b, 5)[4]), String(fibo(a, b, n)[n - 1])])

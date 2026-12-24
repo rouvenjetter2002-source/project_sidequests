@@ -9,6 +9,7 @@ import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEin
 import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
 import BeetFigur from './BeetFigur.vue'
 import GraphFeld from './GraphFeld.vue'
+import TreppenFigur from './TreppenFigur.vue'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
@@ -224,6 +225,7 @@ void feldWahl
           <span class="teil__frage">{{ t.frage }}</span>
         </div>
         <div v-if="t.graph && i <= nr" class="teil__graph"><GraphFeld :bild="t.graph" /></div>
+        <div v-if="t.folge && i <= nr" class="teil__graph"><TreppenFigur :bild="t.folge" /></div>
         <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>

@@ -159,7 +159,7 @@ function einsetzen(frage: TafelFrage | null) {
   const rest: TafelTeil[] = teile.value.filter(t => t.art !== 'aufgabe')
   if (frage) {
     const a = sicht.value
-    const breite = a.w > a.h ? Math.min(a.w * .54, a.h * .72) : a.w * .9
+    const breite = a.w <= a.h ? a.w * .9 : frage.echt ? Math.min(a.w * .62, a.h * 1.1) : Math.min(a.w * .54, a.h * .72)
     rest.push({ ...frage, art: 'aufgabe', id: neueId(), breite,
       x: a.x + a.w * .05, y: a.y + Math.min(a.h * .2, 84 / a.s) })
   }
