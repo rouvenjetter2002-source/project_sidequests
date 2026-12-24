@@ -2,7 +2,7 @@
 /* Karten auf Plätze legen: Temperaturen ordnen oder eine Zahl aus Minus und Ziffern bauen.
    Antippen legt eine Karte auf den nächsten freien Platz, eine gelegte Karte kommt wieder zurück. Ziehen geht auch. */
 import { computed } from 'vue'
-import { useZiehen } from './ziehen'
+import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ karten: string[]; einheit?: string; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; hilfe: string }>()
 const emit = defineEmits<{ aendern: [ein: string[]] }>()
@@ -33,7 +33,7 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
       </li>
     </ol>
     <p class="nk2-hilfe" :class="{ 'nk2-unsichtbar': gesperrt }">{{ hilfe }}</p>
-    <div v-if="zug?.aktiv" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': einheit }" :style="{ left: `${zug.x}px`, top: `${zug.y}px`, width: `${zug.breite}px` }" aria-hidden="true">{{ text(zug.teil) }}</div>
+    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': einheit }" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true">{{ text(zug.teil) }}</div></Teleport>
   </div>
 </template>
 
@@ -56,7 +56,7 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 .nk2-hilfe { margin: 0; text-align: center; font-size: var(--text-normal); color: var(--aufg-text-klein); }
 .nk2-unsichtbar { visibility: hidden; }
 .nk2-blass { opacity: 0.35; }
-.nk2-geist { position: fixed; z-index: 50; transform: translate(-50%, -50%); pointer-events: none; }
+.nk2-geist { position: fixed; left: 0; top: 0; z-index: var(--ebene-hand); pointer-events: none; }
 .nk2-karte.ns-richtig, .nk2-leer.ns-loesung { border-color: var(--aufg-richtig); }
 .nk2-karte.ns-fast, .nk2-leer.ns-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .nk2-karte.ns-loesung { border-color: var(--aufg-richtig); border-style: dashed; }

@@ -10,10 +10,11 @@ const strahl = ref<InstanceType<typeof NegativStrahl> | null>(null)
 let zieht = false
 const grenze = (v: number) => Math.min(props.bis, Math.max(props.von, Math.round(v)))
 function folge(e: PointerEvent) {
-  const m = (strahl.value?.$el as SVGSVGElement | undefined)?.getScreenCTM()
-  if (!m || !strahl.value) return
+  if (!strahl.value) return
+  /* Über die gezeichnete Breite rechnen: Das stimmt auch, wenn die Seite verkleinert ist */
+  const svg = strahl.value.$el as SVGSVGElement, r = svg.getBoundingClientRect(), klick = ((e.clientX - r.left) / r.width) * svg.viewBox.baseVal.width + svg.viewBox.baseVal.x
   const a = strahl.value.x(props.von), b = strahl.value.x(props.bis)
-  emit('setze', grenze(props.von + (((e.clientX - m.e) / m.a - a) / (b - a)) * (props.bis - props.von)))
+  emit('setze', grenze(props.von + ((klick - a) / (b - a)) * (props.bis - props.von)))
 }
 function greif(e: PointerEvent) { if (!props.lebt || (e.pointerType === 'mouse' && e.button !== 0)) return; zieht = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); folge(e) }
 function schieb(e: PointerEvent) { if (zieht && props.lebt) folge(e) }
