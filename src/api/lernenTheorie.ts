@@ -9,6 +9,8 @@ import { fibo, type TurmBild } from './lernenSek2L2'
 import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
+import { felder, MERKSATZ_KLAMMERN, volleFelder, type Zwei } from './lernenSek2L5Klammer'
+import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
@@ -59,6 +61,8 @@ export type TheorieBild =
   | FigurBild
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
+  /** Rechteck aus vier Feldern */
+  | FelderBild
   /** Quader aus Würfeln */
   | KoerperBild
   /** Parallelogramm, Dreieck oder Trapez */
@@ -1110,6 +1114,38 @@ function gemeinsameBreite(p: Paar): Theorie {
     },
   }
 }
+/** Klammer mal Klammer: ein Garten aus vier Feldern */
+function vierFelderGarten({ p, q }: Zwei): Theorie {
+  const z: Zwei = { L: 'n', p, q }, k = malText('n', p, q), lang = langeSumme('n', p, q), t = flaechenTerm('n', p, q), [a, b, l] = [`${p}n`, `${q}n`, String(p * q)]
+  const f = (texte: [string, string, string, string], hell?: number[]) => felder(z, { felder: texte, ...(hell ? { hell } : {}) })
+  return {
+    bildText: 'Ein Garten, durch zwei Linien in vier Felder geteilt',
+    schritte: [
+      { text: `Dieser Garten ist ${seite('n', p)} lang und ${seite('n', q)} breit. Zwei Linien teilen ihn in vier Felder.`, bild: f(['', '', '', '']) },
+      { text: 'Das grosse Feld ist n lang und n breit. Seine Fläche ist n².', bild: f(['n²', '', '', ''], [0]), tafel: [`Garten: ${k}`] },
+      { text: `Das helle Feld ist n lang und ${q} breit.`, bild: f(['n²', '', '?', ''], [2]), tafel: [`Garten: ${k}`],
+        frage: { vor: 'Dieses Feld ist ', nach: ' gross.', art: 'term', richtig: b, tipp: 'Eine Fläche ist Länge ⋅ Breite. Schreibe zuerst die Zahl, dann den Buchstaben.', danach: `Ja, das Feld ist ${b} gross.` }, geloest: { bild: f(['n²', '', b, ''], [2]) } },
+      { text: `Dieses Feld ist ${p} lang und n breit, also ${a} gross. Jetzt fehlt nur noch das kleinste Feld.`, bild: f(['n²', a, b, '?'], [1, 3]), tafel: [`Garten: ${k}`],
+        frage: zahl('Das kleinste Feld ist ', p * q, ' gross.', `Es ist ${p} lang und ${q} breit. Zähle nicht zusammen, sondern rechne Länge ⋅ Breite.`, `Genau, ${p} ⋅ ${q} = ${l}.`), geloest: { bild: f(['n²', a, b, l], [3]) } },
+      { text: 'Der ganze Garten besteht aus allen vier Feldern.', bild: f(['n²', a, b, l]), tafel: [`Garten: ${k}`, `${k} = ${lang}`] },
+      { text: `Die Felder ${a} und ${b} fasst du zusammen. Das sind ${p + q}n.`, bild: f(['n²', a, b, l], [1, 2]), tafel: [`Garten: ${k}`, `${k} = ${lang}`, `${k} = ${t}`] },
+    ],
+    merke: MERKSATZ_KLAMMERN,
+    plakat: {
+      bilder: [{ bild: volleFelder(z, { term: `${k} = ${t}` }) }],
+      schritte: [
+        { text: 'Teile das Rechteck in vier Felder.', rechnung: k },
+        { text: 'Berechne jedes Feld: Länge ⋅ Breite.', rechnung: `n², ${a}, ${b}, ${l}` },
+        { text: 'Schreibe alle vier Felder auf.', rechnung: lang },
+        { text: 'Fasse die Felder mit n zusammen.', rechnung: t },
+      ],
+      fehler: [
+        { nein: `${k} = n²+${l} schreiben.`, ja: `Es sind vier Felder. ${a} und ${b} gehören auch dazu.` },
+        { nein: `Die letzte Zahl als ${p} + ${q} = ${p + q} rechnen.`, ja: `Das kleinste Feld ist ${p} ⋅ ${q} = ${l} gross.` },
+      ],
+    },
+  }
+}
 /** Umfang: ein Garten mit Zaun, danach liegt ein Beet direkt daneben */
 function umfangGarten(h: number): Theorie {
   const garten = (mehr: Parameters<typeof rechteck>[2] = {}) => rechteck('n', h, { feld: 8 + h, ...mehr }), beide = (mehr: Parameters<typeof anbau>[4] = {}) => anbau('n', h, h, h, mehr)
@@ -1426,6 +1462,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-11-klammern-formeln': {
     'schritt-1': { titel: 'Welche Zahl steckt in beiden Teilen?', erarbeiten: 2, bauen: (s) => gemeinsameBreite(s.klammer!.faktor!) },
+    'schritt-2': { titel: 'Aus welchen Feldern besteht das Rechteck?', erarbeiten: 2, bauen: (s) => vierFelderGarten(s.felder!.garten!) },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },

@@ -102,7 +102,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: ['figur-umfang', 'figur-flaeche', 'figur-raum', 'figur-wert'] },
   { id: 'tv-5-5', stufe: 5, name: 'Formeln lesen und Zahlen einsetzen', vorlagen: ['formel-lesen', 'formel-einsetzen', 'formel-alltag', 'formel-fehler'] },
   { id: 'tv-6-1', stufe: 6, name: 'Quadrate aus Plättchen weiterbauen und zählen, wie der Zuwachs wächst', vorlagen: ['quadrat-zuwachs', 'quadrat-fliesen'] },
-  { id: 'tv-6-2', stufe: 6, name: 'Binomische Formeln mit Flächen erklären und beim Rechnen nutzen', vorlagen: ['binom-flaeche', 'binom-ausmult', 'binom-pruefen', 'binom-rechnen'] },
+  { id: 'tv-6-2', stufe: 6, name: 'Binomische Formeln mit Flächen erklären und beim Rechnen nutzen', vorlagen: ['binom-flaeche', 'binom-ausmult', 'binom-pruefen', 'binom-rechnen', 'klammern-felder', 'klammern-ausmult', 'klammern-pruefen'] },
   { id: 'tv-6-3', stufe: 6, name: 'Gemeinsame Faktoren aus einem Term herausziehen', vorlagen: ['faktor-gemeinsam', 'faktor-klammer', 'faktor-pruefen', 'faktor-luecke'] },
   { id: 'tv-6-4', stufe: 6, name: 'Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen', vorlagen: ['flaeche-zusammen', 'flaeche-loch', 'flaeche-formen', 'flaeche-pruefen'] },
   { id: 'tv-6-5', stufe: 6, name: 'Besondere Folgen untersuchen, zum Beispiel die Fibonacci-Folge und Folgen aus Einheitsquadraten', vorlagen: ['folgen-fibonacci', 'folgen-treppe', 'folgen-unterscheiden', 'folgen-pruefen'] },
@@ -283,6 +283,7 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-6-2-klammern', eltern: 'tv-6-2', name: 'Klammer mal Klammer mit vier Feldern ausmultiplizieren', passt: (v) => !!v?.startsWith('klammern-') },
   { id: 'tv-5-4-flaeche', eltern: 'tv-5-4', name: 'Die Fläche einer Figur aus mehreren Teilen als Term schreiben', passt: (v) => v === 'figur-flaeche' || v === 'figur-wert' },
   { id: 'tv-5-4-raum', eltern: 'tv-5-4', name: 'Den Rauminhalt von Quadern als Term schreiben', passt: (v) => v === 'figur-raum' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },
