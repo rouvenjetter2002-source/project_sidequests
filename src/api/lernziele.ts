@@ -264,6 +264,7 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-5-4-flaeche', eltern: 'tv-5-4', name: 'Die Fläche einer Figur aus mehreren Teilen als Term schreiben', passt: (v) => v === 'figur-flaeche' || v === 'figur-wert' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },
   { id: 'tv-6-5-fibonacci', eltern: 'tv-6-5', name: 'Die Fibonacci-Folge weiterführen und fehlende Zahlen finden', passt: (v, s) => v === 'folgen-fibonacci' || (v === 'folgen-pruefen' && s === 1) },
   { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },
