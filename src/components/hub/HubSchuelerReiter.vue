@@ -5,6 +5,7 @@ const merkStelle = new Map<string, { kindId: string; suche: string }>()
 
 <script setup lang="ts">
 import HubLaden from './HubLaden.vue'
+import HubKlassenAnfragen from './HubKlassenAnfragen.vue'
 import HubNamenKreis from './HubNamenKreis.vue'
 import { tausender } from '../../api/zahlAnzeige'
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
@@ -582,6 +583,12 @@ const MENUE: MenuePunkt[] = [
   { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },
   { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
 ]
+/* ENTWURF: Beispieldaten */
+const anfragen = ref([
+  { id: 'a1', vorname: 'Lena', initial: 'M', von: 'M. Keller' },
+  { id: 'a2', vorname: 'Noah', initial: 'S', von: 'M. Keller' },
+  { id: 'a3', vorname: 'Elif', initial: 'K', von: 'M. Keller' },
+])
 const HINZUFUEGEN: MenuePunkt[] = [
   { id: 'neu', text: 'Einzelnen Schüler erstellen', icon: 'plus' },
   { id: 'mehrere', text: 'Mehrere Schüler erstellen', icon: 'gruppe' },
@@ -614,6 +621,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
         Einige Angaben konnten nicht geladen werden.
         <button type="button" class="nochmal" @click="laden">Nochmals laden</button>
       </p>
+      <HubKlassenAnfragen v-if="anfragen.length" :anfragen="anfragen" @annehmen="(ids) => (anfragen = anfragen.filter((a) => !ids.includes(a.id)))" @ablehnen="(id) => (anfragen = anfragen.filter((a) => a.id !== id))" />
       <div class="leiste">
         <label class="suchfeld">
           <AppIcon name="suche" :size="18" />

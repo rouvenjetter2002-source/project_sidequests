@@ -31,7 +31,7 @@ const weitere = computed(() => props.liste.eintraege.slice(podest.value.length))
         <div v-if="liste.klassen.length > 1" class="klassen" role="group" aria-label="Klasse wählen">
           <button v-for="k in liste.klassen" :key="k.id" type="button" class="klassen__knopf" :class="{ 'klassen__knopf--aktiv': liste.klasseId === k.id }" :aria-pressed="liste.klasseId === k.id" @click="emit('klasse', k.id)">{{ k.name }}</button>
         </div>
-        <p class="klasse__text">Klasse {{ liste.klasseName }} · {{ liste.anzahl === 1 ? '1 Spieler' : `${liste.anzahl} Spieler` }}</p>
+        <p class="klasse__text"><template v-if="liste.klassen.length < 2">Klasse {{ liste.klasseName }} · </template>{{ liste.anzahl === 1 ? '1 Spieler' : `${liste.anzahl} Spieler` }}</p>
       </div>
     </header>
 
@@ -77,7 +77,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 .klasse { margin: 0 0 0 auto; display: flex; align-items: center; gap: 18px; }
 .klasse__text { margin: 0; font-size: var(--text-klein); font-weight: 600; color: var(--farbe-text-leise); }
 .klassen { display: flex; gap: 6px; padding: 4px; border-radius: var(--radius-rund); background: var(--farbe-flaeche); box-shadow: inset 0 0 0 1px var(--rl-rand); }
-.klassen__knopf { min-width: 52px; padding: 7px 16px; border: 0; border-radius: var(--radius-rund); background: none; font: inherit; font-size: var(--text-klein); font-weight: 800; color: var(--farbe-text-leise); cursor: pointer; }
+.klassen__knopf { min-width: 52px; white-space: nowrap; padding: 7px 16px; border: 0; border-radius: var(--radius-rund); background: none; font: inherit; font-size: var(--text-klein); font-weight: 800; color: var(--farbe-text-leise); cursor: pointer; }
 .klassen__knopf--aktiv { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
 .klassen__knopf:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 
