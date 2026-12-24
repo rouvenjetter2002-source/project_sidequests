@@ -24,6 +24,7 @@ import KlasseBeitreten from '../components/schueler/KlasseBeitreten.vue'
 import KontoMenue from '../components/schueler/KontoMenue.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { handyAnzeige, useHandy } from '../composables/handy'
+import { useKeinVerkleinern } from '../composables/browserZoom'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -65,6 +66,7 @@ const fenster = ref({ b: 1440, h: HOEHE })
 const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.b>=1050?416:0))
 const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
+useKeinVerkleinern()
 /** Wenig Platz in der Kopfzeile (Tablet, offener Chat): Das Menü zeigt nur die Wörter */
 const eng = computed(() => !handy.value && nutzbreite.value / massstab.value < 1300)
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
