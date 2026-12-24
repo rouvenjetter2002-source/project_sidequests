@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import LogoMarke from '../components/schueler/LogoMarke.vue'
+import KontoRahmen from '../components/KontoRahmen.vue'
 import { aktuellesKind, codeBereinigen, eindeutigeNamen, klasseZumCode, meldeKindAn, namenVorschlaege, type KlasseZumCode, type KlassenKind } from '../api'
 
 const router = useRouter()
@@ -141,19 +141,15 @@ async function anmelden(name: string) {
 </script>
 
 <template>
-  <main class="konto-seite" data-thema="schueler">
-    <section ref="karte" class="konto-karte">
-      <div class="marke">
-        <LogoMarke :size="34" />
-        <span>Sidequests</span>
-      </div>
+  <KontoRahmen wer="schueler">
+      <div ref="karte" :key="schritt" class="schritt">
 
       <!-- 1. Klassen-Code -->
       <template v-if="schritt === 'code'">
         <h1>Anmelden</h1>
-        <p class="leise">Gib den Code deiner Klasse ein. Du bekommst ihn von deiner Lehrperson.</p>
+        <p class="leise">Deine Lehrperson gibt dir den Code.</p>
         <form class="formular" novalidate @submit.prevent="codePruefen">
-          <AppInput v-model="code" label="Klassen-Code" platzhalter="z. B. K7F3QA" autocomplete="off" pflicht />
+          <AppInput v-model="code" label="Klassen-Code" platzhalter="K7F3QA" autocomplete="off" class="code" pflicht />
           <p v-if="fehler" class="meldung" role="alert">
             <AppIcon name="warnung" :size="18" />
             {{ fehler }}
@@ -205,7 +201,7 @@ async function anmelden(name: string) {
           </p>
           <AppButton :text="laeuft ? 'Einen Moment …' : 'Los geht\'s'" typ="submit" :gesperrt="laeuft" />
         </form>
-        <p class="leise klein">Passwort vergessen? Frag deine Lehrperson nach einem neuen.</p>
+        <p class="leise klein hilfe">Passwort vergessen? Frag deine Lehrperson nach einem neuen.</p>
       </template>
 
       <!-- Direkt mit Benutzername -->
@@ -226,30 +222,23 @@ async function anmelden(name: string) {
         </form>
       </template>
 
-      <p class="fuss klein">
-        <RouterLink to="/lehrperson/anmelden">Für Lehrpersonen</RouterLink>
-      </p>
-    </section>
-  </main>
+      </div>
+    </KontoRahmen>
 </template>
 
 <style scoped src="./konto-seite.css"></style>
 
 <style scoped>
-/* Gleicher Stil wie die Kinderseite. Die Anmeldung der Lehrpersonen bleibt ruhig (konto-seite.css). */
-.konto-seite { background: var(--farbe-seite); color: var(--farbe-text); }
-.konto-karte { border: 0; border-radius: var(--stein-radius); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
-.konto-karte :deep(.knopf--primaer) { min-height: 52px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 700; }
-.konto-karte :deep(.feld__eingabe) { min-height: 52px; border: 2px solid var(--karte-rand); border-radius: var(--stein-radius); font-size: 20px; }
+.code :deep(.feld__eingabe) { font-size: var(--text-seite); font-weight: var(--gewicht-fett); letter-spacing: 0.3em; text-align: center; text-indent: 0.3em; text-transform: uppercase; }
 
-.marke {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  margin-bottom: var(--abstand-5);
-  font-size: var(--text-titel);
-  font-weight: var(--gewicht-fett);
+/* Das Beispiel im Feld ist blass, damit es nicht wie ein eingetippter Code aussieht */
+.code :deep(.feld__eingabe::placeholder) { opacity: 0.4; }
+.hilfe { margin-top: var(--abstand-5); text-align: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .schritt { animation: schritt-ein 320ms cubic-bezier(0.16, 1, 0.3, 1); }
 }
+@keyframes schritt-ein { from { opacity: 0; transform: translateY(var(--abstand-2)); } }
 
 .klein {
   font-size: var(--text-klein);
@@ -335,9 +324,4 @@ async function anmelden(name: string) {
   font-size: var(--text-klein);
 }
 
-.fuss {
-  margin: var(--abstand-6) 0 0;
-  color: var(--farbe-text-leise);
-  text-align: center;
-}
 </style>

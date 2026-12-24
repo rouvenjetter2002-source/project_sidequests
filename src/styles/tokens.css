@@ -133,6 +133,16 @@
   --fokus-abstand: 2px;
   --dauer-kurz: 120ms;
 
+  /* Anmeldung und Konto: ruhiges Farblicht wie an der Quiz-Tafel */
+  --konto-grund: #060a16;
+  --konto-licht-1: rgba(43, 79, 158, 0.6);
+  --konto-licht-2: rgba(31, 122, 140, 0.5);
+  --konto-licht-3: rgba(91, 58, 158, 0.5);
+  --konto-feld: #0b1322;
+  --konto-feld-hoehe: 52px;
+  --konto-breite: 440px;
+  --konto-oben: 130px;
+
   /* Logo (gleiche Farben für Lehrer-Hub und Schüler-Seiten) */
   --logo-1: #60ebcd;
   --logo-2: #9affe5;
