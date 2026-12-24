@@ -546,11 +546,11 @@ export function mitEchtemKind(basis: Api): Api {
       }
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins, ausruestung: k.ausruestung ?? {}, stand: k.stand ?? [] }))
     },
-    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
+    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe) {
       const speichern = verbundenMit !== null && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0
       const sterneVorher = speichern ? ((await basis.getSchuelerFach(schuelerId, fachId))?.themen.find((t) => t.themaId === themaId)?.sterne ?? 0) : 0
-      const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
-      if (speichern && verbundenMit) {
+      const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler, testStufe)
+      if (speichern && verbundenMit && !ergebnis.nurTest) {
         const kennung = crypto.randomUUID()
         rundeAblegen({ kennung, kind: verbundenMit, seit: Date.now(), fach: fachId, thema: themaId, richtig, gesamt, hinweise, nachtraeglich, fehler: (fehler ?? []).slice(0, 50), sterneVorher, coins: coinsOffen })
         coinsOffen = 0
