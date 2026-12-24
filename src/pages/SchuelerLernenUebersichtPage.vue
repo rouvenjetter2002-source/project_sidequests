@@ -6,6 +6,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen, mitFachfarbe } from '../api'
+import FarbKnopf from '../components/schueler/FarbKnopf.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { useAuffrischen } from '../composables/auffrischen'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
@@ -154,10 +155,8 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 
     <section v-for="f in faecher" :key="f.fachId" class="fach" :class="farbKlasse(f.farbe)" :style="farbStil(f.farbe)" :aria-labelledby="`fach-${f.fachId}`">
       <div class="fach__kopf">
-        <h2 :id="`fach-${f.fachId}`"><span class="fach__punkt" aria-hidden="true"></span>{{ f.name }}</h2>
-        <button type="button" class="farb-knopf" :aria-label="`Farbe von ${f.name} ändern`" title="Farbe ändern" @click="farbeOeffnen(f)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></svg>
-        </button>
+        <h2 :id="`fach-${f.fachId}`">{{ f.name }}</h2>
+        <FarbKnopf :fach-name="f.name" @click="farbeOeffnen(f)" />
       </div>
       <div class="kacheln">
         <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
@@ -253,31 +252,6 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   gap: 14px;
 }
 
-.farb-knopf {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: var(--stein-radius);
-  border: 0;
-  background: var(--knopf-kopf-flaeche);
-  box-shadow: var(--knopf-kopf-schatten);
-  color: var(--farbe-text-hell);
-  cursor: pointer;
-  transition: transform 160ms ease;
-}
-
-.farb-knopf:hover {
-  transform: translateY(-2px);
-}
-
-.farb-knopf:focus-visible {
-  outline: 3px solid var(--farbe-fokus);
-  outline-offset: 4px;
-}
-
 h2 {
   display: flex;
   align-items: center;
@@ -285,13 +259,6 @@ h2 {
   margin: 0;
   font-size: 32px;
   font-weight: 700;
-}
-
-.fach__punkt {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: var(--k1);
 }
 
 .kacheln {

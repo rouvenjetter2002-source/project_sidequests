@@ -8,6 +8,7 @@ import Krumen from '../components/schueler/Krumen.vue'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import RangInfo from '../components/schueler/RangInfo.vue'
+import FarbKnopf from '../components/schueler/FarbKnopf.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { wettbewerb } from '../composables/sperre'
 import SternReihe from '../components/schueler/SternReihe.vue'
@@ -129,7 +130,7 @@ function mathName(name: string): string {
 
     <header class="kopf">
       <h1>{{ fach.name }}</h1>
-      <button type="button" class="farb-knopf" aria-label="Farbe dieses Fachs ändern" title="Farbe ändern" @click="farbeOeffnen"><span aria-hidden="true" /></button>
+      <FarbKnopf :fach-name="fach.name" @click="farbeOeffnen" />
       <button v-if="naechsterRang" type="button" class="rang-knopf" @click="rangInfo = true">
         <img :src="naechsterRang.bild" alt="" />
         <span class="rang-knopf__text">{{ naechsterRang.titel }}<span class="rang-knopf__balken" aria-hidden="true"><span :style="{ width: `${naechsterRang.prozent}%` }" /></span><small>{{ naechsterRang.text }}</small></span>
@@ -211,8 +212,6 @@ function mathName(name: string): string {
 
 .kopf { display: flex; align-items: center; gap: 22px; min-height: 76px; }
 h1 { margin: 0; font-size: 64px; font-weight: 700; line-height: 1; color: var(--farbe-text-hell); overflow-wrap: anywhere; }
-.farb-knopf { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--stein-radius); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
-.farb-knopf span { width: 22px; height: 22px; border-radius: 5px; background: var(--k2); }
 .rang-knopf { display: flex; align-items: center; gap: 14px; margin-left: auto; padding: 8px 20px 8px 14px; border: 0; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), var(--quest-hell) 0 57%, var(--quest-dunkel) 57.2%); box-shadow: 0 var(--stein-kante) 0 var(--quest-kante); font-family: inherit; font-size: 21px; font-weight: 700; line-height: 1.25; text-align: left; color: var(--farbe-text-hell); }
 .rang-knopf__text { flex: 1; }
 .rang-knopf__balken { display: block; height: 9px; margin: 5px 0 3px; border-radius: 5px; background: var(--quest-rille); overflow: hidden; }
@@ -222,7 +221,7 @@ h1 { margin: 0; font-size: 64px; font-weight: 700; line-height: 1; color: var(--
 .sterne { flex: none; display: flex; align-items: center; gap: 10px; margin-left: 14px; font-size: 32px; font-weight: 700; color: var(--farbe-text-hell); }
 .sterne img { height: 46px; width: auto; }
 .sterne small { font-size: 19px; font-weight: 600; color: var(--farbe-text-leise); }
-.farb-knopf:focus-visible, .rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
+.rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 
 h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
 .raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
