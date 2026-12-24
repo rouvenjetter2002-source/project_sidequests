@@ -77,13 +77,13 @@ async function vorschau(el:HTMLElement):Promise<File|undefined>{
   const bild=new Image()
   bild.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`)
   await bild.decode()
-  const canvas=document.createElement('canvas'), faktor=Math.min(2,2400/Math.max(w,h))
-  canvas.width=w*faktor
-  canvas.height=h*faktor
+  const canvas=document.createElement('canvas'), rand=20, faktor=Math.min(2,2400/Math.max(w,h))
+  canvas.width=(w+2*rand)*faktor
+  canvas.height=(h+2*rand)*faktor
   const ctx=canvas.getContext('2d')!
   ctx.fillStyle='#192941'
   ctx.fillRect(0,0,canvas.width,canvas.height)
-  ctx.drawImage(bild,0,0,canvas.width,canvas.height)
+  ctx.drawImage(bild,rand*faktor,rand*faktor,w*faktor,h*faktor)
   const blob=await new Promise<Blob|null>(ok=>canvas.toBlob(ok,'image/png'))
   if(blob && blob.size<=5242880)return new File([blob],'Lernschritt.png',{type:blob.type})
 }

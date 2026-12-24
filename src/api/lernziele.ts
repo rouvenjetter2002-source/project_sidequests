@@ -258,6 +258,7 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },
   { id: 'tv-6-5-regeln', eltern: 'tv-6-5', name: 'Erkennen, nach welcher Regel eine Folge wächst', passt: (v) => v === 'folgen-unterscheiden' },
   { id: 'tv-7-2-einsetzen', eltern: 'tv-7-2', name: 'Terme mit zwei Buchstaben aufschreiben und berechnen', passt: (v) => v === 'mehr-buchstaben-situation' || v === 'mehr-buchstaben-einsetzen' },
+  { id: 'tv-7-2-zusammen', eltern: 'tv-7-2', name: 'Terme mit zwei Buchstaben zusammenfassen', passt: (v) => v === 'mehr-buchstaben-zusammen' },
 ]
 type AufgabeArt = { vorlage?: string; schwierigkeit?: number }
 /** Gehört die Aufgabe zu diesem Lernziel oder Teilziel? */

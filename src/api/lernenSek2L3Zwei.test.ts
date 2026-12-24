@@ -15,7 +15,7 @@ const nrn = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
 const wert = (term: string, a: number, b: number) => wertVon(term, { a, b })
 const PROBEN: [number, number][] = [[1, 2], [2, 1], [7, 3], [4, 11]]
 const gleich = (x: string, y: string) => PROBEN.every(([a, b]) => wert(x, a, b) === wert(y, a, b))
-const tipps = (a: TermAufgabe): string[] => a.art === 'zahl' ? Object.values(a.fallen) : a.art === 'wahl' || a.art === 'ordnen' ? a.tipps : a.art === 'term' && a.frage.rest ? [a.frage.rest] : []
+const tipps = (a: TermAufgabe): string[] => a.art === 'zahl' ? Object.values(a.fallen) : a.art === 'wahl' || a.art === 'ordnen' ? a.tipps : a.art === 'term' && 'rest' in a.frage && a.frage.rest ? [a.frage.rest] : []
 const saetze = (a: TermAufgabe) => a.bild.art === 'saetze' ? a.bild.schritte : []
 const worte = (a: TermAufgabe): string[] => [a.text, a.tipp, a.danach, ...a.hinweise, a.rede ?? '', ...tipps(a), ...saetze(a), ...(a.art === 'wahl' ? a.antworten : a.art === 'satz' ? [a.muster] : [])]
 const VERBOTEN = /undefined|NaN|ß|\*|·|-\d|\boben\b|\blinks\b|\d{4}|\bmal\b|\bplus\b|\bminus\b|\d ⋅ [ab]\b|\b1 (Hefte|Stifte|Kerzen|Poster|Pizzas|Getränke|Sandwiches|Tickets|Mützen)|\b1[ab]\b/
