@@ -6,6 +6,7 @@ import { summeVon, zahlenReihe } from './lernenL5Beweis'
 import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt, type TrickStand } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
 import { fibo, type TurmBild } from './lernenSek2L2'
+import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './lernenSek2L2Regeln'
 import { dreieck, type StufenBild } from './lernenSek2L2Treppe'
 import { graphMax, graphPunkte, type GraphBild, type StrahlBild, type WegBild } from './lernenSek2Basis'
 
@@ -38,6 +39,8 @@ export type TheorieBild =
   | TurmBild
   /** Treppe aus Kästchen, auf Wunsch mit einer zweiten, gleichen Treppe */
   | StufenBild
+  /** Folgen aus Zahlenkarten, darüber Bögen mit dem Zuwachs */
+  | BogenBild
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -987,6 +990,39 @@ function treppen(n: number, niveau: string): Theorie {
   }
 }
 
+function regelnFinden(a: number): Theorie {
+  const w = regelFolge('doppelt', a, 0, 5), vier = w.slice(0, 4), z = zuwaechse(w).map((x) => `+${x}`)
+  const B = (zahlen: (number | '?')[], dazu: string[]): BogenBild => ({ art: 'bogen', reihen: [{ zahlen, dazu }], platz: 5 })
+  const zwei = `${w[0]} ⋅ 2 = ${w[1]}`, alle = [zwei, `${w[1]} ⋅ 2 = ${w[2]}`, `${w[2]} ⋅ 2 = ${w[3]}`]
+  /* Alle vier Regeln beginnen mit der gleichen Zahl */
+  const vierRegeln: BogenBild = { art: 'bogen', platz: 4, reihen: REGELN.map((g) => { const f = regelFolge(g, a, g === 'gleich' ? 3 : g === 'treppe' ? 2 : a + 1, 4); return { name: REGEL_NAME[g], zahlen: f, dazu: zuwaechse(f).map((x) => `+${x}`) } }) }
+  return {
+    bildText: 'Eine Folge aus Zahlenkarten mit Bögen von Zahl zu Zahl',
+    schritte: [
+      { text: 'Welche Regel hat diese Folge? Zuerst schreiben wir auf, was von Zahl zu Zahl dazukommt.', bild: B(vier, ['', '', '']) },
+      { text: `Von ${w[0]} auf ${w[1]} kommen ${w[1] - w[0]} dazu, von ${w[1]} auf ${w[2]} kommen ${w[2] - w[1]} dazu.`, bild: B(vier, [z[0], z[1], '?']), frage: zahl(`Von ${w[2]} auf ${w[3]} kommen `, w[3] - w[2], ' dazu.', `Wie gross ist der Unterschied zwischen ${w[2]} und ${w[3]}?`, 'Genau. Jetzt sind alle Bögen beschriftet.'), geloest: { bild: B(vier, z.slice(0, 3)) } },
+      { text: 'Es kommt nicht immer gleich viel dazu. Der Zuwachs wird auch nicht jedes Mal um 1 grösser.', bild: B(vier, z.slice(0, 3)) },
+      { text: 'Dann vergleichen wir die Zahlen selbst. Jede Zahl ist doppelt so gross wie die davor.', bild: B(vier, ['⋅ 2', '⋅ 2', '⋅ 2']), tafel: alle },
+      { text: 'Die Regel stimmt für alle Zahlen. Jetzt können wir die Folge weiterschreiben.', bild: B([...vier, '?'], ['⋅ 2', '⋅ 2', '⋅ 2', '⋅ 2']), tafel: alle, frage: zahl('Die nächste Zahl ist ', w[4], '.', `Verdopple die letzte Zahl, also die ${w[3]}.`, 'Ja, auch hier wird verdoppelt.'), geloest: { bild: B(w, ['⋅ 2', '⋅ 2', '⋅ 2', '⋅ 2']) } },
+      { text: 'Diese vier Regeln kommen oft vor. Alle vier Folgen beginnen gleich und wachsen doch verschieden.', bild: vierRegeln },
+    ],
+    merke: 'Schreibe zuerst auf, was von Zahl zu Zahl dazukommt. Prüfe die Regel an allen Zahlen.',
+    plakat: {
+      bilder: [{ bild: vierRegeln }],
+      schritte: [
+        { text: 'Schreibe auf, was von Zahl zu Zahl dazukommt.', rechnung: z.slice(0, 3).join(', ') },
+        { text: 'Ist es immer gleich viel oder immer um 1 mehr? Sonst vergleiche die Zahlen selbst.', rechnung: zwei },
+        { text: 'Prüfe deine Regel an allen Zahlen.', rechnung: alle[1] },
+      ],
+      spaeter: [{ text: 'Fehlt eine Zahl, muss die Regel davor und danach stimmen.' }],
+      fehler: [
+        { nein: `${a}, ${2 * a}, ${3 * a + 1}: Hier wird verdoppelt.`, ja: `Das stimmt nur für die ersten zwei Zahlen. Es kommen ${a} und ${a + 1} dazu.` },
+        { nein: `${a}, ${2 * a}: Die nächste Zahl ist sicher ${3 * a}.`, ja: `Zwei Zahlen reichen nicht. Es könnte auch ${3 * a + 1} oder ${4 * a} sein.` },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -1024,6 +1060,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-8-besondere-folgen': {
     'schritt-1': { titel: 'Wie entsteht die nächste Zahl?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'tuerme') throw new Error('Türme fehlen'); return fibonacci(b.hoehen[0], b.hoehen[1], n) } },
     'schritt-2': { titel: 'Wie viele Kästchen hat die Treppe?', erarbeiten: 2, bauen: (s, n) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'stufen') throw new Error('Treppe fehlt'); return treppen(b.reihen, n) } },
+    'schritt-3': { titel: 'Wie finde ich die Regel?', erarbeiten: 2, bauen: (s) => { const b = s.folge!.aufgaben[0].bild; if (b.art !== 'bogen') throw new Error('Folge fehlt'); return regelnFinden(b.reihen[0].zahlen[0] as number) } },
   },
   'm6-7-folgen-darstellen': {
     'schritt-1': { titel: 'Was zeigt eine Tabelle?', erarbeiten: 2, bauen: (s, n) => { const r = s.tabelle!.aufgaben[0].reihe; return wasZeigtTabelle(r.s, r.k, n) } },

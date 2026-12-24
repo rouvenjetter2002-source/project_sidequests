@@ -133,6 +133,12 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__zeichnung :deep(.hrr__anzahl b), .bm__messen :deep(.hrr__anzahl b) { font-size: 28px; }
 .bm__bild :deep(.fo--tuerme) { --hoch: 38vh; --k-max: 44px; max-width: none; grid-template-columns: repeat(var(--platz), minmax(0, 130px)); }
 .bm__bild :deep(.sf) { --hoch: 40vh; --k-max: 60px; }
+.bm__bild :deep(.bf--1) { --karte: 100px; --halb: 84px; }
+.bm__bild :deep(.bf--1 :is(.bf__karte, .bf__bogen small)) { font-size: 40px; line-height: 50px; }
+.bm__bild :deep(.bf--4) { --karte: 68px; gap: 26px 48px; }
+.bm__bild :deep(.bf--4 .bf__karte) { font-size: 30px; }
+.bm__bild :deep(.bf--4 .bf__bogen small) { font-size: 24px; line-height: 30px; }
+.bm__bild :deep(.bf__name) { font-size: 26px; }
 .bm__bild :deep(.fo__zahl) { font-size: 34px; line-height: 40px; }
 .bm__bild :deep(.gf) { max-width: none; }
 .bm__bild :deep(.gf__bild) { max-width: min(100%, 64vh); }

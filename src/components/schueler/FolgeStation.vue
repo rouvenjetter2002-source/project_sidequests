@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /* Stationen der 2. Sek, Lektion «Besondere Folgen». Schritt 1: Türme stapeln, Lücken füllen, eigene Folge einstellen, Wege über eine Treppe finden.
    Schritt 2: Reihen einer Treppe legen, zwei Treppen zum Rechteck zusammensetzen, Terme schreiben, eine Treppe grösser ziehen.
+   Schritt 3: Zuwachs über die Bögen schreiben, Folgen nach ihrer Regel sortieren, eine falsche Zahl finden, zwei Folgen um die Wette laufen lassen.
    Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { fibo, lueckenTipp, START_MAX, startPaare, wegeUeber, type Folge, type FolgeBilder } from '../../api/lernenSek2L2'
 import { dreieck, passtGedreht, treppenTermGleich } from '../../api/lernenSek2L2Treppe'
+import { REGELN, regelTipp } from '../../api/lernenSek2L2Regeln'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import FolgeBild from './FolgeBild.vue'
 import KaestchenTurm from './KaestchenTurm.vue'
+import RegelFelder from './RegelFelder.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import TreppenFigur from './TreppenFigur.vue'
 import { useAufgabenFolge } from './aufgabenFolge'
@@ -48,7 +51,12 @@ const viertel = ref(f.z('viertel', 0))
 const angelegt = ref(f.z('angelegt', false))
 const startReihen = (() => { const a = aufgaben.find((x) => x.art === 'bauen'); return a?.bild.art === 'stufen' ? a.bild.reihen : 1 })()
 const gebaut = ref(f.z('gebaut', startReihen))
+/** Sortieren: Karte → Feld, und die angetippte Karte. Wettlauf: So weit ist das Kind gegangen */
+const korb = ref<Record<number, number>>(f.z('korb', {}))
+const gewaehlt = ref<number | null>(null)
+const lauf = ref(f.z('lauf', 1))
 function leeren() {
+  korb.value = {}; gewaehlt.value = null; lauf.value = 1
   zahl.value = ''; wahl.value = null; gelegt.value = []; ein.value = {}; schritte.value = []; gefunden.value = []; doppelt.value = ''
   inReihe.value = 0; viertel.value = 0; angelegt.value = false
   const a = jetzt.value
@@ -62,15 +70,16 @@ const bild = computed((): FolgeBilder => {
   const a = jetzt.value
   if (folge.value && a.bild.art === 'karten') return { ...a.bild, zahlen: folge.value }
   if (a.art === 'bauen' && a.bild.art === 'stufen') return { ...a.bild, reihen: gebaut.value }
+  if (a.art === 'rennen' && a.bild.art === 'wettlauf') return { ...a.bild, stelle: lauf.value }
   return gemacht.value && a.geloest ? a.geloest : a.bild
 })
 const feld = (i: number) => { const a = jetzt.value; return a.art === 'luecken' && !gemacht.value && a.offen.includes(i) }
 
-const anfassbar = computed(() => ['stapeln', 'wege', 'legen', 'anlegen', 'bauen'].includes(jetzt.value.art))
+const anfassbar = computed(() => ['stapeln', 'wege', 'legen', 'anlegen', 'bauen', 'sortieren'].includes(jetzt.value.art))
 /* ---------- Türme ziehen, Figur ziehen ---------- */
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({
   darf: () => spielt.value && anfassbar.value,
-  fallen: (i, ziel) => { if (jetzt.value.art === 'anlegen') { angelegt.value = ziel === 'platz'; anders() } else if (jetzt.value.art === 'wege') { if (ziel !== null) geh(Number(ziel)) } else if (ziel === 'neu') lege(i) },
+  fallen: (i, ziel) => { if (jetzt.value.art === 'sortieren') legeKarte(i, ziel === null ? null : Number(ziel)); else if (jetzt.value.art === 'anlegen') { angelegt.value = ziel === 'platz'; anders() } else if (jetzt.value.art === 'wege') { if (ziel !== null) geh(Number(ziel)) } else if (ziel === 'neu') lege(i) },
 })
 function lege(i: number) { if (!spielt.value || gelegt.value.includes(i)) return; gelegt.value = [...gelegt.value, i].slice(-2); anders() }
 function tippeTurm(i: number) { if (gelegt.value.includes(i)) { gelegt.value = gelegt.value.filter((x) => x !== i); anders() } else lege(i) }
@@ -92,6 +101,18 @@ function tippe(i: number) {
 const stufen = computed(() => { const a = jetzt.value, s = spielt.value; return { gelegt: s && a.art === 'legen' ? inReihe.value : 0, viertel: a.art === 'anlegen' ? viertel.value : 0, daran: a.art === 'anlegen' && angelegt.value, fort: a.art === 'anlegen' && !!zug.value?.aktiv, max: a.art === 'bauen' ? a.max : undefined } })
 const treppeInHand = computed(() => { const a = jetzt.value; return a.art === 'anlegen' && zug.value?.aktiv && a.bild.art === 'stufen' ? a.bild.reihen : 0 })
 function baue(n: number) { const a = jetzt.value; if (!spielt.value || a.art !== 'bauen' || n < 1 || n > a.max) return; gebaut.value = n; anders() }
+
+/** Das Bild wackelt selbst, nicht sein Rahmen: Der würde danach neu eingeblendet */
+const wackelt = computed(() => wackeln.value && ['stapeln', 'luecken', 'eintragen', 'sortieren', 'finde'].includes(jetzt.value.art))
+
+/* ---------- Bögen, Sortieren, Wettlauf ---------- */
+const bogen = computed(() => { const a = jetzt.value; return !spielt.value ? undefined : a.art === 'eintragen' ? { felder: a.felder, ein: ein.value } : a.art === 'finde' ? { tippbar: true, gewaehlt: wahl.value } : undefined })
+function legeKarte(k: number, q: number | null) { if (!spielt.value) return; const n = { ...korb.value }; if (q === null) delete n[k]; else n[k] = q; korb.value = n; gewaehlt.value = null; anders() }
+function tippeKarte(k: number) { if (!spielt.value) return; if (korb.value[k] !== undefined) legeKarte(k, null); else gewaehlt.value = gewaehlt.value === k ? null : k }
+function tippeFeld(q: number) { if (gewaehlt.value !== null) legeKarte(gewaehlt.value, q) }
+const zieht = (k: number) => !!zug.value?.aktiv && zug.value.teil === k
+const laufMax = computed(() => { const a = jetzt.value; return a.art === 'rennen' && a.bild.art === 'wettlauf' ? a.bild.bis : 1 })
+function laufe(d: 1 | -1) { const n = lauf.value + d; if (!spielt.value || n < 1 || n > laufMax.value) return; lauf.value = n; anders() }
 
 /* ---------- Eigene Folge einstellen ---------- */
 const festErste = computed(() => { const a = jetzt.value; return a.art === 'start' && a.fest !== undefined })
@@ -131,6 +152,9 @@ const kannPruefen = computed(() => {
   if (a.art === 'legen') return inReihe.value > 0
   if (a.art === 'anlegen') return angelegt.value
   if (a.art === 'bauen') return true
+  if (a.art === 'eintragen') return a.felder.every((_, i) => !!ein.value[i])
+  if (a.art === 'sortieren') return a.folgen.every((_, k) => korb.value[k] !== undefined)
+  if (a.art === 'rennen') return lauf.value > 1
   if (a.art === 'zahlen') return a.richtig.every((_, i) => !!ein.value[i])
   return a.art === 'zahl' || a.art === 'term' ? zahl.value !== '' : wahl.value !== null
 })
@@ -144,6 +168,10 @@ function loesen() {
   else if (a.art === 'wege') { schritte.value = []; gefunden.value = wegeUeber(a.stufen) }
   else if (a.art === 'term') zahl.value = a.richtig
   else if (a.art === 'zahlen') ein.value = Object.fromEntries(a.richtig.map((w, i) => [i, String(w)]))
+  else if (a.art === 'eintragen') ein.value = Object.fromEntries(a.felder.map((x, i) => [i, String(x.richtig)]))
+  else if (a.art === 'sortieren') korb.value = Object.fromEntries(a.folgen.map((x, k) => [k, REGELN.indexOf(x.regel)]))
+  else if (a.art === 'finde') wahl.value = a.falsch
+  else if (a.art === 'rennen') lauf.value = a.ziel
   else if (a.art === 'legen') inReihe.value = a.richtig
   else if (a.art === 'anlegen') { viertel.value = 2; angelegt.value = true }
   else if (a.art === 'bauen') { while (dreieck(gebaut.value) !== a.vorrat) gebaut.value += dreieck(gebaut.value) < a.vorrat ? 1 : -1 }
@@ -157,7 +185,7 @@ function pruefen() {
   const a = jetzt.value
   if (a.art === 'stapeln') { const n = a.bild.art === 'tuerme' ? a.bild.hoehen.length : 0; if (gelegt.value.includes(n - 1) && gelegt.value.includes(n - 2)) f.richtig(); else f.falsch(a.tipp, () => loesen()) }
   else if (a.art === 'zahl') { const w = Number(zahl.value); if (w === a.richtig) f.richtig(); else f.falsch(a.fallen[w] ?? a.tipp, loesen) }
-  else if (a.art === 'wahl') { if (wahl.value === a.richtig) f.richtig(); else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
+  else if (a.art === 'wahl') { if (a.schaetzen || wahl.value === a.richtig) f.richtig(); else f.falsch(a.tipps[wahl.value!] || a.tipp, loesen) }
   else if (a.art === 'luecken') { const i = a.offen.find((x) => Number(ein.value[x]) !== a.zahlen[x]); if (i === undefined) f.richtig(); else f.falsch(lueckenTipp(a, i, Number(ein.value[i])), loesen) }
   else if (a.art === 'wege') { if (gefunden.value.length === wegeUeber(a.stufen).length) f.richtig(); else f.falsch(a.tipp, loesen) }
   else if (a.art === 'term') { if (treppenTermGleich(zahl.value, a.richtig)) f.richtig(); else f.falsch(a.fallen.find(([t]) => treppenTermGleich(zahl.value, t))?.[1] ?? a.tipp, loesen) }
@@ -165,6 +193,17 @@ function pruefen() {
     const w = a.richtig.map((_, i) => Number(ein.value[i])), soll = a.tausch && w[0] === a.richtig[1] ? [w[0], a.richtig[0], ...a.richtig.slice(2)] : a.richtig
     const i = w.findIndex((x, k) => x !== soll[k])
     if (i < 0) f.richtig(); else f.falsch(a.fallen[i][w[i]] ?? a.tipp, loesen)
+  }
+  else if (a.art === 'eintragen') { const x = a.felder.find((y, i) => Number(ein.value[i]) !== y.richtig); if (!x) f.richtig(); else f.falsch(x.tipp, loesen) }
+  else if (a.art === 'finde') { if (wahl.value === a.falsch) f.richtig(); else f.falsch(a.tipp, loesen) }
+  else if (a.art === 'rennen') { if (lauf.value === a.ziel) f.richtig(); else f.falsch(lauf.value < a.ziel ? `Bei der ${lauf.value}. Zahl ist B noch nicht grösser als A. Geh weiter.` : 'Hier ist B grösser. Aber war B schon vorher einmal grösser? Geh zurück.', loesen) }
+  else if (a.art === 'sortieren') {
+    const falsch = a.folgen.map((x, k) => ({ ...x, k })).filter((x) => REGELN[korb.value[x.k]] !== x.regel)
+    if (!falsch.length) { f.richtig(); return }
+    const [x] = falsch, tippText = `${x.zahlen.join(', ')}: ${regelTipp(REGELN[korb.value[x.k]], x.zahlen)}`
+    /* Was falsch liegt, kommt zurück, der Rest bleibt */
+    korb.value = Object.fromEntries(Object.entries(korb.value).filter(([k]) => !falsch.some((y) => y.k === Number(k))))
+    f.falsch(tippText, loesen)
   }
   else if (a.art === 'legen') { if (inReihe.value === a.richtig) f.richtig(); else f.falsch(a.tipp, loesen) }
   else if (a.art === 'anlegen') { if (passtGedreht(viertel.value)) f.richtig(); else f.falsch(a.tipp, loesen) }
@@ -176,7 +215,7 @@ function pruefen() {
     else { vorher.value = [...paar.value]; f.richtig() }
   }
 }
-standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gelegt: gelegt.value, ein: ein.value, paar: paar.value, vorher: vorher.value, gefunden: gefunden.value, inReihe: inReihe.value, viertel: viertel.value, angelegt: angelegt.value, gebaut: gebaut.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), zahl: zahl.value, wahl: wahl.value, satz: satz.value, muster: muster.value, gelegt: gelegt.value, ein: ein.value, paar: paar.value, vorher: vorher.value, gefunden: gefunden.value, inReihe: inReihe.value, viertel: viertel.value, angelegt: angelegt.value, gebaut: gebaut.value, korb: korb.value, lauf: lauf.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -196,8 +235,9 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
       <p v-for="(t, k) in saetze" :key="t" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
 
-    <section class="st-bild fs__bild" :class="{ 'st-wackel': wackeln && (jetzt.art === 'stapeln' || jetzt.art === 'luecken') }" :aria-label="daten.bildText">
-      <FolgeBild :bild="bild" :aktiv="spielt && anfassbar" :stufen="stufen" :gelegt="jetzt.art === 'stapeln' && spielt ? gelegt : undefined" :ueber="zug?.aktiv ? zug.ueber : null" :steht="steht" :betreten="betreten" @greif="greifTeil" @tippe="(i) => getippt(() => tippe(i))" @reihe="(k) => { inReihe = k; anders() }" @reihen="baue" @zurueck="getippt(() => { gelegt = []; anders() })">
+    <section class="st-bild fs__bild" :aria-label="daten.bildText">
+      <RegelFelder v-if="jetzt.art === 'sortieren'" :class="{ 'st-wackel': wackelt }" :folgen="jetzt.folgen" :korb="korb" :ueber="zug?.aktiv ? zug.ueber : null" :wartet="gewaehlt !== null" :aktiv="spielt" @feld="tippeFeld" @greif="greif" @tippe="(k) => getippt(() => tippeKarte(k))" />
+      <FolgeBild v-else :class="{ 'st-wackel': wackelt }" :bogen="bogen" @eingabe="(k, e) => { ein = { ...ein, [k]: nurZahl(e) }; anders() }" @enter="pruefen" @waehle="(i) => { wahl = i; anders() }" :bild="bild" :aktiv="spielt && anfassbar" :stufen="stufen" :gelegt="jetzt.art === 'stapeln' && spielt ? gelegt : undefined" :ueber="zug?.aktiv ? zug.ueber : null" :steht="steht" :betreten="betreten" @greif="greifTeil" @tippe="(i) => getippt(() => tippe(i))" @reihe="(k) => { inReihe = k; anders() }" @reihen="baue" @zurueck="getippt(() => { gelegt = []; anders() })">
         <template v-if="jetzt.art === 'luecken' && !gemacht" #karte="{ i }">
           <input v-if="feld(i)" class="st-eingabe fs__feld" type="text" inputmode="numeric" autocomplete="off" :aria-label="`${i + 1}. Zahl`" :disabled="!spielt" :value="ein[i] ?? ''" @input="ein = { ...ein, [i]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" />
           <span v-else class="fs__karte"><b>{{ jetzt.zahlen[i] }}</b></span>
@@ -210,6 +250,13 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
           <button type="button" class="fs__knopf" :disabled="gebaut <= 1" aria-label="Eine Reihe weniger" @click="baue(gebaut - 1)">−</button>
           <b aria-live="polite">{{ gebaut }}</b>
           <button type="button" class="fs__knopf" :disabled="gebaut >= jetzt.max" aria-label="Eine Reihe mehr" @click="baue(gebaut + 1)">+</button>
+        </div>
+      </div>
+      <div v-if="jetzt.art === 'rennen' && spielt" class="fs__steller">
+        <div class="fs__start fs__start--breit" role="group" aria-label="Zahl für Zahl weitergehen">
+          <button type="button" class="fs__knopf" :disabled="lauf <= 1" aria-label="Eine Zahl zurück" @click="laufe(-1)">−</button>
+          <b aria-live="polite">{{ lauf }}. Zahl</b>
+          <button type="button" class="fs__knopf" :disabled="lauf >= laufMax" aria-label="Eine Zahl weiter" @click="laufe(1)">+</button>
         </div>
       </div>
       <div v-if="verstellbar && spielt" class="fs__steller">
@@ -250,6 +297,9 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="zahl" @input="zahl = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
           <p v-if="a.art === 'term'" class="st-satz">{{ a.vor }}<input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 4(n+3)" aria-label="Dein Term" :value="zahl" @input="zahl = nurTerm($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
           <p v-if="a.art === 'zahlen'" class="st-satz"><template v-for="(t, k) in a.teile" :key="k">{{ t }}<input v-if="k < a.richtig.length" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`${k + 1}. Zahl`" :value="ein[k] ?? ''" @input="ein = { ...ein, [k]: nurZahl($event) }; anders()" @keydown.enter.prevent="pruefen" /></template></p>
+          <div v-if="a.art === 'sortieren'" class="fs__karten" role="group" aria-label="Karten">
+            <button v-for="(x, k) in a.folgen" :key="k" type="button" class="fs__folge" :class="{ 'fs__folge--fort': korb[k] !== undefined || zieht(k), 'fs__folge--an': gewaehlt === k }" :disabled="korb[k] !== undefined" @pointerdown="greif($event, k)" @click="getippt(() => tippeKarte(k))">{{ x.zahlen.join(', ') }}</button>
+          </div>
           <div v-if="a.art === 'wahl'" class="fs__wahl wahlgruppe" role="radiogroup">
             <button v-for="(t, k) in a.antworten" :key="k" type="button" class="wahlknopf fs__antwort" :class="[farbe(k), { 'wahlknopf--an': wahl === k }]" role="radio" :aria-checked="wahl === k" @click="wahl = k; anders()">{{ t }}</button>
           </div>
@@ -265,6 +315,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
     </template>
     <Teleport to="body"><span v-if="turm && zug" class="fs__hand" :style="{ '--k': `min(22px, ${150 / turm.max}px)`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true"><KaestchenTurm :n="turm.n" :farbe="gelegt.length === 1 ? 'b' : 'a'" /></span>
       <span v-if="treppeInHand && zug" class="fs__hand fs__hand--treppe" :style="{ width: `${kasten * (treppeInHand + 2)}px`, transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -50%) rotate(${viertel * 90}deg)` }" aria-hidden="true"><TreppenFigur :bild="{ art: 'stufen', reihen: treppeInHand, platz: treppeInHand, neu: treppeInHand }" still /></span></Teleport>
+    <Teleport to="body"><span v-if="jetzt.art === 'sortieren' && zug?.aktiv" class="fs__folge fs__hand" :style="{ transform: `translate(${zug.x}px, ${zug.y}px) translate(-50%, -60%) rotate(-2deg)` }" aria-hidden="true">{{ jetzt.folgen[zug.teil].zahlen.join(', ') }}</span></Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>
 </template>
@@ -281,6 +332,12 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
 .fs__knopf { width: 52px; height: 48px; padding: 0; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--st-tafel); color: var(--aufg-gold-text); font: inherit; font-size: 28px; font-weight: 800; line-height: 1; cursor: pointer; }
 .fs__drehen { width: auto; padding: 0 24px; font-size: 20px; user-select: none; -webkit-user-select: none; }
 .fs__knopf:disabled { opacity: 0.35; cursor: default; }
+.fs__start--breit { grid-template-columns: 52px 124px 52px; }
+/* Karten mit Folgen */
+.fs__karten { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fs__folge { box-sizing: border-box; display: grid; place-items: center; min-height: 48px; padding: 0 14px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fs__folge--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+.fs__folge--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .fs__wege { display: grid; gap: 8px; }
 .fs__wege p { margin: 0; text-align: center; font-size: 19px; font-weight: 700; color: var(--aufg-frage-text); }
 /* Platz für zwei Zeilen Wege: Das Bild springt nicht */
@@ -295,5 +352,7 @@ const farbe = (k: number) => `wahlknopf--${'abcd'[k]}`
   .fs__knopf { height: 44px; }
   .fs__weg { padding: 0 9px; font-size: 15px; }
   .fs__antwort { font-size: 17px; }
+  .fs__karten { gap: 8px 6px; }
+  .fs__folge { min-height: 44px; padding: 0 7px; font-size: 15px; }
 }
 </style>
