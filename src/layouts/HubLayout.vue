@@ -234,4 +234,11 @@ async function abmelden() {
     padding: var(--abstand-4) var(--abstand-3) var(--abstand-6);
   }
 }
+
+/* Sehr schmale Handys: nur das Zeichen, damit die drei Knöpfe daneben Platz haben */
+@media (max-width: 340px) {
+  .logo span {
+    display: none;
+  }
+}
 </style>
