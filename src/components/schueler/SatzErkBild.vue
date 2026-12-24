@@ -13,7 +13,7 @@ const marken = computed((): SpielMarke[] => { const b = props.bild; return b.art
 const reihe = computed(() => {
   const b = props.bild
   if (b.art !== 'tausch') return []
-  const l = [{ k: 'erst', t: b.erst }, { k: 'mitte', t: b.mitte }, { k: 'zweit', t: b.zweit }]
+  const l = [{ k: 'erst', t: b.erst }, { k: 'mitte', t: props.fertig ? b.dann ?? b.mitte : b.mitte }, { k: 'zweit', t: b.zweit }]
   return (props.fertig ? l.reverse() : l).map((x, i) => ({ ...x, t: `${i ? x.t : x.t[0].toUpperCase() + x.t.slice(1)}${i === 2 ? '.' : ''}` }))
 })
 </script>
@@ -71,6 +71,8 @@ const reihe = computed(() => {
 .ud .ud__karte--art10 b { background: var(--verb-personalform); }
 .ud .ud__karte--art13 b { background: var(--zeit-praeteritum); }
 .ud .ud__karte--art14 b { background: var(--zeit-perfekt); }
+.ud .ud__karte--art15 b { background: var(--zeit-plusquamperfekt); }
+.ud .ud__karte--art16 b { background: var(--zeit-futur); }
 .ud .ud__karte--von4 .ud__vorn { box-sizing: border-box; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
 .ud__fest { box-sizing: border-box; display: flex; align-items: center; min-height: 54px; padding: 0 var(--abstand-4); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }
