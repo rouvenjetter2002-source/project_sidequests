@@ -40,6 +40,7 @@ import SpracheSpiel from './SpracheSpiel.vue'
 import WortprobeBild from './WortprobeBild.vue'
 import BausteinBild from './BausteinBild.vue'
 import FamilieBild from './FamilieBild.vue'
+import BedeutungBild from './BedeutungBild.vue'
 import WortBauBild from './WortBauBild.vue'
 import WortteileBild from './WortteileBild.vue'
 import SatzErkBild from './SatzErkBild.vue'
@@ -166,7 +167,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'negativ', 'teiler', 'wortprobe', 'wortteile', 'wortbau', 'bausteine', 'familie', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'tausch', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= (karte.value?.bild?.art === 'negativ' && karte.value.wahl!.length > 2 ? 7 : 10)))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'negativ', 'teiler', 'wortprobe', 'wortteile', 'wortbau', 'bausteine', 'familie', 'bedeutung', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'tausch', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= (karte.value?.bild?.art === 'negativ' && karte.value.wahl!.length > 2 ? 7 : 10)))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -295,6 +296,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <WortprobeBild v-else-if="bild.art === 'wortprobe'" :bild="bild" :fertig="fertigeKarte" />
         <WortBauBild v-else-if="bild.art === 'wortbau'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <FamilieBild v-else-if="bild.art === 'familie'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
+        <BedeutungBild v-else-if="bild.art === 'bedeutung'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <BausteinBild v-else-if="bild.art === 'bausteine'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <WortteileBild v-else-if="bild.art === 'wortteile'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <SatzErkBild v-else-if="bild.art === 'satz' || bild.art === 'verbteilen' || bild.art === 'umdrehen' || bild.art === 'tausch' || bild.art === 'bruecke' || bild.art === 'bauplan' || bild.art === 'zusammen' || bild.art === 'zeitstrahl'" :key="nr" :bild="bild" :fertig="fertigeKarte" />

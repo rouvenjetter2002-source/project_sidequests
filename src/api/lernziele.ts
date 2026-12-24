@@ -225,6 +225,8 @@ export const LERNZIELE_WORTSCHATZ: Lernziel[] = [
   { id: 'ws2-bilden', stufe: 2, name: 'Wörter mit Vorsilben und Nachsilben bilden', vorlagen: ['wortschatz2-vorsilbe', 'wortschatz2-nachsilbe'] },
   { id: 'ws3-erkennen', stufe: 3, name: 'Wortfamilien erkennen', vorlagen: ['wortschatz3-fremd', 'wortschatz3-stamm'] },
   { id: 'ws3-brauchen', stufe: 3, name: 'Das passende Wort einer Wortfamilie brauchen', vorlagen: ['wortschatz3-passend', 'wortschatz3-bauen'] },
+  { id: 'ws4-gleich', stufe: 4, name: 'Wörter mit gleicher Bedeutung finden', vorlagen: ['wortschatz4-gleich', 'wortschatz4-ersetzen'] },
+  { id: 'ws4-gegenteil', stufe: 4, name: 'Gegenteile finden und bilden', vorlagen: ['wortschatz4-gegenteil', 'wortschatz4-bauen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

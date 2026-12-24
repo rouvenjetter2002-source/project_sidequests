@@ -68,6 +68,8 @@ export type ErkBild =
   | { art: 'bausteine'; teile: { t: string; f?: number; vorher?: string }[]; modus: 'farbe' | 'zu' | 'auf' | 'ganz' | 'dazu'; ohneNamen?: boolean }
   /** Wortfamilie: Wörter untereinander, v vor dem Stamm, s der Stamm, n danach. Ohne s gehört das Wort nicht dazu. an und raus: siehe FamilieBild.vue */
   | { art: 'familie'; zeilen: { v: string; s: string; n: string }[]; an?: boolean; raus?: number }
+  /** Ein Wort in einem Satz: seine Bedeutung lesen, es ersetzen oder sein Gegenteil suchen. Siehe BedeutungBild.vue */
+  | { art: 'bedeutung'; modus: 'lesen' | 'ersetzen' | 'linie'; satz: [string, string]; alt: string; neu: string }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
