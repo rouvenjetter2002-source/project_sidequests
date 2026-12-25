@@ -364,9 +364,10 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--22 { --farbe-art: var(--glied-akkusativobjekt); }
 .sp-art--23 { --farbe-art: var(--glied-dativobjekt); }
 .sp-art--24 { --farbe-art: var(--glied-adverbiale); }
+.sp-art--25 { --farbe-art: var(--glied-praepositionalobjekt); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
-.sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
+.sp-markiert { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
 .sp-markiert--pa { background: var(--wort-partikel); }
 .sp-markiert sup { margin-right: 3px; font-size: 0.65em; line-height: 1; }
 .sp-form u { text-decoration: underline; text-decoration-color: var(--wort-pronomen); text-decoration-thickness: 3px; text-underline-offset: 5px; }

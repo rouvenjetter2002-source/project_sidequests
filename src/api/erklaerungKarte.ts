@@ -108,7 +108,7 @@ export type ErkBild =
   /** schieben: Das Kind tippt +1 bis zu dieser Anzahl. danach: Nach der Antwort wachsen die Balken bis hierhin */
   | { art: 'balken'; a: ErkAngebot; b: ErkAngebot; n: number; gesucht?: 'a' | 'b'; schieben?: number; danach?: number; viele: string; eins: string }
 
-export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean; /** Nur der erste Verbteil leuchtet */ nurErst?: boolean; /** Eine Linie wächst vom ersten zum zweiten Verbteil */ klammer?: boolean; /** Diese Teile bekommen Farbe und Namen ihres Satzglieds (WORTFARBEN) */ namen?: Record<number, 21 | 22 | 23 | 24>; /** Steht statt des Namens unter dem Teil («Zeit») */ schilder?: Record<number, string>; /** Steht als Fragewort vor allen Teilen */ fragewort?: string; /** Der letzte Teil steht als Antwort hinter der Frage */ antwort?: boolean }
+export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean; /** Nur der erste Verbteil leuchtet */ nurErst?: boolean; /** Eine Linie wächst vom ersten zum zweiten Verbteil */ klammer?: boolean; /** Diese Teile bekommen Farbe und Namen ihres Satzglieds (WORTFARBEN) */ namen?: Record<number, 21 | 22 | 23 | 24 | 25>; /** Steht statt des Namens unter dem Teil («Zeit») */ schilder?: Record<number, string>; /** Steht als Fragewort vor allen Teilen */ fragewort?: string; /** Der letzte Teil steht als Antwort hinter der Frage */ antwort?: boolean }
 type AlltagWare = Extract<AlltagSpiel, { art: 'aSchild' }>['bild']
 export interface ErkAngebot { name: string; preis: number; grund: number }
 
