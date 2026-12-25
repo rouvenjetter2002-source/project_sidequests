@@ -14,6 +14,8 @@ import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
 import TermText from './TermText.vue'
+import BruchEingabe from './BruchEingabe.vue'
+import { bruchTermStatus, gleicherBruch } from '../../api/bruchTerm'
 import StationFortschritt from './StationFortschritt.vue'
 import { tausenderImText } from '../../api/zahlAnzeige'
 
@@ -95,6 +97,7 @@ function stimmt(): boolean {
   if (t.art === 'karten') { const an = (s: string) => s.split(',').map((k) => (t.karten ?? [])[Number(k)] ?? '#').join('|'); return an(antwort.value) === an(t.richtig) }
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
+  if (t.bruch) return bruchTermStatus(eingabe.value, t.richtig) === 'richtig'
   if (t.klammer) return termGleich(eingabe.value, t.richtig) && klammerFaktor(eingabe.value) === klammerFaktor(t.richtig)
   if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || t.gleichwertig || !!t.anders) && termGleich(eingabe.value, t.richtig))
   if (t.gegenbeispiel) { const [a, b] = t.gegenbeispiel.map((x) => termWert(x, Number(norm(eingabe.value)))); return /^\d+(\.\d+)?$/.test(norm(eingabe.value)) && a !== b }
@@ -126,7 +129,7 @@ function fehlerText(): string {
   if (t.art === 'rechnung' && t.andersAls !== undefined
     && [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))) return 'Dieser Rechenweg steht schon oben. Setze andere Rechenzeichen ein.'
   const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
-  const f = t.fehler?.find((x) => (t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
+  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 /** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
@@ -149,6 +152,7 @@ function weiterZumNaechsten() {
 function nochNicht(): string {
   const t = teil.value
   if (t.art !== 'term') return ''
+  if (t.bruch) return bruchTermStatus(eingabe.value, t.richtig) === 'ungekuerzt' ? 'Das ist gleich viel, aber du kannst noch weiter kürzen.' : ''
   if (t.anders && norm(eingabe.value) === norm(t.anders)) return 'Das ist genau derselbe Term. Schreibe ihn anders auf.'
   if (t.klammer && !stimmt() && termGleich(eingabe.value, t.richtig)) return 'Der Wert stimmt. Schreibe ihn als Zahl mal Klammer, mit der grössten Zahl vor der Klammer.'
   if (t.kurz && stimmt() && !istKurzerTerm(eingabe.value)) return eingabe.value.includes('(') ? 'Das stimmt, aber die Klammer soll weg.' : 'Das stimmt, aber es geht noch kürzer.'
@@ -230,8 +234,8 @@ void feldWahl
         <div v-if="t.folge && i <= nr" class="teil__graph"><TreppenFigur :bild="t.folge" /></div>
         <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
-          <template v-if="ausgang[i] === 'richtig'">{{ t.art === 'zahl' ? tausenderImText(String(gegeben[i])) : gegeben[i] }}</template>
-          <template v-else>Richtig ist: {{ beispiel(t) }}<b>{{ t.art === 'zahl' ? tausenderImText(String(anzeigeRichtig(i))) : anzeigeRichtig(i) }}</b></template>
+          <template v-if="ausgang[i] === 'richtig'"><TermText :text="t.art === 'zahl' ? tausenderImText(String(gegeben[i])) : gegeben[i]" /></template>
+          <template v-else>Richtig ist: {{ beispiel(t) }}<b><TermText :text="t.art === 'zahl' ? tausenderImText(String(anzeigeRichtig(i))) : anzeigeRichtig(i)" /></b></template>
         </div>
         <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
         <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" :dazu-zeile="t.tabelle.dazuZeile" /></div>
@@ -249,8 +253,9 @@ void feldWahl
           </div>
           <template v-else>
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
+            <BruchEingabe v-if="t.bruch" :key="nr" v-model="eingabe" :falsch="wackeln" :gesperrt="gesperrt" @update:model-value="tipp = ''" />
             <input
-              :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz }" type="text"
+              v-else :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz }" type="text"
               :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'rechnung' ? 40 : 14"
               :value="eingabe" :disabled="gesperrt" @input="eintippen"
             />

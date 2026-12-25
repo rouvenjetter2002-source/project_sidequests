@@ -19,6 +19,7 @@ import { klammer as packTerm, MERKSATZ_HOCH, packBild } from './lernenSek3L1Hoch
 import { bruch, merksatzTeilen, teilText, type BruchBild } from './lernenSek3L1Teilen'
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
 import { bruchText, bruchWert, MERKSATZ_EINSETZEN, rechenweg, type BandBild, type BruchStation, type BruchTerm } from './lernenSek3L2'
+import { gekuerzt, groesste, klebeBild, kText, MERKSATZ_KUERZEN } from './lernenSek3L2Kuerzen'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
@@ -1221,6 +1222,42 @@ function bandStuecke({ a, d, n, summe }: NonNullable<BruchStation['band']>): The
     },
   }
 }
+/** Immer k Stücke zusammenkleben: Aus 4n/6 wird 2n/3. Bei einer Summe wird das ganze Band halb so lang und halb so oft geschnitten */
+function bandKleben({ a, d, summe: q }: NonNullable<BruchStation['kuerzen']>): Theorie {
+  const t = { a, z: 0, d, b: 'n' }, k = groesste(t), g = gekuerzt(t), vorher = kText(t), nachher = kText(g), n = 2 * d, w = (a * n) / d
+  const bild = (geklebt: boolean, mehr: Partial<BandBild> = {}): BandBild => klebeBild(t, geklebt ? k : 1, { titel: undefined, ...mehr }), stueck = `n/${g.d}`
+  const teilen = [`${kn(a)} : ${k} = ${kn(g.a)}`, `${d} : ${k} = ${g.d}`], probe = (x: { a: number; d: number }) => [...(x.a > 1 ? [`${x.a} ⋅ ${n} = ${x.a * n}`] : []), `${x.a * n} : ${x.d} = ${w}`].join(', ')
+  const lang = q ? { a: 2, z: 2 * q, d: 4, b: 'n' } : null, kurz = lang ? gekuerzt(lang) : null
+  const halb = (x: { a: number; z: number; d: number; b: string }, halb: boolean): BandBild => ({ art: 'band', d: x.d, farbig: [0], laenge: `${kn(x.a)} cm`, zusatz: { text: `${x.z} cm`, anteil: 0.4 }, stueck: kText(x), halb })
+  return {
+    bildText: 'Ein Band, das in gleich lange Stücke geschnitten ist. Immer gleich viele Stücke werden zusammengeklebt.',
+    schritte: [
+      { text: `Dieses Band ist n Zentimeter lang und in ${d} Stücke geschnitten. ${a} davon sind gefärbt. Zusammen sind sie ${vorher} cm lang.`, bild: bild(false, { zusammen: vorher }) },
+      { text: `Jetzt kleben immer ${k} Stücke zusammen. Am Band wird dabei nichts kürzer und nichts länger.`, bild: bild(true), frage: zahl('Das Band hat jetzt ', g.d, ' grosse Stücke.', `Es waren ${d} kleine Stücke. Immer ${k} davon sind jetzt ein grosses.`, `Ja, ${teilen[1]}.`), geloest: { bild: bild(true), tafel: [teilen[1]] } },
+      { text: 'Schau nun auf die Farbe.', bild: bild(true, { zusammen: '?' }), tafel: [teilen[1]], frage: zahl('Gefärbte grosse Stücke: ', g.a, '', `Gefärbt waren ${a} kleine Stücke. Immer ${k} davon sind jetzt ein grosses.`, `Genau, ${a} : ${k} = ${g.a}.`), geloest: { bild: bild(true, { stueck, zusammen: nachher }), tafel: [teilen[1], `${a} : ${k} = ${g.a}`] } },
+      { text: `Es ist immer noch gleich viel gefärbt. Darum ist ${vorher} gleich viel wie ${nachher}. Zähler und Nenner sind beide durch ${k} geteilt.`, bild: bild(true, { stueck, zusammen: nachher }), tafel: [...teilen, `${vorher} = ${nachher}`] },
+      { text: `Prüfe es mit einer Zahl nach, zum Beispiel für n = ${n}. Beide Brüche geben ${w}.`, bild: bild(true, { laenge: `n = ${n}`, zusammen: `${w} cm` }), tafel: [probe(t), probe(g)] },
+      ...(lang && kurz ? [
+        { text: `Auch mit einer Summe geht es. Dieses Band ist 2n+${lang.z} cm lang und in 4 Stücke geschnitten. Ein Stück ist ${kText(lang)} cm lang.`, bild: halb(lang, false) },
+        { text: `Nimm nur die Hälfte vom Band: Es ist noch n+${kurz.z} cm lang und hat 2 Stücke. Ein Stück ist gleich lang wie vorher. Im Zähler ist jeder Teil durch 2 geteilt.`, bild: halb(kurz, true), tafel: [`2n : 2 = n, ${lang.z} : 2 = ${kurz.z}, 4 : 2 = 2`, `${kText(lang)} = ${kText(kurz)}`] },
+      ] : []),
+    ],
+    merke: MERKSATZ_KUERZEN,
+    plakat: {
+      bilder: [{ bild: bild(true, { stueck, zusammen: `${vorher} = ${nachher}` }) }],
+      schritte: [
+        { text: 'Suche eine Zahl, die Zähler und Nenner teilt.', rechnung: `${k} teilt ${kn(a)} und ${d}` },
+        { text: 'Teile Zähler und Nenner durch diese Zahl.', rechnung: teilen.join(' und ') },
+        { text: 'Schreibe den neuen Bruch. Geht es noch weiter?', rechnung: `${vorher} = ${nachher}` },
+        ...(lang && kurz ? [{ text: 'Bei einer Summe im Zähler teilst du jeden Teil.', rechnung: `${kText(lang)} = ${kText(kurz)}` }] : []),
+      ],
+      fehler: [
+        { nein: `Bei ${vorher} nur den Zähler teilen: ${kn(g.a)}/${d}.`, ja: `Teile Zähler und Nenner durch dieselbe Zahl: ${nachher}.` },
+        lang ? { nein: '(n+4)/4 wird zu n+1.', ja: 'Hier geht Kürzen nicht. Auch n gehört zum Zähler und wurde nicht geteilt.' } : { nein: `Bei ${vorher} vom Zähler und vom Nenner ${k} abziehen.`, ja: `Kürzen heisst teilen: ${teilen.join(' und ')}.` },
+      ],
+    },
+  }
+}
 /** Hochzahlen verstehen: In jeder Runde schickt jedes Kind die Nachricht an b neue Kinder */
 function nachrichtWeiter(wer: string, b: number): Theorie {
   const w = (e: number) => b ** e, zeile = (e: number) => `Runde ${e}: ${kette(b, e)} = ${w(e)}`, bild = (runden: number, zahlen: Record<number, number | '?'>, hell?: number) => nachricht(wer, b, runden, { platz: 4, zahlen, hell })
@@ -1699,6 +1736,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-13-brueche': {
     'schritt-1': { titel: 'Wie lang sind die gefärbten Stücke?', erarbeiten: 2, bauen: (s) => bandStuecke(s.bruch!.band!) },
+    'schritt-2': { titel: 'Warum darf man kürzen?', erarbeiten: 2, bauen: (s) => bandKleben(s.bruch!.kuerzen!) },
   },
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },
