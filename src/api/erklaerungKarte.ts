@@ -84,7 +84,7 @@ export type ErkBild =
       folge: Reihenfolge der Teile, bis: nur so viele zeigen (dann «…»), verb: Das Verb leuchtet, rahmen: Diese Teile haben einen Rahmen, zahlen: Diese Rahmen sind nummeriert, frage: Fragezeichen am Schluss */
   | { art: 'glieder'; teile: string[]; verb: number[]; vor: GliederStand; nach: GliederStand; schluss: string; /** Ein einzelner Teilsatz: Der Anfang bleibt klein, und das Verb trägt die Farbe der Personalform */ klein?: boolean; /** Dieser Teil ist ein Nebensatz: Das Komma steht immer an der Grenze zum Hauptsatz */ nebensatz?: number; /** Dieser Bauplan steht darüber */ plan?: number[]; /** So viel Platz braucht der Name unter jedem Teil. Er ist von Anfang an reserviert, damit nichts springt und keine Namen übereinanderliegen */ platz?: Record<number, string> }
   /** Haupt- und Nebensätze: der Satz Wort für Wort (TeilsatzBild.vue). teile: Wörter und Nummer der Personalform. allein: ein einzelner Teilsatz, klein und ohne Punkt */
-  | { art: 'teilsaetze'; teile: { w: string[]; v: number }[]; allein: boolean; vor: TeilsatzStand; nach: TeilsatzStand }
+  | { art: 'teilsaetze'; /** «deshalb» ist keine Konjunktion: Der Name fehlt darüber */ ohneName?: boolean; teile: { w: string[]; v: number }[]; allein: boolean; vor: TeilsatzStand; nach: TeilsatzStand }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */

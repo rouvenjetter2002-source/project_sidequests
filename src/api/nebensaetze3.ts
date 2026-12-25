@@ -84,7 +84,7 @@ bevor Emma *springt|*prüft sie|ob das Wasser tief *ist`]
 const KOMMA_HINWEISE: Roh['hinweise'] = ['Suche zuerst die Konjunktion. Mit ihr beginnt der Nebensatz.', 'Der Nebensatz reicht von der Konjunktion bis zur Personalform am Schluss. Ein Komma trennt ihn vom Hauptsatz.', 'Ein Beispiel: «Wenn Ben singt, lacht Lea.» Der Nebensatz «wenn Ben singt» hört nach «singt» auf. Dort steht das Komma.']
 /** Alle Wörter ohne Komma. nr: der Teilsatz, i: die Nummer darin. ende: Hier endet ein Satz */
 interface Wort { t: string; x: Teilsatz; nr: number; i: number; grenze: boolean; ende: boolean; g: Gefuege }
-const ohneKomma = (g: Gefuege): Wort[] => g.teile.flatMap((x, nr) => x.w.map((w, i) => { const schluss = i === x.w.length - 1, letzter = nr === g.teile.length - 1; return { t: `${nr || i ? w : gross(w)}${schluss && letzter ? '.' : ''}`, x, nr, i, grenze: schluss && !letzter, ende: schluss && letzter, g } }))
+export const ohneKomma = (g: Gefuege): Wort[] => g.teile.flatMap((x, nr) => x.w.map((w, i) => { const schluss = i === x.w.length - 1, letzter = nr === g.teile.length - 1; return { t: `${nr || i ? w : gross(w)}${schluss && letzter ? '.' : ''}`, x, nr, i, grenze: schluss && !letzter, ende: schluss && letzter, g } }))
 /** Tipp, wenn nach diesem Wort kein Komma hingehört */
 function kommaFalle({ x, nr, i, t, grenze, ende, g }: Wort): string {
   if (grenze || ende) return ''
@@ -99,7 +99,7 @@ const kommaSpiel = (saetze: Gefuege[]): SpracheSpiel => {
 /** Der Satz mit einem Komma nach dem Wort k */
 const mitKommaNach = (g: Gefuege, k: number) => ohneKomma(g).map((w, i) => (i === k ? `${w.t},` : w.t)).join(' ')
 const namen = (g: Gefuege): TeilsatzStand['namen'] => Object.fromEntries(g.teile.map((x, i) => [i, x.neben ? NEBEN : HAUPT]))
-const waehle = (gut: string, andere: string[]) => [...new Set([gut, ...andere])].slice(0, 3).sort()
+export const waehle = (gut: string, andere: string[]) => [...new Set([gut, ...andere])].slice(0, 3).sort()
 /** Den Nebensatz abstecken (Konjunktion, dann Personalform), am Schluss kommt an jede Grenze ein Komma */
 function kommaKarten(g: Gefuege, kurz = false): ErkKarte[] {
   const n = g.teile.flatMap((x, i) => (x.neben ? [i] : [])), alle = g.teile.map((_, i) => i), grenzen = alle.slice(0, -1), mehrere = n.length > 1
@@ -313,8 +313,8 @@ const VORNE_HINWEISE: Roh['hinweise'] = ['Was steht im ganzen Satz an erster Ste
 /** Stücke des Hauptsatzes: Personalform, Subjekt, Rest */
 const stuecke = (t: string) => liesTeilsatz(t).stellen
 /** Hauptsatz mit dem Subjekt an erster Stelle */
-const subjektVorne = ([v, wer, ...rest]: string[]) => [wer, v, ...rest]
-const verbZuletzt = ([v, wer, ...rest]: string[]) => [wer, ...rest, v]
+export const subjektVorne = ([v, wer, ...rest]: string[]) => [wer, v, ...rest]
+export const verbZuletzt = ([v, wer, ...rest]: string[]) => [wer, ...rest, v]
 /** Der Nebensatz bekommt die Nummer 1, dann kommt die Personalform an die zweite Stelle */
 function stellenKarten(neben: string, h: string[], alt = false): ErkKarte[] {
   const [v, wer, ...rest] = h, bild = (vor: GliederStand, nach: GliederStand): ErkBild => ({ art: 'glieder', teile: [neben, ...h], verb: [1], nebensatz: 0, vor, nach, schluss: '.' }), folge = [neben, ...h].map((_, i) => i), eins = { rahmen: [0], zahlen: [0] }

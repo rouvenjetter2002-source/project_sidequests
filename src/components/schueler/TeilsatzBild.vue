@@ -28,7 +28,7 @@ const reihe = computed(() => p.bild.teile.flatMap((x, nr) => {
 
 <template>
   <TransitionGroup tag="p" name="tb" class="tb" :class="[`tb--${bild.teile.length}`, { 'tb--konj': mitKonj, 'tb--komma': mitKomma }]">
-    <span v-for="x in reihe" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="tb__text">{{ x.t }}</span><b v-if="x.komma" :class="x.komma">,</b><template v-else>{{ x.ende }}</template><small v-if="x.schild">{{ x.schild }}</small><small v-if="x.name" class="tb__name">{{ x.name }}</small><small v-if="x.konj" class="tb__konj">Konjunktion</small></template></span>
+    <span v-for="x in reihe" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="tb__text">{{ x.t }}</span><b v-if="x.komma" :class="x.komma">,</b><template v-else>{{ x.ende }}</template><small v-if="x.schild">{{ x.schild }}</small><small v-if="x.name" class="tb__name">{{ x.name }}</small><small v-if="x.konj && !bild.ohneName" class="tb__konj">Konjunktion</small></template></span>
   </TransitionGroup>
 </template>
 
