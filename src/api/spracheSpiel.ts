@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -111,7 +111,7 @@ export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStr
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
   if (s.art === 'sStriche') return s.komma ? s.woerter.map((w, i) => (ein[i] ? `${w},` : w)).join(' ') : stuecke(s.woerter, ein).join(' | ')
-  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}.` : `${t || '–'}?` }).join(' ')
+  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}${u.hinten ? `, ${u.hinten}` : ''}.` : `${t || '–'}?` }).join(' ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
@@ -183,9 +183,28 @@ function ganzTipp(s: FallSpiel, nr: number, ein: string): string {
   const stuecke = ein.split(',').map((t) => wortSchluessel(ohneZeichen(t)))
   return stuecke.length === 1 ? 'Die Wörter stehen richtig. Zwischen den Teilsätzen fehlt noch ein Satzzeichen.' : stuecke.length === 2 && stuecke[0] === vorne ? '' : 'Die Wörter stehen richtig. Prüfe das Komma: Wo hört der Nebensatz auf?'
 }
+const RELATIV = /^(der|die|das|den|dem|denen|welche[rsnm]?)$/
+/** Relativsatz schreiben: zuerst das Relativpronomen, dann die übrigen Wörter, zuletzt die Personalform am Schluss */
+function relativTipp(s: FallSpiel, nr: number, ein: string): string {
+  const { vorn, hinten, verb, relativ } = umstellungen(s)[nr], { ersetzt, nomen } = relativ!, v = wortSchluessel(ohneZeichen(vorn)), h = wortSchluessel(hinten ?? ''), pf = wortSchluessel(verb)
+  let k = wortSchluessel(ohneZeichen(ein))
+  /* Wer den ganzen Satz schreibt, darf das */
+  if (k.startsWith(`${v} `)) k = k.slice(v.length + 1)
+  if (h && k.endsWith(` ${h}`)) k = k.slice(0, -h.length - 1)
+  const soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)
+  if (soll.includes(k)) return ''
+  const [erst, ...rest] = k.split(' '), fehlt = soll[0].split(' ').slice(1), fremd = rest.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
+  if (!RELATIV.test(erst)) return `Beginne mit einem Relativpronomen. Es steht für «${nomen}».`
+  if (!soll.some((x) => x.split(' ')[0] === erst)) return `«${erst}» passt noch nicht. Prüfe bei «${nomen}» das Geschlecht und bei «${ersetzt}» den Fall.`
+  if (fremd.includes(wortSchluessel(ersetzt))) return `«${ersetzt}» braucht es nicht mehr. Das Relativpronomen steht schon dafür.`
+  if (fremd.length) return 'Brauche genau die Wörter aus dem zweiten Satz. Prüfe jedes Wort.'
+  if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem zweiten Satz.'
+  return rest.at(-1) !== pf ? `Alle Wörter sind da. Aber wo steht im Relativsatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
+}
 /** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
   if (umstellungen(s)[nr].ganz) return ganzTipp(s, nr, ein)
+  if (umstellungen(s)[nr].relativ) return relativTipp(s, nr, ein)
   const { vorn, verb, schluss, neben, haupt } = umstellungen(s)[nr], k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(ohneZeichen(vorn)), konj = neben || haupt ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */
   const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : (neben || haupt) && k.startsWith(`${konj} `) ? k.slice(konj.length + 1) : k, soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)

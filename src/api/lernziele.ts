@@ -273,6 +273,8 @@ export const LERNZIELE_NEBENSATZ: Lernziel[] = [
   { id: 'ns3-vorne', stufe: 3, name: 'Den Nebensatz nach vorne stellen', vorlagen: ['nebensatz3-weiter', 'nebensatz3-vorne'] },
   { id: 'ns4-verbinden', stufe: 4, name: 'Hauptsätze mit und, aber, oder, denn und sondern verbinden', vorlagen: ['nebensatz4-wort', 'nebensatz4-danach'] },
   { id: 'ns4-komma', stufe: 4, name: 'Hauptsätze mit Komma und mit deshalb, trotzdem und dann verbinden', vorlagen: ['nebensatz4-komma', 'nebensatz4-deshalb'] },
+  { id: 'ns5-relativ', stufe: 5, name: 'Relativsätze erkennen und das passende Relativpronomen einsetzen', vorlagen: ['nebensatz5-finden', 'nebensatz5-pronomen'] },
+  { id: 'ns5-bauen', stufe: 5, name: 'Relativsätze bauen und die Kommas setzen', vorlagen: ['nebensatz5-verbinden', 'nebensatz5-komma'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
