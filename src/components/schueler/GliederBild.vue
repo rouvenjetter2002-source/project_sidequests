@@ -11,7 +11,7 @@ const reihe = computed(() => {
   const erst = s.folge.indexOf(p.bild.verb[0]), letzt = s.folge.indexOf(p.bild.verb.at(-1)!)
   return sicht.map((nr, i) => {
     const t = p.bild.teile[nr], ende = i === s.folge.length - (s.antwort ? 2 : 1) ? (s.frage ? '?' : p.bild.schluss) : '', name = s.namen?.[nr], zahl = s.zahlen?.indexOf(nr) ?? -1
-    return { nr, t: i || s.fragewort ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), name, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: name ? WORTFARBEN[name] : zahl < 0 ? '' : String(zahl + 1) }
+    return { nr, t: i || s.fragewort ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), name, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: name ? s.schilder?.[nr] ?? WORTFARBEN[name] : zahl < 0 ? '' : String(zahl + 1) }
   })
 })
 </script>
@@ -35,6 +35,7 @@ const reihe = computed(() => {
 .gb__teil--art21 { --farbe-art: var(--glied-subjekt); }
 .gb__teil--art22 { --farbe-art: var(--glied-akkusativobjekt); }
 .gb__teil--art23 { --farbe-art: var(--glied-dativobjekt); }
+.gb__teil--art24 { --farbe-art: var(--glied-adverbiale); }
 .gb__teil--name { color: var(--aufg-knopf-text); background: var(--farbe-art); font-weight: var(--gewicht-fett); }
 .gb__teil--name small { left: 50%; right: auto; transform: translateX(-50%); color: var(--farbe-art); white-space: nowrap; }
 /* Die Linie wächst vom ersten zum zweiten Verbteil, Stück für Stück */

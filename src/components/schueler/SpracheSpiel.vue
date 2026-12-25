@@ -363,6 +363,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--21 { --farbe-art: var(--glied-subjekt); }
 .sp-art--22 { --farbe-art: var(--glied-akkusativobjekt); }
 .sp-art--23 { --farbe-art: var(--glied-dativobjekt); }
+.sp-art--24 { --farbe-art: var(--glied-adverbiale); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
@@ -373,7 +374,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-form .sp-ersetzt { text-decoration-color: var(--aufg-gold-1); }
 .sp-grund { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); }
 .sp-grund b { padding: var(--abstand-2) var(--abstand-3); font-size: clamp(17px, 4.6vw, 22px); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
-.sp-einsatz { display: inline-flex; vertical-align: middle; box-sizing: border-box; width: min(calc(100% - 16px), 210px); min-width: 170px; min-height: 54px; margin: 0 var(--abstand-1); padding: 3px; background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.sp-einsatz { display: inline-flex; vertical-align: middle; box-sizing: border-box; width: auto; min-width: 170px; max-width: 100%; min-height: 54px; margin: 0 var(--abstand-1); padding: 3px; background: var(--aufg-karte); border: var(--linie-mittel) dashed var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .sp-leer { width: 100%; background: none; border: 0; }
 .sp .sp-einsatz .sp-karte--drin { font-size: clamp(15px, 4.2vw, 19px); }
 /* Falltabelle: pro Fall eine Zeile, links Name und Frage, rechts die Form */

@@ -828,6 +828,7 @@
   --glied-subjekt: var(--fall-nominativ);
   --glied-akkusativobjekt: var(--fall-akkusativ);
   --glied-dativobjekt: var(--fall-dativ);
+  --glied-adverbiale: #a3e070;
   --aufg-antwort-e-1: #ffe27a;
   /* Auf den Knöpfen steht weisse Schrift: kräftiges Goldgelb, gleich gut lesbar wie auf Orange */
   --aufg-antwort-e-licht: #fbc92e;

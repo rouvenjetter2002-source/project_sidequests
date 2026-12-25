@@ -251,6 +251,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg2-subjekt', stufe: 2, name: 'Das Subjekt finden und das Verb anpassen', vorlagen: ['satzglieder2-subjekt', 'satzglieder2-passt'] },
   { id: 'sg3-objekte', stufe: 3, name: 'Akkusativobjekt und Dativobjekt finden', vorlagen: ['satzglieder3-objekt', 'satzglieder3-welches'] },
   { id: 'sg3-verb', stufe: 3, name: 'Die passenden Objekte zu einem Verb brauchen', vorlagen: ['satzglieder3-braucht', 'satzglieder3-ersetzen'] },
+  { id: 'sg4-erkennen', stufe: 4, name: 'Adverbiale erkennen: Zeit, Ort, Art und Grund', vorlagen: ['satzglieder4-frage', 'satzglieder4-finden'] },
+  { id: 'sg4-einsetzen', stufe: 4, name: 'Adverbiale einsetzen und von Objekten unterscheiden', vorlagen: ['satzglieder4-einsetzen', 'satzglieder4-objekt'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
