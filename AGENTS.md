@@ -108,7 +108,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 ## Datenbank (Supabase)
 - **Alles wird in der Datenbank gespeichert**, nichts Wichtiges nur im Browser.
 - Jede Änderung an der Datenbank ist eine **neue Datei** in `supabase/migrations` und eine **neue Zeile ganz unten** in `supabase/reihenfolge.txt`. Beim Hochladen auf main spielt GitHub sie automatisch ein (`.github/workflows/datenbank.yml`). Schon eingespielte Dateien **nie ändern**, sondern eine neue Datei schreiben.
-- **Shop-Preise stehen nur in der Datenbank** (Tabelle `shop_preise`). Ein neuer Gegenstand braucht einen Eintrag im Katalog (`src/api/garderobe.ts`) und eine Migration mit seinem Preis.
+- **Shop-Preise stehen nur in der Datenbank** (Tabelle `shop_preise`). Ein neuer Gegenstand braucht einen Eintrag im Katalog (`src/api/garderobe.ts`) und eine Migration mit seinem Preis. In Truhen liegen nur gewöhnliche Gegenstände: Ein neuer gewöhnlicher braucht dort auch `in_truhen = true`.
 
 ## Sicherheit
 - **Nie** Passwörter, Schlüssel oder Tokens ins Repo, in Chat-Ausgaben oder in den Browser-Code schreiben.
