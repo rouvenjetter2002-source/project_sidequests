@@ -110,8 +110,8 @@ export type ErkBild =
   /** schieben: Das Kind tippt +1 bis zu dieser Anzahl. danach: Nach der Antwort wachsen die Balken bis hierhin */
   | { art: 'balken'; a: ErkAngebot; b: ErkAngebot; n: number; gesucht?: 'a' | 'b'; schieben?: number; danach?: number; viele: string; eins: string }
 
-/** verben: In diesen Teilsätzen leuchtet die Personalform, schild: Das steht darunter. auf: Diese Teilsätze beginnen auf einer neuen Zeile. rahmen: goldener Rahmen, namen: Farbe und Name (WORTFARBEN) */
-export interface TeilsatzStand { verben: number[]; schild?: 'name' | 'zahl' | 'stelle'; auf?: number[]; rahmen?: number[]; namen?: Record<number, 27 | 28> }
+/** verben: In diesen Teilsätzen leuchtet die Personalform, schild: Das steht darunter. auf: Diese Teilsätze beginnen auf einer neuen Zeile. rahmen: goldener Rahmen, namen: Farbe und Name (WORTFARBEN). konj: Hier leuchtet das erste Wort als Konjunktion. luecke: Hier fehlt das erste Wort noch */
+export interface TeilsatzStand { verben: number[]; schild?: 'name' | 'zahl' | 'stelle'; auf?: number[]; rahmen?: number[]; namen?: Record<number, 27 | 28>; konj?: number[]; luecke?: number }
 export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean; /** Nur der erste Verbteil leuchtet */ nurErst?: boolean; /** Eine Linie wächst vom ersten zum zweiten Verbteil */ klammer?: boolean; /** Diese Teile bekommen Farbe und Namen ihres Satzglieds (WORTFARBEN) */ namen?: Record<number, 20 | 21 | 22 | 23 | 24 | 25 | 26>; /** Attribute: Ein Bogen wächst vom Attribut (erste Nummer) zu seinem Nomen (zweite Nummer), beide stehen nebeneinander */ bogen?: [number, number][]; /** Steht statt des Namens unter dem Teil («Zeit») */ schilder?: Record<number, string>; /** Steht als Fragewort vor allen Teilen */ fragewort?: string; /** Der letzte Teil steht als Antwort hinter der Frage */ antwort?: boolean }
 type AlltagWare = Extract<AlltagSpiel, { art: 'aSchild' }>['bild']
 export interface ErkAngebot { name: string; preis: number; grund: number }

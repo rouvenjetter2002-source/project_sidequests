@@ -1,11 +1,12 @@
 /* Deutsch, Thema «Haupt- und Nebensätze» (d11). Level 1: Teilsätze und Personalformen finden, Hauptsatz und Nebensatz unterscheiden.
    Wie die Sätze geschrieben sind: siehe nebensatzSatz.ts. */
 import type { Aufgabe, Schwierigkeit } from './types'
-import type { ErkBild, ErkKarte, GliederStand } from './erklaerungKarte'
+import type { ErkKarte } from './erklaerungKarte'
 import { wortSchluessel, type SpracheSpiel } from './spracheSpiel'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { gross, wahlKarte, zeilen } from './faelle2'
-import { alleWoerter, HAUPT, liesGefuege, liesTeilsatz, nameVon, NEBEN, nur, pfKarte, pfKarten, satzBild, welcherKarte, type Gefuege, type Teilsatz } from './nebensatzSatz'
+import { alleWoerter, gleitKarte, HAUPT, liesForm, liesGefuege, liesTeilsatz, nameVon, NEBEN, nur, pfKarte, pfKarten, satzBild, stueckBild, welcherKarte, type Gefuege, type Teilsatz } from './nebensatzSatz'
+import { ERZEUGER2, NAMEN2 } from './nebensaetze2'
 
 /* ---------- 1. Personalformen antippen ---------- */
 const PERSONALFORMEN = [`
@@ -402,22 +403,10 @@ weil die Batterie leer *war|*ist das Auto nicht ~losgefahren
 der Detektiv *weiss bereits|dass der Dieb durch das Fenster ~gestiegen *ist
 als wir die Höhle ~betreten *haben|*sind Fledermäuse ~herausgeflogen`
 const STELLE_HINWEISE: Roh['hinweise'] = ['Suche zuerst das Verb, das sich mit der Person ändert.', 'Zähle, was vor der Personalform steht. Ein Satzglied kann mehrere Wörter haben.', 'Ein Beispiel: «Am Morgen trinkt Papa Kaffee.» Vor «trinkt» steht ein Satzglied, also steht «trinkt» an zweiter Stelle.']
-/** Die Personalform gleitet an ihre Stelle. teile: die Stücke des Hauptsatzes mit der Personalform an zweiter Stelle, davor steht bei Bedarf das Einleitewort */
-function gleitKarte(haupt: string[], konj: string): ErkKarte {
-  const v = haupt[1], teile = [konj, ...haupt], alle = haupt.map((_, i) => i + 1), folge = konj ? [0, 1, ...alle.slice(2), 2] : [2, 1, ...alle.slice(2)]
-  const bild: ErkBild = { art: 'glieder', teile, verb: [2], vor: { folge: alle, verb: true }, nach: { folge, verb: true }, schluss: konj ? '' : '?', klein: true }
-  return konj ? wahlKarte('Der Nebensatz', `Jetzt kommt «${konj}» davor. Wohin wandert «${v}»?`, bild, ['an die erste Stelle', 'an die zweite Stelle', 'an den Schluss'], 'an den Schluss', `Sprich laut weiter: «${konj} ${haupt[0]} …»`, `«${v}» gleitet an den Schluss. So wird daraus ein Nebensatz.`)
-    : wahlKarte('Die Frage', `Mach daraus eine Frage. Wohin wandert «${v}»?`, bild, ['an die erste Stelle', 'an die zweite Stelle', 'an den Schluss'], 'an die erste Stelle', 'Denke an eine Frage wie «Kommst du mit?». Wo steht dort das Verb?', `«${v}» gleitet nach vorne. Davor steht nichts mehr.`)
-}
-const stueckBild = (teile: string[], v: number, vor: Omit<GliederStand, 'folge'>, nach: Omit<GliederStand, 'folge'>): ErkBild => { const folge = teile.map((_, i) => i); return { art: 'glieder', teile, verb: [v], vor: { folge, ...vor }, nach: { folge, ...nach }, schluss: '', klein: true } }
 /** Was steht vor der Personalform? Das Satzglied bekommt einen Rahmen und die Nummer 1 */
 function davorKarte(stuecke: string[], fertig = false): ErkKarte {
   const [erst, v] = stuecke, w = erst.split(' ')
   return wahlKarte('Die Stelle', `Was steht alles vor «${v}»?`, stueckBild(stuecke, 1, { verb: true }, { verb: true, rahmen: [0, 1], zahlen: [0, 1] }), [...new Set([erst, w.length > 1 ? w.at(-1)! : `${erst} ${v}`, stuecke[2]])].sort(), erst, `Lies von Anfang an bis zu «${v}».`, `${w.length > 1 ? `«${gross(erst)}» gehört zusammen und ist ein einziges Satzglied.` : `«${gross(erst)}» steht allein vor «${v}».`} ${fertig ? `Also steht «${v}» an zweiter Stelle.` : `Zähle weiter: Wo steht «${v}»?`}`)
-}
-const liesForm = (stuecke: string[], v: number): ErkKarte => {
-  const t = stuecke.map((x, i) => (i === v ? `*${x}` : x)).join(' ')
-  return pfKarte('Die Personalform', `«${stuecke.join(' ')}» Welches Wort ist die Personalform?`, liesTeilsatz(t), stueckBild(stuecke, v, {}, { verb: true }), `«${stuecke[v]}» passt zur Person. Es ist die Personalform.`)
 }
 function stelle(s: Schwierigkeit): Roh[] {
   if (s === 1) return zeilen(STELLE).map((t): Roh => {
@@ -454,8 +443,8 @@ function stelle(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'nebensatz1-formen': formen, 'nebensatz1-anzahl': anzahl, 'nebensatz1-welcher': hauptNeben, 'nebensatz1-stelle': stelle }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'nebensatz1-formen': formen, 'nebensatz1-anzahl': anzahl, 'nebensatz1-welcher': hauptNeben, 'nebensatz1-stelle': stelle, ...ERZEUGER2 }
 export const NEBENSATZ_VORLAGEN = Object.keys(ERZEUGER)
-export const NEBENSATZ_NAMEN: Record<string, string> = { 'nebensatz1-formen': 'Personalformen antippen', 'nebensatz1-anzahl': 'Wie viele Teilsätze?', 'nebensatz1-welcher': 'Hauptsatz oder Nebensatz?', 'nebensatz1-stelle': 'Wo steht die Personalform?' }
+export const NEBENSATZ_NAMEN: Record<string, string> = { 'nebensatz1-formen': 'Personalformen antippen', 'nebensatz1-anzahl': 'Wie viele Teilsätze?', 'nebensatz1-welcher': 'Hauptsatz oder Nebensatz?', 'nebensatz1-stelle': 'Wo steht die Personalform?', ...NAMEN2 }
 /** Alle Aufgaben einer Vorlage */
 export const nebensatzAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd11', Number(vorlage[9]) as Aufgabe['stufe'], ERZEUGER[vorlage])

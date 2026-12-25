@@ -267,6 +267,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
 export const LERNZIELE_NEBENSATZ: Lernziel[] = [
   { id: 'ns1-teilsaetze', stufe: 1, name: 'Teilsätze und ihre Personalformen finden', vorlagen: ['nebensatz1-formen', 'nebensatz1-anzahl'] },
   { id: 'ns1-unterscheiden', stufe: 1, name: 'Hauptsatz und Nebensatz unterscheiden', vorlagen: ['nebensatz1-welcher', 'nebensatz1-stelle'] },
+  { id: 'ns2-konjunktion', stufe: 2, name: 'Konjunktionen finden und passend wählen', vorlagen: ['nebensatz2-konjunktion', 'nebensatz2-passt'] },
+  { id: 'ns2-bauen', stufe: 2, name: 'Den Nebensatz richtig bauen', vorlagen: ['nebensatz2-verbinden', 'nebensatz2-mia'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

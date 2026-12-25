@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -168,12 +168,13 @@ function vorgabeTipp(eigen: string, vorgabe: string, e: string, soll: string[]):
 }
 /** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
-  const { vorn, verb, schluss } = umstellungen(s)[nr], k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(vorn)
+  const { vorn, verb, schluss, neben } = umstellungen(s)[nr], k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(ohneZeichen(vorn)), konj = neben ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */
-  const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : k, soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)
+  const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : neben && k.startsWith(`${konj} `) ? k.slice(konj.length + 1) : k, soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)
   if (soll.includes(e)) return ''
   const da = e.split(' '), alle = soll[0].split(' '), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
   if (fremd.length) return 'Brauche genau die Wörter aus dem alten Satz. Prüfe jedes Wort.'
+  if (neben) return fehlt.length ? 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.' : da.at(-1) !== wortSchluessel(verb) ? `Alle Wörter sind da. Aber wo steht im Nebensatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
   if (da[0] !== wortSchluessel(verb)) return vorn ? `«${vorn}» steht schon vorne. Welches Wort kommt gleich danach?` : 'Mit welchem Wort beginnt eine Ja-Nein-Frage?'
   if (schluss && fehlt.includes(wortSchluessel(schluss))) return 'Vom Verb fehlt noch ein Teil.'
   if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.'
