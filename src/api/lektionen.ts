@@ -80,12 +80,11 @@ export const LEKTIONEN: Lektion[] = [
     schwer: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat', 'tv-6-2-formeln'],
   }, '2. Sek') },
   /* ---------- 3. Sek ---------- */
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlt nur die Freigabe */
-  { ...lektion('m6-12-potenzen', 'Potenzen in Termen', 'Du rechnest mit Potenzen, in denen ein Buchstabe steht, und findest die Regeln dafür selbst.', {
+  lektion('m6-12-potenzen', 'Potenzen in Termen', 'Du rechnest mit Potenzen, in denen ein Buchstabe steht, und findest die Regeln dafür selbst.', {
     leicht: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch'],
     mittel: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch', 'tv-7-5-teilen'],
     schwer: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch', 'tv-7-5-teilen'],
-  }, '3. Sek'), inArbeit: true },
+  }, '3. Sek'),
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
