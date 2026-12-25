@@ -29,6 +29,6 @@ Leicht hat je Lektion 3 Schritte (ohne Schritt 4), mittel und schwer 4.
 4. Flächen und Körper
 5. Begründen mit Termen
 
-Stand: Lektion 1 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Potenzen teilen»). Die Lektion ist für Kinder noch nicht sichtbar.
+Stand: Lektion 1 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Potenzen teilen»). Die Lektion ist seit dem 25.12.2026 für die Kinder freigegeben.
 
 Hinweis: Alle Titel in eigenen Worten (Copyright des Lehrmittels). Keine magischen Quadrate.
