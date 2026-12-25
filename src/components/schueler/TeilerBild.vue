@@ -3,6 +3,7 @@
    «fertig»: Die Karte ist gelöst. Erst dann bewegt sich etwas. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { TBild } from '../../api/teilerBau'
+import TeilerBaum from './TeilerBaum.vue'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
@@ -60,6 +61,20 @@ const sprung = computed(() => {
     ende: weit + n * b.k,
   }
 })
+/* ---------- Zahlensieb: Die Vielfachen fallen durch ---------- */
+const sieb = computed(() => {
+  const b = props.bild
+  if (b.art !== 'sieb') return []
+  return Array.from({ length: 30 }, (_, i) => i + 1).map((n) => {
+    const alt = n === 1 || b.weg.some((k) => n % k === 0 && n > k), jetzt = !alt && n % b.neu === 0 && n > b.neu
+    return { n, x: 30 + ((n - 1) % 10) * 46.6, y: 30 + Math.floor((n - 1) / 10) * 50 + (jetzt ? Math.sin(Math.PI * lauf.value) * 12 : 0), o: alt ? 0.18 : jetzt ? 1 - lauf.value * 0.82 : 1, hell: n === b.neu && lauf.value > 0 }
+  })
+})
+/* ---------- Zahlenbaum ---------- */
+const baum = computed(() => {
+  const b = props.bild
+  return b.art === 'baum' ? { werte: b.baum.map((x, i) => (b.neu?.includes(i) && !props.fertig ? '?' : x)), sicht: b.baum.map((_, i) => (b.dazu?.includes(i) ? lauf.value : 1)), hell: props.fertig ? [...(b.neu ?? []), ...(b.dazu ?? [])] : [] } : null
+})
 /* ---------- Regenbogen ---------- */
 const bogen = computed(() => {
   const b = props.bild
@@ -88,6 +103,10 @@ const bogen = computed(() => {
     </svg>
     <svg v-else-if="bild.art === 'ziffern'" viewBox="0 0 480 150" class="tb-strahl" role="img" :aria-label="`Die Zahl ${bild.zahl}`">
       <g v-for="(z, i) in ziffern" :key="i" :transform="`translate(${z.x} ${z.y})`" :opacity="z.o"><rect x="-29" y="54" width="58" height="76" rx="10" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': z.hinten && lauf > 0 }" /><text y="105" class="tb-text tb-text--ziffer">{{ z.z }}</text></g>
+    </svg>
+    <TeilerBaum v-else-if="baum" :baum="baum.werte" :sicht="baum.sicht" :hell="baum.hell" />
+    <svg v-else-if="bild.art === 'sieb'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="Zahlensieb von 1 bis 30">
+      <g v-for="f in sieb" :key="f.n" :transform="`translate(${f.x} ${f.y})`" :opacity="f.o"><rect x="-20" y="-20" width="40" height="40" rx="8" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': f.hell }" /><text y="8" class="tb-text">{{ f.n }}</text></g>
     </svg>
     <TeilerTafel v-else-if="bild.art === 'tafel'" :stellen="bild.stellen" :sammeln="bild.sammeln" :wandern="bild.wandern" :los="fertig" />
     <svg v-else-if="bild.art === 'eins'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="100 Plättchen">
