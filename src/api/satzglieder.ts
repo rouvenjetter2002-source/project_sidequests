@@ -8,6 +8,7 @@ import { gross, wahlKarte, zeilen } from './faelle2'
 import { liesSatz, satzAus, type Satz } from './satzgliederSatz'
 import { ERZEUGER2, NAMEN2 } from './satzglieder2'
 import { ERZEUGER3, NAMEN3 } from './satzglieder3'
+import { ERZEUGER4, NAMEN4 } from './satzglieder4'
 
 type Tipps = Record<string, string>
 /* ---------- Umstellen: jede richtige Reihenfolge ---------- */
@@ -469,8 +470,8 @@ function umgestellt(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt, ...ERZEUGER2, ...ERZEUGER3 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4 }
 export const SATZGLIEDER_VORLAGEN = Object.keys(ERZEUGER)
-export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?', ...NAMEN2, ...NAMEN3 }
+export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?', ...NAMEN2, ...NAMEN3, ...NAMEN4 }
 /** Alle Aufgaben einer Vorlage */
 export const satzgliederAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd4', Number(vorlage[11]) as Aufgabe['stufe'], ERZEUGER[vorlage])

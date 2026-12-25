@@ -16,16 +16,16 @@ const NAME = { [SUBJEKT]: 'Subjekt', [AKK]: 'Akkusativobjekt', [DAT]: 'Dativobje
 const FRAGE = { [SUBJEKT]: 'Wer oder was', [AKK]: 'Wen oder was', [DAT]: 'Wem' } as const
 const FRAGEN = Object.values(FRAGE).map((f) => `${f}?`)
 const teil = (s: Satz, g: Glied) => (g === SUBJEKT ? s.subjekt : g === AKK ? s.akk : s.dat)
-const stelle = (s: Satz, i: number) => (i ? s.teile[i] : gross(s.teile[i]))
+export const stelle = (s: Satz, i: number) => (i ? s.teile[i] : gross(s.teile[i]))
 const letztes = (t: string) => t.split(' ').at(-1)!
 /** Der Satz mit «…» in der Lücke, ohne Punkt gleich dahinter */
-const offen = (satz: string) => satz.replace(/□\.?/, '…')
+export const offen = (satz: string) => satz.replace(/□\.?/, '…')
 const verschieden = (l: string[]) => l.filter((x, i) => l.indexOf(x) === i)
 /** Reihenfolge der Teile in der Frage nach diesem Satzglied: Verb, Subjekt, der Rest, zweiter Verbteil */
 const frageFolge = (s: Satz, g: Glied) => [s.verb[0], ...(g === SUBJEKT ? [] : [s.subjekt]), ...s.glieder.filter((i) => i !== s.subjekt && i !== teil(s, g)), ...s.verb.slice(1)]
 /** Die ganze Frage. kurz: nur mit Prädikat und Subjekt */
 const frageSatz = (s: Satz, g: Glied, kurz = false) => `${FRAGE[g]} ${frageFolge(s, g).filter((i) => !kurz || i === s.subjekt || s.verb.includes(i)).map((i) => s.teile[i]).join(' ')}?`
-const bild = (s: Satz, vor: Partial<Gliederbild['vor']>, nach: Partial<Gliederbild['vor']>): Gliederbild => { const folge = s.teile.map((_, i) => i); return { art: 'glieder', teile: s.teile, verb: s.verb, vor: { folge, ...vor }, nach: { folge, ...nach }, schluss: '.' } }
+export const bild = (s: Satz, vor: Partial<Gliederbild['vor']>, nach: Partial<Gliederbild['vor']>): Gliederbild => { const folge = s.teile.map((_, i) => i); return { art: 'glieder', teile: s.teile, verb: s.verb, vor: { folge, ...vor }, nach: { folge, ...nach }, schluss: '.' } }
 
 /* ---------- 1. Das Objekt finden ---------- */
 const FINDEN = [`
@@ -202,7 +202,7 @@ in der Nacht|*hört|<die Frau|+einen Schrei
 ~dem Gast|*schmeckt|<der Fisch
 +den Brief|*hat|<der Pöstler|*verloren`]
 const WELCHES_HINWEISE: Roh['hinweise'] = ['Das erste Satzglied ist nicht immer das Subjekt. Welche Frage passt?', '«Wer oder was?» fragt nach dem Subjekt, «Wen oder was?» nach dem Akkusativobjekt, «Wem?» nach dem Dativobjekt.', 'Ein Beispiel: «Den Vogel füttert die Tante.» Wer füttert? Die Tante, also das Subjekt. Wen füttert sie? Den Vogel, also das Akkusativobjekt.']
-function praedikatKarte(s: Satz): ErkKarte {
+export function praedikatKarte(s: Satz): ErkKarte {
   const v = s.verb.map((i) => s.teile[i]).join(' … ')
   return wahlKarte('Das Prädikat', 'Welches ist das Prädikat?', bild(s, {}, { verb: true }), [v, letztes(s.teile[s.glieder[0]]), letztes(s.teile[s.glieder[1]])].sort(), v, 'Was tut jemand in diesem Satz, oder was passiert?', `«${v}» ist das Prädikat.`)
 }
