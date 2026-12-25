@@ -26,10 +26,10 @@ function falsch(text: string): string | null {
 }
 
 describe('Teilbarkeit und Primzahlen: Aufbau', () => {
-  it.each([1, 2, 3, 4, 5, 6])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+  it.each([1, 2, 3, 4, 5, 6, 7])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben (Level 7: ab 350)', (stufe) => {
     const typen = TEILER_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
     expect(typen).toHaveLength(4); expect(LERNZIELE_TEILER.filter((l) => l.stufe === stufe)).toHaveLength(2)
-    expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
+    expect(da.length).toBeGreaterThanOrEqual(stufe === 7 ? 350 : 400); expect(da.length).toBeLessThanOrEqual(600)
     for (const v of typen) {
       expect(TEILER_NAMEN[v], v).toBeTruthy(); expect(typen.every((x) => x.startsWith(`teiler${stufe}-`))).toBe(true)
       for (const s of [1, 2, 3]) expect(new Set(von(v).filter((x) => x.g === s).map((x) => wirktGleich(x.a))).size, `${v} ${s}`).toBeGreaterThanOrEqual(12)
@@ -493,6 +493,109 @@ describe('Teilbarkeit und Primzahlen, Level 6: Lösungen nachrechnen', () => {
         if (g === 3 && x > alle[0] && passt(x)) expect(r.rueck).toContain('kleinere')
         const p = r.rueck.match(/Durch (\d+) passt/); if (p) expect(x % +p[1]).toBe(rest)
       }
+    }
+  })
+})
+
+describe('Teilbarkeit und Primzahlen, Level 7: Lösungen nachrechnen', () => {
+  const prim = (n: number) => teiler(n).length === 2
+  /** Kind für Kind drehen, Schrank 1 steht an Stelle 1 */
+  const drehen = (n: number, k: number) => { const zu = Array<boolean>(n + 1).fill(true); for (let kind = 1; kind <= k; kind++) for (let t = kind; t <= n; t += kind) zu[t] = !zu[t]; return zu.map((x) => !x) }
+  const umgekehrt = (n: number) => Number([...String(n)].reverse().join(''))
+
+  it('Die verrückten Schränke', () => {
+    for (const { a, g } of von('teiler7-schraenke')) {
+      const z = zahlen(a.frage)
+      if (g === 1) {
+        const s = art(a.spiel, 'tSchraenke'), offen = drehen(z[0], z[z.length - 1]).slice(1)
+        expect(spielLoesung(s).map(Boolean), a.frage).toEqual(offen)
+        offen.forEach((o, i) => { const r = pruefeSpiel(s, offen.map((x, j) => ((j === i ? !x : x) ? 'x' : ''))); expect(r.richtig, `${a.id} ${i + 1} ${o}`).toBe(false); expect(r.rueck).not.toMatch(/undefined/) })
+      }
+      if (g === 2) {
+        const s = art(a.spiel, 'tTuer'), n = teiler(s.n).length, wie = drehen(100, 100)[s.n] ? 'offen' : 'zu'; expect(a.frage).toContain(`Schrank ${s.n}?`)
+        expect(spielLoesung(s)).toEqual([String(n), wie])
+        for (let x = 0; x < 20; x++) if (x !== n) { const r = pruefeSpiel(s, [String(x), wie]); expect(r.richtig).toBe(false); ohne(a.id, r.rueck.replace(new RegExp(`(Kind|von|Schrank) ${s.n}|denn ${s.n}`, 'g'), '').replace('Kind 1 ', '').replace(/Kind \d+ dreht|durch \d+ teilbar/g, ''), n) }
+        expect(pruefeSpiel(s, [String(n), wie === 'zu' ? 'offen' : 'zu']).richtig).toBe(false)
+      }
+      if (g === 3) expect(spielLoesung(a.spiel!), a.frage).toEqual([String(drehen(z[0], z[0]).filter(Boolean).length)])
+    }
+  })
+  it('Summe aus zwei Primzahlen: jedes richtige Paar zählt', () => {
+    const paare = (n: number) => { const l: [number, number][] = []; for (let i = 1; i <= n - i; i++) if (prim(i) && prim(n - i)) l.push([i, n - i]); return l }
+    for (const { a, g } of von('teiler7-summe')) {
+      if (g === 3) { expect(a.antworten).toHaveLength(4); a.antworten.forEach((x, i) => expect(paare(+x.text).length > 0, x.text).toBe(i !== a.richtig)); continue }
+      const s = art(a.spiel, 'tSumme'), l = paare(zahlen(a.frage)[0]); expect(s.n).toBe(zahlen(a.frage)[0])
+      if (g === 1) { for (const [x, y] of l) for (const e of [[x, y], [y, x]]) expect(pruefeSpiel(s, e.map(String)).richtig).toBe(true) }
+      else {
+        expect(l).toHaveLength(zahlen(a.frage)[1]); expect(pruefeSpiel(s, [...l].reverse().flatMap(([x, y]) => [String(y), String(x)])).richtig).toBe(true)
+        const doppelt = pruefeSpiel(s, l.flatMap(() => l[0].map(String))); expect(doppelt.richtig).toBe(false); expect(doppelt.rueck).toContain('zweimal')
+      }
+      for (let x = 0; x <= s.n; x++) if (!prim(x) || !prim(s.n - x)) { const r = pruefeSpiel(s, l.flatMap(([p, q], i) => (i ? [String(p), String(q)] : [String(x), String(s.n - x)]))); expect(r.richtig, `${s.n} ${x}`).toBe(false); expect(r.rueck).toContain('keine Primzahl'); expect(falsch(r.rueck)).toBeNull() }
+      expect(pruefeSpiel(s, l.flatMap(() => ['2', '2'])).richtig).toBe(false)
+      const h = a.hinweise[2].match(/Mit (\d+) geht es nicht, denn (\d+) − \1 = (\d+)/)!; expect(prim(+h[3])).toBe(false); expect(+h[1] + +h[3]).toBe(s.n)
+    }
+  })
+  it('Immer, manchmal, nie: jede Behauptung an vielen Zahlen geprüft', () => {
+    const Q = (n: number) => [...String(n)].reduce((x, y) => x + +y, 0), Z = Array.from({ length: 200 }, (_, i) => i + 1), P = Z.filter(prim), G = Z.filter((n) => n % 2 === 0), U = Z.filter((n) => n % 2), je = <T, S>(l: T[], m: S[], f: (x: T, y: S) => boolean) => l.slice(0, 40).flatMap((x) => m.slice(0, 40).map((y) => f(x, y)))
+    const pruefung: Record<string, () => boolean[]> = {
+      'Eine Zahl, die auf 0 endet, ist durch 5 teilbar.': () => Z.filter((n) => n % 10 === 0).map((n) => n % 5 === 0),
+      'Eine Zahl ist durch 1 teilbar.': () => Z.map((n) => n % 1 === 0),
+      'Ein Vielfaches von 10 ist gerade.': () => Z.map((n) => (10 * n) % 2 === 0),
+      'Ein Vielfaches von 6 ist durch 3 teilbar.': () => Z.map((n) => (6 * n) % 3 === 0),
+      'Ein Vielfaches von 3 ist ungerade.': () => Z.map((n) => (3 * n) % 2 === 1),
+      'Eine Primzahl ist ungerade.': () => P.map((n) => n % 2 === 1),
+      'Eine gerade Zahl ist durch 4 teilbar.': () => G.map((n) => n % 4 === 0),
+      'Eine Zahl, die auf 5 endet, ist durch 3 teilbar.': () => Z.filter((n) => n % 10 === 5).map((n) => n % 3 === 0),
+      'Eine Zahl, die auf 3 endet, ist eine Primzahl.': () => Z.filter((n) => n % 10 === 3).map(prim),
+      'Eine Quadratzahl ist eine Primzahl.': () => Z.slice(0, 30).map((n) => prim(n * n)),
+      'Eine Zahl, die auf 5 endet, ist gerade.': () => Z.filter((n) => n % 10 === 5).map((n) => n % 2 === 0),
+      'Eine Primzahl hat genau drei Teiler.': () => P.map((n) => teiler(n).length === 3),
+      'Eine ungerade Zahl ist durch 4 teilbar.': () => U.map((n) => n % 4 === 0),
+      'Das Produkt von vier aufeinanderfolgenden Zahlen ist durch 24 teilbar.': () => Z.slice(0, 90).map((n) => (n * (n + 1) * (n + 2) * (n + 3)) % 24 === 0),
+      'Eine Quadratzahl hat eine ungerade Anzahl Teiler.': () => Z.slice(0, 40).map((n) => teiler(n * n).length % 2 === 1),
+      'Die Summe von drei aufeinanderfolgenden Zahlen ist durch 3 teilbar.': () => Z.map((n) => (n + n + 1 + n + 2) % 3 === 0),
+      'Das Produkt von zwei aufeinanderfolgenden Zahlen ist gerade.': () => Z.map((n) => (n * (n + 1)) % 2 === 0),
+      'Eine Zahl, die durch 2 und durch 3 teilbar ist, ist auch durch 6 teilbar.': () => Z.filter((n) => n % 2 === 0 && n % 3 === 0).map((n) => n % 6 === 0),
+      'Die Summe von zwei Primzahlen ist gerade.': () => je(P, P, (x, y) => (x + y) % 2 === 0),
+      'Eine Zahl, die durch 2 und durch 4 teilbar ist, ist auch durch 8 teilbar.': () => Z.filter((n) => n % 2 === 0 && n % 4 === 0).map((n) => n % 8 === 0),
+      'Die Summe von zwei ungeraden Zahlen ist durch 4 teilbar.': () => je(U, U, (x, y) => (x + y) % 4 === 0),
+      'Eine Zahl mit genau vier Teilern ist gerade.': () => Z.filter((n) => teiler(n).length === 4).map((n) => n % 2 === 0),
+      'Die Quersumme einer Primzahl ist auch eine Primzahl.': () => P.map((n) => prim(Q(n))),
+      'Das Produkt von zwei Primzahlen ist eine Primzahl.': () => je(P.slice(0, 12), P.slice(0, 12), (x, y) => prim(x * y)),
+      'Die Summe von einer geraden und einer ungeraden Zahl ist gerade.': () => je(G, U, (x, y) => (x + y) % 2 === 0),
+      'Die Summe von zwei aufeinanderfolgenden Zahlen ist durch 2 teilbar.': () => Z.map((n) => (n + n + 1) % 2 === 0),
+      'Eine Primzahl, die grösser als 10 ist, ist durch 3 teilbar.': () => P.filter((n) => n > 10).map((n) => n % 3 === 0),
+    }
+    const gesehen = new Set<string>()
+    for (const { a, g } of von('teiler7-immer').filter((x) => x.g !== 3)) {
+      const text = a.frage.match(/«(.+)»/)![1], l = pruefung[text]?.(); expect(l, text).toBeTruthy(); gesehen.add(text)
+      expect(a.antworten.map((x) => x.text)).toEqual(['immer', 'manchmal', 'nie'])
+      expect(a.antworten[a.richtig].text, `${g} ${text}`).toBe(l.every(Boolean) ? 'immer' : l.some(Boolean) ? 'manchmal' : 'nie')
+      a.antworten.forEach((x, i) => { if (i !== a.richtig) expect(x.feedback).not.toMatch(new RegExp(`\\b${a.antworten[a.richtig].text}\\b`)) })
+    }
+    expect(gesehen.size).toBe(27)
+  })
+  it('Beispiel und Gegenbeispiel: jedes passende zählt', () => {
+    for (const { a } of von('teiler7-immer').filter((x) => x.g === 3)) {
+      const t = a.frage, z = zahlen(t), s = art(a.spiel, 'tBeispiel')
+      const [da, ok] = t.includes('Doppelte') ? [prim, (n: number) => prim(2 * n + z[0])] : t.includes('Primzahl plus') ? [prim, (n: number) => prim(n + z[0])] : t.includes('endet') ? [(n: number) => n % 10 === z[0], (n: number) => n % z[1] === 0] : [(n: number) => n % z[0] === 0, (n: number) => n % z[1] === 0]
+      const [ja, nein] = spielLoesung(s).map(Number); expect(da(ja) && ok(ja) && da(nein) && !ok(nein), t).toBe(true)
+      for (let n = 1; n < 130; n++) {
+        expect(pruefeSpiel(s, [String(n), String(nein)]).richtig, `${t} ${n}`).toBe(da(n) && ok(n)); expect(pruefeSpiel(s, [String(ja), String(n)]).richtig, `${t} ${n}`).toBe(da(n) && !ok(n))
+        const r = pruefeSpiel(s, [String(n), String(nein)]).rueck; expect(falsch(r)).toBeNull()
+        const m = r.match(/(\d+) ist (nicht )?durch (\d+) teilbar/); if (m) expect(+m[1] % +m[3] === 0).toBe(!m[2])
+      }
+    }
+  })
+  it('Ziffern tauschen', () => {
+    for (const { a, g } of von('teiler7-tauschen')) {
+      const z = zahlen(a.frage)
+      if (g !== 3) { const d = z[0] - umgekehrt(z[0]); expect(d % 9).toBe(0); expect(d).toBeGreaterThan(0); expect(spielLoesung(a.spiel!), a.frage).toEqual([String(g === 1 ? d : d / 9)]); continue }
+      const s = art(a.spiel, 'tTausch'), passt = Array.from({ length: 90 }, (_, i) => i + 10).filter((n) => Math.floor(n / 10) === z[0] && n - umgekehrt(n) === z[1]); expect(passt, a.frage).toHaveLength(1)
+      const n = passt[0]; expect(spielLoesung(s)).toEqual([String(n), '0']); expect([...s.gruende].sort()).toEqual([0, 1, 2, 3])
+      expect(n % 9 === 0 || umgekehrt(n) % 9 === 0, 'Grund 1 wäre richtig').toBe(false); expect([...String(n)].reduce((x, y) => x + +y, 0)).not.toBe(9)
+      for (let x = 0; x < 100; x++) if (x !== n) { const r = pruefeSpiel(s, [String(x), '0']); expect(r.richtig).toBe(false); ohne(a.id, r.rueck, n); expect(falsch(r.rueck)).toBeNull() }
+      for (const w of [1, 2, 3]) expect(pruefeSpiel(s, [String(n), String(w)]).richtig).toBe(false)
     }
   })
 })

@@ -3,7 +3,7 @@
    Die Regeln stehen in teilerSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
-import { ggt, kgv, kreisPrim, nurZiffern, paareAus, PAARE_MAX, primfaktoren, WOCHENTAGE } from '../../api/teilerSpiel'
+import { ggt, GRUENDE, kgv, kreisPrim, nurZiffern, paareAus, PAARE_MAX, primfaktoren, WOCHENTAGE } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
 import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
@@ -17,9 +17,11 @@ import TeilerRaeder from './TeilerRaeder.vue'
 import TeilerSaeckli from './TeilerSaeckli.vue'
 import TeilerRunde from './TeilerRunde.vue'
 import TeilerSchachteln from './TeilerSchachteln.vue'
+import TeilerSchraenke from './TeilerSchraenke.vue'
 import TeilerSchere from './TeilerSchere.vue'
 import TeilerSteine from './TeilerSteine.vue'
 import TeilerTafel from './TeilerTafel.vue'
+import TeilerTausch from './TeilerTausch.vue'
 import TeilerZiffern from './TeilerZiffern.vue'
 
 const props = defineProps<{ spiel: TeilerSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -104,6 +106,32 @@ const lage = computed(() => {
     </div>
     <TeilerRunde v-else-if="s.art === 'tRunde'" :teile="WOCHENTAGE" :start="s.start" :bis="s.n" ding="Tage" :gewaehlt="ein[0]" :marke="marken[0]" :gesperrt="gesperrt" frei @waehle="(i) => setze(0, String(i))" />
     <div v-else-if="s.art === 'tRest'" class="ts-antwort"><label for="ts-feld-0">Zahl:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
+    <template v-else-if="s.art === 'tSchraenke'">
+      <TeilerSchraenke :offen="ein.map(Boolean)" :marken="marken" :gesperrt="gesperrt" frei @tippe="(i) => setze(i, ein[i] ? '' : 'x')" />
+      <p class="ts-klein" :class="{ 'ts-unsichtbar': gesperrt }">Tippe eine Tür an. Sie geht auf oder zu.</p>
+    </template>
+    <template v-else-if="s.art === 'tTuer'">
+      <div class="ts-antwort"><label for="ts-feld-0">Kinder:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
+      <div class="wahlgruppe ts-wahl" role="group" aria-label="Am Schluss offen oder zu">
+        <button v-for="(w, i) in ['offen', 'zu']" :key="w" type="button" class="wahlknopf" :class="[FARBEN[i], { 'wahlknopf--an': ein[1] === w }, ein[1] === w ? marke(1) : '']" :disabled="gesperrt" :aria-pressed="ein[1] === w" @click="setze(1, w)">{{ w }}</button>
+      </div>
+    </template>
+    <div v-else-if="s.art === 'tSumme'" class="ts-summen">
+      <div v-for="(_, i) in paare" :key="i" class="ts-paar">
+        <span>{{ s.n }} =</span><input type="text" inputmode="numeric" autocomplete="off" :aria-label="`${i + 1}. Paar, erste Zahl`" :value="ein[2 * i]" :disabled="gesperrt" :class="marke(2 * i)" @input="zahl($event, 2 * i)" /><span>+</span>
+        <input type="text" inputmode="numeric" autocomplete="off" :aria-label="`${i + 1}. Paar, zweite Zahl`" :value="ein[2 * i + 1]" :disabled="gesperrt" :class="marke(2 * i + 1)" @input="zahl($event, 2 * i + 1)" />
+      </div>
+    </div>
+    <div v-else-if="s.art === 'tBeispiel'" class="ts-beispiele">
+      <template v-for="(n, i) in ['Es stimmt bei', 'Es stimmt nicht bei']" :key="n"><label :for="`ts-feld-${i}`">{{ n }}:</label><input :id="`ts-feld-${i}`" type="text" inputmode="numeric" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /></template>
+    </div>
+    <template v-else-if="s.art === 'tTausch'">
+      <div class="ts-antwort"><label for="ts-feld-0">Zahl:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
+      <p class="ts-dann">Warum ist der Unterschied ein Vielfaches von 9?</p>
+      <div class="wahlgruppe ts-gruende" role="group" aria-label="Grund">
+        <button v-for="(g, i) in s.gruende" :key="g" type="button" class="wahlknopf" :class="[FARBEN[i], { 'wahlknopf--an': ein[1] === String(g) }, ein[1] === String(g) ? marke(1) : '']" :disabled="gesperrt" :aria-pressed="ein[1] === String(g)" @click="setze(1, String(g))">{{ GRUENDE[g] }}</button>
+      </div>
+    </template>
     <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
 
     <template v-else-if="s.art === 'tWaehlen'">
@@ -153,6 +181,7 @@ const lage = computed(() => {
       <TeilerBoden v-if="s.boden" v-bind="s.boden" :seite="s.felder[0].wert" einheit="Kästchen" kaestchen frei :fest="gesperrt" />
       <TeilerKreise v-if="s.kreise" v-bind="s.kreise" :mitte="gemeinsam(s.kreise)" :namen="gesperrt ? [String(s.kreise.a), String(s.kreise.b)] : ['links', 'rechts']" />
       <TeilerSchachteln v-if="s.schachteln" v-bind="s.schachteln" frei :gesperrt="gesperrt" />
+      <TeilerTausch v-if="s.tausch" :zahl="s.tausch" :gesperrt="gesperrt" />
       <TeilerSteine v-if="s.steine" :steine="s.steine" />
       <TeilerBogen v-if="luecken" :werte="luecken.werte" :boegen="luecken.boegen" :neu="luecken.neu" />
       <div class="ts-zahlen">
@@ -206,6 +235,11 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ts-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
 .ts-teiler { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); max-width: 420px; }
 .ts-teiler input { width: 3.4em; }
+.ts-summen { display: flex; flex-direction: column; gap: var(--abstand-3); }
+.ts-beispiele { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: var(--abstand-3); font-weight: var(--gewicht-fett); }
+.ts-beispiele label { text-align: right; }
+.ts-gruende { display: flex; flex-direction: column; gap: var(--abstand-3); width: min(100%, 620px); }
+.ts-gruende button { min-height: 52px; padding: var(--abstand-2) var(--abstand-3); font-size: var(--text-normal); line-height: 1.35; }
 .ts-uhr input { width: 3.2em; }
 @media (max-width: 600px) { .ts-feld--viel { grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; } .ts-feld--viel .ts-karte { height: 48px; } .ts-paare { flex-direction: column; } }
 </style>
