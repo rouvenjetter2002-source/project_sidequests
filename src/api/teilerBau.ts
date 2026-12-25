@@ -42,6 +42,14 @@ export type TBild =
   | { art: 'raeder'; a: number; b: number }
   /** Zeigeruhr. Danach laufen die Zeiger so viele Minuten weiter */
   | { art: 'uhr'; start: number; dazu: number }
+  /** Zwei Kreise mit den Primfaktoren von a und b. Danach rutschen die gemeinsamen in die Mitte. «voll»: Dort liegen sie schon, danach leuchtet «hell» */
+  | { art: 'kreise'; a: number; b: number; voll?: boolean; namen?: boolean; hell?: 'mitte' | 'links' | 'rechts' | 'alles' }
+  /** Reihe von Primbausteinen. Danach heben sich diese (Nummern) ab, darüber steht ihr Produkt. «ohne»: kein Produkt */
+  | { art: 'steine'; steine: number[]; hell: number[]; ohne?: boolean }
+  /** Kreis mit Wochentagen oder den Bildern einer Reihe. Der Punkt läuft von Schritt «von» bis «bis» */
+  | { art: 'runde'; teile: string[]; start: number; von: number; bis: number; ding: string }
+  /** n Stück in Schachteln zu k. «vorher»: So viele Schachteln sind schon voll, danach sind es alle */
+  | { art: 'schachteln'; name: string; n: number; k: number; vorher: number }
 
 /** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
 export interface TWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }

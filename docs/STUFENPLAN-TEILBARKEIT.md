@@ -1,10 +1,10 @@
 # Stufenplan «Teilbarkeit und Primzahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Negative Zahlen», orientiert am Lehrplan 21 des Kantons Luzern.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen», Level 3 «Die Quersumme hilft», Level 4 «Primzahlen» und Level 5 «Gemeinsame Teiler und Vielfache».** Die weiteren Level: 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen», Level 3 «Die Quersumme hilft», Level 4 «Primzahlen», Level 5 «Gemeinsame Teiler und Vielfache» und Level 6 «Primfaktoren und Reste nutzen».** Es fehlt noch Level 7 «Knobeln und begründen».
 
-Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe5.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
-Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern), `TeilerBaum.vue` (Zahlenbaum, als Bild oder zum Ausfüllen), `TeilerSteine.vue` (Primbausteine), `TeilerSaeckli.vue` (in Säckli verteilen), `TeilerBoden.vue` (Boden mit Platten), `TeilerHuepfen.vue` (Sprünge pro Takt bis zum Treffpunkt), `TeilerRaeder.vue` (Zahnräder zum Drehen).
+Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe6.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
+Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern), `TeilerBaum.vue` (Zahlenbaum, als Bild oder zum Ausfüllen), `TeilerSteine.vue` (Primbausteine), `TeilerSaeckli.vue` (in Säckli verteilen), `TeilerBoden.vue` (Boden mit Platten), `TeilerHuepfen.vue` (Sprünge pro Takt bis zum Treffpunkt), `TeilerRaeder.vue` (Zahnräder zum Drehen), `TeilerKreise.vue` (Primfaktoren in zwei Kreisen), `TeilerRunde.vue` (Wochentage oder Bilder im Kreis), `TeilerSchachteln.vue` (Schachteln füllen, der Rest bleibt liegen).
 Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -29,6 +29,10 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 | 5 | Boden mit Platten | Seite der grössten Platte, mit Bild | in cm, ohne Bild | Anzahl der grössten Platten |
 | 5 | Zwei Busse | nach wie vielen Minuten, mit Zahlenstrahl | Uhrzeit | drei Busse, Uhrzeit |
 | 5 | Zahnräder | nach wie vielen Zähnen, mit Rädern zum Drehen | Drehungen des kleinen Rades | Drehungen beider Räder |
+| 6 | Zwei Kreise | gemeinsame Primfaktoren in die Mitte legen | grösster gemeinsamer Teiler und kleinstes gemeinsames Vielfaches | aus den Kreisen auf beide Zahlen schliessen |
+| 6 | Teiler aus Bausteinen | welche Zahl ist kein Teiler | alle Teiler finden | Teiler erkennen, ohne das Produkt auszurechnen |
+| 6 | Was wiederholt sich? | Wochentag in 8 bis 20 Tagen, mit Tageskreis | Wochentag in 30 bis 200 Tagen | Reihe aus 4 bis 6 Bildern, weit entfernte Stelle |
+| 6 | Es bleibt etwas übrig | Schachteln füllen, Rest finden | Zahl mit gleichem Rest bei zwei Teilern | kleinste Zahl mit gleichem Rest bei drei oder vier Teilern |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
@@ -38,6 +42,9 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 - Kein Tipp und kein Hinweis nennt die Lösung.
 
 ## Gut zu wissen
+- Level 6, Kreise: Links und rechts aussen liegt nie der gleiche Primfaktor, sonst würde er in die Mitte gehören. Die Fragen schreiben «grösster gemeinsamer Teiler» und «kleinstes gemeinsames Vielfaches» aus.
+- Level 6, Reste: Bei mittel passt im genannten Bereich genau eine Zahl. Bei Wochentagen ist morgen Tag 1.
+- Bei «Was wiederholt sich?» gibt es keine Farben als Antworten, weil die Antwort-Knöpfe selbst farbig sind.
 - Die Wörter ggT und kgV kommen nur in der Erklärung vor. Bei Bussen und Zahnrädern steht immer «zum ersten Mal», sonst wären auch spätere Zeiten richtig.
 - Der ggT ist nie gleich gross wie eine der Mengen, und der grössere Takt ist nie ein Vielfaches des kleineren. Sonst wäre die Antwort sofort klar.
 - Beim Zahlenbaum ist jeder Weg richtig, und die Reihenfolge der Primfaktoren spielt nirgends eine Rolle. 1 ist nie ein Ast.
