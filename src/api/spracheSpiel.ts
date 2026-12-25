@@ -5,14 +5,14 @@ import type { SpielMarke, SpielPruefung } from './grundStufe1'
 
 export const WORTARTEN = ['Nomen', 'Verb', 'Adjektiv'] as const
 /** Namen zu den Farben auf den Wortkarten: 3 Pronomen, 4 nur gewählt (ohne Buchstabe), 5 Partikel, ab 6 die Fälle, ab 10 die Formen des Verbs, ab 12 die Zeitformen, ab 17 die Bausteine eines Worts, ab 20 die Satzglieder, 26 das Attribut (kein Satzglied) */
-export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv', 'Personalform', 'Infinitiv', 'Präsens', 'Präteritum', 'Perfekt', 'Plusquamperfekt', 'Futur', 'Vorsilbe', 'Stamm', 'Nachsilbe', 'Prädikat', 'Subjekt', 'Akkusativobjekt', 'Dativobjekt', 'Adverbiale', 'Präpositionalobjekt', 'Attribut'] as const
+export const WORTFARBEN = [...WORTARTEN, 'Pronomen', '', 'Partikel', 'Nominativ', 'Akkusativ', 'Dativ', 'Genitiv', 'Personalform', 'Infinitiv', 'Präsens', 'Präteritum', 'Perfekt', 'Plusquamperfekt', 'Futur', 'Vorsilbe', 'Stamm', 'Nachsilbe', 'Prädikat', 'Subjekt', 'Akkusativobjekt', 'Dativobjekt', 'Adverbiale', 'Präpositionalobjekt', 'Attribut', 'Hauptsatz', 'Nebensatz'] as const
 /** Die vier Fälle und ihre Fragen, in der Reihenfolge des Unterrichts */
 export const FALLNAMEN = ['Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'] as const
 export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as const
 /** Kurze Sätze zum Ausprobieren in der Falltabelle */
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
-export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
+export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
 export interface Umstellung { vorn: string; verb: string; schluss?: string }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
@@ -124,7 +124,7 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
     if (s.nur && s.farben.length === 1 && s.farben[0] === 4) return s.nur.filter((i) => ein[i]).map((i) => nurWort(s.woerter[i])).join(' … ')
     if (s.nur) return (s.mia ? s.nur.filter((i) => s.richtig[i] !== s.mia![i] || ein[i] !== s.mia![i]) : s.nur).map((i) => `${nurWort(s.woerter[i])}: ${ein[i] ? WORTFARBEN[Number(ein[i])] : '–'}`).join(' | ')
     if (s.saetze) return s.saetze.map((x, i) => `${x[0]} ${s.woerter[i]} ${x[1]}`.trim().replace(/ (?=[.,?!])/g, '') + ` (${ein[i] ? WORTFARBEN[Number(ein[i])] : '–'})`).join(' | ')
-    const mit = (f: number) => s.woerter.filter((_, i) => ein[i] === String(f)).map(nurWort).join(s.bausteine ? '' : f > 5 ? ' ' : ', ')
+    const mit = (f: number) => s.woerter.filter((_, i) => ein[i] === String(f)).map(nurWort).join(s.bausteine ? '' : f > 5 && f !== 10 ? ' ' : ', ')
     if (nurAntippen(s)) return s.teile!.flatMap((t, i, l) => (l.indexOf(t) === i ? [s.woerter.filter((_, k) => l[k] === t && ein[k]).map(nurWort).join(' ')] : [])).filter(Boolean).join(', ')
     if (s.farben.length === 1 && s.farben[0] > 5) return mit(s.farben[0])
     return s.einzeln || s.farben.length === 1 ? s.woerter.filter((_, i) => ein[i] && !s.fest?.[i]).map(nurWort).join(', ') : s.farben.map((f) => `${WORTFARBEN[f]}: ${mit(f) || '–'}`).join(' | ')
@@ -309,8 +309,8 @@ function bausteinTipp(s: SatzSpiel, ein: string[], soll: string[]): string {
   if (ist === 18) return `Der Stamm ist zu lang. Prüfe den ${war === 17 ? 'Anfang' : 'Schluss'} des Worts.`
   return 'Die Vorsilbe steht am Anfang, die Nachsilbe am Schluss. Prüfe deine Farben.'
 }
-/** Attribute (26) oder ganze Satzglieder (4) antippen: teile sagt, welche Wörter zusammengehören */
-const nurAntippen = (s: SatzSpiel) => !!s.teile && s.farben.length === 1 && [4, 26].includes(s.farben[0])
+/** Attribute (26), Nebensätze (28) oder ganze Satzglieder (4) antippen: teile sagt, welche Wörter zusammengehören */
+const nurAntippen = (s: SatzSpiel) => !!s.teile && s.farben.length === 1 && [4, 26, 28].includes(s.farben[0])
 function pruefeSatz(s: SatzSpiel, ein: string[]): SpielPruefung {
   const loesung = spielLoesungS(s), start = spielStartS(s)
   const falsch = ein.map((x, i) => x !== '' && x !== loesung[i] && (!s.mia || s.einzeln || x !== start[i]))
