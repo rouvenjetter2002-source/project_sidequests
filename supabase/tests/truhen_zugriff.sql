@@ -67,14 +67,14 @@ insert into ergebnis select 'danach ist keine mehr offen', count(*) = 0 from pub
 do $$ begin perform 1 from public.kind_truhen; insert into ergebnis values ('Tabelle nicht direkt lesbar', false); exception when insufficient_privilege then insert into ergebnis values ('Tabelle nicht direkt lesbar', true); end $$;
 reset role;
 
--- Viele Ziehungen: Gegenstände nie doppelt, richtiger Wert, keine alten; Töne nur, wenn erlaubt
+-- Viele Ziehungen: Gegenstände nie doppelt, nur gewöhnliche, keine alten; Töne nur, wenn erlaubt
 update public.klassen set sounds_erlaubt = false where id = '00000000-0000-0000-0000-00000000aa01';
 insert into public.kind_truhen (schueler_id, art, anlass) select eins, case when i % 2 = 0 then 'gold' else 'silber' end, 'probe' || i from k, generate_series(1, 400) i;
 set local role authenticated;
 create temp table viele on commit drop as select o.art, public.hub_truhe_oeffnen(o.id) as inhalt from (select * from public.hub_truhen()) o;
 reset role;
 insert into ergebnis select 'kein Gegenstand doppelt', count(*) = count(distinct gegenstand) and count(*) > 10 from public.kind_truhen where gegenstand is not null;
-insert into ergebnis select 'Wert passt, nichts Altes, keine Töne', bool_and(p.preis between case v.art when 'gold' then 5000 else 1 end and case v.art when 'gold' then 35000 else 10000 end and p.kategorie <> 'sound' and p.gegenstand not in ('namen-minze', 'namen-feuer', 'namen-regenbogen'))
+insert into ergebnis select 'nur Gewöhnliches, nichts Altes, keine Töne', bool_and(p.in_truhen and p.kategorie <> 'sound' and p.gegenstand not in ('namen-minze', 'namen-feuer', 'namen-regenbogen'))
   from viele v join public.shop_preise p on p.gegenstand = v.inhalt ->> 'gegenstand';
 insert into ergebnis select 'Gegenstände gehören dem Kind', bool_and(t.gegenstand = any(s.besitz)) from public.kind_truhen t join public.kind_spielstand s using (schueler_id) where t.gegenstand is not null;
 select * from ergebnis;

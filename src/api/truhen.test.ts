@@ -1,9 +1,11 @@
 /* Truhen der Beispiel-Kinder; die Datenbank prüft supabase/tests/truhen_zugriff.sql mit denselben Regeln */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { dummyApi as api } from './dummy'
+import { KATALOG } from './garderobe'
 import { gibtGold, truheZiehen } from './truhen'
 
-const waren = [{ id: 'a', preis: 500 }, { id: 'b', preis: 8000 }, { id: 'c', preis: 30000 }, { id: 'd', preis: 150000 }]
+const waren = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+const migrationen = import.meta.glob<string>('../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true })
 const folge = (...z: number[]) => () => z.shift()!
 
 describe('Truhen', () => {
@@ -15,10 +17,16 @@ describe('Truhen', () => {
   })
   it('enthalten nur passende Gegenstände', () => {
     expect(truheZiehen('holz', waren, folge(0, 0, 0)).gegenstand).toBeNull()
-    expect(truheZiehen('silber', waren, folge(0, 0.1, 0.99)).gegenstand).toBe('b')
+    expect(truheZiehen('silber', waren, folge(0, 0.1, 0.99)).gegenstand).toBe('c')
     expect(truheZiehen('silber', waren, folge(0, 0.2, 0.99)).gegenstand).toBeNull()
     expect(truheZiehen('gold', waren, folge(0, 0.4, 0.99)).gegenstand).toBe('c')
     expect(truheZiehen('gold', [], folge(0, 0.4, 0.99)).gegenstand).toBeNull()
+  })
+  it('geben in der Datenbank genau die gewöhnlichen Gegenstände aus dem Shop', () => {
+    const erlaubt = Object.values(migrationen).flatMap((sql) => [...sql.matchAll(/in_truhen = true where gegenstand in \(([^)]*)\)/g)])
+      .flatMap((m) => [...m[1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!))
+    const gewoehnlich = KATALOG.filter((g) => g.quelle === 'shop' && g.seltenheit === 'gewoehnlich').map((g) => g.id)
+    expect(erlaubt.sort()).toEqual(gewoehnlich.sort())
   })
   it('gibt es in Gold, wenn die Flamme wächst', () => {
     expect(Array.from({ length: 21 }, (_, i) => i).filter(gibtGold)).toEqual([1, 3, 6, 10, 15, 20])
