@@ -3,15 +3,18 @@
    «fertig»: Die Karte ist gelöst. Erst dann bewegt sich etwas. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { TBild } from '../../api/teilerBau'
-import { kgv, teilerVon } from '../../api/teilerSpiel'
+import { ggt, kgv, kreisPrim, primfaktoren, produkt, teilerVon } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
 import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerHuepfen from './TeilerHuepfen.vue'
+import TeilerKreise from './TeilerKreise.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
 import TeilerRaeder from './TeilerRaeder.vue'
+import TeilerRunde from './TeilerRunde.vue'
 import TeilerSaeckli from './TeilerSaeckli.vue'
+import TeilerSchachteln from './TeilerSchachteln.vue'
 import TeilerTafel from './TeilerTafel.vue'
 
 const props = defineProps<{ bild: TBild; fertig: boolean }>()
@@ -22,7 +25,7 @@ let uhr = 0
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
-  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : ['huepfen', 'raeder', 'uhr'].includes(props.bild.art) ? 2600 : 900
+  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : ['huepfen', 'raeder', 'uhr', 'runde'].includes(props.bild.art) ? 2600 : 900
   let t0 = 0
   const schritt = (t: number) => { t0 ||= t; lauf.value = Math.min(1, (t - t0) / dauer); if (lauf.value < 1) uhr = requestAnimationFrame(schritt) }
   uhr = requestAnimationFrame(schritt)
@@ -87,6 +90,23 @@ const listen = computed(() => {
   const alle = b.zahlen.map(teilerVon), gemeinsam = alle[0].filter((t) => alle.every((l) => l.includes(t))), viel = Math.max(6, ...alle.map((l) => l.length)), breit = 472 / viel
   return alle.map((l, i) => ({ n: b.zahlen[i], y: i * 74, breit, teile: l.map((t, j) => ({ t, x: 4 + j * breit, gut: gemeinsam.includes(t), ggt: t === gemeinsam[gemeinsam.length - 1] })) }))
 })
+/* ---------- Zwei Kreise: Die gemeinsamen Primfaktoren rutschen in die Mitte ---------- */
+const kreise = computed(() => {
+  const b = props.bild
+  if (b.art !== 'kreise') return null
+  const da = primfaktoren(ggt(b.a, b.b))
+  return { mitte: kreisPrim(b).map((p) => (b.voll || props.fertig ? da.filter((x) => x === p).length : 0)), namen: (b.namen === false ? ['links', 'rechts'] : [String(b.a), String(b.b)]) as [string, string], hell: props.fertig ? b.hell : undefined }
+})
+/* ---------- Bausteine: Die gewählten heben sich ab ---------- */
+const steine = computed(() => { const b = props.bild; return b.art === 'steine' ? b.steine.map((p, i) => ({ p, x: 240 + (i - (b.steine.length - 1) / 2) * 78, hell: b.hell.includes(i) })) : [] })
+const FARBIG = [2, 3, 5, 7, 11]
+/* ---------- Kreis: Mehr als drei Runden muss niemand anschauen, die Zahl zählt trotzdem ganz ---------- */
+const runde = computed(() => {
+  const b = props.bild
+  if (b.art !== 'runde') return null
+  const k = b.teile.length, weg = b.bis - b.von, zeig = weg > 3 * k ? 3 * k + (weg % k) : weg
+  return { stand: (b.von % k) + zeig * lauf.value, zahl: b.von + weg * lauf.value }
+})
 /* ---------- Zeigeruhr ---------- */
 const zeiger = computed(() => { const b = props.bild; if (b.art !== 'uhr') return null; const min = b.start + b.dazu * lauf.value; return { min: min * 6, std: min / 2 } })
 /* ---------- Regenbogen ---------- */
@@ -128,6 +148,14 @@ const bogen = computed(() => {
         <g v-for="t in r.teile" :key="t.t" :opacity="t.gut ? 1 : 1 - lauf * 0.6"><rect :x="t.x + 1.5" y="28" :width="r.breit - 3" height="38" rx="7" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': t.gut && lauf > 0, 'tb-ziffer--ggt': t.ggt && lauf > 0 }" /><text :x="t.x + r.breit / 2" y="54" class="tb-text" :class="{ 'tb-text--eng': r.breit < 48 }">{{ t.t }}</text></g>
       </g>
     </svg>
+    <TeilerKreise v-else-if="bild.art === 'kreise' && kreise" :a="bild.a" :b="bild.b" :mitte="kreise.mitte" :namen="kreise.namen" :hell="kreise.hell" />
+    <svg v-else-if="bild.art === 'steine'" viewBox="0 0 480 160" class="tb-strahl" role="img" :aria-label="`Bausteine ${bild.steine.join(', ')}`">
+      <text v-if="!bild.ohne" x="240" y="34" class="tb-text tb-text--ziel" :opacity="lauf">{{ bild.hell.map((i) => (bild.art === 'steine' ? bild.steine[i] : 0)).join(' ⋅ ') }} = {{ produkt(bild.hell.map((i) => (bild.art === 'steine' ? bild.steine[i] : 0))) }}</text>
+      <text v-for="(t, i) in steine.slice(1)" :key="`m${i}`" :x="t.x - 39" y="118" class="tb-text">⋅</text>
+      <g v-for="(t, i) in steine" :key="i" :transform="`translate(${t.x} ${110 - (t.hell ? lauf * 26 : 0)})`" :opacity="t.hell ? 1 : 1 - lauf * 0.55"><rect x="-27" y="-27" width="54" height="54" rx="9" :class="['tb-baustein', `tb-b${FARBIG.includes(t.p) ? t.p : 'x'}`, { 'tb-ziffer--ggt': t.hell && lauf > 0 }]" /><text y="9" class="tb-text">{{ t.p }}</text></g>
+    </svg>
+    <TeilerRunde v-else-if="bild.art === 'runde' && runde" :teile="bild.teile" :start="bild.start" :stand="runde.stand" :zahl="runde.zahl" :ding="bild.ding" />
+    <TeilerSchachteln v-else-if="bild.art === 'schachteln'" :name="bild.name" :n="bild.n" :k="bild.k" :voll="fertig ? Math.floor(bild.n / bild.k) : bild.vorher" />
     <TeilerSaeckli v-else-if="bild.art === 'fuellen'" :namen="bild.namen" :mengen="bild.mengen" :k="bild.k" :voll="fertig" />
     <TeilerBoden v-else-if="bild.art === 'boden'" :b="bild.b" :l="bild.l" :seite="fertig ? bild.seite : 0" einheit="" />
     <TeilerHuepfen v-else-if="bild.art === 'huepfen'" :takte="bild.takte" :lauf="lauf" />
@@ -175,6 +203,13 @@ const bogen = computed(() => {
 .tb-ziffer { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-chip-rand); stroke-width: 3; }
 .tb-ziffer--hinten { fill: var(--aufg-antwort-a-kante); stroke: var(--aufg-antwort-a-1); }
 .tb-ziffer--ggt { stroke: var(--aufg-bild-gelb); stroke-width: 5; }
+.tb-baustein { fill: var(--aufg-antwort-f-kante); stroke: var(--aufg-antwort-f-1); stroke-width: 3; }
+.tb-b2 { fill: var(--aufg-antwort-a-kante); stroke: var(--aufg-antwort-a-1); }
+.tb-b3 { fill: var(--aufg-antwort-b-kante); stroke: var(--aufg-antwort-b-1); }
+.tb-b5 { fill: var(--aufg-antwort-c-kante); stroke: var(--aufg-antwort-c-1); }
+.tb-b7 { fill: var(--aufg-antwort-d-kante); stroke: var(--aufg-antwort-d-1); }
+.tb-b11 { fill: var(--aufg-antwort-e-kante); stroke: var(--aufg-antwort-e-2); }
+.tb-baustein.tb-ziffer--ggt { stroke: var(--aufg-bild-gelb); }
 .tb-text--links { font-size: 19px; text-anchor: start; }
 .tb-text--eng { font-size: 21px; }
 .tb-uhr { display: block; width: 176px; }
