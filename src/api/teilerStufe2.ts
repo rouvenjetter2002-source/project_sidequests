@@ -5,12 +5,14 @@ import { fehler, mische, sammle, waehle, wk, zk, type TErzeuger } from './teiler
 import { besteZahl, ausKarten, kisteVon, KISTEN } from './teilerSpiel'
 import { tausender } from './zahlAnzeige'
 
-const T = tausender
-const liste = (l: (number | string)[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`)
-const sortiert = (l: number[]) => [...l].sort((a, b) => a - b)
-const REGEL: Record<number, string> = {
+export const T = tausender
+export const liste = (l: (number | string)[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`)
+export const sortiert = (l: number[]) => [...l].sort((a, b) => a - b)
+export const REGEL: Record<number, string> = {
   2: 'Durch 2: Die letzte Ziffer ist gerade.', 5: 'Durch 5: Die letzte Ziffer ist 0 oder 5.', 10: 'Durch 10: Die letzte Ziffer ist 0.',
   4: 'Durch 4: Die letzten zwei Ziffern bilden eine Zahl, die durch 4 teilbar ist.', 25: 'Durch 25: Am Schluss stehen 00, 25, 50 oder 75.', 50: 'Durch 50: Am Schluss stehen 00 oder 50.',
+  3: 'Durch 3: Die Quersumme ist durch 3 teilbar.', 9: 'Durch 9: Die Quersumme ist durch 9 teilbar.',
+  6: 'Durch 6: Die letzte Ziffer ist gerade, und die Quersumme ist durch 3 teilbar.', 8: 'Durch 8: Du kannst die Zahl dreimal halbieren, und es geht jedes Mal auf.',
 }
 /* ---------- Gemeinsame Schritte der Erklärungen ---------- */
 /** Ein Zehner geht immer auf, darum zählt nur die letzte Ziffer */
@@ -26,7 +28,7 @@ const trennen = (n: number, stellen: 1 | 2, z: (x: number) => string, danach: st
   return zk(stellen === 1 ? 'Zehner und Einer trennen' : 'Abschneiden', `${z(n)} = ${z(n - r)} + □. Was fehlt?`, 'Fehlendes Stück:', r, stellen === 1 ? 'Es ist die letzte Ziffer.' : 'Schau auf die letzten zwei Ziffern.', `${z(n)} = ${z(n - r)} + ${r}. ${danach}`, { art: 'ziffern', zahl: n, hinten: stellen, weg: true })
 }
 /** Liegt das hintere Stück in der Reihe? */
-function inReihe(x: number, d: number): ErkKarte {
+export function inReihe(x: number, d: number): ErkKarte {
   const gut = x % d === 0, a = gut ? x - d : Math.floor(x / d) * d
   return wk('Das Stück prüfen', `Ist ${x} durch ${d} teilbar?`, ['ja', 'nein'], gut ? 'ja' : 'nein', `Zähle von ${a} aus ${d} weiter. Triffst du ${x}?`, gut ? `${x} ÷ ${d} = ${x / d}. Es geht auf.` : `${x} liegt zwischen ${a} und ${a + d}. Es geht nicht auf.`, { art: 'zwischen', a, b: a + d, x })
 }

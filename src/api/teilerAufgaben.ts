@@ -1,19 +1,21 @@
 /*
   Thema «Teilbarkeit und Primzahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in teilerStufe1.ts und teilerStufe2.ts (weitere Level kommen dazu), die Regeln in teilerSpiel.ts.
+  Die Aufgaben stehen in teilerStufe1.ts bis teilerStufe3.ts (weitere Level kommen dazu), die Regeln in teilerSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { TErzeuger, TRoh } from './teilerBau'
 import { spielLoesungT, spielTextT } from './teilerSpiel'
 import { TEILER1 } from './teilerStufe1'
 import { TEILER2 } from './teilerStufe2'
+import { TEILER3 } from './teilerStufe3'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, TErzeuger> = { ...TEILER1, ...TEILER2 }
+const ERZEUGER: Record<string, TErzeuger> = { ...TEILER1, ...TEILER2, ...TEILER3 }
 export const TEILER_VORLAGEN = Object.keys(ERZEUGER)
 export const TEILER_NAMEN: Record<string, string> = {
   'teiler1-fangen': 'Vielfache fangen', 'teiler1-blinken': 'Blinklicht', 'teiler1-rechtecke': 'Rechtecke legen', 'teiler1-regenbogen': 'Teiler-Regenbogen',
   'teiler2-sortieren': 'Sortiermaschine', 'teiler2-fleck': 'Verschmierte Ziffer', 'teiler2-schneiden': 'Abschneiden', 'teiler2-schaltjahr': 'Schaltjahr',
+  'teiler3-tafel': 'Plättchen in der Stellentafel', 'teiler3-geheim': 'Geheime Ziffer', 'teiler3-tore': 'Doppeltor', 'teiler3-sporttag': 'Sporttag',
 }
 const rohe = new Map<string, TRoh>()
 /** Alle Aufgaben einer Vorlage */
@@ -22,17 +24,19 @@ export function teilerAufgaben(vorlage: string, themaId = 'm14'): Aufgabe[] {
   return ([1, 2, 3] as Schwierigkeit[]).flatMap((schwierigkeit) => ERZEUGER[vorlage](schwierigkeit).map((r, i): Aufgabe => {
     const id = `${vorlage}-${schwierigkeit}-${i}`, s = r.spiel
     rohe.set(id, r)
-    return {
+    const gemeinsam = {
       id, vorlage, themaId, stufe, schwierigkeit, frage: r.frage, hinweise: r.hinweise,
       erklaerung: { schritte: [{ titel: 'So geht es', text: r.weg, bild: null }], merke: r.hinweise[1], merkeBild: null, kontrolle: r.weg }, bild: null,
-      antworten: [{ text: spielTextT(s, spielLoesungT(s)), feedback: r.weg }], richtig: 0, mischen: false, spiel: s,
     }
+    if (r.wahl) return { ...gemeinsam, antworten: r.wahl.antworten, richtig: r.wahl.richtig, mischen: true }
+    return { ...gemeinsam, antworten: [{ text: spielTextT(s!, spielLoesungT(s!)), feedback: r.weg }], richtig: 0, mischen: false, spiel: s }
   }))
 }
 export const hatTeilerErklaerung = (a: Aufgabe) => rohe.has(a.id)
 export function teilerKarte(a: Aufgabe, titel: string, neu = false): ErkKarte {
-  const weg = a.antworten[a.richtig].feedback ?? ''
-  return { titel, auftrag: a.frage, bild: null, label: '', art: 'spiel', spiel: a.spiel, richtig: a.antworten[0].text, tipp: '', loesung: weg, lob: weg, ...(neu ? { neu } : {}) }
+  const weg = a.antworten[a.richtig].feedback ?? '', w = rohe.get(a.id)?.wahl, n = neu ? { neu } : {}
+  if (w) return { titel, auftrag: a.frage, bild: null, label: '', art: 'wahl', wahl: w.antworten.map((x) => x.text), richtig: a.antworten[a.richtig].text, tipp: w.tipp, tippZu: (e) => w.antworten.find((x) => x.text === e)?.feedback ?? w.tipp, loesung: weg, lob: weg, ...n }
+  return { titel, auftrag: a.frage, bild: null, label: '', art: 'spiel', spiel: a.spiel, richtig: a.antworten[0].text, tipp: '', loesung: weg, lob: weg, ...n }
 }
 /** Mitmach-Erklärung: die Schritte zu dieser Aufgabe, am Schluss die Aufgabe selbst */
 export const teilerWeg = (a: Aufgabe): ErkKarte[] => [...rohe.get(a.id)!.schritte(), teilerKarte(a, 'Deine Aufgabe')]

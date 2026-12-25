@@ -18,8 +18,18 @@ export type TBild =
   | { art: 'bogen'; zahlen: number[]; zu: number[]; neu?: number; hell?: number }
   /** Ziffern einer Zahl. Danach leuchten die letzten «hinten» Ziffern. «weg»: Das vordere Stück wird abgeschnitten und fliegt weg */
   | { art: 'ziffern'; zahl: number; hinten: number; weg?: boolean }
+  /** 100 Plättchen. Danach rutscht eines weg, 99 bleiben */
+  | { art: 'eins' }
+  /** Stellentafel. «sammeln»: Danach kommen alle Plättchen in eine Reihe. «wandern»: Danach wechseln k Plättchen die Spalte */
+  | { art: 'tafel'; stellen: number[]; sammeln?: boolean; wandern?: { von: number; zu: number; k: number } }
+  /** Zwei Reihen Lampen, bei den Vielfachen von a und von b. Danach leuchten beim ersten gemeinsamen Vielfachen beide */
+  | { art: 'lampen'; a: number; b: number; ziel: number }
+  /** Ein Balken wird halbiert: die Zahl, ihre Hälfte und so weiter */
+  | { art: 'haelften'; zahlen: number[] }
 
-export interface TRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel: TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
+/** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
+export interface TWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
+export interface TRoh { wahl?: TWahl;  /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel?: TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type TErzeuger = (s: Schwierigkeit) => TRoh[]
 
 const bild = (t: TBild): ErkKarte['bild'] => ({ art: 'teiler', t })

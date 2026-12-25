@@ -6,6 +6,7 @@ import type { TBild } from '../../api/teilerBau'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
+import TeilerTafel from './TeilerTafel.vue'
 
 const props = defineProps<{ bild: TBild; fertig: boolean }>()
 /* ---------- Eine Uhr von 0 bis 1, sobald die Karte gelöst ist ---------- */
@@ -28,6 +29,22 @@ const ziffern = computed(() => {
   if (b.art !== 'ziffern') return []
   const t = String(b.zahl).split(''), n = t.length
   return t.map((z, i) => { const hinten = i >= n - b.hinten, weg = b.weg && !hinten; return { z, hinten, x: 240 + (i - (n - 1) / 2) * 66 + (b.weg && hinten ? lauf.value * 14 : 0), y: weg ? -lauf.value * 46 : 0, o: hinten ? 1 : 1 - lauf.value * (weg ? 0.75 : 0.5) } })
+})
+/* ---------- 100 Plättchen, eines rutscht weg ---------- */
+const hundert = Array.from({ length: 100 }, (_, i) => ({ x: 34 + (i % 20) * 19 + Math.floor((i % 20) / 5) * 8, y: 34 + Math.floor(i / 20) * 19 }))
+/* ---------- Zwei Reihen Lampen ---------- */
+const paar = computed(() => {
+  const b = props.bild
+  if (b.art !== 'lampen') return null
+  const x = (v: number) => 34 + (v / b.ziel) * 406, reihe = (k: number, y: number) => Array.from({ length: b.ziel / k }, (_, i) => ({ v: (i + 1) * k, x: x((i + 1) * k), y, ziel: (i + 1) * k === b.ziel }))
+  return { oben: reihe(b.a, 34), unten: reihe(b.b, 82), x: x(b.ziel) }
+})
+/* ---------- Halbieren: Eine Zeile nach der anderen klappt auf ---------- */
+const haelften = computed(() => {
+  const b = props.bild
+  if (b.art !== 'haelften') return []
+  const n = b.zahlen.length - 1
+  return b.zahlen.map((z, i) => ({ z, y: 10 + i * 42, o: i ? Math.min(1, Math.max(0, lauf.value * n - i + 1)) : 1, teile: Array.from({ length: 2 ** i }, (_, k) => ({ x: 20 + (k * 440) / 2 ** i, b: 440 / 2 ** i - 4 })) }))
 })
 const lampen = computed(() => { const b = props.bild; return b.art === 'reihe' ? Array.from({ length: b.da + 1 }, (_, i) => b.k * (b.ab + i)) : [] })
 /* ---------- Sprünge auf dem Zahlenstrahl ---------- */
@@ -72,12 +89,27 @@ const bogen = computed(() => {
     <svg v-else-if="bild.art === 'ziffern'" viewBox="0 0 480 150" class="tb-strahl" role="img" :aria-label="`Die Zahl ${bild.zahl}`">
       <g v-for="(z, i) in ziffern" :key="i" :transform="`translate(${z.x} ${z.y})`" :opacity="z.o"><rect x="-29" y="54" width="58" height="76" rx="10" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': z.hinten && lauf > 0 }" /><text y="105" class="tb-text tb-text--ziffer">{{ z.z }}</text></g>
     </svg>
+    <TeilerTafel v-else-if="bild.art === 'tafel'" :stellen="bild.stellen" :sammeln="bild.sammeln" :wandern="bild.wandern" :los="fertig" />
+    <svg v-else-if="bild.art === 'eins'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="100 Plättchen">
+      <circle v-for="(p, i) in hundert" :key="i" r="7.5" :cx="p.x + (i === 99 ? lauf * 14 : 0)" :cy="p.y + (i === 99 ? lauf * 36 : 0)" class="tb-stein" :class="{ 'tb-stein--eins': i === 99 && lauf > 0 }" />
+      <text x="200" y="164" class="tb-text tb-text--gross" :opacity="lauf">99</text><text x="400" y="164" class="tb-text tb-text--eins" :opacity="lauf">1</text>
+    </svg>
+    <svg v-else-if="paar && bild.art === 'lampen'" viewBox="0 0 480 146" class="tb-strahl" role="img" :aria-label="`Lampen bei der ${bild.a}er-Reihe und bei der ${bild.b}er-Reihe`">
+      <text x="14" y="42" class="tb-text tb-text--gross">{{ bild.a }}</text><text x="14" y="90" class="tb-text tb-text--eins">{{ bild.b }}</text>
+      <path d="M34 108H452" class="tb-linie" />
+      <rect :x="paar.x - 16" y="16" width="32" height="86" rx="14" class="tb-beide" :opacity="lauf" />
+      <circle v-for="l in paar.oben" :key="`o${l.v}`" :cx="l.x" :cy="l.y" r="8" class="tb-gross" :class="{ 'tb-dunkel': l.ziel && lauf === 0 }" />
+      <g v-for="l in paar.unten" :key="`u${l.v}`"><circle :cx="l.x" :cy="l.y" r="8" class="tb-klein" :class="{ 'tb-dunkel': l.ziel && lauf === 0 }" /><text :x="l.x" y="136" class="tb-text" :class="{ 'tb-text--ziel': l.ziel }">{{ l.ziel && lauf === 0 ? '?' : l.v }}</text></g>
+    </svg>
+    <svg v-else-if="bild.art === 'haelften'" :viewBox="`0 0 480 ${bild.zahlen.length * 42 + 12}`" class="tb-strahl" role="img" :aria-label="`${bild.zahlen[0]} wird halbiert`">
+      <g v-for="(r, i) in haelften" :key="i" :opacity="r.o"><g v-for="(t, k) in r.teile" :key="k"><rect :x="t.x" :y="r.y" :width="t.b" height="34" rx="6" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': k === 0 }" /><text :x="t.x + t.b / 2" :y="r.y + 25" class="tb-text">{{ r.z }}</text></g></g>
+    </svg>
     <svg v-else-if="bild.art === 'zwischen'" viewBox="0 0 480 130" class="tb-strahl" role="img" :aria-label="`Zahlenstrahl von ${bild.a} bis ${bild.b}`">
       <path d="M20 74H460" class="tb-linie" />
       <g v-for="i in bild.b - bild.a + 1" :key="i"><path v-if="bild.b - bild.a <= 10 || (i - 1) % 5 === 0" :d="`M${50 + ((i - 1) * 380) / (bild.b - bild.a)} ${i === 1 || i > bild.b - bild.a ? 58 : 66}V${i === 1 || i > bild.b - bild.a ? 90 : 82}`" class="tb-linie" /></g>
       <circle cx="50" cy="34" r="14" class="tb-lampe" /><circle cx="430" cy="34" r="14" class="tb-lampe" />
       <text x="50" y="120" class="tb-text">{{ bild.a }}</text><text x="430" y="120" class="tb-text">{{ bild.b }}</text>
-      <g :style="{ opacity: lauf }"><circle :cx="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" cy="74" r="10" class="tb-punkt" /><text :x="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" y="46" class="tb-text tb-text--ziel">{{ bild.x }}</text></g>
+      <g :style="{ opacity: lauf }"><circle :cx="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" cy="74" r="10" class="tb-punkt" /><text v-if="bild.x !== bild.a && bild.x !== bild.b" :x="50 + ((bild.x - bild.a) * 380) / (bild.b - bild.a)" y="46" class="tb-text tb-text--ziel">{{ bild.x }}</text></g>
     </svg>
   </div>
 </template>
@@ -95,6 +127,11 @@ const bogen = computed(() => {
 .tb-text--ziffer { font-size: 36px; }
 .tb-ziffer { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-chip-rand); stroke-width: 3; }
 .tb-ziffer--hinten { fill: var(--aufg-antwort-a-kante); stroke: var(--aufg-antwort-a-1); }
+.tb-stein, .tb-gross { fill: var(--aufg-bild-blau); }
+.tb-stein--eins, .tb-klein { fill: var(--aufg-bild-orange); }
+.tb-text--eins { fill: var(--aufg-bild-orange); }
+.tb-dunkel { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-chip-rand); stroke-width: 3; }
+.tb-beide { fill: none; stroke: var(--aufg-bild-gelb); stroke-width: 4; }
 .tb-lampe { fill: var(--aufg-bild-gelb); }
 .tb-punkt { fill: var(--aufg-bild-rosa); }
 </style>
