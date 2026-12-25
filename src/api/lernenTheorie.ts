@@ -14,6 +14,7 @@ import { beideStuecke, langesQuadrat, merksatzQuadrat, quadratBild, quadratTerm 
 import { MERKSATZ_FORMELN, paarTerm, paarText, streifen, type FormelBilder } from './lernenSek2L5Formeln'
 import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
+import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type NachrichtBild } from './lernenSek3L1'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
@@ -63,6 +64,8 @@ export type TheorieBild =
   | FigurBild
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
+  /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
+  | NachrichtBild | KettenBild
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -1086,6 +1089,40 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+/** Hochzahlen verstehen: In jeder Runde schickt jedes Kind die Nachricht an b neue Kinder */
+function nachrichtWeiter(wer: string, b: number): Theorie {
+  const w = (e: number) => b ** e, zeile = (e: number) => `Runde ${e}: ${kette(b, e)} = ${w(e)}`, bild = (runden: number, zahlen: Record<number, number | '?'>, hell?: number) => nachricht(wer, b, runden, { platz: 4, zahlen, hell })
+  const eins = { 1: b }, zwei = { ...eins, 2: w(2) }, drei = { ...zwei, 3: w(3) }, vier = { ...drei, 4: w(4) }
+  const lang = [zeile(3), zeile(4), `Kurz: ${pot(b, 4)} = ${w(4)}`]
+  return {
+    bildText: 'Eine Zeile mit Punkten für jede Runde. Jeder Punkt ist ein Kind, das die Nachricht bekommt.',
+    schritte: [
+      { text: `${wer} schickt eine Nachricht an ${b} Kinder. Das ist die 1. Runde.`, bild: bild(1, eins, 1) },
+      { text: `Jedes dieser Kinder schickt die Nachricht an ${b} neue Kinder weiter. Das ist die 2. Runde.`, bild: bild(1, { ...eins, 2: '?' }),
+        frage: zahl('In der 2. Runde bekommen sie ', w(2), ' Kinder.', `Es sind ${b} Kinder, und jedes schickt die Nachricht an ${b} neue.`, `Ja, ${kette(b, 2)} = ${w(2)}.`), geloest: { bild: bild(2, zwei, 2), tafel: [zeile(2)] } },
+      { text: `In der 3. Runde schickt wieder jedes Kind die Nachricht an ${b} neue Kinder. Darum rechnest du noch einmal ⋅ ${b}.`, bild: bild(2, { ...zwei, 3: '?' }), tafel: [zeile(2)],
+        frage: zahl('In der 3. Runde bekommen sie ', w(3), ' Kinder.', `In der 2. Runde sind es ${w(2)} Kinder. Rechne ⋅ ${b}.`, `Genau, ${kette(b, 3)} = ${w(3)}.`), geloest: { bild: bild(3, drei, 3), tafel: [zeile(2), zeile(3)] } },
+      { text: `In der 4. Runde ist die Kette schon lang: Die ${b} steht viermal da. Das schreibt man kurz als ${pot(b, 4)} und sagt «${b} hoch 4».`, bild: bild(4, vier, 4), tafel: lang },
+      { text: `Die kleine 4 ist die Hochzahl. Sie sagt, wie oft die ${b} in der Kette steht.`, bild: bild(4, vier), tafel: lang },
+      { text: 'Das geht auch mit einem Buchstaben. Schickt jedes Kind die Nachricht an a Kinder, sind es in der 4. Runde a⁴ Kinder.', bild: bild(4, vier), tafel: [...lang, `${kette('a', 4)} = a⁴`] },
+    ],
+    merke: MERKSATZ_HOCHZAHL,
+    plakat: {
+      bilder: [{ bild: bild(4, vier) }],
+      schritte: [
+        { text: 'Schau, was in der Kette steht.', rechnung: kette(b, 4) },
+        { text: 'Zähle, wie oft es dort steht. Das ist die Hochzahl.', rechnung: `${kette(b, 4)} = ${pot(b, 4)}` },
+        { text: 'Zum Ausrechnen schreibst du die Kette wieder auf.', rechnung: `${pot(b, 4)} = ${kette(b, 4)} = ${w(4)}` },
+        { text: 'Mit einem Buchstaben geht es genauso.', rechnung: `${kette('a', 4)} = a⁴` },
+      ],
+      spaeter: [{ text: 'Steht eine Zahl davor, gehört die Hochzahl nur zum Buchstaben.', rechnung: '2a³ = 2 ⋅ a ⋅ a ⋅ a' }],
+      fehler: [
+        { nein: `${pot(b, 4)} als ${b} ⋅ 4 rechnen.`, ja: `${pot(b, 4)} ist eine Kette: ${kette(b, 4)} = ${w(4)}.` },
+        { nein: 'a³ und 3a verwechseln.', ja: 'a³ ist a ⋅ a ⋅ a, aber 3a ist a+a+a.' },
+      ],
+    },
+  }
+}
 /** Faktoren herausziehen: zwei gleich breite Rechtecke, zuerst die Breite, dann die Längen */
 function gemeinsameBreite(p: Paar): Theorie {
   const A = `${p.g * p.a}n`, B = String(p.g * p.b), a = teil(p.a, 0, 'n'), b = String(p.b), g = p.g, t = summe(p, 'n'), k = produkt(p, 'n'), ganz = teil(p.a, p.b, 'n')
@@ -1527,6 +1564,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Aus welchen Feldern besteht das Rechteck?', erarbeiten: 2, bauen: (s) => vierFelderGarten(s.felder!.garten!) },
     'schritt-4': { titel: 'Wie rechnest du 19\u00a0⋅\u00a021 im Kopf?', erarbeiten: 2, bauen: (s) => streifenUmlegen(s.felder!.garten!.p) },
     'schritt-3': { titel: 'Aus welchen Teilen besteht das Quadrat?', erarbeiten: 2, bauen: (s) => klammerImQuadrat(s.felder!.garten!.p) },
+  },
+  'm6-12-potenzen': {
+    'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },

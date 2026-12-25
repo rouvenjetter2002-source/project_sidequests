@@ -21,11 +21,14 @@ Stand: Lektion 1 «Folgen darstellen» ist mit allen vier Schritten gebaut (leic
 Jede weitere Lektion wird zuerst beschrieben und freigegeben. 7.2 und 7.3 aus der 3. Sek werden vorgezogen.
 Vor dem Aufteilen von Lernzielen (5.4, 6.2, 6.5, 7.2) der Lehrperson zeigen, was sich bei den Sidequests-Runden ändert.
 
-## 3. Sek (Vorschlag der KI, noch nicht besprochen)
-- Terme mit mehreren Variablen: Terme umformen (7.2), Bruchterme (7.4)
-- Begründen mit Termen: Teilbarkeit begründen (7.1), Aussagen widerlegen (4.1)
-- Potenzen in Termen: Folgen mit n² und n³ (7.3), Terme mit Potenzen (7.5)
-- Formeln: Formeln lesen und einsetzen (5.5), Formeln umstellen (7.6)
-- Anwendungen: Tarife und Preise vergleichen (3.4), Terme in Alltag und Technik (3.5)
+## 3. Sek (freigegeben am 25.12.2026)
+Leicht hat je Lektion 3 Schritte (ohne Schritt 4), mittel und schwer 4.
+1. Potenzen in Termen: Hochzahlen verstehen, Potenzen malnehmen, Potenz einer Potenz, Potenzen teilen
+2. Terme mit Brüchen
+3. Formeln umstellen
+4. Flächen und Körper
+5. Begründen mit Termen
+
+Stand: Lektion 1 ist beschrieben und freigegeben. Schritt 1 ist gebaut, die Schritte 2 bis 4 fehlen noch. Die Lektion ist für Kinder noch nicht sichtbar.
 
 Hinweis: Alle Titel in eigenen Worten (Copyright des Lehrmittels). Keine magischen Quadrate.

@@ -6,7 +6,7 @@ import { rechnungenStimmen } from './rechnungTest'
 import { termStimmt } from './termEingabe'
 import { termGleich } from './termPruefen'
 
-const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln']
+const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen']
 /* Neue Lektion? Hier eintragen, dann prüft der Test sie mit */
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const alle = (id: string, n: (typeof NIVEAUS)[number], platz: number) => lektionSchritte(id, n, 'klasse-t', 1, platz, 't', lektionSeedsFuerPlatz(id, n, 't', platz))
