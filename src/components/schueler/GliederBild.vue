@@ -7,6 +7,12 @@ import Bauplan from './Bauplan.vue'
 
 const p = defineProps<{ bild: Extract<ErkBild, { art: 'glieder' }>; fertig: boolean }>()
 const stand = computed(() => (p.fertig ? p.bild.nach : p.bild.vor))
+/** Bogen vom Attribut zum Nomen: Jeder der beiden Teile zeichnet seine Hälfte */
+const mitBogen = computed(() => !!(p.bild.vor.bogen || p.bild.nach.bogen))
+function halb(nr: number) {
+  const s = stand.value, platz = (x: number) => s.folge.indexOf(x)
+  return (s.bogen ?? []).filter((b) => b.includes(nr)).map((b) => { const anderer = b[0] === nr ? b[1] : b[0]; return { seite: platz(anderer) > platz(nr) ? 'rechts' : 'links', spaet: b[1] === nr, key: b[0] } })
+}
 const reihe = computed(() => {
   const s = stand.value, sicht = s.folge.slice(0, s.bis ?? s.folge.length)
   const erst = s.folge.indexOf(p.bild.verb[0]), letzt = s.folge.indexOf(p.bild.verb.at(-1)!)
@@ -20,9 +26,9 @@ const reihe = computed(() => {
 <template>
   <div class="gb__alles">
     <Bauplan v-if="bild.plan" :plan="bild.plan" />
-    <TransitionGroup tag="p" name="gb" class="gb" :class="{ 'gb--namen': bild.platz }">
+    <TransitionGroup tag="p" name="gb" class="gb" :class="{ 'gb--namen': bild.platz, 'gb--bogen': mitBogen }">
       <b v-if="stand.fragewort" key="fragewort" class="gb__teil gb__frage">{{ stand.fragewort }}</b>
-      <span v-for="x in reihe" :key="x.nr" class="gb__teil" :class="{ 'gb__teil--verb': x.verb, 'gb__teil--rahmen': x.rahmen, [`gb__teil--name gb__teil--art${x.name}`]: x.name, 'gb__teil--klammer': x.klammer }" :style="{ '--nr': x.i }"><span>{{ x.t }}{{ x.ende }}</span><i v-if="bild.platz" class="gb__platz" aria-hidden="true">{{ bild.platz[x.nr] }}</i><small>{{ x.zahl }}</small></span>
+      <span v-for="x in reihe" :key="x.nr" class="gb__teil" :class="{ 'gb__teil--verb': x.verb, 'gb__teil--rahmen': x.rahmen, [`gb__teil--name gb__teil--art${x.name}`]: x.name, 'gb__teil--klammer': x.klammer }" :style="{ '--nr': x.i }"><span>{{ x.t }}{{ x.ende }}</span><i v-if="bild.platz" class="gb__platz" aria-hidden="true">{{ bild.platz[x.nr] }}</i><i v-for="h in halb(x.nr)" :key="h.key" class="gb__halb" :class="[`gb__halb--${h.seite}`, { 'gb__halb--spaet': h.spaet }]" aria-hidden="true" /><small>{{ x.zahl }}</small></span>
       <span v-if="stand.bis" key="rest" class="gb__teil">…</span>
     </TransitionGroup>
   </div>
@@ -46,6 +52,7 @@ const reihe = computed(() => {
 .gb__teil--art23 { --farbe-art: var(--glied-dativobjekt); }
 .gb__teil--art24 { --farbe-art: var(--glied-adverbiale); }
 .gb__teil--art25 { --farbe-art: var(--glied-praepositionalobjekt); }
+.gb__teil--art26 { --farbe-art: var(--glied-attribut); }
 .gb__teil--name { color: var(--aufg-knopf-text); background: var(--farbe-art); font-weight: var(--gewicht-fett); }
 .gb__teil--name small { left: 50%; right: auto; transform: translateX(-50%); color: var(--farbe-art); white-space: nowrap; }
 /* Die Linie wächst vom ersten zum zweiten Verbteil, Stück für Stück */
@@ -55,5 +62,14 @@ const reihe = computed(() => {
 .gb-enter-active { transition: opacity 0.4s ease 0.4s; }
 .gb-leave-active { position: absolute; transition: opacity 0.2s ease; }
 .gb-enter-from, .gb-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .gb__teil, .gb__teil::after, .gb-move { transition: none; } }
+/* Der Bogen steht über den Wörtern und wächst vom Attribut zum Nomen */
+.gb--bogen { row-gap: 2.2em; padding-top: 16px; }
+.gb__halb { position: absolute; top: -13px; height: 9px; border-top: 3px solid var(--glied-attribut); animation: gb-wachs 0.35s linear 0.3s both; }
+.gb__halb--rechts { left: 50%; right: -6px; border-left: 3px solid var(--glied-attribut); border-top-left-radius: 9px; transform-origin: left; }
+.gb__halb--links { left: -6px; right: 50%; border-right: 3px solid var(--glied-attribut); border-top-right-radius: 9px; transform-origin: right; }
+.gb__halb--spaet { animation-delay: 0.65s; }
+.gb__halb--spaet.gb__halb--rechts { transform-origin: right; }
+.gb__halb--spaet.gb__halb--links { transform-origin: left; }
+@keyframes gb-wachs { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .gb__halb { animation: none; } .gb__teil, .gb__teil::after, .gb-move { transition: none; } }
 </style>

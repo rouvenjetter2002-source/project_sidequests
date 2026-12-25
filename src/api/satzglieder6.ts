@@ -15,26 +15,26 @@ const PRAED = 20, SUBJ = 21, AKK = 22, DAT = 23, ADV = 24, PRO = 25
 const ALLE: Farbe[] = [PRAED, SUBJ, AKK, DAT, ADV, PRO]
 const name = (f: number) => WORTFARBEN[f]
 /** Auf schmalen Knöpfen trennt das Handy hier, sonst sieht man das Zeichen nicht */
-const trennbar = (f: number) => name(f).replace('Präpositionalobjekt', 'Präpositional\u00adobjekt')
-const dasIst = (f: Farbe) => `${f >= ADV ? 'ein' : 'das'} ${name(f)}`
+export const trennbar = (f: number) => name(f).replace('Präpositionalobjekt', 'Präpositional\u00adobjekt')
+export const dasIst = (f: Farbe) => `${f >= ADV ? 'ein' : 'das'} ${name(f)}`
 const ADV_FRAGE = { z: 'Wann', l: 'Wie lange', o: 'Wo', h: 'Wohin', a: 'Wie', g: 'Warum' }
 
-const farbe = (s: Satz, nr: number): Farbe => (s.verb.includes(nr) ? PRAED : nr === s.subjekt ? SUBJ : nr === s.akk ? AKK : nr === s.dat ? DAT : nr === s.pro ? PRO : ADV)
+export const farbe = (s: Satz, nr: number): Farbe => (s.verb.includes(nr) ? PRAED : nr === s.subjekt ? SUBJ : nr === s.akk ? AKK : nr === s.dat ? DAT : nr === s.pro ? PRO : ADV)
 const farben = (s: Satz) => s.teile.map((_, i) => farbe(s, i))
 const nummern = (s: Satz) => s.teile.map((_, i) => i)
-const wortZu = (s: Satz, nr: number) => { const f = farbe(s, nr); return f === ADV ? ADV_FRAGE[s.adv[nr]!] : f === PRO ? proWort(s.teile[nr], s.proArt!) : f === AKK ? 'Wen oder was' : f === DAT ? 'Wem' : 'Wer oder was' }
+export const wortZu = (s: Satz, nr: number) => { const f = farbe(s, nr); return f === ADV ? ADV_FRAGE[s.adv[nr]!] : f === PRO ? proWort(s.teile[nr], s.proArt!) : f === AKK ? 'Wen oder was' : f === DAT ? 'Wem' : 'Wer oder was' }
 /** Platz in der Frage: So klingt es natürlich («Wo zeigt der Förster der Klasse einen Hasen?») */
 const rang = (s: Satz, i: number) => { const f = farbe(s, i); return f === DAT ? 0 : f === ADV ? (s.adv[i] === 'h' ? 3 : 1) : f === AKK ? 2 : 4 }
 /** Reihenfolge der Teile in der Frage: Prädikat, Subjekt, der Rest, zweiter Verbteil */
 const frageFolge = (s: Satz, nr: number) => [s.verb[0], ...(nr === s.subjekt ? [] : [s.subjekt]), ...s.glieder.filter((i) => i !== s.subjekt && i !== nr).sort((a, b) => rang(s, a) - rang(s, b)), ...s.verb.slice(1)]
 /** kurz: nur mit Prädikat und Subjekt */
-const frage = (s: Satz, nr: number, wort = wortZu(s, nr), kurz = false) => {
+export const frage = (s: Satz, nr: number, wort = wortZu(s, nr), kurz = false) => {
   const v = s.teile[s.verb[0]], ohne = v.replace(/ sich$/, ''), rest = frageFolge(s, nr).slice(1).filter((i) => !kurz || i === s.subjekt || s.verb.includes(i)).map((i) => s.teile[i])
   return `${wort} ${[ohne, ...(ohne === v ? [] : ['sich']), ...rest].join(' ')}?`
 }
 const PRAED_TIPP = 'Das Prädikat sagt, was jemand tut oder was passiert. Sagt «■» das?'
 /** Tipp pro Farbe oder Name. ■ ist der Satzteil, den das Kind so genannt hat */
-function tippsZu(s: Satz): Record<number, string> {
+export function tippsZu(s: Satz): Record<number, string> {
   const objekt = (wort: string) => frage(s, -1, wort, true)
   return {
     [PRAED]: PRAED_TIPP, [SUBJ]: `Frage «${frage(s, s.subjekt, 'Wer oder was', true)}» Passt «■» als Antwort?`, [AKK]: `Frage «${objekt('Wen oder was')}» Passt «■» als Antwort?`, [DAT]: `Frage «${objekt('Wem')}» Passt «■» als Antwort?`,
