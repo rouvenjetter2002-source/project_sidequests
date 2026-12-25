@@ -27,7 +27,7 @@ import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
 import { probeSatz } from '../api/rueckTerm'
 import { bereinigeFormelFeld, formelStimmt } from '../api/formelUmstellen'
-import { bereinigeZaehlerFeld, bruchTermStatus } from '../api/bruchTerm'
+import { alsBruchText, bereinigeNennerFeld, bereinigeZaehlerFeld, bruchTermStatus } from '../api/bruchTerm'
 import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
@@ -760,7 +760,7 @@ const artStandNr = ref(0)
 /** Nur Ziffern, höchstens 2 Stellen */
 function nurZiffern(e: Event, welche: 'z' | 'n') {
   const el = e.target as HTMLInputElement
-  const t = el.value.replace(/\D/g, '').slice(0, 2)
+  const t = bereinigeNennerFeld(el.value, nennerMitBuchstabe.value).slice(0, nennerMitBuchstabe.value ? 6 : 2)
   el.value = t
   if (welche === 'z') {
     eingabeZaehler.value = t
@@ -922,15 +922,17 @@ function teileFertig(ok: boolean, hinweise: number, zweiter: boolean) {
 
 /** Aufgaben mit Bruch aus Buchstaben (Lernziel 7.4): Eingabe mit Zähler und Nenner */
 function bruchTerm(): boolean {
-  return !!aufgabe.value?.vorlage?.startsWith('bruch-term-') && !!aufgabe.value.zahl?.term
+  return /^bruch-(term|nenner)-/.test(aufgabe.value?.vorlage ?? '') && !!aufgabe.value?.zahl?.term
 }
+/** Hier darf im Nenner ein Buchstabe stehen: «5/(2n)» */
+const nennerMitBuchstabe = computed(() => !!aufgabe.value?.vorlage?.startsWith('bruch-nenner-'))
 function bruchTippen(e: Event, teil: 'z' | 'n') {
   const el = e.target as HTMLInputElement
   const t = teil === 'z' ? bereinigeZaehlerFeld(el.value) : el.value.replace(/\D/g, '').slice(0, 2)
   el.value = t
   if (teil === 'z') bruchZ.value = t
   else bruchN.value = t
-  eingabeZahl.value = bruchZ.value !== '' && bruchN.value !== '' ? `${bruchZ.value}/${bruchN.value}` : ''
+  eingabeZahl.value = alsBruchText(bruchZ.value, bruchN.value)
   feldZahl.value = ''
 }
 
@@ -1980,7 +1982,7 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
           </label>
           <span class="bruchfeld__strich" aria-hidden="true" />
           <label class="bruchfeld__zeile">
-            <input class="feld feld--bt" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="bruchN" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="bruchTippen($event, 'n')" />
+            <input class="feld feld--bt" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" :inputmode="nennerMitBuchstabe ? 'text' : 'numeric'" :pattern="nennerMitBuchstabe ? undefined : '[0-9]*'" :maxlength="nennerMitBuchstabe ? 6 : 2" autocomplete="off" autocapitalize="off" spellcheck="false" :value="bruchN" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="bruchTippen($event, 'n')" />
           </label>
         </div>
         <label v-else class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung, 'zahlfeld--lang': aufgabe.zahl.term && maxTermLaenge > 14 }">

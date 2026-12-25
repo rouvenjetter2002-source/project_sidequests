@@ -3,6 +3,8 @@
    Beim Band stehen die Längen immer als richtiger Bruch da (TermText). «greifbar»: Das Kind färbt Stücke selbst, auch mit Drüberwischen. */
 import { computed } from 'vue'
 import type { BandBilder } from '../../api/lernenSek3L2'
+import NennerBild from './NennerBild.vue'
+import SummenBild from './SummenBild.vue'
 import TermText from './TermText.vue'
 
 const props = defineProps<{ bild: BandBilder; still?: boolean; greifbar?: boolean }>()
@@ -25,7 +27,9 @@ function wisch(e: PointerEvent) { if (malen === null) return; const k = document
 </script>
 
 <template>
-  <div v-if="bild.art === 'terme'" class="bb"><b v-for="z in bild.zeilen" :key="z" class="bb__term"><TermText :text="z" /></b></div>
+  <SummenBild v-if="bild.art === 'paar' || bild.art === 'flasche'" :bild="bild" :still="still" />
+  <NennerBild v-else-if="bild.art === 'franken' || bild.art === 'strahl' || bild.art === 'streichen'" :bild="bild" :still="still" />
+  <div v-else-if="bild.art === 'terme'" class="bb"><b v-for="z in bild.zeilen" :key="z" class="bb__term"><TermText :text="z" /></b></div>
   <div v-else-if="bild.art === 'schritte'" class="bb">
     <b class="bb__titel"><TermText :text="bild.titel" /></b>
     <div class="bb__schritte" :class="{ 'bb__schritte--lang': bild.werte.length > 3 }">

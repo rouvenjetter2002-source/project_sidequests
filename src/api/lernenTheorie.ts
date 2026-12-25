@@ -18,6 +18,8 @@ import { ketten, MERKSATZ_MAL } from './lernenSek3L1Mal'
 import { klammer as packTerm, MERKSATZ_HOCH, packBild } from './lernenSek3L1Hoch'
 import { bruch, merksatzTeilen, teilText, type BruchBild } from './lernenSek3L1Teilen'
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
+import { ergebnis, MERKSATZ_ZUSAMMEN, nennerVon, paarBild, summeText, teilText as bruchTeil, zaehlerVon, type PaarBild, type Summe } from './lernenSek3L2Zusammen'
+import { MERKSATZ_NENNER, type FrankenBild } from './lernenSek3L2Nenner'
 import { bruchText, bruchWert, MERKSATZ_EINSETZEN, rechenweg, type BandBild, type BruchStation, type BruchTerm } from './lernenSek3L2'
 import { gekuerzt, groesste, klebeBild, kText, MERKSATZ_KUERZEN } from './lernenSek3L2Kuerzen'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
@@ -70,7 +72,7 @@ export type TheorieBild =
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
   /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
-  | NachrichtBild | BandBild | KettenBild | KettenPaarBild | BruchBild
+  | NachrichtBild | BandBild | PaarBild | FrankenBild | KettenBild | KettenPaarBild | BruchBild
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -1258,6 +1260,73 @@ function bandKleben({ a, d, summe: q }: NonNullable<BruchStation['kuerzen']>): T
     },
   }
 }
+/** Zwei gleich lange Bänder, verschieden geschnitten: Aus n/2 + n/4 wird 2n/4 + n/4 = 3n/4 */
+function baenderZusammen({ d, e, fremd }: NonNullable<BruchStation['zusammen']>): Theorie {
+  const s: Summe = { b: 'n', teile: [{ c: 1, d }, { c: 1, d: e }] }, m = e / d, z = m + 1, n = 2 * e, bild = (mehr: Partial<PaarBild> = {}): PaarBild => paarBild(s, mehr)
+  const summe = summeText(s), gleich = `${kn(m)}/${e} + n/${e}`, ganz = ergebnis(s), fertig = bild({ k: e, zusammen: ganz }), neu = `n/${d} = ${kn(m)}/${e}`
+  const f: Summe | null = fremd ? { b: 'n', teile: fremd.map((x) => ({ c: 1, d: x })) } : null, N = f ? nennerVon(f) : 0, fz = f ? zaehlerVon(f) : 0
+  const fText = f ? summeText(f) : '', fGleich = f && fremd ? fremd.map((x) => `${kn(N / x)}/${N}`).join(' + ') : ''
+  return {
+    bildText: 'Zwei gleich lange Bänder, die verschieden geschnitten sind. Von jedem ist ein Stück gefärbt.',
+    schritte: [
+      { text: `Diese zwei Bänder sind beide n Zentimeter lang. Vom ersten ist n/${d} gefärbt, vom zweiten n/${e}.`, bild: bild() },
+      { text: 'Die gefärbten Stücke sind verschieden gross. So kann man sie nicht zusammenzählen.', bild: bild(), tafel: [`${summe} = ?`] },
+      { text: `Schneide auch das erste Band in ${e} Stücke. Dann sind alle Stücke gleich gross.`, bild: bild(), tafel: [`${summe} = ?`], frage: zahl('Vom ersten Band sind dann ', m, ' Stücke gefärbt.', `Aus ${d} Stücken werden ${e}. Wie viele kleine Stücke gibt also ein grosses?`, `Ja, ${neu}.`), geloest: { bild: bild({ k: e }), tafel: [neu] } },
+      { text: 'Jetzt kannst du zusammenzählen.', bild: bild({ k: e }), tafel: [neu], frage: zahl('Zusammen sind es ', z, ' Stücke.', 'Zähle die gefärbten Stücke von beiden Bändern.', `Genau, ${m} + 1 = ${z}.`), geloest: { bild: fertig, tafel: [neu, `${gleich} = ${ganz}`] } },
+      { text: `Der Nenner sagt, wie gross die Stücke sind. Darum bleibt er ${e}. Nur die Zähler zählst du zusammen.`, bild: fertig, tafel: [`${summe} = ${gleich}`, `${gleich} = ${ganz}`] },
+      { text: `Prüfe es mit einer Zahl nach, zum Beispiel für n = ${n}. Beide Wege geben ${(z * n) / e}.`, bild: fertig, tafel: [`${n} : ${d} + ${n} : ${e} = ${n / d} + ${n / e} = ${(z * n) / e}`, `${z} ⋅ ${n} : ${e} = ${(z * n) / e}`] },
+      ...(f && fremd ? [
+        { text: `Bei ${fText} passt kein Nenner in den anderen. Suche eine Zahl, die in beiden Reihen steht.`, bild: paarBild(f), tafel: fremd.map((x) => `${x}er-Reihe: ${[1, 2, 3, 4, 5].map((i) => i * x).join(', ')}`), frage: zahl('Die erste gemeinsame Zahl ist ', N, '.', 'Lies beide Reihen von vorne. Welche Zahl kommt zuerst in beiden vor?', `Ja, ${N} steht in beiden Reihen.`), geloest: { bild: paarBild(f, { k: N }) } },
+        { text: `Schneide beide Bänder in ${N} Stücke. Jetzt sind alle Stücke gleich gross, und du zählst wieder nur die Zähler zusammen.`, bild: paarBild(f, { k: N, zusammen: ergebnis(f) }), tafel: [`${fText} = ${fGleich}`, `${fGleich} = ${bruchTeil('n', fz, N)}`] },
+      ] : []),
+    ],
+    merke: MERKSATZ_ZUSAMMEN,
+    plakat: {
+      bilder: [{ bild: fertig }],
+      schritte: [
+        { text: 'Suche einen Nenner, der für beide Brüche passt.', rechnung: `${e} passt für ${d} und ${e}` },
+        { text: 'Schreibe die Brüche mit diesem Nenner.', rechnung: neu },
+        { text: 'Zähle die Zähler zusammen. Der Nenner bleibt.', rechnung: `${gleich} = ${ganz}` },
+        ...(f && fremd ? [{ text: 'Passt kein Nenner in den anderen, nimmst du die erste gemeinsame Zahl der Reihen.', rechnung: `${fText} = ${fGleich}` }] : []),
+      ],
+      fehler: [
+        { nein: `${summe} = 2n/${d + e} schreiben.`, ja: `Die Nenner werden nie zusammengezählt. Schneide zuerst gleich gross: ${ganz}.` },
+        { nein: `Bei n/${d} nur den Nenner ändern: n/${e}.`, ja: `Auch der Zähler ändert sich: ${neu}.` },
+      ],
+    },
+  }
+}
+/** Franken auf Kinder verteilen: 12/n. Kein Kind da: Durch 0 kann man nicht teilen */
+function frankenTeilen({ geld: g, wenig, viel, weg, k }: NonNullable<BruchStation['franken']>): Theorie {
+  const bild = (kinder: number, text?: string): FrankenBild => ({ art: 'franken', geld: g, kinder, ...(text ? { text } : {}) }), T = `${g}/n`, minus = `${g}/(n−${weg})`, gruppen = `${g}/(${k}n)`, r = g / k, kurz = `${r}/n`
+  const eins = `${g} : ${wenig} = ${g / wenig}`, zwei = `${g} : ${viel} = ${g / viel}`
+  return {
+    bildText: 'Franken, die gleichmässig auf Kinder verteilt werden',
+    schritte: [
+      { text: `n Kinder teilen sich ${g} Franken. Jedes bekommt gleich viel, nämlich ${T} Franken. Hier steht der Buchstabe im Nenner.`, bild: bild(0, T) },
+      { text: `Jetzt sind es ${wenig} Kinder. Für n setzt du also ${wenig} ein.`, bild: bild(0, T), frage: zahl('Jedes Kind bekommt ', g / wenig, ' Franken.', `Verteile ${g} Franken auf ${wenig} Kinder. Teile.`, `Ja, ${eins}.`), geloest: { bild: bild(wenig, T), tafel: [eins] } },
+      { text: `Nun kommen noch mehr Kinder dazu. Es sind ${viel}.`, bild: bild(wenig, T), tafel: [eins], frage: zahl('Jedes Kind bekommt ', g / viel, ' Franken.', `Verteile ${g} Franken auf ${viel} Kinder. Teile.`, `Ja, ${zwei}. Je grösser der Nenner, desto weniger bekommt jedes.`), geloest: { bild: bild(viel, T), tafel: [eins, zwei] } },
+      { text: 'Ist kein Kind da, kann man nichts verteilen. Durch 0 kann man nicht teilen. Darum darf n hier nicht 0 sein.', bild: { ...bild(0, T), niemand: true }, tafel: [`${g} : 0 geht nicht`] },
+      { text: `Wollen ${weg} Kinder kein Geld, teilen nur noch n−${weg} Kinder. Jedes bekommt ${minus} Franken. Für n = ${weg} ist der Nenner 0. Diese Zahl ist hier verboten.`, bild: { ...bild(0, minus), niemand: true }, tafel: [`${weg} − ${weg} = 0`, `n = ${weg} ist verboten`] },
+      { text: `Jetzt sind es ${k} Gruppen mit je n Kindern, zusammen ${k}n Kinder. Jedes Kind bekommt ${gruppen} Franken.`, bild: bild(0, gruppen), frage: zahl('Zuerst bekommt jede Gruppe ', r, ' Franken.', `Verteile ${g} Franken auf ${k} Gruppen.`, `Ja, ${g} : ${k} = ${r}.`), geloest: { bild: bild(k, gruppen), tafel: [`${g} : ${k} = ${r}`] } },
+      { text: `In jeder Gruppe teilen sich n Kinder diese ${r} Franken, jedes bekommt also ${kurz}. Beim Kürzen teilst du ${g} und ${k} durch ${k}.`, bild: bild(k, `${gruppen} = ${kurz}`), tafel: [`${g} : ${k} = ${r}`, `${k} : ${k} = 1`] },
+    ],
+    merke: MERKSATZ_NENNER,
+    plakat: {
+      bilder: [{ bild: bild(wenig, T) }],
+      schritte: [
+        { text: 'Setze die Zahl in den Nenner ein und teile.', rechnung: `${T} für n = ${wenig}: ${g / wenig}` },
+        { text: 'Der Nenner darf nie 0 werden. Suche diese verbotene Zahl.', rechnung: `${minus}: n = ${weg} ist verboten` },
+        { text: 'Beim Kürzen teilst du Zähler und Nenner durch dieselbe Zahl.', rechnung: `${gruppen} = ${kurz}` },
+        { text: 'Steht der Buchstabe in Zähler und Nenner, streichst du immer ein Paar.', rechnung: '8a/(12a²) = 2/(3a)' },
+      ],
+      fehler: [
+        { nein: `${gruppen} = ${kn(r)} schreiben.`, ja: `Der Buchstabe steht im Nenner und bleibt dort: ${kurz}.` },
+        { nein: `Bei ${minus} ist die 0 verboten.`, ja: `Der Nenner muss 0 werden. Das passiert für n = ${weg}.` },
+      ],
+    },
+  }
+}
 /** Hochzahlen verstehen: In jeder Runde schickt jedes Kind die Nachricht an b neue Kinder */
 function nachrichtWeiter(wer: string, b: number): Theorie {
   const w = (e: number) => b ** e, zeile = (e: number) => `Runde ${e}: ${kette(b, e)} = ${w(e)}`, bild = (runden: number, zahlen: Record<number, number | '?'>, hell?: number) => nachricht(wer, b, runden, { platz: 4, zahlen, hell })
@@ -1737,6 +1806,8 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-13-brueche': {
     'schritt-1': { titel: 'Wie lang sind die gefärbten Stücke?', erarbeiten: 2, bauen: (s) => bandStuecke(s.bruch!.band!) },
     'schritt-2': { titel: 'Warum darf man kürzen?', erarbeiten: 2, bauen: (s) => bandKleben(s.bruch!.kuerzen!) },
+    'schritt-3': { titel: 'Wie viel ist das zusammen?', erarbeiten: 2, bauen: (s) => baenderZusammen(s.bruch!.zusammen!) },
+    'schritt-4': { titel: 'Was passiert, wenn mehr Kinder teilen?', erarbeiten: 2, bauen: (s) => frankenTeilen(s.bruch!.franken!) },
   },
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },

@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { dunklesBild } from '../../api/dunkelBild'
 import type { HeftBild, HeftStreifen } from '../../api/erklaerungHeft'
 import BruchText from './BruchText.vue'
+import NennerBild from './NennerBild.vue'
 import KuerzFeld from './KuerzFeld.vue'
 import VierFeld from './VierFeld.vue'
 import WinkelBild from './WinkelBild.vue'
@@ -80,6 +81,7 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
   <div class="hb">
     <WinkelBild v-if="bild.winkel" :figur="bild.winkel" :fertig="fertig" class="hb-winkel" />
     <KuerzFeld v-if="bild.bruch" :bild="fertig ? { ...bild.bruch, ...bild.bruch.dann } : bild.bruch" />
+    <NennerBild v-if="bild.nenner" class="hb-nenner" :bild="fertig ? bild.nennerDann ?? bild.nenner : bild.nenner" />
     <VierFeld v-if="bild.felder" class="hb-felder" :bild="bild.felder" :dann="bild.felder.dann" :fertig="fertig" />
     <img v-if="svgBild" class="hb-svg" :src="svgBild" :alt="bild.alt ?? ''" />
 
@@ -198,6 +200,8 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 .hb-spalte:first-child { border-left-width: 2px; border-radius: 10px 0 0 10px; }
 .hb-spalte:last-child { border-radius: 0 10px 10px 0; }
 .hb-oben { padding: 4px 0; font-size: 15px; color: var(--aufg-text-klein); border-bottom: 2px solid var(--aufg-chip-rand); }
+/* Etwas kleiner als in der Lektion, damit «Weiter» ohne Schieben sichtbar bleibt */
+.hb-nenner { --kr-mass: 0.75; }
 .hb-unten { min-height: 1.5em; padding: 6px 0; font-size: 18px; font-weight: 700; color: var(--aufg-frage-text); }
 .hb-spalte--jetzt { background: var(--aufg-zweit-flaeche); box-shadow: inset 0 0 0 2px var(--aufg-gold-1); }
 .hb-spalte--gut { box-shadow: inset 0 0 0 2px var(--aufg-richtig); }

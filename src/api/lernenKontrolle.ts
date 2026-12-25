@@ -33,6 +33,8 @@ export const ICH_KANN: Record<string, string> = {
   'tv-7-5-hochzahl': 'Ich kann eine Potenz als Kette schreiben und ausrechnen.',
   'tv-7-4-einsetzen': 'Ich kann in einen Term mit Bruchstrich eine Zahl einsetzen und ihn ausrechnen.',
   'tv-7-4-kuerzen': 'Ich kann einen Bruch mit Buchstaben so weit wie möglich kürzen.',
+  'tv-7-4-zusammen': 'Ich kann Brüche mit Buchstaben auf denselben Nenner bringen und zusammenfassen.',
+  'tv-7-4-nenner': 'Ich kann mit einem Buchstaben im Nenner rechnen und weiss, welche Zahl verboten ist.',
   'tv-7-5-mal': 'Ich kann Potenzen mit demselben Buchstaben malnehmen.',
   'tv-7-5-hoch': 'Ich kann eine Potenz in der Klammer, zum Beispiel (a²)³, als eine Potenz schreiben.',
   'tv-7-5-teilen': 'Ich kann Potenzen mit demselben Buchstaben teilen und mit einer Zahl prüfen, ob es stimmt.',

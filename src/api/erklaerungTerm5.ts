@@ -6,6 +6,7 @@ import { tausenderImText } from './zahlAnzeige'
 import { ggt, heft, kgv, type HeftBild } from './erklaerungHeft'
 import { bruch, type BruchBild } from './lernenSek3L1Teilen'
 import { pot } from './lernenSek3L1'
+import { gestrichen, nennerRechnung, nWeg, strahlBild, streichBild, teilerVon, vText, type NTerm, type VerbotTerm } from './lernenSek3L2Nenner'
 import { kgvKarte } from './erklaerungBruch2'
 import { B, L, abstand, ohneDoppelte, einsetzWeg, ende, fasseKarte, gruppenKarten, idZahlen, istFertig, klammerKarte, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, wertKarte, z, zusammenKarten, type Weg } from './erklaerungTermBasis'
 import { bausteine, buchstaben, fasseZusammen, hoch, schreibeTerm, wertVon, type Werte } from './termRechner'
@@ -667,10 +668,10 @@ const kuerzen: Weg = (a) => {
   const m = /\((\d*)([a-z])([+−])(\d+)\)\/(\d+)/.exec(a.frage)
   if (m) {
     const [k, v, c, n] = [Number(m[1] || 1), m[2], Number(m[4]), Number(m[5])], g = ggt(ggt(k, c), n)
-    return [z('Womit kürzen?', `Welches ist die grösste Zahl, die ${und([k, c, n].filter((x, i, l) => l.indexOf(x) === i).map(String))} teilt?`, 'Zahl:', g, 'Alle Zahlen, oben und unten, müssen ohne Rest aufgehen.', `Alle lassen sich durch ${g} teilen.`, L(m[0])), teilenKarte('Oben, der erste Teil', k, g), teilenKarte('Oben, der zweite Teil', c, g), teilenKarte('Unten', n, g), ende(a, `Oben kommen beide Teile in die Klammer, unten der neue Nenner. ${v} bleibt stehen.`, L(m[0]), `${m[0]} = ${richtigText(a)}`)]
+    return [z('Womit kürzen?', `Welches ist die grösste Zahl, die ${und([k, c, n].filter((x, i, l) => l.indexOf(x) === i).map(String))} teilt?`, 'Zahl:', g, 'Alle Zahlen in Zähler und Nenner müssen ohne Rest aufgehen.', `Alle lassen sich durch ${g} teilen.`, L(m[0])), teilenKarte('Zähler, der erste Teil', k, g), teilenKarte('Zähler, der zweite Teil', c, g), teilenKarte('Der Nenner', n, g), ende(a, `Oben kommen beide Teile in die Klammer, unten der neue Nenner. ${v} bleibt stehen.`, L(m[0]), `${m[0]} = ${richtigText(a)}`)]
   }
   const [f] = bruchTerme(a.frage), g = ggt(f.k, f.n)
-  return [z('Womit kürzen?', `Welches ist die grösste Zahl, die ${f.k} und ${f.n} teilt?`, 'Zahl:', g, 'Es muss oben und unten ohne Rest aufgehen.', `${f.k} : ${g} = ${f.k / g} und ${f.n} : ${g} = ${f.n / g}`, L(f.t)), teilenKarte('Oben', f.k, g), teilenKarte('Unten', f.n, g), ende(a, `Oben und unten sind geteilt. Der Buchstabe ${f.v} bleibt oben stehen.${f.k / g === 1 ? ` Statt 1${f.v} schreibt man ${f.v}.` : ''}`, L(f.t), `${f.t} = ${f.n / g === 1 ? `${f.k / g === 1 ? '' : f.k / g}${f.v}` : bt(f.k / g, f.v, f.n / g)}`)]
+  return [z('Womit kürzen?', `Welches ist die grösste Zahl, die ${f.k} und ${f.n} teilt?`, 'Zahl:', g, 'Die Zahl muss bei Zähler und Nenner ohne Rest aufgehen.', `${f.k} : ${g} = ${f.k / g} und ${f.n} : ${g} = ${f.n / g}`, L(f.t)), teilenKarte('Der Zähler', f.k, g), teilenKarte('Der Nenner', f.n, g), ende(a, `Oben und unten sind geteilt. Der Buchstabe ${f.v} bleibt oben stehen.${f.k / g === 1 ? ` Statt 1${f.v} schreibt man ${f.v}.` : ''}`, L(f.t), `${f.t} = ${f.n / g === 1 ? `${f.k / g === 1 ? '' : f.k / g}${f.v}` : bt(f.k / g, f.v, f.n / g)}`)]
 }
 /** «Mia sagt: n/2 + n/3 = 2n/5. Stimmt das?» */
 const bruchSagt: Weg = (a) => {
@@ -696,12 +697,55 @@ const bruchEinsetzen: Weg = (a) => {
 }
 const bruchAlltag: Weg = (a) => {
   const f = bruchTerme(a.frage), v = f[0].v
-  if (/Welcher Term/.test(a.frage)) return [w('Was bedeutet der Bruch?', `Das Ganze ist ${v}. Was bedeutet ${f[0].t}?`, [`das Ganze in ${f[0].n} gleiche Teile geteilt, davon 1 Teil`, `das Ganze minus ${f[0].n}`, `${f[0].n}-mal das Ganze`], 'Der Bruchstrich heisst geteilt.', `${v} geteilt durch ${f[0].n}`), w('Zusammen', 'Gefragt ist, wie viel beide zusammen bekommen. Welches Zeichen brauchst du?', ['plus', 'minus', 'mal'], 'Zusammen heisst: beide Teile zählen.', 'Zusammen: plus', L(`${f[0].t}  und  ${f[1].t}`)), ende(a, 'Schreibe beide Teile auf, mit deinem Zeichen dazwischen. Nenner darf man nicht einfach zusammenzählen.', null, `Zusammen: ${f[0].t} + ${f[1].t}`)]
+  if (/Welcher Term/.test(a.frage)) return [w('Was bedeutet der Bruch?', `Das Ganze ist ${v}. Was bedeutet ${f[0].t}?`, [`das Ganze in ${f[0].n} gleiche Teile geteilt, davon 1 Teil`, `das Ganze minus ${f[0].n}`, `${f[0].n}-mal das Ganze`], 'Der Bruchstrich heisst geteilt.', `${v} geteilt durch ${f[0].n}`), w('Zusammen', 'Gefragt ist, wie viel es zusammen ist. Welches Zeichen brauchst du?', ['plus', 'minus', 'mal'], 'Zusammen heisst: beide Teile zählen.', 'Zusammen: plus', L(`${f[0].t}  und  ${f[1].t}`)), ende(a, 'Schreibe beide Teile auf, mit deinem Zeichen dazwischen. Nenner darf man nicht einfach zusammenzählen.', null, `Zusammen: ${f[0].t} + ${f[1].t}`)]
   if (!/übrig/.test(a.frage)) return bruchWeg(a, f.slice(0, 2), false)
   const N = kgv(f[0].n, f[1].n), [x, y] = f.map((b) => N / b.n), r = N - x - y, g = ggt(r, N)
   return [...nenner(f.slice(0, 2)), ...erweitern(f.slice(0, 2), N, 'Teil'),
     z('Was bleibt?', `Das Ganze ist ${bt(N, v, N)}. Weg kommen ${bt(x, v, N)} und ${bt(y, v, N)}. Wie viele ${v} bleiben oben?`, `Anzahl ${v}:`, r, `Rechne ${N} minus ${x} minus ${y}.`, `${N} − ${x} − ${y} = ${r}`, L([`${bt(N, v, N)} − ${bt(x, v, N)} − ${bt(y, v, N)} = ?${v}/${N}`, `${bt(N, v, N)} − ${bt(x, v, N)} − ${bt(y, v, N)} = ${bt(r, v, N)}`])),
     ende(a, g > 1 ? `Kürze ${bt(r, v, N)}, so weit es geht.` : `Schreibe dein Ergebnis als Bruch mit dem Nenner ${N}.${r === 1 ? ` Statt 1${v} schreibt man ${v}.` : ''}`, null, g > 1 ? `${bt(r, v, N)}, gekürzt mit ${g}: ${bt(r / g, v, N / g)}` : `Übrig: ${bt(r, v, N)}`)]
+}
+
+/* ═══════ Buchstabe im Nenner ═══════ */
+/** Einsetzen: Franken verteilen. Kürzen: gleiche Karten streichen. Verbotene Zahl: Wann wird der Nenner 0? */
+const nennerEinsetzen: Weg = (a) => {
+  const n = idZahlen(a), s = a.schwierigkeit, v = teileDerId(a)[2], T = /(\d+\/(?:[a-z]|\([^)]*\)))/.exec(a.frage)![1]
+  const geld = (Z: number, vorher: number, nachher: number, text = T): HeftBild => ({ nenner: { art: 'franken', geld: Z, kinder: vorher, text }, nennerDann: { art: 'franken', geld: Z, kinder: nachher, text } })
+  if (s === 3) {
+    const [Z, x, c] = n.slice(-3), N = x + c, r = Z / N, p = [2, 3, 5, 4, 6].find((q) => Z % q === 0 && q !== N && q !== r) ?? 1
+    return [
+      z('Was ist gesucht?', `${Z} Franken werden verteilt, und jedes Kind bekommt ${r} Franken. Probiere es zuerst mit ${p} ${p === 1 ? 'Kind' : 'Kindern'}. Wie viele Franken bekommt jedes?`, 'Franken:', Z / p, rechenTipp(':', Z, p), `${Z} : ${p} = ${Z / p}`, geld(Z, 0, p, `${Z} Franken`)),
+      w('Zu viel oder zu wenig?', `Bei ${p} ${p === 1 ? 'Kind' : 'Kindern'} bekommt jedes ${Z / p} Franken. Es sollen ${r} sein. Braucht es mehr oder weniger Kinder?`, Z / p > r ? ['mehr Kinder', 'weniger Kinder'] : ['weniger Kinder', 'mehr Kinder'], 'Je mehr Kinder teilen, desto weniger bekommt jedes.', Z / p > r ? 'Es braucht mehr Kinder.' : 'Es braucht weniger Kinder.', L(`${Z} : ${p} = ${Z / p}`)),
+      ...(c ? [z('Der ganze Nenner', `Wie viele Kinder müssen es sein, damit jedes ${r} Franken bekommt?`, 'Kinder:', N, `Zähle in Schritten von ${r}, bis du bei ${Z} bist.`, `${Z} : ${N} = ${r}`, geld(Z, 0, N, `${Z} Franken`)), ende(a, `Der ganze Nenner ist ${N}. Er heisst ${v}+${c}. Wie gross ist also ${v} allein?`, L(`${v} + ${c} = ${N}`), `${N} − ${c} = ${x}, also ${v} = ${x}`)]
+        : [ende(a, `Zähle in Schritten von ${r}, bis du bei ${Z} bist. Wie viele Schritte sind es?`, geld(Z, p, x), `${Z} : ${x} = ${r}, also ${v} = ${x}`)]),
+    ]
+  }
+  const [Z, x, c] = s === 1 ? [...n.slice(-2), 0] : n.slice(-3), minus = v !== undefined && teileDerId(a)[3] === 'm', N = minus ? x - c : x + c, op = minus ? '−' : '+'
+  return [
+    w('Den Term lesen', `Was bedeutet ${T}?`, s === 1 ? [`${Z} geteilt durch ${v}`, `${v} geteilt durch ${Z}`, `${Z} minus ${v}`] : [`${Z} geteilt durch den ganzen Nenner`, `${Z} geteilt durch ${v}, dann ${op} ${c}`, `der Nenner geteilt durch ${Z}`], 'Der Bruchstrich heisst geteilt. Schau, was alles darunter steht.', s === 1 ? `${Z} geteilt durch ${v}` : `Der ganze Nenner ${v}${op}${c} gehört zusammen.`, L(`${T} mit ${v} = ${x}`)),
+    ...(s === 1 ? [] : [z('Der Nenner', `Rechne zuerst den Nenner aus: ${x} ${op} ${c}.`, 'Nenner:', N, rechenTipp(op, x, c), `${x} ${op} ${c} = ${N}`, L([`${x} ${op} ${c} = ?`, `${x} ${op} ${c} = ${N}`]))]),
+    z('Franken verteilen', `Stell dir vor, du verteilst ${Z} Franken. ${s === 1 ? `Der Nenner ${v} ist ${x}.` : `Der Nenner ist ${N}.`} Auf wie viele Kinder verteilst du?`, 'Kinder:', N, 'Der Nenner sagt, wie viele Kinder teilen.', `Es sind ${N} Kinder.`, geld(Z, 0, N)),
+    ende(a, 'Zähle, wie viele Franken bei einem Kind liegen.', geld(Z, N, N), `${Z} : ${N} = ${Z / N}`),
+  ]
+}
+const nennerKuerzen: Weg = (a) => {
+  const [k, d] = idZahlen(a).slice(-2), b = teileDerId(a)[2], schwer = a.schwierigkeit === 3, t: NTerm = { z: k, d, p: schwer ? 1 : 0, q: schwer ? 2 : 1, b }, g = teilerVon(t), fertig = { ...gestrichen(t), kurz: undefined }, offen = streichBild(t, g), nur = { ...offen, wegZ: fertig.wegZ.slice(0, 1), wegN: fertig.wegN.slice(0, 1) }
+  return [
+    z('Womit zerlegen?', `Welches ist die grösste Zahl, die ${k} und ${d} teilt?`, 'Zahl:', g, 'Sie muss bei beiden Zahlen ohne Rest aufgehen. Prüfe, ob noch eine grössere geht.', `${k} = ${g} ⋅ ${k / g} und ${d} = ${g} ⋅ ${d / g}`, { nenner: streichBild(t, 1), nennerDann: offen }),
+    w('Gleiche Karten', `Zähler und Nenner liegen jetzt als Karten da. Welche Zahl darfst du in beiden streichen?`, [...new Set([g, k / g, d / g, ...(d / g === 1 ? [k + d] : [])].map(String))].filter((x) => x !== '1'), 'Nur eine Karte, die im Zähler und im Nenner liegt, fällt weg.', `Die ${g} steht in beiden und fällt weg.`, { nenner: offen, nennerDann: nur }),
+    schwer ? w('Der Buchstabe', `Im Zähler liegt ein ${b}, im Nenner liegen zwei. Was passiert?`, ['Ein Paar fällt weg, eines bleibt im Nenner.', 'Alle fallen weg.', 'Ein Paar fällt weg, eines bleibt im Zähler.'], `Jedes ${b} im Zähler nimmt genau ein ${b} im Nenner weg.`, `Ein ${b} bleibt im Nenner.`, { nenner: nur, nennerDann: fertig })
+      : w('Der Buchstabe', `Das ${b} liegt nur im Nenner. Was passiert damit?`, ['Es bleibt im Nenner.', 'Es wandert in den Zähler.', 'Es fällt weg.'], `Im Zähler liegt kein ${b}. Gibt es also ein Paar?`, `Das ${b} bleibt im Nenner.`, { nenner: fertig, nennerDann: fertig }),
+    ende(a, 'Schreibe auf, was nicht gestrichen ist. Jede Karte bleibt auf ihrer Seite des Bruchstrichs.', { nenner: fertig, nennerDann: { ...gestrichen(t) } }, nWeg(t)),
+  ]
+}
+const nennerVerboten: Weg = (a) => {
+  const [k, c, m] = idZahlen(a).slice(-3), b = teileDerId(a)[2], t: VerbotTerm = { z: k, a: c, m, b }, T = vText(t), x = m / c, schritt = [2, 3].find((s) => c * s !== x + s && c * s !== m) ?? 1, probe = x + schritt, strahl = x <= 10 && probe <= 12, bis = Math.max(10, probe)
+  const bild = (an: number | null, dann: number): HeftBild => (strahl ? { nenner: { ...strahlBild(t, an), bis }, nennerDann: { ...strahlBild(t, dann), bis } } : L(T))
+  return [
+    w('Durch welche Zahl nie?', `${T} heisst ${k} geteilt durch den Nenner. Wann geht das nicht?`, ['wenn der Nenner 0 ist', 'wenn der Zähler 0 ist', 'wenn beide gleich gross sind'], 'Franken kann man nicht verteilen, wenn kein Kind da ist.', 'Durch 0 kann man nicht teilen.', L(T)),
+    z('Eine Zahl probieren', `Setze ${probe} für ${b} ein. Wie gross ist der Nenner?`, 'Nenner:', c * probe - m, c > 1 ? `Rechne zuerst ${c} ⋅ ${probe}. Zieh dann ${m} ab.` : `Ziehe ${m} von ${probe} ab.`, `${nennerRechnung(t, probe)}. ${probe} darf man also einsetzen.`, bild(null, probe)),
+    ...(c > 1 ? [z(`Wie gross muss ${c}${b} sein?`, `Der Nenner ist ${c}${b}−${m}. Er soll 0 werden. Wie gross muss dann ${c}${b} sein?`, `${c}${b} =`, m, 'Der Nenner ist 0, wenn beide Teile gleich gross sind.', `${m} − ${m} = 0`, L([`${c}${b}: ?`, `${c}${b} = ${m}`]))] : []),
+    ende(a, c > 1 ? `${c}${b} muss ${m} sein. Wie gross ist dann ein einziges ${b}?` : 'Der Nenner soll 0 werden. Was musst du dafür einsetzen?', bild(null, x), `${nennerRechnung(t, x)}, also ist ${x} verboten`),
+  ]
 }
 
 export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
@@ -717,4 +761,5 @@ export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
   'mehr-buchstaben-zusammen': zweiZusammen, 'mehr-buchstaben-klammer': zweiKlammer, 'mehr-buchstaben-einsetzen': zweiEinsetzen, 'mehr-buchstaben-situation': situation,
   'umstellen-produkt': umstellen, 'umstellen-plusminus': umstellen, 'umstellen-einsetzen': umstellenEinsetzen, 'umstellen-pruefen': umstellenPruefen,
   'bruch-term-gleichnamig': gleichnamig, 'bruch-term-kuerzen': kuerzen, 'bruch-term-einsetzen': bruchEinsetzen, 'bruch-term-alltag': bruchAlltag,
+  'bruch-nenner-einsetzen': nennerEinsetzen, 'bruch-nenner-kuerzen': nennerKuerzen, 'bruch-nenner-verboten': nennerVerboten,
 })

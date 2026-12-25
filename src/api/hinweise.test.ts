@@ -26,6 +26,7 @@ import { grundStufe5, GRUND5_VORLAGEN } from './grundStufe5'
 import { grundStufe4, GRUND4_VORLAGEN } from './grundStufe4'
 import { rechteckSpiele, RECHTECK_VORLAGEN } from './rechteckSpiel'
 import { umformSpiele, UMFORM_VORLAGEN } from './umformSpiel'
+import { bruchNennerEinsetzenAufgaben, bruchNennerKuerzenAufgaben, bruchNennerVerbotenAufgaben } from './vorlagenBruchNenner7'
 import { alltagSpiele, ALLTAG_VORLAGEN } from './alltagSpiel'
 import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
 import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
@@ -155,6 +156,9 @@ const pools: [string, Aufgabe[]][] = [
   ['bruch-term-kuerzen', bruchTermKuerzenAufgaben('m6', 7)],
   ['bruch-term-einsetzen', bruchTermEinsetzenAufgaben('m6', 7)],
   ['bruch-term-alltag', bruchTermAlltagAufgaben('m6', 7)],
+  ['bruch-nenner-einsetzen', bruchNennerEinsetzenAufgaben('m6', 7)],
+  ['bruch-nenner-kuerzen', bruchNennerKuerzenAufgaben('m6', 7)],
+  ['bruch-nenner-verboten', bruchNennerVerbotenAufgaben('m6', 7)],
   ['umstellen-produkt', umstellenProduktAufgaben('m6', 7)],
   ['umstellen-plusminus', umstellenPlusMinusAufgaben('m6', 7)],
   ['umstellen-einsetzen', umstellenEinsetzenAufgaben('m6', 7)],
