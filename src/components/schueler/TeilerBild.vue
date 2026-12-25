@@ -3,10 +3,15 @@
    «fertig»: Die Karte ist gelöst. Erst dann bewegt sich etwas. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { TBild } from '../../api/teilerBau'
+import { kgv, teilerVon } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
+import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
+import TeilerHuepfen from './TeilerHuepfen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
+import TeilerRaeder from './TeilerRaeder.vue'
+import TeilerSaeckli from './TeilerSaeckli.vue'
 import TeilerTafel from './TeilerTafel.vue'
 
 const props = defineProps<{ bild: TBild; fertig: boolean }>()
@@ -17,7 +22,7 @@ let uhr = 0
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
-  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : 900
+  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : ['huepfen', 'raeder', 'uhr'].includes(props.bild.art) ? 2600 : 900
   let t0 = 0
   const schritt = (t: number) => { t0 ||= t; lauf.value = Math.min(1, (t - t0) / dauer); if (lauf.value < 1) uhr = requestAnimationFrame(schritt) }
   uhr = requestAnimationFrame(schritt)
@@ -75,6 +80,15 @@ const baum = computed(() => {
   const b = props.bild
   return b.art === 'baum' ? { werte: b.baum.map((x, i) => (b.neu?.includes(i) && !props.fertig ? '?' : x)), sicht: b.baum.map((_, i) => (b.dazu?.includes(i) ? lauf.value : 1)), hell: props.fertig ? [...(b.neu ?? []), ...(b.dazu ?? [])] : [] } : null
 })
+/* ---------- Teiler untereinander: Die gemeinsamen leuchten auf ---------- */
+const listen = computed(() => {
+  const b = props.bild
+  if (b.art !== 'listen') return []
+  const alle = b.zahlen.map(teilerVon), gemeinsam = alle[0].filter((t) => alle.every((l) => l.includes(t))), viel = Math.max(6, ...alle.map((l) => l.length)), breit = 472 / viel
+  return alle.map((l, i) => ({ n: b.zahlen[i], y: i * 74, breit, teile: l.map((t, j) => ({ t, x: 4 + j * breit, gut: gemeinsam.includes(t), ggt: t === gemeinsam[gemeinsam.length - 1] })) }))
+})
+/* ---------- Zeigeruhr ---------- */
+const zeiger = computed(() => { const b = props.bild; if (b.art !== 'uhr') return null; const min = b.start + b.dazu * lauf.value; return { min: min * 6, std: min / 2 } })
 /* ---------- Regenbogen ---------- */
 const bogen = computed(() => {
   const b = props.bild
@@ -107,6 +121,20 @@ const bogen = computed(() => {
     <TeilerBaum v-else-if="baum" :baum="baum.werte" :sicht="baum.sicht" :hell="baum.hell" />
     <svg v-else-if="bild.art === 'sieb'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="Zahlensieb von 1 bis 30">
       <g v-for="f in sieb" :key="f.n" :transform="`translate(${f.x} ${f.y})`" :opacity="f.o"><rect x="-20" y="-20" width="40" height="40" rx="8" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': f.hell }" /><text y="8" class="tb-text">{{ f.n }}</text></g>
+    </svg>
+    <svg v-else-if="bild.art === 'listen'" :viewBox="`0 0 480 ${bild.zahlen.length * 74 - 6}`" class="tb-strahl" role="img" :aria-label="`Teiler von ${bild.zahlen.join(', ')}`">
+      <g v-for="r in listen" :key="r.n" :transform="`translate(0 ${r.y})`">
+        <text x="6" y="20" class="tb-text tb-text--links">Teiler von {{ r.n }}</text>
+        <g v-for="t in r.teile" :key="t.t" :opacity="t.gut ? 1 : 1 - lauf * 0.6"><rect :x="t.x + 1.5" y="28" :width="r.breit - 3" height="38" rx="7" class="tb-ziffer" :class="{ 'tb-ziffer--hinten': t.gut && lauf > 0, 'tb-ziffer--ggt': t.ggt && lauf > 0 }" /><text :x="t.x + r.breit / 2" y="54" class="tb-text" :class="{ 'tb-text--eng': r.breit < 48 }">{{ t.t }}</text></g>
+      </g>
+    </svg>
+    <TeilerSaeckli v-else-if="bild.art === 'fuellen'" :namen="bild.namen" :mengen="bild.mengen" :k="bild.k" :voll="fertig" />
+    <TeilerBoden v-else-if="bild.art === 'boden'" :b="bild.b" :l="bild.l" :seite="fertig ? bild.seite : 0" einheit="" />
+    <TeilerHuepfen v-else-if="bild.art === 'huepfen'" :takte="bild.takte" :lauf="lauf" />
+    <TeilerRaeder v-else-if="bild.art === 'raeder'" :a="bild.a" :b="bild.b" :stand="lauf * kgv(bild.a, bild.b)" />
+    <svg v-else-if="bild.art === 'uhr' && zeiger" viewBox="0 0 200 200" class="tb-uhr" role="img" aria-label="Uhr">
+      <circle cx="100" cy="100" r="92" class="tb-ziffer" /><path v-for="i in 12" :key="i" d="M100 14V26" class="tb-linie" :transform="`rotate(${i * 30} 100 100)`" />
+      <path d="M100 100V56" class="tb-zeiger" :transform="`rotate(${zeiger.std} 100 100)`" /><path d="M100 100V32" class="tb-zeiger tb-zeiger--min" :transform="`rotate(${zeiger.min} 100 100)`" /><circle cx="100" cy="100" r="6" class="tb-lampe" />
     </svg>
     <TeilerTafel v-else-if="bild.art === 'tafel'" :stellen="bild.stellen" :sammeln="bild.sammeln" :wandern="bild.wandern" :los="fertig" />
     <svg v-else-if="bild.art === 'eins'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="100 Plättchen">
@@ -146,6 +174,12 @@ const bogen = computed(() => {
 .tb-text--ziffer { font-size: 36px; }
 .tb-ziffer { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-chip-rand); stroke-width: 3; }
 .tb-ziffer--hinten { fill: var(--aufg-antwort-a-kante); stroke: var(--aufg-antwort-a-1); }
+.tb-ziffer--ggt { stroke: var(--aufg-bild-gelb); stroke-width: 5; }
+.tb-text--links { font-size: 19px; text-anchor: start; }
+.tb-text--eng { font-size: 21px; }
+.tb-uhr { display: block; width: 176px; }
+.tb-zeiger { stroke: var(--aufg-bild-blau); stroke-width: 8; stroke-linecap: round; }
+.tb-zeiger--min { stroke: var(--aufg-bild-orange); stroke-width: 5; }
 .tb-stein, .tb-gross { fill: var(--aufg-bild-blau); }
 .tb-stein--eins, .tb-klein { fill: var(--aufg-bild-orange); }
 .tb-text--eins { fill: var(--aufg-bild-orange); }
