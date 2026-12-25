@@ -11,3 +11,10 @@ export function liesSatz(t: string): Satz {
   const [satz, tipp = ''] = t.split('#'), roh = satz.split('|'), teile = roh.map((x) => x.replace(/^([*<>+~]|@[zlohag]|![sad])/, '')), nr = roh.map((_, i) => i)
   return { teile, verb: nr.filter((i) => roh[i][0] === '*'), glieder: nr.filter((i) => roh[i][0] !== '*'), vorne: roh.findIndex((x) => x[0] === '>'), subjekt: roh.findIndex((x) => x[0] === '<'), akk: roh.findIndex((x) => x[0] === '+'), dat: roh.findIndex((x) => x[0] === '~'), adv: Object.fromEntries(nr.filter((i) => roh[i][0] === '@').map((i) => [i, roh[i][1] as AdvFrage])), pro: roh.findIndex((x) => x[0] === '!'), proArt: roh.find((x) => x[0] === '!')?.[1] as ProArt | undefined, text: `${satzAus(teile)}.`, tipp }
 }
+/* Umstellen: jede richtige Reihenfolge */
+const FUERWORT = /^(ich|du|er|sie|es|wir|ihr)$/
+const reihen = (l: number[]): number[][] => (l.length < 2 ? [l] : l.flatMap((x) => reihen(l.filter((y) => y !== x)).map((r) => [x, ...r])))
+/** Verb, dann die übrigen Satzglieder, dann der zweite Teil des Verbs. «ich, du, wir» stehen immer gleich hinter dem Verb. Die erste Reihe ist die gewöhnliche */
+export const folgen = (s: Satz, vorne = s.vorne): number[][] => reihen(s.glieder.filter((i) => i !== vorne))
+  .filter((r) => { const k = r.findIndex((i) => FUERWORT.test(s.teile[i])); return k <= 0 })
+  .map((r) => [...(vorne < 0 ? [] : [vorne]), s.verb[0], ...r, ...s.verb.slice(1)])
