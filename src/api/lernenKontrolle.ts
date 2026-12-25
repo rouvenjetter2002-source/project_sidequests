@@ -28,6 +28,7 @@ export const ICH_KANN: Record<string, string> = {
   'tv-7-2-zusammen': 'Ich kann Terme mit zwei Buchstaben zusammenfassen.',
   'tv-7-2-klammer': 'Ich kann Klammern mit zwei Buchstaben auflösen.',
   'tv-6-2-klammern': 'Ich kann zwei Klammern multiplizieren und das Ergebnis an einem Rechteck erklären.',
+  'tv-6-2-quadrat': 'Ich kann eine Klammer im Quadrat ausmultiplizieren und zu einer Fläche die Seite finden.',
   'tv-6-3': 'Ich kann die grösste gemeinsame Zahl aus einem Term herausziehen.',
   'tv-7-3': 'Ich kann ausrechnen, wie viele Kleinwürfel ein Würfel hat, und Terme mit n³ schreiben.',
   'tv-3-4': 'Ich kann eine Reihe als Bild, Tabelle, Term und Graph zeigen und die Darstellungen einander zuordnen.',

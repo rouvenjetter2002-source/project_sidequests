@@ -5,8 +5,12 @@ import { poly, type Bild } from './binom'
 export interface FelderBild {
   art: 'felder'
   L: string
+  /** Seite kL+p statt L+p, zum Beispiel 2n+3. Nur bei Quadraten */
+  k?: number
   p: number
   q: number
+  /** Zahl für L: Das Bild wird damit massstäblich gezeichnet und zeigt Zahlen am Rand */
+  n?: number
   /** Text in den Feldern: L mal L, p mal L, L mal q, p mal q. «?» = gesucht, leer = noch nichts */
   felder?: [string, string, string, string]
   /** Diese Felder leuchten, die anderen treten zurück */

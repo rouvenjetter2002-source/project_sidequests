@@ -4,6 +4,7 @@ import { flaechenTerm, malText, seite, stueck, vierTeile, type FelderBild } from
 import type { KontrollAufgabe, StandSchritt } from './lernenL1'
 import { fallen, NAMEN, type Niveau, type Zufall } from './lernenSek2Basis'
 import type { NurTermBild, Rueckmeldung } from './lernenSek2L5'
+import type { Quadrat } from './lernenSek2L5Quadrat'
 import { lesePoly, normiereTerm } from './termEingabe'
 import type { AufgabeTeil } from './types'
 
@@ -13,13 +14,21 @@ export interface Zwei { L: string; p: number; q: number }
 export interface BogenBild extends Zwei { art: 'bogen'; fertig?: boolean }
 /** Drei Rechtecke, denen man Karten gibt. ohneZeichnung: nur die Seiten */
 export interface RechteckeBild { art: 'rechtecke'; L: string; liste: [number, number][]; ohneZeichnung?: boolean }
-export type FelderBilder = FelderBild | NurTermBild | BogenBild | RechteckeBild
+/** Zeilen oder Terme zum Antippen. falsch und richtig: So ist die Zeile nach der Antwort markiert */
+export interface WahlBild { art: 'wahl'; zeilen: string[]; nummern?: boolean; falsch?: number; richtig?: number }
+export type FelderBilder = FelderBild | NurTermBild | BogenBild | RechteckeBild | WahlBild
 
 interface Grund extends StandSchritt { rede?: string; bild: FelderBilder; geloest?: FelderBilder }
 export interface FeldKarte { text: string; /** Feld oder Rechteck, −1: bleibt übrig */ ziel: number; tipp: string }
 export type FelderAufgabe = Grund & (
-  /** Karten in die vier Felder legen */
-  | ({ art: 'legen'; karten: FeldKarte[] } & Zwei)
+  /** Karten in die vier Felder legen. fest: In diesen Feldern liegt schon etwas */
+  | ({ art: 'legen'; karten: FeldKarte[]; fest?: number[] } & Zwei)
+  /** Einen kurzen Term eintippen */
+  | { art: 'term'; richtig: string; fallen: [string, string][]; hochzahl?: boolean }
+  /** Eine Zeile im Bild antippen. tipps: einer pro Zeile */
+  | { art: 'wahl'; richtig: number; tipps: string[] }
+  /** n einstellen und in einer Tabelle den Unterschied von (n+b)² und n²+b² eintragen */
+  | { art: 'wachsen'; q: Quadrat; werte: number[] }
   /** Teile der Klammern verbinden und jedes Produkt eintippen */
   | ({ art: 'verbinden' } & Zwei)
   /** Karten zu Rechtecken legen */
@@ -40,12 +49,12 @@ export const felder = (z: Zwei, mehr: Partial<FelderBild> = {}): FelderBild => (
 export const volleFelder = (z: Zwei, mehr: Partial<FelderBild> = {}): FelderBild => felder(z, { felder: vierTeile(z.L, z.p, z.q), ...mehr })
 const text = (z: Zwei) => malText(z.L, z.p, z.q)
 export const term = (z: Zwei) => flaechenTerm(z.L, z.p, z.q)
-const zeilen = (...l: string[]): NurTermBild => ({ art: 'nurTerm', zeilen: l })
+export const zeilen = (...l: string[]): NurTermBild => ({ art: 'nurTerm', zeilen: l })
 /** So sieht das Bild aus, wenn das Kind diese Seiten einstellt */
 export const bildBeiSeiten = (b: FelderBild, p: number, q: number): FelderBild => volleFelder({ L: b.L, p, q }, { term: b.term, wert: `Jetzt: ${flaechenTerm(b.L, p, q)}` })
 
 /* ---------- Rückmeldungen ---------- */
-const fremderBuchstabe = (eingabe: string, L: string) => { const f = eingabe.toLowerCase().match(/[a-z]/g)?.find((x) => x !== L); return f ? { text: `Der Buchstabe heisst hier ${L}, nicht ${f}.` } : null }
+export const fremderBuchstabe = (eingabe: string, L: string) => { const f = eingabe.toLowerCase().match(/[a-z]/g)?.find((x) => x !== L); return f ? { text: `Der Buchstabe heisst hier ${L}, nicht ${f}.` } : null }
 const ZWEI_FELDER = 'Das sind erst zwei Felder. Wie viele Felder hat das Rechteck?', KEIN_PRODUKT = (z: Zwei) => (z.p > 0 && z.q > 0 ? `Das kleinste Feld ist ${z.p} lang und ${z.q} breit. Wie gross ist seine Fläche?` : 'Die letzte Zahl entsteht, wenn du die beiden Zahlen multiplizierst.')
 /** Typische falsche Terme mit ihrem Tipp */
 export function flaechenFehler(z: Zwei): [string, string][] {
@@ -120,7 +129,7 @@ function waehle(r: Zufall, niveau: Niveau, L: string[], vorzeichen: (0 | 1 | 2)[
     return { L: L[i], p: v === 2 ? -p : p, q: v === 1 ? -q : q }
   })
 }
-const buchstaben = (r: Zufall) => r.mischen(['a', 'x', 'n'])
+export const buchstaben = (r: Zufall) => r.mischen(['a', 'x', 'n'])
 
 /* ---------- Bausteine für Aufgaben ---------- */
 type Mehr = { rede?: string; text?: string; hinweise?: string[] }
@@ -133,7 +142,7 @@ const legen = (r: Zufall, z: Zwei, falsche: string[], mehr: Mehr = {}): FelderAu
   const v = vierTeile(z.L, z.p, z.q), extra = falsche.filter((x, i) => !v.includes(x) && falsche.indexOf(x) === i)
   return { art: 'legen', ...z, karten: r.mischen([...v.map((t, i): FeldKarte => ({ text: t, ziel: i, tipp: FELD_TIPP(z, i) })), ...extra.map((t): FeldKarte => ({ text: t, ziel: -1, tipp: '' }))]), bild: felder(z), geloest: volleFelder(z), text: `Zieh ${extra.length ? 'die passenden Karten' : 'jede Karte'} in ${extra.length ? 'die vier Felder' : 'ihr Feld'} oder tippe Karte und Feld an.${extra.length ? ` ${extra.length === 1 ? 'Eine Karte bleibt' : 'Zwei Karten bleiben'} übrig.` : ''}`, tipp: '', hinweise: ['Schau am Rand nach, wie lang und wie breit jedes Feld ist.', 'Eine Fläche ist Länge ⋅ Breite. Zähle die Seiten nicht zusammen.'], danach: `Die Felder sind ${v.slice(0, 3).join(', ')} und ${v[3]}.`, ...mehr }
 }
-const satz = (bild: FelderBilder, frage: string, muster: string, rede?: string): FelderAufgabe => ({ art: 'satz', rede, bild, text: frage, tipp: '', hinweise: [], danach: '', muster })
+export const satz = (bild: FelderBilder, frage: string, muster: string, rede?: string): FelderAufgabe => ({ art: 'satz', rede, bild, text: frage, tipp: '', hinweise: [], danach: '', muster })
 const ABZIEHEN = 'Jetzt steht in einer Klammer ein −. Die gestrichelten Felder gehören zu diesem Teil und werden abgezogen.'
 
 /* ═══════ Station 1: Vier Felder (derselbe Garten wie in der Theorie) ═══════ */

@@ -286,6 +286,7 @@ export const LERNZIELE: Lernziel[] = [
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
   { id: 'tv-6-2-klammern', eltern: 'tv-6-2', name: 'Klammer mal Klammer mit vier Feldern ausmultiplizieren', passt: (v) => !!v?.startsWith('klammern-') },
+  { id: 'tv-6-2-quadrat', eltern: 'tv-6-2', name: 'Eine Klammer im Quadrat mit Flächen erklären und ausmultiplizieren', passt: (v, s) => v === 'binom-flaeche' || (v === 'binom-ausmult' && s === 1) || (v === 'binom-pruefen' && s !== 2) },
   { id: 'tv-5-4-flaeche', eltern: 'tv-5-4', name: 'Die Fläche einer Figur aus mehreren Teilen als Term schreiben', passt: (v) => v === 'figur-flaeche' || v === 'figur-wert' },
   { id: 'tv-5-4-raum', eltern: 'tv-5-4', name: 'Den Rauminhalt von Quadern als Term schreiben', passt: (v) => v === 'figur-raum' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },

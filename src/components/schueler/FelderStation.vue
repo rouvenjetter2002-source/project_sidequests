@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/* Stationen der 2. Sek, Lektion «Klammern und binomische Formeln», Schritt 2 (Klammer mal Klammer): Karten in vier Felder legen, Teile von zwei Klammern verbinden,
-   Flächen zu Rechtecken ordnen, beide Seiten eines Rechtecks einstellen, Terme mit und ohne Klammern schreiben. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
+/* Stationen der 2. Sek, Lektion «Klammern und binomische Formeln», Schritt 2 (Klammer mal Klammer) und 3 (Klammer im Quadrat): Karten in vier Felder legen, Teile von zwei Klammern verbinden,
+   Flächen zu Rechtecken ordnen, beide Seiten eines Rechtecks einstellen, Terme mit und ohne Klammern schreiben, eine Zeile antippen, n einstellen und eine Tabelle ausfüllen. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { malText, seite, vierTeile, type FelderBild } from '../../api/felder'
 import { bildBeiSeiten, flaechenTipp, klammernTipp, produktTipp, produktVon, teileVon, term, zahlenTipp, type FelderBilder, type FelderStation } from '../../api/lernenSek2L5Klammer'
+import { hoch2, N_MAX, N_MIN, nurQuadrate, termTipp, unterschiedTipp, wertBild } from '../../api/lernenSek2L5Quadrat'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld } from '../../api/termEingabe'
 import { useAufgabenFolge } from './aufgabenFolge'
@@ -38,22 +39,29 @@ const liegt = ref<Record<string, number>>(f.z('liegt', {}))
 const produkte = ref<Record<string, string>>(f.z('produkte', {}))
 /** Eingestellte Zahlen in Länge und Breite */
 const seiten = ref<[number, number]>(f.z('seiten', [1, 1]))
+/** Das Quadrat wächst: eingestelltes n, schon gesehene n und die Unterschiede in der Tabelle */
+const nWert = ref(f.z('nWert', N_MIN))
+const gesehen = ref<number[]>(f.z('gesehen', [N_MIN]))
+const zellen = ref<Record<number, string>>(f.z('zellen', {}))
 /** Angetippte Karte («k2») oder angetippter Teil einer Klammer («0-1») */
 const gewaehlt = ref<string | null>(null)
-function leeren() { eingabe.value = ''; liegt.value = {}; produkte.value = {}; seiten.value = [1, 1]; gewaehlt.value = null }
+function leeren() { eingabe.value = ''; liegt.value = {}; produkte.value = {}; seiten.value = [1, 1]; gewaehlt.value = null; nWert.value = N_MIN; gesehen.value = [N_MIN]; zellen.value = {} }
 function anders() { tipp.value = '' }
 const karten = computed(() => { const a = jetzt.value; return a.art === 'legen' || a.art === 'zuordnen' ? a.karten : [] })
 const bild = computed((): FelderBilder => {
   const a = jetzt.value
   if (gemacht.value) return a.geloest ?? a.bild
-  if (a.art === 'legen') return { ...(a.bild as FelderBild), felder: [0, 1, 2, 3].map((i) => karten.value[liegt.value[i]]?.text ?? '') as FelderBild['felder'] }
+  if (a.art === 'legen') return { ...(a.bild as FelderBild), felder: [0, 1, 2, 3].map((i) => (a.fest?.includes(i) ? (a.bild as FelderBild).felder![i] : karten.value[liegt.value[i]]?.text ?? '')) as FelderBild['felder'] }
+  if (a.art === 'wachsen') return wertBild(a.q, nWert.value)
   if (a.art === 'seiten') return bildBeiSeiten(a.bild as FelderBild, ...seiten.value)
   return a.bild
 })
 
 /* ---------- Karten und Teile ziehen oder antippen ---------- */
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<string>({ darf: () => spielt.value, fallen: (t, ziel) => (t[0] === 'k' ? lege(Number(t.slice(1)), ziel) : ziel && verbinde(t, ziel)) })
+const istFest = (ziel: string | null) => { const a = jetzt.value; return a.art === 'legen' && ziel !== null && !!a.fest?.includes(Number(ziel)) }
 function lege(k: number, ziel: string | null) {
+  if (istFest(ziel)) ziel = null
   const p = Object.fromEntries(Object.entries(liegt.value).filter(([, x]) => x !== k))
   if (ziel !== null) p[ziel] = k
   liegt.value = p; gewaehlt.value = null; anders()
@@ -61,7 +69,7 @@ function lege(k: number, ziel: string | null) {
 const daheim = (k: number) => !Object.values(liegt.value).includes(k)
 /** Ein Feld antippen: gewählte Karte hinlegen, sonst die liegende Karte zurücknehmen */
 function tippeFeld(ziel: string) {
-  if (!spielt.value) return
+  if (!spielt.value || istFest(ziel)) return
   if (gewaehlt.value?.[0] === 'k') lege(Number(gewaehlt.value.slice(1)), ziel)
   else if (liegt.value[ziel] !== undefined) lege(liegt.value[ziel], null)
 }
@@ -85,6 +93,13 @@ function stelle(i: 0 | 1, d: number) {
 }
 const amRand = (i: 0 | 1, d: number) => { const a = jetzt.value, x = seiten.value[i] + d; return x > SEITE_MAX || x < (a.art === 'seiten' && a.minus ? SEITE_MIN : 1) }
 
+function stelleN(d: number) {
+  if (!spielt.value) return
+  nWert.value = Math.min(N_MAX, Math.max(N_MIN, nWert.value + d)); anders()
+  if (!gesehen.value.includes(nWert.value)) gesehen.value = [...gesehen.value, nWert.value]
+}
+const BUCHSTABEN = ['a', 'b', 'c', 'd']
+
 /* ---------- Prüfen ---------- */
 const nurZahl = (e: Event) => { const el = e.target as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 4); return el.value }
 const termFeld = (e: Event) => { const el = e.target as HTMLInputElement; el.value = bereinigeTermFeld(el.value); return el.value }
@@ -92,9 +107,10 @@ const kannPruefen = computed(() => {
   const a = jetzt.value
   if (!spielt.value) return false
   if (a.art === 'seiten') return true
-  if (a.art === 'legen') return Object.keys(liegt.value).length === 4
+  if (a.art === 'legen') return Object.keys(liegt.value).length === 4 - (a.fest?.length ?? 0)
   if (a.art === 'zuordnen') return Object.keys(liegt.value).length === 3
   if (a.art === 'verbinden') return verbunden.value.length > 0 && verbunden.value.every((k) => produkte.value[k].trim() !== '')
+  if (a.art === 'wachsen') return a.werte.every((n) => zellen.value[n])
   return eingabe.value.trim() !== ''
 })
 function loesen() {
@@ -105,7 +121,8 @@ function loesen() {
   else if (a.art === 'seiten') seiten.value = [a.p, a.q]
   else if (a.art === 'flaeche') eingabe.value = term(a)
   else if (a.art === 'klammern') eingabe.value = malText(a.L, a.p, a.q)
-  else if (a.art === 'zahl') eingabe.value = String(a.richtig)
+  else if (a.art === 'wachsen') { gesehen.value = [...a.werte]; nWert.value = a.werte[a.werte.length - 1]; zellen.value = Object.fromEntries(a.werte.map((n) => [n, String(2 * a.q.k * a.q.b * n)])) }
+  else if (a.art === 'zahl' || a.art === 'wahl' || a.art === 'term') eingabe.value = String(a.richtig)
 }
 function melde(t: { text: string; kurz?: boolean } | null) { if (!t) f.richtig(); else if (t.kurz) tipp.value = t.text; else f.falsch(t.text, loesen) }
 function pruefen() {
@@ -113,7 +130,7 @@ function pruefen() {
   const a = jetzt.value
   if (a.art === 'legen' || a.art === 'zuordnen') {
     /* Der Tipp gehört zum Feld oder Rechteck, in dem die falsche Karte liegt */
-    const ziel = Object.keys(liegt.value).sort().find((z) => a.karten[liegt.value[z]].ziel !== Number(z))
+    const ziel = Object.keys(liegt.value).sort().find((z) => a.karten[liegt.value[z]].text !== a.karten.find((x) => x.ziel === Number(z))!.text)
     melde(ziel === undefined ? null : { text: `${a.karten[liegt.value[ziel]].text} passt hier nicht. ${a.karten.find((x) => x.ziel === Number(ziel))!.tipp}` })
   } else if (a.art === 'verbinden') {
     const t = verbunden.value.map((k) => produktTipp(produkte.value[k], a, Number(k[0]), Number(k[1]))).find((x) => x)
@@ -121,9 +138,12 @@ function pruefen() {
   } else if (a.art === 'seiten') { const t = zahlenTipp(...seiten.value, a); melde(t ? { text: t } : null) }
   else if (a.art === 'flaeche') melde(flaechenTipp(eingabe.value, a))
   else if (a.art === 'klammern') melde(klammernTipp(eingabe.value, a))
+  else if (a.art === 'term') melde(termTipp(eingabe.value, a))
+  else if (a.art === 'wahl') { const i = Number(eingabe.value); melde(i === a.richtig ? null : { text: a.tipps[i] }) }
+  else if (a.art === 'wachsen') { const t = a.werte.map((n) => unterschiedTipp(Number(zellen.value[n]), n, a.q)).find((x) => x); melde(t ? { text: t } : null) }
   else if (a.art === 'zahl') { const w = Number(eingabe.value); melde(w === a.richtig ? null : { text: a.fallen[w] ?? a.tipp }) }
 }
-standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, liegt: liegt.value, produkte: produkte.value, seiten: seiten.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, liegt: liegt.value, produkte: produkte.value, seiten: seiten.value, nWert: nWert.value, gesehen: gesehen.value, zellen: zellen.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -154,7 +174,19 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
           <span v-else class="fs__leer">?</span>
         </div>
       </div>
+      <div v-else-if="bild.art === 'wahl'" class="fs__waehlen wahlgruppe" role="radiogroup" :aria-label="jetzt.text">
+        <button v-for="(t, i) in bild.zeilen" :key="`${dran}-${i}`" type="button" class="fs__wahl wahlknopf wahlknopf--feld" :class="[`wahlknopf--${BUCHSTABEN[i]}`, { 'wahlknopf--an': [bild.falsch, bild.richtig].includes(i) || (spielt && jetzt.art === 'wahl' && eingabe === String(i)) }]" role="radio" :aria-checked="eingabe === String(i)" :disabled="!spielt || jetzt.art !== 'wahl'" @click="eingabe = String(i); anders()">
+          <small class="wahlknopf__nr">{{ bild.nummern ? i + 1 : BUCHSTABEN[i].toUpperCase() }}</small><span>{{ t.replaceAll(')(', ')\u2060(') }}</span><b v-if="i === bild.falsch || i === bild.richtig" class="fs__zeichen">{{ i === bild.falsch ? '✗' : '✓' }}</b>
+        </button>
+      </div>
       <FaktorFeld v-else :bild="bild" />
+      <div v-if="jetzt.art === 'wachsen' && !gemacht" class="fs__stellen">
+        <div class="fs__regler">
+          <button type="button" class="st-knopf st-knopf--zweit" aria-label="n kleiner" :disabled="!spielt || nWert <= N_MIN" @click="stelleN(-1)">−</button>
+          <span><b>{{ jetzt.q.L }} = {{ nWert }}</b></span>
+          <button type="button" class="st-knopf st-knopf--zweit" aria-label="n grösser" :disabled="!spielt || nWert >= N_MAX" @click="stelleN(1)">+</button>
+        </div>
+      </div>
       <div v-if="jetzt.art === 'seiten' && !gemacht" class="fs__stellen">
         <div v-for="(name, i) in ['Länge', 'Breite']" :key="name" class="fs__regler">
           <button type="button" class="st-knopf st-knopf--zweit" :aria-label="`${name} kleiner`" :disabled="!spielt || amRand(i as 0 | 1, -1)" @click="stelle(i as 0 | 1, -1)">−</button>
@@ -186,11 +218,22 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
         <p v-else-if="ausgang[i] !== 'offen'" class="st-satz">{{ a.danach }}</p>
         <template v-else-if="i === nr">
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="eingabe" @input="eingabe = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
-          <p v-if="a.art === 'flaeche' || a.art === 'klammern'" class="st-satz">Term: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dein Term" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
+          <p v-if="a.art === 'flaeche' || a.art === 'klammern' || a.art === 'term'" class="st-satz">Term: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dein Term" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
           <div v-if="a.art === 'verbinden' && verbunden.length" class="fs__produkte">
             <label v-for="k in verbunden" :key="k" class="fs__produkt"><span>{{ zeile(k) }}</span><input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :value="produkte[k]" @input="produkte[k] = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></label>
           </div>
-          <p v-if="a.art === 'flaeche' || (a.art === 'verbinden' && verbunden.includes('00'))" class="fs__klein">{{ HOCHZAHL }}</p>
+          <p v-if="a.art === 'flaeche' || (a.art === 'term' && a.hochzahl) || (a.art === 'verbinden' && verbunden.includes('00'))" class="fs__klein">{{ HOCHZAHL }}</p>
+          <table v-if="a.art === 'wachsen'" class="fs__tabelle">
+            <thead><tr><th>{{ a.q.L }}</th><th>{{ hoch2(a.q) }}</th><th>{{ nurQuadrate(a.q) }}</th><th>Unterschied</th></tr></thead>
+            <tbody>
+              <tr v-for="n in a.werte" :key="n" :class="{ 'fs__reihe--jetzt': n === nWert }">
+                <th>{{ n }}</th>
+                <td>{{ gesehen.includes(n) ? (a.q.k * n + a.q.b) ** 2 : '?' }}</td>
+                <td>{{ gesehen.includes(n) ? (a.q.k * n) ** 2 + a.q.b ** 2 : '?' }}</td>
+                <td><input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Unterschied bei ${a.q.L} = ${n}`" :disabled="!gesehen.includes(n)" :value="zellen[n] ?? ''" @input="zellen[n] = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" /></td>
+              </tr>
+            </tbody>
+          </table>
           <div v-if="karten.length" class="fs__karten" role="group" aria-label="Karten">
             <button v-for="(x, k) in karten" :key="k" type="button" class="fs__karte" :class="{ 'fs__karte--fort': !daheim(k) || inHand(k), 'fs__karte--an': gewaehlt === `k${k}` }" :disabled="!daheim(k)" @pointerdown="greif($event, `k${k}`)" @click="getippt(() => tippeKarte(k))">{{ x.text }}</button>
           </div>
@@ -223,6 +266,16 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
 .fs__karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .fs__karte--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .fs__hand { position: fixed; left: 0; top: 0; z-index: 60; min-width: 74px; pointer-events: none; border-color: var(--aufg-gold-1); }
+/* Zeilen einer Rechnung oder Terme zum Antippen */
+.fs__waehlen { display: grid; gap: 12px; width: min(100%, 400px); }
+.fs__wahl { width: 100%; min-height: 54px; padding: 8px 14px; font: inherit; font-size: 21px; white-space: nowrap; }
+/* Die Rechnung bleibt lesbar, auch wenn man gerade keine Zeile antippen kann */
+.fs__wahl:not(#x):disabled:not(.wahlknopf--an) { opacity: 0.7; }
+.fs__zeichen { margin-left: auto; font-size: 26px; line-height: 1; }
+.fs__tabelle { width: 100%; border-collapse: collapse; font-size: 19px; font-weight: 700; text-align: center; color: var(--aufg-frage-text); }
+.fs__tabelle th, .fs__tabelle td { padding: 3px 6px; border-bottom: 1px solid var(--aufg-gold-rand); }
+.fs__tabelle .st-eingabe { width: 84px; margin: 0; }
+.fs__reihe--jetzt { background: var(--aufg-gold-hinter); }
 .fs__stellen { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
 .fs__regler { display: flex; align-items: center; gap: 10px; color: var(--aufg-frage-text); }
 .fs__regler span { display: grid; min-width: 62px; text-align: center; line-height: 1.2; }
@@ -242,6 +295,11 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
   .fs__masse { flex: none; margin: 6px 0; font-size: 17px; text-align: left; }
   .fs__karten { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
   .fs__karte { min-height: 44px; font-size: 17px; }
+  .fs__waehlen { gap: 9px; }
+  .fs__wahl { min-height: 46px; padding: 5px 10px; font-size: 18px; }
+  .fs__tabelle { font-size: 16px; }
+  .fs__tabelle th, .fs__tabelle td { padding: 3px 2px; }
+  .fs__tabelle .st-eingabe { width: 64px; }
   .fs__stellen { gap: 6px 12px; }
   .fs__regler { gap: 4px; }
   .fs__regler .st-knopf { min-width: 44px; padding: 0 12px; }
