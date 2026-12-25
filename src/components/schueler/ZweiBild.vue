@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /* Erklärung «Zwei Bedeutungen und Redewendungen». zweige: Vom Wort führen zwei Wege zu den Bedeutungen. Zuerst leuchtet das Wort, das im Satz hilft,
-   dann der richtige Weg. zweisatz: Das Wort gleitet in die Lücken. wende: Eine Karte mit einer Geschichte, oder sie dreht sich um (vorne die Redewendung, hinten die Bedeutung). */
+   dann der richtige Weg. zweisatz: Das Wort gleitet in die Lücken. wende: Eine Karte mit einer Geschichte, oder sie dreht sich um (vorne die Redewendung, hinten die Bedeutung).
+   decke: Das unbekannte Wort ist zugedeckt, die Stelle, die hilft, leuchtet auf. Danach gleitet die Bedeutung an seine Stelle. */
 import { computed } from 'vue'
 import type { ErkBild } from '../../api/erklaerungKarte'
 
-const p = defineProps<{ bild: Extract<ErkBild, { art: 'zweige' | 'zweisatz' | 'wende' }>; fertig: boolean }>()
+const p = defineProps<{ bild: Extract<ErkBild, { art: 'zweige' | 'zweisatz' | 'wende' | 'decke' }>; fertig: boolean }>()
 /** Der Satz in Stücken, das Wort und die Hilfe einzeln */
 const stuecke = computed(() => {
   const b = p.bild
-  if (b.art !== 'zweige') return []
+  if (b.art !== 'zweige' && b.art !== 'decke') return []
   const wort = b.satz.indexOf(b.wort), hilfe = b.satz.indexOf(b.hilfe), [i, j] = wort < hilfe ? [b.wort, b.hilfe] : [b.hilfe, b.wort], a = Math.min(wort, hilfe), z = Math.max(wort, hilfe)
   return [b.satz.slice(0, a), i, b.satz.slice(a + i.length, z), j, b.satz.slice(z + j.length)].map((t, k) => ({ t, art: k % 2 ? (t === b.wort ? 'wort' : 'hilfe') : '' }))
 })
@@ -24,6 +25,7 @@ const stuecke = computed(() => {
     <div v-else-if="bild.art === 'zweisatz'" class="zb-saetze">
       <p v-for="(x, i) in bild.saetze" :key="i" class="zb-satz" :class="{ 'zb-satz--an': bild.beide || i === 0 }">{{ x[0] }}<span class="zb-luecke"><i aria-hidden="true">?</i><b v-if="bild.beide" :aria-hidden="!fertig">{{ bild.wort }}</b></span>{{ x[1] }}</p>
     </div>
+    <p v-else-if="bild.art === 'decke'" class="zb-satz" :class="{ 'zb-zweige--an': bild.neu }"><template v-for="(x, i) in stuecke" :key="i"><span v-if="x.art === 'wort'" class="zb-luecke zb-decke"><i>?</i><b v-if="bild.neu" :aria-hidden="!fertig">{{ bild.neu }}</b></span><span v-else :class="x.art && `zb-${x.art}`">{{ x.t }}</span></template></p>
     <div v-else class="zb-wende" :class="{ 'zb-wende--um': bild.hinten }">
       <p class="zb-seite" :aria-hidden="fertig && !!bild.hinten">{{ bild.vorne }}</p>
       <p v-if="bild.hinten" class="zb-seite zb-seite--hinten" :aria-hidden="!fertig">{{ bild.hinten }}</p>
@@ -53,6 +55,7 @@ const stuecke = computed(() => {
 .zb-luecke b { color: var(--aufg-knopf-text); background: var(--baustein-stamm); border-radius: var(--radius-klein); transform: translateY(110%); }
 .zb--fertig .zb-luecke b { transform: none; }
 .zb--fertig .zb-luecke i:not(:only-child) { transform: translateY(-110%); }
+.zb-decke { min-width: 5em; background: color-mix(in srgb, var(--aufg-gold-1) 25%, transparent); border-radius: var(--radius-klein) var(--radius-klein) 0 0; }
 .zb-wende { display: grid; width: min(100%, 440px); margin-inline: auto; perspective: 900px; }
 .zb-seite { display: grid; grid-area: 1 / 1; place-items: center; min-height: 84px; padding: var(--abstand-2); border: 2px solid var(--aufg-gold-1); border-radius: var(--radius); backface-visibility: hidden; transition: transform 0.8s ease-in-out 0.1s, border-color 0.6s ease; }
 .zb-seite--hinten { font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: var(--baustein-stamm); border-color: var(--baustein-stamm); transform: rotateY(-180deg); }

@@ -1,5 +1,5 @@
 /*
-  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md). Level 2 steht in wortschatz2.ts, Level 3 in wortschatz3.ts, Level 4 in wortschatz4.ts, Level 5 in wortschatz5.ts, Level 6 in wortschatz6.ts.
+  «Wortschatz und Wortbildung», Level 1: Zusammengesetzte Nomen (docs/WORTSCHATZ-STUFE-1.md). Level 2 steht in wortschatz2.ts, Level 3 in wortschatz3.ts, Level 4 in wortschatz4.ts, Level 5 in wortschatz5.ts, Level 6 in wortschatz6.ts, Level 7 in wortschatz7.ts.
   Jedes Wort ist von Hand ausgewählt. Nicht dabei: Wörter mit zwei möglichen Artikeln (Erdbeerjoghurt), Wörter, die es mit und ohne
   Verbindungsbuchstaben gibt (Bahnhofuhr, Bahnhofsuhr), wenn das Kind sie bilden muss, und Teile, die heute nichts mehr sagen (Himbeere).
 */
@@ -14,6 +14,7 @@ import { ERZEUGER3, NAMEN3 } from './wortschatz3'
 import { ERZEUGER4, NAMEN4 } from './wortschatz4'
 import { ERZEUGER5, NAMEN5 } from './wortschatz5'
 import { ERZEUGER6, NAMEN6 } from './wortschatz6'
+import { ERZEUGER7, NAMEN7 } from './wortschatz7'
 
 type Tipps = Record<string, string>
 const DER = ['der', 'die', 'das']
@@ -465,8 +466,8 @@ function derDieDas(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4, ...ERZEUGER5, ...ERZEUGER6 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'wortschatz1-was': wasIstEs, 'wortschatz1-zerlegen': zerlegen, 'wortschatz1-verbinden': verbinden, 'wortschatz1-begleiter': derDieDas, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4, ...ERZEUGER5, ...ERZEUGER6, ...ERZEUGER7 }
 export const WORTSCHATZ_VORLAGEN = Object.keys(ERZEUGER)
-export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?', ...NAMEN2, ...NAMEN3, ...NAMEN4, ...NAMEN5, ...NAMEN6 }
+export const WORTSCHATZ_NAMEN: Record<string, string> = { 'wortschatz1-was': 'Was ist es?', 'wortschatz1-zerlegen': 'Wort zerlegen', 'wortschatz1-verbinden': 'Wörter verbinden', 'wortschatz1-begleiter': 'Der, die oder das?', ...NAMEN2, ...NAMEN3, ...NAMEN4, ...NAMEN5, ...NAMEN6, ...NAMEN7 }
 /** Alle Aufgaben einer Vorlage */
 export const wortschatzAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd10', Number(vorlage[10]) as Aufgabe['stufe'], ERZEUGER[vorlage])

@@ -231,6 +231,8 @@ export const LERNZIELE_WORTSCHATZ: Lernziel[] = [
   { id: 'ws5-verben', stufe: 5, name: 'Treffende Verben wählen', vorlagen: ['wortschatz5-verb', 'wortschatz5-genau'] },
   { id: 'ws6-bedeutungen', stufe: 6, name: 'Wörter mit zwei Bedeutungen verstehen', vorlagen: ['wortschatz6-gemeint', 'wortschatz6-beide'] },
   { id: 'ws6-redewendungen', stufe: 6, name: 'Redewendungen verstehen', vorlagen: ['wortschatz6-bedeutet', 'wortschatz6-ergaenzen'] },
+  { id: 'ws7-unbekannt', stufe: 7, name: 'Unbekannte Wörter selbst erklären', vorlagen: ['wortschatz7-bausteine', 'wortschatz7-satz'] },
+  { id: 'ws7-fremdwort', stufe: 7, name: 'Fremdwörter verstehen und einsetzen', vorlagen: ['wortschatz7-fremdwort', 'wortschatz7-einsetzen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

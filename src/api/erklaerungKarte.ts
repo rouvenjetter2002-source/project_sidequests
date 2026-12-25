@@ -78,6 +78,8 @@ export type ErkBild =
   | { art: 'zweige'; satz: string; wort: string; hilfe: string; beide: string[]; nr: number; an: boolean }
   | { art: 'zweisatz'; saetze: [string, string][]; wort: string; beide: boolean }
   | { art: 'wende'; vorne: string; hinten?: string }
+  /** Ein unbekanntes Wort ist zugedeckt (ZweiBild.vue). Zuerst leuchtet die Stelle, die hilft. Mit neu gleitet danach die Bedeutung an die Stelle des Worts */
+  | { art: 'decke'; satz: string; wort: string; hilfe: string; neu: string }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
