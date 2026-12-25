@@ -1,41 +1,52 @@
 <script setup lang="ts">
 /* Reiter «Fortschritt» einer Klasse: das Raster mit allen Kindern, Lektionen und Solo */
 import HubLaden from './HubLaden.vue'
-import { computed, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import HubFortschrittRaster from './HubFortschrittRaster.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId, type HubKlasse, type HubKurs } from '../../api'
+import { fortschrittGemerkt, fortschrittNachfuehren, hubFortschrittLaden, hubLektionenStandLaden, hubSoloStandLaden, sterneLiveBeobachten, type FortschrittDaten, type HubKlasse } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
-const eigene = ref<HubKurs[]>([])
-const an = ref<{ grundkurse: GrundkursId[]; kurse: string[] }>({ grundkurse: [], kurse: [] })
-const laedt = ref(true)
+const daten = ref<FortschrittDaten | null>(null)
 const fehler = ref('')
 
+/* Der gemerkte Stand ist sofort da, der neue kommt leise nach */
 watch(
   () => props.klasse.id,
   async (id) => {
-    laedt.value = true
+    daten.value = fortschrittGemerkt(id)
     fehler.value = ''
     try {
-      const [kurse, schalter] = await Promise.all([hubKurseLaden(), hubKlassenKurseLaden(id)])
-      eigene.value = kurse
-      an.value = schalter
+      const neu = await hubFortschrittLaden(id)
+      if (id === props.klasse.id) daten.value = neu
     } catch (e) {
-      fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
-    } finally {
-      laedt.value = false
+      if (id === props.klasse.id && !daten.value) fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
     }
   },
   { immediate: true },
 )
 
-/* Eingeschaltete Kurse: zuerst die Grundkurse, dann die eigenen */
-const kurse = computed(() => [
-  ...GRUNDKURSE.filter((g) => an.value.grundkurse.includes(g.id)).map((g) => ({ id: g.id as string, name: g.name, eigen: false })),
-  ...eigene.value.filter((k) => an.value.kurse.includes(k.id)).map((k) => ({ id: k.id, name: k.name, eigen: true })),
-])
+/* Live: bekommt ein Kind einen Stern, wird der Stand leise neu geladen */
+async function leiseNeuLaden(id: string) {
+  try {
+    const [lernen, solo] = await Promise.all([hubLektionenStandLaden(id), hubSoloStandLaden(id)])
+    fortschrittNachfuehren(id, { lernen, solo })
+    if (id === props.klasse.id && daten.value) daten.value = { ...daten.value, lernen, solo }
+  } catch {
+    /* Beim nächsten Mal klappt es wieder */
+  }
+}
+let liveStopp: (() => void) | null = null
+watch(
+  () => props.klasse.id,
+  (id) => {
+    liveStopp?.()
+    liveStopp = sterneLiveBeobachten(() => void leiseNeuLaden(id), id)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => liveStopp?.())
 </script>
 
 <template>
@@ -44,8 +55,8 @@ const kurse = computed(() => [
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
     </p>
-    <HubLaden v-else-if="laedt" text="Wird geladen …" :anzahl="6" />
-    <HubFortschrittRaster v-else :klasse="klasse" :kurse="kurse" />
+    <HubLaden v-else-if="!daten" text="Wird geladen …" :anzahl="6" />
+    <HubFortschrittRaster v-else :key="klasse.id" :klasse="klasse" :daten="daten" />
   </section>
 </template>
 
