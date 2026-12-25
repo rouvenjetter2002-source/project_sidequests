@@ -160,6 +160,19 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </label>
     </div>
 
+    <div v-else-if="s.art === 'sStelle'" class="sp-reihe sp-stelle">
+      <p class="sp-zeile">
+        <template v-for="(t, i) in s.teile" :key="i">
+          <b v-if="i === s.wort" class="sp-gesucht">{{ t }}</b>
+          <button v-else type="button" class="sp-wort" :class="ein[0] === String(i) ? ['sp-wort--an', 'sp-wort--gewaehlt', marke(0)] : ''" :aria-pressed="ein[0] === String(i)" :disabled="gesperrt" @click="setze(0, String(i))">{{ t }}</button>
+        </template>
+      </p>
+      <p class="sp-klein">«{{ s.teile[s.wort].replace('.', '') }}» bedeutet:</p>
+      <div class="sp-bedeutung wahlgruppe" role="group" aria-label="Bedeutung wählen">
+        <button v-for="(w, i) in s.wahl" :key="w" type="button" class="wahlknopf" :class="[`wahlknopf--${'abcd'[i]}`, ein[1] === String(i) ? ['wahlknopf--an', marke(1)] : '']" :aria-pressed="ein[1] === String(i)" :disabled="gesperrt" @click="setze(1, String(i))">{{ w }}</button>
+      </div>
+    </div>
+
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
       <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
         <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ WORTFARBEN[f] }}</template></button>
@@ -363,6 +376,12 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-form .sp-feld--form { margin-right: 2px; width: min(calc(100% - 24px), 250px); font-size: clamp(17px, 4.6vw, 24px); }
 /* Mehrere Felder mit Wörtern drin: schmal, damit ein Satz auf dem Handy in einer Zeile bleibt */
 .sp-form .sp-feld--einzeln { width: 7em; padding-inline: var(--abstand-1); }
+.sp-gesucht { color: var(--aufg-gold-text); text-decoration: underline; text-underline-offset: 5px; }
+.sp-stelle { --farbe-art: var(--aufg-gold-1); }
+.sp-stelle .sp-zeile { gap: var(--abstand-3) var(--abstand-2); }
+.sp-stelle .sp-wort { min-width: 0; min-height: 48px; }
+.sp-bedeutung { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--abstand-3); width: 100%; }
+.sp-bedeutung button { min-height: 52px; padding: var(--abstand-1) var(--abstand-2); font: inherit; font-size: clamp(15px, 4.2vw, 19px); }
 .sp-faelle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-text-breit); }
 .sp-faelle button { min-height: 52px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 19px); }
 @media (max-width: 700px) { .sp-faelle { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }

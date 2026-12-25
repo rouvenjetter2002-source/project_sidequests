@@ -32,6 +32,8 @@ export type SpracheSpiel =
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
   | { art: 'sFall'; /** □ ist eine Lücke, ■ wiederholt das Wort aus der ersten Lücke */ satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Tabelle mit eigenen Zeilen (Stammformen) statt der vier Fälle: Name, Probe und Farbe */ zeilen?: { name: string; probe: string; farbe: number }[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[];
       /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur einzelne Felder sind falsch: Der Tipp geht zuerst auf das ein, was das Kind geändert hat */ einzeln?: boolean; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[]; /** Weitere richtige Wörter pro Lücke */ mehr?: string[][]; /** Gross und klein zählt */ genau?: boolean }
+  /** Zuerst die Stelle im Satz antippen, die ein unbekanntes Wort verrät, dann die Bedeutung wählen. wort: Nummer des unbekannten Worts (nicht antippbar), richtig: Nummer der Stelle */
+  | { art: 'sStelle'; teile: string[]; wort: number; richtig: number; wahl: string[]; gut: string; tippStelle: string; tippWahl: string }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
 export type FormSpiel = Extract<SpracheSpiel, { art: 'sForm' }>
 export type FallSpiel = Extract<SpracheSpiel, { art: 'sFall' }>
@@ -60,6 +62,7 @@ const mitGross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
 export function spielStartS(s: SpracheSpiel): string[] {
   if (s.art === 'sFall') return [...(s.vorgabe ?? s.richtig.map(() => '')), ...(s.fall === undefined ? [] : [''])]
   if (s.art === 'sLuecken') return s.zeilen.map(() => '')
+  if (s.art === 'sStelle') return ['', '']
   if (s.art === 'sFamilie') return luecken(s).map(() => '')
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
   return s.art === 'sKoerbe' || s.art === 'sPlan' ? s.karten.map(() => '') : ['']
@@ -67,6 +70,7 @@ export function spielStartS(s: SpracheSpiel): string[] {
 export function spielLoesungS(s: SpracheSpiel): string[] {
   if (s.art === 'sFall') return [...s.richtig, ...(s.fall === undefined ? [] : [String(s.fall)])]
   if (s.art === 'sLuecken') return s.zeilen.map((z) => z.richtig[0])
+  if (s.art === 'sStelle') return [String(s.richtig), String(s.wahl.indexOf(s.gut))]
   if (s.art === 'sFamilie') return luecken(s).map((f) => f.richtig![0])
   if (s.art === 'sSatz') return s.einzeln ? s.richtig.map((r, i) => (r === s.mia![i] ? '' : r)) : [...s.richtig]
   if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
@@ -77,6 +81,7 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
+  if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
   if (s.art === 'sFamilie') return luecken(s).map((f, i) => `${WORTFARBEN[f.art]}: ${ein[i]}`).join(' | ')
   if (s.art === 'sPlan' && (s.da || s.tabelle)) return aufFeld(s, ein).map((k, f) => `${WORTFARBEN[s.plan[f]]}: ${s.karten[k] ?? '–'}`).join(' | ')
   if (s.art === 'sPlan' && s.satz) return fuelle(s.satz, aufFeld(s, ein).map((k, f) => (f || !s.satz!.startsWith('□') ? s.karten[k] ?? '' : mitGross(s.karten[k] ?? '–'))))
@@ -174,6 +179,10 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.tipps ? s.tipps[weg.indexOf(true)] : s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
+  if (s.art === 'sStelle') {
+    const stelle = ein[0] === String(s.richtig), wahl = s.wahl[Number(ein[1])] === s.gut
+    return stelle && wahl ? gut : nein(stelle ? s.tippWahl : s.tippStelle, [stelle ? 'richtig' : 'fast', wahl ? 'richtig' : 'fast'])
+  }
   if (s.art === 'sFall') {
     const tipps = s.richtig.map((_, i) => formTipp(s, i, ein[i]))
     if (s.vorgabe && s.einzeln && tipps.some(Boolean)) {
