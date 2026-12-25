@@ -276,8 +276,8 @@ defineExpose({ richtigEinsetzen })
 .ps__treihe { padding: 6px 0; border-top: 2px solid var(--aufg-gold-rand); font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); }
 .ps__treihe .ps__tkette { font-size: 21px; white-space: nowrap; }
 .ps__tabelle--kurz .ps__tkopf, .ps__tabelle--kurz .ps__treihe { grid-template-columns: minmax(0, 1fr) 128px; }
-.ps__tfeld { display: flex; align-items: flex-end; gap: 4px; }
-.ps__tfeld .st-eingabe { width: 64px; min-width: 0; margin: 0 0 12px; height: 44px; font-size: 20px; }
+.ps__tfeld { display: flex; align-items: center; gap: 4px; }
+.ps__tfeld .st-eingabe { width: 64px; min-width: 0; margin: 0; position: relative; top: -5px; height: 44px; font-size: 20px; }
 .ps__paare { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .ps__paar { box-sizing: border-box; display: grid; grid-template-rows: 20px auto 20px; align-content: center; justify-items: center; width: 172px; height: 88px; padding: 6px; border: 3px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; cursor: pointer; }
 .ps__paar b { grid-row: 2; font-size: 25px; line-height: 1.25; white-space: nowrap; }
@@ -324,7 +324,7 @@ defineExpose({ richtigEinsetzen })
   .ps__treihe { padding: 3px 0; font-size: 20px; }
   .ps__treihe .ps__tkette { grid-column: 1; grid-row: 2; font-size: 14px; }
   .ps__tfeld { grid-column: 2; grid-row: 1 / span 2; }
-  .ps__tfeld .st-eingabe { width: 52px; margin-bottom: 8px; height: 38px; }
+  .ps__tfeld .st-eingabe { width: 52px; height: 38px; }
   .ps__paare { gap: 6px; }
   .ps__paar { width: 104px; height: 58px; padding: 0; grid-template-rows: 15px auto 15px; border-width: 2px; }
   .ps__paar b { font-size: 18px; }
