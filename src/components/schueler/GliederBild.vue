@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Erklärung «Satzglieder»: Der Satz liegt in Teilen da. Nach der Antwort gleiten die Teile an ihren neuen Platz, das Verb leuchtet, gefundene Satzglieder bekommen einen Rahmen. */
 import { computed } from 'vue'
+import { WORTFARBEN } from '../../api'
 import type { ErkBild } from '../../api/erklaerungKarte'
 
 const p = defineProps<{ bild: Extract<ErkBild, { art: 'glieder' }>; fertig: boolean }>()
@@ -9,15 +10,16 @@ const reihe = computed(() => {
   const s = stand.value, sicht = s.folge.slice(0, s.bis ?? s.folge.length)
   const erst = s.folge.indexOf(p.bild.verb[0]), letzt = s.folge.indexOf(p.bild.verb.at(-1)!)
   return sicht.map((nr, i) => {
-    const t = p.bild.teile[nr], ende = i === s.folge.length - 1 ? (s.frage ? '?' : p.bild.schluss) : '', zahl = s.zahlen?.indexOf(nr) ?? -1
-    return { nr, t: i ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), subjekt: s.subjekt === nr, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: s.subjekt === nr ? 'Subjekt' : zahl < 0 ? '' : String(zahl + 1) }
+    const t = p.bild.teile[nr], ende = i === s.folge.length - (s.antwort ? 2 : 1) ? (s.frage ? '?' : p.bild.schluss) : '', name = s.namen?.[nr], zahl = s.zahlen?.indexOf(nr) ?? -1
+    return { nr, t: i || s.fragewort ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), name, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: name ? WORTFARBEN[name] : zahl < 0 ? '' : String(zahl + 1) }
   })
 })
 </script>
 
 <template>
   <TransitionGroup tag="p" name="gb" class="gb">
-    <span v-for="x in reihe" :key="x.nr" class="gb__teil" :class="{ 'gb__teil--verb': x.verb, 'gb__teil--rahmen': x.rahmen, 'gb__teil--subjekt': x.subjekt, 'gb__teil--klammer': x.klammer }" :style="{ '--nr': x.i }"><span>{{ x.t }}{{ x.ende }}</span><small>{{ x.zahl }}</small></span>
+    <b v-if="stand.fragewort" key="fragewort" class="gb__teil gb__frage">{{ stand.fragewort }}</b>
+    <span v-for="x in reihe" :key="x.nr" class="gb__teil" :class="{ 'gb__teil--verb': x.verb, 'gb__teil--rahmen': x.rahmen, [`gb__teil--name gb__teil--art${x.name}`]: x.name, 'gb__teil--klammer': x.klammer }" :style="{ '--nr': x.i }"><span>{{ x.t }}{{ x.ende }}</span><small>{{ x.zahl }}</small></span>
     <span v-if="stand.bis" key="rest" class="gb__teil">…</span>
   </TransitionGroup>
 </template>
@@ -29,8 +31,12 @@ const reihe = computed(() => {
 .gb__teil small { position: absolute; top: calc(100% + 2px); left: 0; right: 0; color: var(--aufg-gold-text); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.3; }
 .gb__teil--rahmen { border-color: var(--aufg-gold-1); }
 .gb__teil--verb { color: var(--aufg-knopf-text); background: var(--wort-verb); font-weight: var(--gewicht-fett); }
-.gb__teil--subjekt { color: var(--aufg-knopf-text); background: var(--glied-subjekt); font-weight: var(--gewicht-fett); }
-.gb__teil--subjekt small { color: var(--glied-subjekt); }
+.gb__frage { color: var(--aufg-gold-text); }
+.gb__teil--art21 { --farbe-art: var(--glied-subjekt); }
+.gb__teil--art22 { --farbe-art: var(--glied-akkusativobjekt); }
+.gb__teil--art23 { --farbe-art: var(--glied-dativobjekt); }
+.gb__teil--name { color: var(--aufg-knopf-text); background: var(--farbe-art); font-weight: var(--gewicht-fett); }
+.gb__teil--name small { left: 50%; right: auto; transform: translateX(-50%); color: var(--farbe-art); white-space: nowrap; }
 /* Die Linie wächst vom ersten zum zweiten Verbteil, Stück für Stück */
 .gb__teil::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -8px; border-bottom: 4px solid var(--wort-verb); transform: scaleX(0); transform-origin: left; }
 .gb__teil--klammer::after { transform: none; transition: transform 0.18s linear calc(var(--nr) * 0.18s + 0.2s); }

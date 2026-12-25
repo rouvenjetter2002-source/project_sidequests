@@ -17,6 +17,8 @@ import { MERKSATZ_RAUM, quader, type KoerperBild } from '../../api/lernenSek2L4R
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
+import PotenzBild from './PotenzBild.vue'
+import { MERKSATZ_HOCHZAHL, nachricht, type NachrichtBild } from '../../api/lernenSek3L1'
 import FormelFeld from './FormelFeld.vue'
 import VierFeld from './VierFeld.vue'
 import { MERKSATZ_KLAMMERN, volleFelder } from '../../api/lernenSek2L5Klammer'
@@ -44,7 +46,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; potenz?: NachrichtBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -317,6 +319,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '(n+3)(n+2) = n²+6 schreiben.', ja: 'Es sind vier Felder. 3n und 2n gehören auch dazu.' },
       { nein: 'Die letzte Zahl als 3 + 2 = 5 rechnen.', ja: 'Das kleinste Feld ist 3 ⋅ 2 = 6 gross.' },
+    ],
+  },
+  'tv-7-5-hochzahl': {
+    titel: 'Hochzahlen verstehen',
+    satz: MERKSATZ_HOCHZAHL,
+    chips: [],
+    bild: 'potenz',
+    potenz: nachricht('Lena', 3, 4, { zahlen: { 1: 3, 2: 9, 3: 27, 4: 81 } }),
+    schritte: [
+      { text: 'Schau, was in der Kette steht.', rechnung: '3 ⋅ 3 ⋅ 3 ⋅ 3' },
+      { text: 'Zähle, wie oft es dort steht. Das ist die Hochzahl.', rechnung: '3 ⋅ 3 ⋅ 3 ⋅ 3 = 3⁴' },
+      { text: 'Zum Ausrechnen schreibst du die Kette wieder auf.', rechnung: '3⁴ = 3 ⋅ 3 ⋅ 3 ⋅ 3 = 81' },
+      { text: 'Mit einem Buchstaben geht es genauso.', rechnung: 'a ⋅ a ⋅ a ⋅ a = a⁴' },
+    ],
+    fehler: [
+      { nein: '3⁴ als 3 ⋅ 4 rechnen.', ja: '3⁴ ist eine Kette: 3 ⋅ 3 ⋅ 3 ⋅ 3 = 81.' },
+      { nein: 'a³ und 3a verwechseln.', ja: 'a³ ist a ⋅ a ⋅ a, aber 3a ist a+a+a.' },
     ],
   },
   'tv-6-3': {
@@ -776,6 +795,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
+        <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" aria-label="Eine Nachricht verbreitet sich in vier Runden"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
         <div v-else-if="inhalt.schraeg" class="lp__theorie" role="group" aria-label="Parallelogramm und Dreieck"><SchraegFeld v-for="(b, i) in inhalt.schraeg" :key="i" :bild="b" still /></div>

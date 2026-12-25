@@ -41,7 +41,7 @@ const REGELN: { name: string; test: (t: string) => string | null }[] = [
   { name: 'Doppeltes Wort', test: (t) => { const m = /(?<![\p{L}\d])(\p{L}{2,})\s+\1(?![\p{L}\d])/iu.exec(t); return m ? `«${m[0]}» steht doppelt` : null } },
   { name: 'Leerzeichen vor Satzzeichen', test: (t) => (/\p{L}\s[.,?!;]/u.test(t) ? 'Leerzeichen vor Satzzeichen' : null) },
   { name: 'Doppeltes Leerzeichen', test: (t) => (/\S {2,}\S/.test(t) ? 'zwei Leerzeichen hintereinander' : null) },
-  { name: 'Malzeichen bei Termen mit Buchstaben', test: (t) => (!/ heisst | heissen | bedeutet | steht für /.test(t) && /\d\s*[·*⋅]\s*[a-z]\b|\b[a-z]\s*[·*⋅]\s*[\d(]/.test(t) ? 'Term mit Buchstaben hat ein Malzeichen (2n, nicht 2⋅n)' : null) },
+  { name: 'Malzeichen bei Termen mit Buchstaben', test: (t) => (!/ heisst | heissen | bedeutet | steht für /.test(t) && /\d\s*[·*⋅]\s*[a-z]\b|\b[a-z]\s*[·*⋅]\s*(?!\([a-z][²³⁴]\)[²³⁴])[\d(]/.test(t) ? 'Term mit Buchstaben hat ein Malzeichen (2n, nicht 2⋅n)' : null) },
   { name: '1n statt n', test: (t) => (/(?<![\d.,])1n(?![\p{L}\d])/u.test(t) ? '«1n» muss «n» heissen' : null) },
   { name: 'Artikel fehlt bei Einzeleintritt und Abo', test: (t) => { const m = /\b(kostet|als|und|mit|von|bei|für)\s+(Einzeleintritt|Abo)\b(?!\s[AB]\b)/.exec(t); return m ? `«${m[0]}» braucht einen Artikel (der Einzeleintritt, das Abo)` : null } },
   { name: 'Dezimalkomma statt Punkt', test: (t) => (/(?<![\p{L}\d])\d+,\d+(?![\p{L}\d])/u.test(t) && !/\d+,\s?\d+,/.test(t) ? 'Dezimalzahlen mit Punkt schreiben (0.75)' : null) },

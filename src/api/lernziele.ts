@@ -249,6 +249,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg1-umstellen', stufe: 1, name: 'Sätze umstellen', vorlagen: ['satzglieder1-umstellen', 'satzglieder1-richtig'] },
   { id: 'sg2-praedikat', stufe: 2, name: 'Das ganze Prädikat finden', vorlagen: ['satzglieder2-praedikat', 'satzglieder2-orte'] },
   { id: 'sg2-subjekt', stufe: 2, name: 'Das Subjekt finden und das Verb anpassen', vorlagen: ['satzglieder2-subjekt', 'satzglieder2-passt'] },
+  { id: 'sg3-objekte', stufe: 3, name: 'Akkusativobjekt und Dativobjekt finden', vorlagen: ['satzglieder3-objekt', 'satzglieder3-welches'] },
+  { id: 'sg3-verb', stufe: 3, name: 'Die passenden Objekte zu einem Verb brauchen', vorlagen: ['satzglieder3-braucht', 'satzglieder3-ersetzen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
@@ -307,6 +309,7 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-7-5-hochzahl', eltern: 'tv-7-5', name: 'Potenzen als Kette schreiben und Zahlen einsetzen', passt: (v) => v === 'potenz-ausschreiben' },
   { id: 'tv-6-2-klammern', eltern: 'tv-6-2', name: 'Klammer mal Klammer mit vier Feldern ausmultiplizieren', passt: (v) => !!v?.startsWith('klammern-') },
   { id: 'tv-6-2-quadrat', eltern: 'tv-6-2', name: 'Eine Klammer im Quadrat mit Flächen erklären und ausmultiplizieren', passt: (v, s) => v === 'binom-flaeche' || (v === 'binom-ausmult' && s === 1) || (v === 'binom-pruefen' && s !== 2) },
   { id: 'tv-6-2-formeln', eltern: 'tv-6-2', name: 'Die drei Formeln erkennen und damit geschickt rechnen', passt: (v, s) => v === 'binom-rechnen' || (v === 'binom-ausmult' && s !== 1) || (v === 'binom-pruefen' && s === 2) },
