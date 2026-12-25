@@ -3,9 +3,12 @@
    Bei der Nachricht ist jeder Punkt ein Kind. Die Punkte stehen genau unter dem Kind, von dem sie die Nachricht haben. */
 import { computed } from 'vue'
 import type { PotenzBilder } from '../../api/lernenSek3L1'
+import { kartenVon } from '../../api/lernenSek3L1Mal'
 
 const props = defineProps<{ bild: PotenzBilder; still?: boolean }>()
 const LINKS = 116, BREIT = 330, OBEN = 40
+/** So breit ist das Bild mit allen Ketten, gerechnet in Karten */
+const breite = computed(() => { const b = props.bild; if (b.art !== 'ketten') return 1; const k = b.teile.map((t) => kartenVon(b.b, t).length); return k.reduce((s, x) => s + x * 1.5, 0) + 1 })
 const n = computed(() => (props.bild.art === 'nachricht' ? props.bild : null))
 interface Runde { nr: number; y: number; hoch: number; spalten: number; lagen: number; r: number; punkte: { x: number; y: number }[]; striche: string }
 /** Alle Runden haben ihren Platz, auch die noch leeren: Das Bild springt nicht */
@@ -39,7 +42,15 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
     </div>
     <b v-if="bild.kurz" class="pb__kurz">{{ bild.kurz }}</b>
   </div>
-  <div v-else class="pb pb--nachricht" :class="{ 'pb--still': still }">
+  <div v-else-if="bild.art === 'ketten'" class="pb pb--ketten" :class="{ 'pb--zusammen': bild.zusammen, 'pb--still': still }" :style="{ '--karten': breite }">
+    <div class="pb__reihe">
+      <template v-for="(t, i) in bild.teile" :key="i"><span v-if="i" class="pb__glied">⋅</span>
+        <div class="pb__teil" :class="`pb__teil--${i % 3}`"><b class="pb__name">{{ (t.k ?? 1) === 1 ? '' : t.k }}{{ bild.b }}<sup v-if="t.e > 1">{{ t.e }}</sup></b><div class="pb__karten"><template v-for="(x, k) in kartenVon(bild.b, t)" :key="k"><span v-if="k">⋅</span><b>{{ x }}</b></template></div></div></template>
+      <i class="pb__klammer" aria-hidden="true" />
+    </div>
+    <b class="pb__kurz">{{ bild.kurz ?? '' }}</b>
+  </div>
+  <div v-else-if="bild.art === 'nachricht'" class="pb pb--nachricht" :class="{ 'pb--still': still }">
     <b v-if="bild.term" class="pb__titel">{{ bild.term }}</b>
     <svg class="pb__svg" :viewBox="`0 0 530 ${hoehe}`" :style="{ '--vh': hoehe }">
       <text class="pb__wort" x="4" y="22">{{ bild.wer }}</text>
@@ -66,6 +77,24 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
 .pb__zeichen { width: 26px; font-size: 27px; font-weight: 800; text-align: center; color: var(--aufg-gold-text); }
 .pb__klammer { position: absolute; left: 2px; right: 2px; bottom: 0; height: 10px; border: 3px solid var(--aufg-gold-1); border-top: 0; border-radius: 0 0 6px 6px; }
 .pb__kurz { font-size: 34px; line-height: 1.2; color: var(--aufg-gold-text); }
+/* Ketten nebeneinander: Die Karten werden so gross, dass alle in eine Reihe passen */
+.pb--ketten { container-type: inline-size; }
+.pb__reihe { --karte: min(54px * var(--kr-mass, 1), 100cqw / var(--karten)); position: relative; display: flex; align-items: flex-end; padding-bottom: 20px; }
+.pb__teil { display: grid; justify-items: center; gap: 8px; }
+.pb__name { font-size: calc(var(--karte) * 0.6); line-height: 1.3; }
+.pb__name sup { font-size: 0.62em; line-height: 0; vertical-align: 0.5em; }
+.pb__karten { display: flex; align-items: center; }
+.pb__karten b { box-sizing: border-box; display: grid; place-items: center; width: var(--karte); height: calc(var(--karte) * 1.12); border: 2px solid var(--teil); border-radius: 9px; background: var(--st-tafel); font-size: calc(var(--karte) * 0.52); color: var(--aufg-frage-text); }
+.pb__karten span, .pb__glied { width: calc(var(--karte) * 0.44); font-size: calc(var(--karte) * 0.52); font-weight: 800; text-align: center; color: var(--aufg-frage-text); }
+.pb__glied { height: calc(var(--karte) * 1.12); display: grid; place-items: center; margin: 0 calc(var(--karte) * 0.28); opacity: 0; color: var(--aufg-gold-text); transition: opacity 0.4s 0.4s, margin 0.7s ease-in-out; }
+.pb__teil--0 { --teil: var(--aufg-antwort-a-1); }
+.pb__teil--1 { --teil: var(--aufg-antwort-b-1); }
+.pb__teil--2 { --teil: var(--aufg-antwort-d-1); }
+.pb__name { color: var(--teil); }
+.pb__reihe > .pb__klammer { opacity: 0; transition: opacity 0.4s 0.6s; }
+.pb--zusammen .pb__glied { margin: 0; opacity: 1; }
+.pb--zusammen .pb__klammer { opacity: 1; }
+.pb--ketten .pb__kurz { min-height: 1.2em; }
 .pb__svg { display: block; width: min(100%, 530px * var(--kr-mass, 1), var(--ff-hoch, 300px) * 530 / var(--vh)); height: auto; overflow: visible; }
 .pb__svg text { dominant-baseline: central; font-weight: 800; fill: var(--aufg-frage-text); }
 .pb__wort { font-size: 20px; }
@@ -79,8 +108,8 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
 .pb__text { opacity: 0.3; transition: opacity 0.4s; }
 .pb__text--da { opacity: 1; }
 .pb__svg .pb__text--hell text { fill: var(--aufg-gold-text); }
-.pb--still * { transition: none; }
-@media print { .pb__punkt, .pb__start { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.pb--still * { transition: none !important; }
+@media print { .pb__karten b { background: none; } .pb__punkt, .pb__start { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 @media (max-width: 760px) {
   .pb__svg { --ff-hoch: 230px; }
   .pb__wort { font-size: 23px; }
@@ -91,5 +120,5 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
   .pb__zeichen { width: 17px; font-size: 22px; }
   .pb__kurz { font-size: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .pb__runde, .pb__text { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pb__runde, .pb__text, .pb__glied, .pb__reihe > .pb__klammer { transition: none; } }
 </style>

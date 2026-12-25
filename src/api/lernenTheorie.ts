@@ -14,7 +14,8 @@ import { beideStuecke, langesQuadrat, merksatzQuadrat, quadratBild, quadratTerm 
 import { MERKSATZ_FORMELN, paarTerm, paarText, streifen, type FormelBilder } from './lernenSek2L5Formeln'
 import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
-import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type NachrichtBild } from './lernenSek3L1'
+import { ketten, MERKSATZ_MAL } from './lernenSek3L1Mal'
+import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
@@ -65,7 +66,7 @@ export type TheorieBild =
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
   /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
-  | NachrichtBild | KettenBild
+  | NachrichtBild | KettenBild | KettenPaarBild
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -1089,6 +1090,37 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+/** Potenzen malnehmen: Zwei Ketten hängen zusammen. einzel: Hochzahl für das Beispiel mit einem einzelnen Buchstaben */
+function kettenZusammen(b: string, p: number, q: number, einzel: number): Theorie {
+  const T = [{ e: p }, { e: q }], s = p + q, E = [{ e: einzel }, { e: 1 }], P = `${pot(b, p)} ⋅ ${pot(b, q)}`, w = (e: number) => 2 ** e
+  const offen = ketten(b, T), ganz = (kurz?: string) => ketten(b, T, { zusammen: true, kurz }), regel = `${P} = ${pot(b, s)}, denn ${p} + ${q} = ${s}`
+  return {
+    bildText: 'Ketten aus Karten, auf jeder Karte steht derselbe Buchstabe.',
+    schritte: [
+      { text: `Hier liegen zwei Ketten: ${pot(b, p)} und ${pot(b, q)}. Die Hochzahl sagt, wie oft ${b} in der Kette steht.`, bild: offen },
+      { text: `Wir rechnen ${P}. Jetzt steht auch zwischen den Ketten ein ⋅. Darum hängen sie zusammen.`, bild: ganz() },
+      { text: 'Aus zwei Ketten ist eine einzige geworden. Zähle die Buchstaben.', bild: ganz('?'), frage: zahl('Zusammen sind es ', s, ' Buchstaben.', `In der ersten Kette steht ${b} ${p}-mal, in der zweiten ${q}-mal.`, `Ja, ${p} + ${q} = ${s}.`), geloest: { bild: ganz(pot(b, s)), tafel: [regel] } },
+      { text: 'Du musst die Ketten also nicht jedes Mal aufschreiben. Es reicht, wenn du die Hochzahlen zusammenzählst.', bild: ganz(pot(b, s)), tafel: [regel] },
+      { text: `Hier hat das zweite ${b} keine Hochzahl. Es steht einfach einmal da.`, bild: ketten(b, E, { zusammen: true, kurz: '?' }), tafel: [regel], frage: zahl(`Die Hochzahl vom Ergebnis ist `, einzel + 1, '.', `Das einzelne ${b} gehört auch zur Kette. Zähle es mit.`, `Genau, ${einzel} + 1 = ${einzel + 1}.`), geloest: { bild: ketten(b, E, { zusammen: true, kurz: pot(b, einzel + 1) }), tafel: [regel, `${pot(b, einzel)} ⋅ ${b} = ${pot(b, einzel + 1)}, denn ${einzel} + 1 = ${einzel + 1}`] } },
+      { text: `Zur Probe setzen wir ${b} = 2 ein. ${pot(b, p)} ist dann ${w(p)}, und ${pot(b, q)} ist ${w(q)}. Beide Wege geben gleich viel.`, bild: ganz(pot(b, s)), tafel: [regel, `${w(p)} ⋅ ${w(q)} = ${w(s)}`, `${pot(2, s)} = ${w(s)}`] },
+    ],
+    merke: MERKSATZ_MAL,
+    plakat: {
+      bilder: [{ bild: ganz(pot(b, s)) }],
+      schritte: [
+        { text: 'Prüfe zuerst: Ist es überall derselbe Buchstabe, und steht ein ⋅ dazwischen?', rechnung: P },
+        { text: 'Zähle die Hochzahlen zusammen.', rechnung: `${p} + ${q} = ${s}` },
+        { text: 'Schreibe den Buchstaben mit der neuen Hochzahl.', rechnung: `${P} = ${pot(b, s)}` },
+        { text: 'Ein Buchstabe ohne Hochzahl zählt als einer.', rechnung: `${pot(b, einzel)} ⋅ ${b} = ${pot(b, einzel + 1)}` },
+      ],
+      spaeter: [{ text: 'Stehen Zahlen davor, rechnest du sie mit ⋅.', rechnung: `2${pot(b, 2)} ⋅ 5${pot(b, 3)} = 10${pot(b, 5)}` }],
+      fehler: [
+        { nein: `Die Hochzahlen mit ⋅ rechnen: ${p} ⋅ ${q}.`, ja: `Zähle sie zusammen: ${P} = ${pot(b, s)}.` },
+        { nein: `Bei ${pot(b, einzel)} ⋅ ${b} das einzelne ${b} vergessen.`, ja: `Es zählt mit: ${pot(b, einzel)} ⋅ ${b} = ${pot(b, einzel + 1)}.` },
+      ],
+    },
+  }
+}
 /** Hochzahlen verstehen: In jeder Runde schickt jedes Kind die Nachricht an b neue Kinder */
 function nachrichtWeiter(wer: string, b: number): Theorie {
   const w = (e: number) => b ** e, zeile = (e: number) => `Runde ${e}: ${kette(b, e)} = ${w(e)}`, bild = (runden: number, zahlen: Record<number, number | '?'>, hell?: number) => nachricht(wer, b, runden, { platz: 4, zahlen, hell })
@@ -1567,6 +1599,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   },
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },
+    'schritt-2': { titel: 'Wie lang ist die ganze Kette?', erarbeiten: 2, bauen: (s) => { const k = s.potenz!.ketten!; return kettenZusammen(k.b, k.p, k.q, k.einzel) } },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
