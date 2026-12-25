@@ -5,21 +5,15 @@ import type { ErkBild, ErkKarte } from './erklaerungKarte'
 import { wortSchluessel } from './spracheSpiel'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { gross, wahlKarte, zeilen } from './faelle2'
-import { liesSatz, satzAus, type Satz } from './satzgliederSatz'
+import { folgen, liesSatz, satzAus, type Satz } from './satzgliederSatz'
 import { ERZEUGER2, NAMEN2 } from './satzglieder2'
 import { ERZEUGER3, NAMEN3 } from './satzglieder3'
 import { ERZEUGER4, NAMEN4 } from './satzglieder4'
 import { ERZEUGER5, NAMEN5 } from './satzglieder5'
 import { ERZEUGER6, NAMEN6 } from './satzglieder6'
+import { ERZEUGER7, NAMEN7 } from './satzglieder7'
 
 type Tipps = Record<string, string>
-/* ---------- Umstellen: jede richtige Reihenfolge ---------- */
-const FUERWORT = /^(ich|du|er|sie|es|wir|ihr)$/
-const reihen = (l: number[]): number[][] => (l.length < 2 ? [l] : l.flatMap((x) => reihen(l.filter((y) => y !== x)).map((r) => [x, ...r])))
-/** Verb, dann die übrigen Satzglieder, dann der zweite Teil des Verbs. «ich, du, wir» stehen immer gleich hinter dem Verb. Die erste Reihe ist die gewöhnliche */
-export const folgen = (s: Satz, vorne = s.vorne): number[][] => reihen(s.glieder.filter((i) => i !== vorne))
-  .filter((r) => { const k = r.findIndex((i) => FUERWORT.test(s.teile[i])); return k <= 0 })
-  .map((r) => [...(vorne < 0 ? [] : [vorne]), s.verb[0], ...r, ...s.verb.slice(1)])
 const worte = (s: Satz, folge: number[]) => folge.map((i) => s.teile[i])
 
 /* ---------- Gemeinsame Karten der Mitmach-Erklärung ---------- */
@@ -472,8 +466,8 @@ function umgestellt(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4, ...ERZEUGER5, ...ERZEUGER6 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4, ...ERZEUGER5, ...ERZEUGER6, ...ERZEUGER7 }
 export const SATZGLIEDER_VORLAGEN = Object.keys(ERZEUGER)
-export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?', ...NAMEN2, ...NAMEN3, ...NAMEN4, ...NAMEN5, ...NAMEN6 }
+export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?', ...NAMEN2, ...NAMEN3, ...NAMEN4, ...NAMEN5, ...NAMEN6, ...NAMEN7 }
 /** Alle Aufgaben einer Vorlage */
 export const satzgliederAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd4', Number(vorlage[11]) as Aufgabe['stufe'], ERZEUGER[vorlage])

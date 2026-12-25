@@ -2,7 +2,7 @@
 /* Spiel-Aufgaben der Sprachfächer: Karten in Körbe legen, eine Form eintippen, Wörter im Satz anmalen.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (Regeln in spracheSpiel.ts). */
 import { computed, ref } from 'vue'
-import { FALLFRAGE, FALLNAMEN, WORTFARBEN, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
+import { FALLFRAGE, FALLNAMEN, WORTFARBEN, umstellungen, wortBuchstabe, type SpielMarke, type SpracheSpiel } from '../../api'
 import Bauplan from './Bauplan.vue'
 import { handStil, useZiehen } from './ziehen'
 
@@ -247,10 +247,12 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <p class="sp-form sp-form--lang sp-form--endung"><template v-for="(w, i) in endungWorte" :key="i"><span v-if="w.nr < 0">{{ w.vor }}</span><span v-else class="sp-endwort">{{ w.vor }}<input class="sp-feld sp-feld--endung" :class="marke(w.nr)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" :aria-label="w.vor ? `Endung von «${w.vor}»` : `Vorsilbe vor «${w.nach}»`" :value="ein[w.nr]" :disabled="gesperrt" @input="setze(w.nr, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ w.nach }}</span></template></p>
     </div>
 
-    <label v-else-if="s.art === 'sFall' && s.umstellen" class="sp-reihe sp-umstellen">
-      <b v-if="s.umstellen.vorn">{{ s.umstellen.vorn }} …</b>
-      <textarea class="sp-feld" :class="marke(0)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="s.umstellen.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[0]" :disabled="gesperrt" @input="setze(0, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
-    </label>
+    <div v-else-if="s.art === 'sFall' && s.umstellen" class="sp-reihe">
+      <label v-for="(u, i) in umstellungen(s)" :key="i" class="sp-reihe sp-umstellen">
+        <b v-if="u.vorn">{{ u.vorn }} …</b>
+        <textarea class="sp-feld" :class="marke(i)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="u.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
+      </label>
+    </div>
 
     <div v-else-if="s.art === 'sFall'" class="sp-reihe">
       <p v-if="alterSatz" class="sp-form sp-form--ganz sp-form--lang"><span>{{ alterSatz[0] }}<u class="sp-ersetzt">{{ alterSatz[1] }}</u>{{ alterSatz[2] }}</span></p>
@@ -296,6 +298,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-korb--ueber { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 .sp-korbname { padding: var(--abstand-1) 0; background: none; border: 0; font: inherit; font-size: clamp(14px, 4vw, 19px); font-weight: var(--gewicht-fett); color: var(--farbe-art, var(--aufg-gold-text)); }
 .sp-korbname:disabled { opacity: 1; cursor: default; }
+/* Drei Körbe auf dem Handy: «Präpositional-» muss ganz hineinpassen */
+@media (max-width: 700px) { .sp-koerbe--3 .sp-korbname { font-size: clamp(12px, 3.4vw, 19px); } }
 .sp-karte--drin { width: 100%; min-height: 44px; font-size: clamp(11px, 3vw, 16px); border-color: var(--farbe-art, var(--aufg-gold-rand)); }
 .sp-koerbe--2 .sp-karte--drin, .sp-koerbe--4 .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
 /* Lange Wörter haben auf dem Handy in drei schmalen Körben keinen Platz: Die Körbe liegen dann untereinander */
@@ -367,6 +371,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--23 { --farbe-art: var(--glied-dativobjekt); }
 .sp-art--24 { --farbe-art: var(--glied-adverbiale); }
 .sp-art--25 { --farbe-art: var(--glied-praepositionalobjekt); }
+.sp-art--26 { --farbe-art: var(--glied-attribut); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }

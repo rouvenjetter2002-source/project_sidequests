@@ -1,6 +1,6 @@
 # Stufenplan «Satzglieder»
 
-Stand: Lernziele freigegeben am 25.12.2026. Level 1 bis 6 sind gebaut (`docs/SATZGLIEDER-STUFE-1.md` bis `docs/SATZGLIEDER-STUFE-6.md`).
+Stand: Lernziele freigegeben am 25.12.2026. Level 1 bis 7 sind gebaut (`docs/SATZGLIEDER-STUFE-1.md` bis `docs/SATZGLIEDER-STUFE-7.md`). Das Thema ist vollständig.
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/XFbT6UvaB9DATMFG9ZNSAc
 
 | Level | Thema |
