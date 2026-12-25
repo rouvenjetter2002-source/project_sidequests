@@ -86,11 +86,11 @@ export const LEKTIONEN: Lektion[] = [
     schwer: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch', 'tv-7-5-teilen'],
   }, '3. Sek'),
   /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlt nur die Freigabe */
-  { ...lektion('m6-13-brueche', 'Terme mit Brüchen', 'Du rechnest mit Termen, in denen ein Bruchstrich steht, und lernst sie zu kürzen und zusammenzufassen.', {
+  lektion('m6-13-brueche', 'Terme mit Brüchen', 'Du rechnest mit Termen, in denen ein Bruchstrich steht, und lernst sie zu kürzen und zusammenzufassen.', {
     leicht: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen', 'tv-7-4-zusammen'],
     mittel: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen', 'tv-7-4-zusammen', 'tv-7-4-nenner'],
     schwer: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen', 'tv-7-4-zusammen', 'tv-7-4-nenner'],
-  }, '3. Sek'), inArbeit: true },
+  }, '3. Sek'),
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
