@@ -31,7 +31,10 @@ export type SpracheSpiel =
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
   | { art: 'sFall'; /** □ ist eine Lücke, ■ wiederholt das Wort aus der ersten Lücke */ satz: string; grund: string[]; richtig: string[]; oben?: string; unter?: string; fall?: number; /** Mehrere Lücken: Diese zwei Fälle kommen in Frage (sonst Nominativ und Akkusativ) */ fragen?: [number, number]; /** Zweite übliche Form pro Lücke («des Kinds»), leer, wenn es keine gibt */ auch?: string[]; /** Falltabelle: Der Satz ist die Liste der vier Formen. Zu welchem Fall gehört jede Lücke? */ tabelle?: number[]; /** Tabelle mit eigenen Zeilen (Stammformen) statt der vier Fälle: Name, Probe und Farbe */ zeilen?: { name: string; probe: string; farbe: number }[]; /** Verb und Satzteil für die Frage im Tipp: «vertraue ich» */ verbfrage?: string; /** Eigener Tipp pro Lücke, wenn der Fall nicht stimmt */ eigen?: string[];
-      /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur einzelne Felder sind falsch: Der Tipp geht zuerst auf das ein, was das Kind geändert hat */ einzeln?: boolean; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[]; /** Weitere richtige Wörter pro Lücke */ mehr?: string[][]; /** Gross und klein zählt */ genau?: boolean }
+      /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur einzelne Felder sind falsch: Der Tipp geht zuerst auf das ein, was das Kind geändert hat */ einzeln?: boolean; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[]; /** Weitere richtige Wörter pro Lücke */ mehr?: string[][]; /** Gross und klein zählt */ genau?: boolean; /** Gesucht ist eine Zahl */ zahl?: boolean;
+      /** Satz umstellen: Die Lücke ist ein grosses Feld für mehrere Wörter. vorn: Damit beginnt der neue Satz (leer: Ja-Nein-Frage). Satzzeichen zählen nicht */ umstellen?: { vorn: string; verb: string; schluss?: string } }
+  /** Striche zwischen die Satzglieder setzen. richtig: Nach diesen Wörtern steht ein Strich. lang: eigener Tipp, wenn dieses lange Satzglied zerschnitten ist */
+  | { art: 'sStriche'; woerter: string[]; richtig: number[]; verb: string; lang?: { teil: string; tipp: string } }
   /** Zuerst die Stelle im Satz antippen, die ein unbekanntes Wort verrät, dann die Bedeutung wählen. wort: Nummer des unbekannten Worts (nicht antippbar), richtig: Nummer der Stelle */
   | { art: 'sStelle'; teile: string[]; wort: number; richtig: number; wahl: string[]; gut: string; tippStelle: string; tippWahl: string }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
@@ -59,10 +62,30 @@ const istGross = (t: string) => { const c = t.trim()[0]; return c === c.toUpperC
 const luecken = (s: FamilieSpiel) => s.felder.filter((f) => f.richtig)
 const mitGross = (t: string) => `${t[0].toUpperCase()}${t.slice(1)}`
 
+/** Satzzeichen zählen beim Umstellen nicht */
+const ohneZeichen = (t: string) => t.replace(/[.,;:!?«»"„“]/g, ' ').replace(/\s+/g, ' ').trim()
+/** Die Stücke zwischen den gesetzten Strichen */
+const stuecke = (woerter: string[], ein: string[]) => woerter.reduce<string[]>((l, w, i) => { if (i && !ein[i - 1]) l.push(`${l.pop()} ${w}`); else l.push(w); return l }, [])
+/** Striche: zuerst die falschen, dann die fehlenden */
+function pruefeStriche(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: string[]): SpielPruefung {
+  const falsch = ein.map((x, i) => !!x && !s.richtig.includes(i)), i = falsch.indexOf(true), marken = ein.map((x, k): SpielMarke => (!x ? '' : falsch[k] ? 'fast' : 'richtig'))
+  if (i >= 0) {
+    /* Das Satzglied, in dem der falsche Strich steht */
+    const von = Math.max(-1, ...s.richtig.filter((r) => r < i)) + 1, bis = s.richtig.find((r) => r > i) ?? s.woerter.length - 1, teil = nurWort(s.woerter.slice(von, bis + 1).join(' ')), stueck = s.woerter.slice(von, i + 1).join(' ')
+    if (s.lang && teil.toLowerCase() === s.lang.teil.toLowerCase()) return { richtig: false, rueck: s.lang.tipp, marken }
+    return { richtig: false, rueck: `Kannst du «${stueck}» allein nach vorne stellen?`, marken }
+  }
+  const fehlt = s.richtig.find((r) => !ein[r])
+  if (fehlt === undefined) return { richtig: true, rueck: '', marken }
+  const l = stuecke(s.woerter, ein).map(nurWort), mitVerb = l.find((t) => t !== s.verb && t.split(' ').includes(s.verb))
+  return { richtig: false, rueck: mitVerb ? 'Bis hier stimmt es. Suche das Verb: Steht es schon für sich allein?' : 'Bis hier stimmt es. Ein Stück kannst du noch trennen. Prüfe, was allein vor das Verb passt.', marken }
+}
+
 export function spielStartS(s: SpracheSpiel): string[] {
   if (s.art === 'sFall') return [...(s.vorgabe ?? s.richtig.map(() => '')), ...(s.fall === undefined ? [] : [''])]
   if (s.art === 'sLuecken') return s.zeilen.map(() => '')
   if (s.art === 'sStelle') return ['', '']
+  if (s.art === 'sStriche') return s.woerter.slice(1).map(() => '')
   if (s.art === 'sFamilie') return luecken(s).map(() => '')
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
   return s.art === 'sKoerbe' || s.art === 'sPlan' ? s.karten.map(() => '') : ['']
@@ -70,15 +93,18 @@ export function spielStartS(s: SpracheSpiel): string[] {
 export function spielLoesungS(s: SpracheSpiel): string[] {
   if (s.art === 'sFall') return [...s.richtig, ...(s.fall === undefined ? [] : [String(s.fall)])]
   if (s.art === 'sLuecken') return s.zeilen.map((z) => z.richtig[0])
+  if (s.art === 'sStriche') return s.woerter.slice(1).map((_, i) => (s.richtig.includes(i) ? '1' : ''))
   if (s.art === 'sStelle') return [String(s.richtig), String(s.wahl.indexOf(s.gut))]
   if (s.art === 'sFamilie') return luecken(s).map((f) => f.richtig![0])
   if (s.art === 'sSatz') return s.einzeln ? s.richtig.map((r, i) => (r === s.mia![i] ? '' : r)) : [...s.richtig]
   if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
   return s.art === 'sKoerbe' ? s.richtig.map(String) : [s.richtig[0]]
 }
-export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
+export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStriche' ? ein.some(Boolean) : s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
+  if (s.art === 'sStriche') return stuecke(s.woerter, ein).join(' | ')
+  if (s.art === 'sFall' && s.umstellen) { const t = ohneZeichen(ein[0]); return s.umstellen.vorn ? `${s.umstellen.vorn} ${t || '–'}.` : `${t || '–'}?` }
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
@@ -136,7 +162,22 @@ function vorgabeTipp(eigen: string, vorgabe: string, e: string, soll: string[]):
   if (passt && soll.length > 1 && !eigen.includes('Das Begleitwort stimmt')) return 'Das Begleitwort stimmt jetzt. Prüfe die anderen Wörter.'
   return eigen.replace(`«${vorgabe}»`, `«${e}»`)
 }
+/** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
+function umstellTipp(s: FallSpiel, ein: string): string {
+  const { vorn, verb, schluss } = s.umstellen!, k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(vorn)
+  /* Wer den ganzen Satz schreibt, darf das */
+  const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : k, soll = [s.richtig[0], ...(s.mehr?.[0] ?? [])].map(wortSchluessel)
+  if (soll.includes(e)) return ''
+  const da = e.split(' '), alle = soll[0].split(' '), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
+  if (fremd.length) return 'Brauche genau die Wörter aus dem alten Satz. Prüfe jedes Wort.'
+  if (da[0] !== wortSchluessel(verb)) return vorn ? `«${vorn}» steht schon vorne. Welches Wort kommt gleich danach?` : 'Mit welchem Wort beginnt eine Ja-Nein-Frage?'
+  if (schluss && fehlt.includes(wortSchluessel(schluss))) return 'Vom Verb fehlt noch ein Teil.'
+  if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.'
+  if (schluss && da.at(-1) !== wortSchluessel(schluss)) return 'Das Verb hat zwei Teile. Wo steht der zweite Teil im alten Satz?'
+  return 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
+}
 function formTipp(s: FallSpiel, i: number, ein: string): string {
+  if (s.umstellen) return umstellTipp(s, ein)
   if (s.verb) {
     const k = wortSchluessel(s.endung ? ein.replace(/-\s*$/, '') : ein)
     if (![s.richtig[i], ...(s.mehr?.[i] ?? [])].some((r) => wortSchluessel(r) === k)) return s.verb[i][k] ?? s.eigen![i]
@@ -178,6 +219,7 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
     const n = weg.filter(Boolean).length
     return n ? nein(`${n === 1 ? 'Eine Karte liegt' : `${n} Karten liegen`} noch falsch. ${s.tipps ? s.tipps[weg.indexOf(true)] : s.fragen ? `Frage bei «${s.karten[weg.indexOf(true)].replace(/^\d\. /, '')}»: ${s.fragen[Number(ein[weg.indexOf(true)])]}` : s.tipp}`, weg.map((x, i): SpielMarke => (x && ein[i] ? 'fast' : ''))) : gut
   }
+  if (s.art === 'sStriche') return pruefeStriche(s, ein)
   if (s.art === 'sSatz') return pruefeSatz(s, ein)
   if (s.art === 'sStelle') {
     const stelle = ein[0] === String(s.richtig), wahl = s.wahl[Number(ein[1])] === s.gut

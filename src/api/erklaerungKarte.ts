@@ -80,6 +80,9 @@ export type ErkBild =
   | { art: 'wende'; vorne: string; hinten?: string }
   /** Ein unbekanntes Wort ist zugedeckt (ZweiBild.vue). Zuerst leuchtet die Stelle, die hilft. Mit neu gleitet danach die Bedeutung an die Stelle des Worts */
   | { art: 'decke'; satz: string; wort: string; hilfe: string; neu: string }
+  /** Satzglieder: Der Satz in Teilen (GliederBild.vue). vor und nach: So steht er vor und nach der Antwort da, die Teile gleiten an ihren Platz.
+      folge: Reihenfolge der Teile, bis: nur so viele zeigen (dann «…»), verb: Das Verb leuchtet, rahmen: Diese Teile haben einen Rahmen, zahlen: Diese Rahmen sind nummeriert, frage: Fragezeichen am Schluss */
+  | { art: 'glieder'; teile: string[]; verb: number[]; vor: GliederStand; nach: GliederStand; schluss: string }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
@@ -105,6 +108,7 @@ export type ErkBild =
   /** schieben: Das Kind tippt +1 bis zu dieser Anzahl. danach: Nach der Antwort wachsen die Balken bis hierhin */
   | { art: 'balken'; a: ErkAngebot; b: ErkAngebot; n: number; gesucht?: 'a' | 'b'; schieben?: number; danach?: number; viele: string; eins: string }
 
+export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean }
 type AlltagWare = Extract<AlltagSpiel, { art: 'aSchild' }>['bild']
 export interface ErkAngebot { name: string; preis: number; grund: number }
 
