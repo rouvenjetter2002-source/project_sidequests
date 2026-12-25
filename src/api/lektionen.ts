@@ -74,11 +74,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
     schwer: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
   }, '2. Sek') },
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlen die Schritte 3 und 4 */
+  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlt Schritt 4 */
   { ...lektion('m6-11-klammern-formeln', 'Klammern und binomische Formeln', 'Du ziehst Zahlen aus einem Term heraus und lernst Klammern geschickt zu nutzen.', {
-    leicht: ['tv-6-3', 'tv-6-2-klammern'],
-    mittel: ['tv-6-3', 'tv-6-2-klammern'],
-    schwer: ['tv-6-3', 'tv-6-2-klammern'],
+    leicht: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat'],
+    mittel: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat'],
+    schwer: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat'],
   }, '2. Sek'), inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
@@ -99,7 +99,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-8-besondere-folgen': [3, 4, 4],
   'm6-9-mehrere-buchstaben': [3, 4, 4],
   'm6-10-flaechen-volumen': [3, 4, 4],
-  'm6-11-klammern-formeln': [2, 2, 2],
+  'm6-11-klammern-formeln': [3, 3, 3],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
