@@ -12,7 +12,7 @@ describe('Terme: Rückmeldungen sagen etwas zur Antwort', () => {
       for (const t of falsch) expect(t, a.id).not.toMatch(/^Prüfe, ob diese|Schreibe es noch einmal|^Das stimmt (noch )?nicht\.|undefined|NaN/)
       if (falsch.length >= 3 && new Set(falsch).size === 1 && !falsch[0].startsWith('Setze ')) gleich.push(a.id)
     }
-    expect(gleich.filter((id) => !/^(bruch-term-einsetzen-3|umstellen-pruefen|potenz-|beweis-pruefen)/.test(id))).toEqual([])
+    expect(gleich.filter((id) => !/^(bruch-term-gleichnamig-3-sagt|umstellen-pruefen|potenz-|beweis-pruefen)/.test(id))).toEqual([])
   })
   it('«Bei diesem Fehler …»: das Ergebnis des Fehlers ist nie das Ergebnis aus der Frage (sonst wären zwei Antworten richtig)', () => {
     let n = 0

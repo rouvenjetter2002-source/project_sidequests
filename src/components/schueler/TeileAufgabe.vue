@@ -13,6 +13,7 @@ import TreppenFigur from './TreppenFigur.vue'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
+import TermText from './TermText.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import { tausenderImText } from '../../api/zahlAnzeige'
 
@@ -223,7 +224,7 @@ void feldWahl
             <template v-else-if="ausgang[i] === 'loesung'">!</template>
             <template v-else>{{ i + 1 }}</template>
           </span>
-          <span class="teil__frage">{{ t.frage }}</span>
+          <span class="teil__frage"><TermText :text="t.frage" /></span>
         </div>
         <div v-if="t.graph && i <= nr" class="teil__graph"><GraphFeld :bild="t.graph" /></div>
         <div v-if="t.folge && i <= nr" class="teil__graph"><TreppenFigur :bild="t.folge" /></div>
@@ -244,7 +245,7 @@ void feldWahl
             <button
               v-for="(a, k) in t.antworten" :key="k" type="button" class="teil__option" :class="[`teil__option--${'abcdef'[k % 6]}`, { 'teil__option--an': wahl === k, 'teil__option--falsch': wackeln && wahl === k }]"
               role="radio" :aria-checked="wahl === k" :disabled="gesperrt" @click="wahl = k; tipp = ''"
-            >{{ a }}</button>
+            ><TermText :text="a" /></button>
           </div>
           <template v-else>
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
@@ -260,10 +261,10 @@ void feldWahl
         <ul v-if="i === nr && hinweisNr > 0 && ausgang[i] === 'offen'" class="teil__hinweise">
           <li v-for="(h, hi) in (t.hinweise ?? []).slice(0, hinweisNr)" :key="hi" class="teil__hinweiskarte">
             <span class="teil__glut" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg></span>
-            <span class="teil__hinweisinhalt"><small>Hinweis {{ hi + 1 }}</small><span>{{ h }}</span></span>
+            <span class="teil__hinweisinhalt"><small>Hinweis {{ hi + 1 }}</small><span><TermText :text="h" /></span></span>
           </li>
         </ul>
-        <p v-if="i === nr && tipp" :key="tipp + fehler" class="teil__tipp">{{ tipp }}</p>
+        <p v-if="i === nr && tipp" :key="tipp + fehler" class="teil__tipp"><TermText :text="tipp" /></p>
       </li>
     </ol>
     <!-- Lernkontrolle: wie in Schritt 1 verdeckte Kacheln für die Teile, die noch kommen (ohne ihre Fragen) -->

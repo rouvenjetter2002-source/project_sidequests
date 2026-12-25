@@ -92,7 +92,8 @@ describe('Lernziel 7.4: Lösungen nachrechnen', () => {
     }
   })
   it('einsetzen: Zahlen nachrechnen, Behauptung prüfen', () => {
-    for (const a of bruchTermEinsetzenAufgaben('m6', 7)) {
+    expect(bruchTermEinsetzenAufgaben('m6', 7).filter((a) => a.schwierigkeit === 3 && /\(\d[a-z][+−]\d\)\/\d/.test(a.frage))).toHaveLength(14)
+    for (const a of [...bruchTermEinsetzenAufgaben('m6', 7), ...bruchTermGleichnamigAufgaben('m6', 7).filter((x) => x.frage.includes('sagt'))]) {
       if (a.zahl) {
         const m = a.frage.match(/Für (\w) = (\d+): (?:Wie viel ist )?(.+)\?$/)!
         const n = Number(m[2])
