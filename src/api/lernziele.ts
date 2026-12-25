@@ -227,6 +227,8 @@ export const LERNZIELE_WORTSCHATZ: Lernziel[] = [
   { id: 'ws3-brauchen', stufe: 3, name: 'Das passende Wort einer Wortfamilie brauchen', vorlagen: ['wortschatz3-passend', 'wortschatz3-bauen'] },
   { id: 'ws4-gleich', stufe: 4, name: 'Wörter mit gleicher Bedeutung finden', vorlagen: ['wortschatz4-gleich', 'wortschatz4-ersetzen'] },
   { id: 'ws4-gegenteil', stufe: 4, name: 'Gegenteile finden und bilden', vorlagen: ['wortschatz4-gegenteil', 'wortschatz4-bauen'] },
+  { id: 'ws5-ordnen', stufe: 5, name: 'Wörter ordnen: Oberbegriffe und Stärke', vorlagen: ['wortschatz5-ober', 'wortschatz5-ordnen'] },
+  { id: 'ws5-verben', stufe: 5, name: 'Treffende Verben wählen', vorlagen: ['wortschatz5-verb', 'wortschatz5-genau'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

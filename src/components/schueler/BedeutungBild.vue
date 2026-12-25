@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Erklärung «Gleiche Bedeutung und Gegenteil». lesen: das Wort im Satz leuchtet. ersetzen: Das alte Wort rückt nach oben weg,
+/* Erklärung «Gleiche Bedeutung und Gegenteil». lesen: das Wort im Satz leuchtet. finden: Es fällt erst nach der Antwort auf. ersetzen: Das alte Wort rückt nach oben weg,
    das neue gleitet an seine Stelle. linie: Das Gegenteil gleitet vom alten Wort ans andere Ende der Linie. */
 import type { ErkBild } from '../../api/erklaerungKarte'
 
@@ -25,7 +25,8 @@ defineProps<{ bild: Extract<ErkBild, { art: 'bedeutung' }>; fertig: boolean }>()
 .bd-alt { color: var(--aufg-gold-1); text-decoration: underline; text-underline-offset: 4px; }
 .bd-neu { color: var(--aufg-knopf-text); background: var(--baustein-stamm); transform: translateY(110%); }
 .bd-alt, .bd-neu, .bd-gegen, .bd-frage { transition: transform 0.7s ease-in-out 0.15s, opacity 0.7s ease-in-out 0.15s, color 0.4s ease, background 0.4s ease; }
-.bd--lesen.bd--fertig .bd-alt { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.bd--finden:not(.bd--fertig) .bd-alt { color: inherit; font-weight: inherit; text-decoration: none; }
+.bd--lesen.bd--fertig .bd-alt, .bd--finden.bd--fertig .bd-alt { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
 .bd--ersetzen.bd--fertig .bd-alt { transform: translateY(-110%); }
 .bd--ersetzen.bd--fertig .bd-neu { transform: none; }
 .bd-linie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(32px, 90px) minmax(0, 1fr); align-items: center; gap: var(--abstand-2); width: 100%; font-weight: var(--gewicht-fett); line-height: 1.4; }

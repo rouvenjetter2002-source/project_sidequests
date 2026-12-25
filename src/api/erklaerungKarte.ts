@@ -69,7 +69,11 @@ export type ErkBild =
   /** Wortfamilie: Wörter untereinander, v vor dem Stamm, s der Stamm, n danach. Ohne s gehört das Wort nicht dazu. an und raus: siehe FamilieBild.vue */
   | { art: 'familie'; zeilen: { v: string; s: string; n: string }[]; an?: boolean; raus?: number }
   /** Ein Wort in einem Satz: seine Bedeutung lesen, es ersetzen oder sein Gegenteil suchen. Siehe BedeutungBild.vue */
-  | { art: 'bedeutung'; modus: 'lesen' | 'ersetzen' | 'linie'; satz: [string, string]; alt: string; neu: string }
+  | { art: 'bedeutung'; modus: 'lesen' | 'finden' | 'ersetzen' | 'linie'; satz: [string, string]; alt: string; neu: string }
+  /** Wörter ordnen, siehe OrdnenBild.vue. dach: Der Oberbegriff senkt sich über die Wörter (an: Sie leuchten nur auf). treppe: Die Wörter «neu» steigen auf ihre Stufe. merkmale: Häkchen und Kreuze, «danach» ersetzt den Titel */
+  | { art: 'dach'; karten: string[]; ober: string; an: boolean }
+  | { art: 'treppe'; stufen: string[]; da: number[]; neu: number[] }
+  | { art: 'merkmale'; titel: string; danach?: string; punkte: { t: string; ja?: boolean; neu?: boolean }[] }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
