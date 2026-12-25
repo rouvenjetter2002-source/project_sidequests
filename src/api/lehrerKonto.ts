@@ -1,5 +1,6 @@
 /* Konto der Lehrperson: registrieren, anmelden, abmelden. Passwörter speichert Supabase gehasht. */
 import { supabase } from './supabase'
+import { fortschrittVergessen } from './hubFortschrittDaten'
 
 export interface Lehrperson {
   id: string
@@ -26,6 +27,7 @@ function beobachten() {
   if (beobachtet) return
   beobachtet = true
   supabase().auth.onAuthStateChange((ereignis) => {
+    if (ereignis === 'SIGNED_OUT') fortschrittVergessen()
     if (ereignis === 'SIGNED_OUT' || ereignis === 'SIGNED_IN' || ereignis === 'USER_UPDATED') gemerkt = null
   })
 }

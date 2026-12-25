@@ -16,7 +16,7 @@ import HubEinstellungenReiter from '../components/hub/HubEinstellungenReiter.vue
 import HubRangliste from '../components/hub/HubRangliste.vue'
 import HubAufgabenReiter from '../components/hub/HubAufgabenReiter.vue'
 import HubAktivitaetReiter from '../components/hub/HubAktivitaetReiter.vue'
-import { hubKlasseLaden, hubKlassenAktivLaden, type HubKlasse, type KlasseAktiv } from '../api'
+import { fortschrittVorladen, hubKlasseLaden, hubKlassenAktivLaden, type HubKlasse, type KlasseAktiv } from '../api'
 
 const route = useRoute()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
@@ -33,10 +33,15 @@ watch(
     laedt.value = true
     fehler.value = ''
     klasse.value = null
+    /* Direkt zum Fortschritt: seine Daten gleichzeitig mit der Klasse holen, nicht erst danach */
+    if (route.meta.reiter === 'fortschritt') fortschrittVorladen(id)
     try {
       const k = await hubKlasseLaden(id)
       /* Inzwischen eine andere Klasse gewählt: diese Antwort nicht mehr zeigen */
-      if (id === klasseId.value) klasse.value = k
+      if (id !== klasseId.value) return
+      klasse.value = k
+      /* Der Fortschritt braucht am meisten Daten: schon jetzt holen, dann ist er beim Klick bereit */
+      if (k) fortschrittVorladen(id)
     } catch (e) {
       if (id !== klasseId.value) return
       fehler.value = e instanceof Error ? e.message : 'Die Klasse konnte nicht geladen werden.'

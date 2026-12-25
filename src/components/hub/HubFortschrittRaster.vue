@@ -3,7 +3,6 @@
   Fortschritt einer Klasse als Raster: Zeilen = Kinder. «Üben»: ein Kästchen pro Thema. «Lernen»: ein Kästchen pro Lektion,
   ein Klick auf den Namen der Lektion zeigt Niveau, Grundlagen und Lernkontrolle einzeln.
 */
-import HubLaden from './HubLaden.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HubStationenUebersicht from './HubStationenUebersicht.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -17,35 +16,24 @@ import HubBeitragFenster from './HubBeitragFenster.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
-  api,
-  hubEigeneGrundkursThemen,
-  hubLektionenStandLaden,
-  hubSchuelerLaden,
-  hubSoloStandLaden,
-  hubThemenLaden,
-  hubFortschrittWahlLaden,
+  fortschrittNachfuehren,
+  type FortschrittDaten,
   hubFortschrittWahlSpeichern,
   hubHinweisGesehen,
   LEKTIONEN,
   lektionenVon,
   rasterThema,
-  sterneLiveBeobachten,
   zelleVon,
-  type GrundkursId,
   type HubKlasse,
-  type HubSchueler,
-  type LernenZeile,
   type RasterSpalte,
   type RasterThema,
-  type SoloZeile,
-  type Thema,
   type Zelle,
 } from '../../api'
 
 const props = defineProps<{
   klasse: HubKlasse
-  /** Eingeschaltete Kurse der Klasse (Grundkurse und eigene) */
-  kurse: { id: string; name: string; eigen: boolean }[]
+  /** Alles auf einmal, vom Reiter geladen und aufgefrischt */
+  daten: FortschrittDaten
 }>()
 
 /* Kinder anwählen und ihnen direkt einen Auftrag geben */
@@ -69,126 +57,47 @@ function auftragFertig() {
   auftragGegeben.value = true
 }
 watch(angewaehlt, (a) => { if (a.length) auftragGegeben.value = false })
-watch(() => props.klasse.id, () => { waehlenEnde(); auftragGegeben.value = false })
 
 const router = useRouter()
 const route = useRoute()
-const kinder = ref<HubSchueler[]>([])
-const lernen = ref<LernenZeile[]>([])
-const solo = ref<SoloZeile[]>([])
-const laedt = ref(true)
-const fehler = ref('')
-
-watch(
-  () => props.klasse.id,
-  async (id) => {
-    laedt.value = true
-    fehler.value = ''
-    try {
-      const [k, l, s] = await Promise.all([hubSchuelerLaden(id), hubLektionenStandLaden(id), hubSoloStandLaden(id)])
-      kinder.value = [...k].sort((a, b) => a.vorname.localeCompare(b.vorname, 'de-CH') || a.initial.localeCompare(b.initial, 'de-CH'))
-      lernen.value = l
-      solo.value = s
-    } catch (e) {
-      fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
-    } finally {
-      laedt.value = false
-    }
-  },
-  { immediate: true },
-)
-
-/* Live: bekommt ein Kind einen Stern, wird der Stand leise neu geladen */
-let liveStopp: (() => void) | null = null
-async function leiseNeuLaden() {
-  const id = props.klasse.id
-  try {
-    const [l, s] = await Promise.all([hubLektionenStandLaden(id), hubSoloStandLaden(id)])
-    if (id !== props.klasse.id) return
-    lernen.value = l
-    solo.value = s
-  } catch {
-    /* Beim nächsten Mal klappt es wieder */
-  }
-}
-watch(
-  () => props.klasse.id,
-  (id) => {
-    liveStopp?.()
-    liveStopp = sterneLiveBeobachten(() => void leiseNeuLaden(), id)
-  },
-  { immediate: true },
-)
-onBeforeUnmount(() => liveStopp?.())
+const kurse = computed(() => props.daten.kurse)
+const kinder = computed(() => props.daten.kinder)
+const lernen = computed(() => props.daten.lernen)
+const solo = computed(() => props.daten.solo)
 
 /* ---------- Wahl oben: Fach und Themen (pro Klasse in der Datenbank gemerkt) ---------- */
-const kursId = ref('')
+const wahl = props.daten.wahl
+const kursId = ref(kurse.value.some((k) => k.id === wahl.fach) ? wahl.fach! : (kurse.value[0]?.id ?? ''))
 /** Gewählte Themen über alle Fächer (so bleibt die Wahl pro Fach erhalten, wenn man das Fach wechselt) */
-const gewaehlt = ref<string[]>([])
-const wahlGeladen = ref(false)
-const kursOptionen = computed(() => props.kurse.map((k) => ({ wert: k.id, label: k.name })))
+const gewaehlt = ref<string[]>(wahl.themen)
+const kursOptionen = computed(() => kurse.value.map((k) => ({ wert: k.id, label: k.name })))
 
-watch(
-  () => props.klasse.id,
-  async (id) => {
-    wahlGeladen.value = false
-    const w = await hubFortschrittWahlLaden(id)
-    if (id !== props.klasse.id) return
-    kursId.value = w.fach && props.kurse.some((k) => k.id === w.fach) ? w.fach : (props.kurse[0]?.id ?? '')
-    gewaehlt.value = w.themen
-    /* Der Hinweis auf der Klassenkarte zeigt gleich das Thema der neuen Lernkontrolle */
-    const lektion = LEKTIONEN.find((l) => l.id === route.query.lektion)
-    if (lektion && props.kurse.some((k) => k.id === lektion.fachId)) {
-      kursId.value = lektion.fachId
-      if (!gewaehlt.value.includes(lektion.themaId)) gewaehlt.value = [...gewaehlt.value, lektion.themaId]
-    }
-    void hubHinweisGesehen(id, 'kontrolle')
-    wahlGeladen.value = true
-  },
-  { immediate: true },
-)
-watch(
-  () => props.kurse,
-  (liste) => {
-    if (wahlGeladen.value && !liste.some((k) => k.id === kursId.value)) kursId.value = liste[0]?.id ?? ''
-  },
-)
+/* Der Hinweis auf der Klassenkarte zeigt gleich das Thema der neuen Lernkontrolle */
+const lektion = LEKTIONEN.find((l) => l.id === route.query.lektion)
+if (lektion && kurse.value.some((k) => k.id === lektion.fachId)) {
+  kursId.value = lektion.fachId
+  if (!gewaehlt.value.includes(lektion.themaId)) gewaehlt.value = [...gewaehlt.value, lektion.themaId]
+}
+void hubHinweisGesehen(props.klasse.id, 'kontrolle')
+
+/* Der Kurs wurde inzwischen ausgeschaltet: den ersten zeigen */
+watch(kurse, (liste) => {
+  if (!liste.some((k) => k.id === kursId.value)) kursId.value = liste[0]?.id ?? ''
+})
 
 /* Themen des gewählten Fachs */
-const themen = ref<Thema[]>([])
-const themenLaden = ref(false)
+const themen = computed(() => kurse.value.find((k) => k.id === kursId.value)?.themen ?? [])
+
+/* Noch nichts gewählt in diesem Fach: die Themen, in denen die Kinder schon gearbeitet haben (sonst das erste) */
 watch(
   kursId,
-  async (id) => {
-    const kurs = props.kurse.find((k) => k.id === id)
-    if (!kurs) {
-      themen.value = []
-      return
-    }
-    themenLaden.value = true
-    try {
-      themen.value = kurs.eigen
-        ? (await hubThemenLaden(kurs.id)).map((t) => ({ id: t.id, fachId: kurs.id, name: t.name }))
-        : [
-            ...(await api.getThemen(kurs.id)),
-            ...(await hubEigeneGrundkursThemen(kurs.id as GrundkursId).catch(() => [])).map((t) => ({ id: t.id, fachId: kurs.id, name: t.name })),
-          ]
-    } catch {
-      themen.value = []
-    } finally {
-      themenLaden.value = false
-    }
+  () => {
+    if (themen.value.length === 0 || themen.value.some((t) => gewaehlt.value.includes(t.id))) return
+    const mitArbeit = themen.value.filter((t) => solo.value.some((z) => z.thema === t.id) || lernen.value.some((z) => lektionenVon(t).some((l) => l.id === z.lektion)))
+    gewaehlt.value = [...gewaehlt.value, ...(mitArbeit.length > 0 ? mitArbeit : themen.value.slice(0, 1)).map((t) => t.id)]
   },
   { immediate: true },
 )
-
-/* Noch nichts gewählt in diesem Fach: die Themen, in denen die Kinder schon gearbeitet haben (sonst das erste) */
-watch([themen, wahlGeladen, laedt], () => {
-  if (!wahlGeladen.value || laedt.value || themen.value.length === 0) return
-  if (themen.value.some((t) => gewaehlt.value.includes(t.id))) return
-  const mitArbeit = themen.value.filter((t) => solo.value.some((z) => z.thema === t.id) || lernen.value.some((z) => lektionenVon(t).some((l) => l.id === z.lektion)))
-  gewaehlt.value = [...gewaehlt.value, ...(mitArbeit.length > 0 ? mitArbeit : themen.value.slice(0, 1)).map((t) => t.id)]
-})
 
 /* «Themen wählen» öffnet die ganze Liste */
 const themenOffen = ref(false)
@@ -204,7 +113,7 @@ function alleWaehlen(an: boolean) {
   merken()
 }
 watch(kursId, (_neu, alt) => {
-  if (alt && wahlGeladen.value) merken()
+  if (alt) merken()
 })
 /* Speichern kurz nach der letzten Änderung (nicht bei jedem Klick einzeln) */
 let merkenUhr = 0
@@ -213,6 +122,7 @@ function merken() {
   clearTimeout(merkenUhr)
   const id = props.klasse.id
   const wahl = { fach: kursId.value || null, themen: gewaehlt.value }
+  fortschrittNachfuehren(id, { wahl })
   ausstehend = () => {
     ausstehend = null
     void hubFortschrittWahlSpeichern(id, wahl).catch(() => {})
@@ -228,7 +138,6 @@ onBeforeUnmount(() => {
 /* ---------- Raster ---------- */
 /** Gewählte Themen in der Reihenfolge des Fachs */
 const raster = computed<RasterThema[]>(() => themen.value.filter((t) => istGewaehlt(t.id)).map(rasterThema))
-const daten = computed(() => ({ lernen: lernen.value, solo: solo.value }))
 const mitLektionen = computed(() => raster.value.filter((t) => t.lektionen.length > 0))
 const ansichtWahl = ref<'ueben' | 'lernen'>(route.query.lektion ? 'lernen' : 'ueben')
 /** «Lernen» gibt es nur, wo ein Thema Lektionen hat */
@@ -251,7 +160,7 @@ const spalten = computed<{ s: RasterSpalte; anfang: boolean }[]>(() =>
 )
 const zellen = computed(() => {
   const aus = new Map<string, Zelle[]>()
-  for (const k of kinder.value) aus.set(k.id, spalten.value.map(({ s }) => zelleVon(s, k.id, k.vorname, daten.value)))
+  for (const k of kinder.value) aus.set(k.id, spalten.value.map(({ s }) => zelleVon(s, k.id, k.vorname, props.daten)))
   return aus
 })
 
@@ -323,12 +232,7 @@ function tippWeg() {
       </div>
     </div>
 
-    <p v-if="fehler" class="meldung" role="alert">
-      <AppIcon name="warnung" :size="18" />
-      {{ fehler }}
-    </p>
-    <HubLaden v-else-if="laedt || themenLaden || !wahlGeladen" text="Wird geladen …" :anzahl="6" />
-    <AppLeer v-else-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
+    <AppLeer v-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
     <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Schüler" text="Füge im Reiter «Schüler» welche hinzu. Dann siehst du hier, wie weit sie sind." />
     <AppLeer v-else-if="themen.length === 0" icon="raute" titel="Dieses Fach hat noch keine Themen" />
     <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Klicke oben auf «Themen wählen» und wähle ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
@@ -431,7 +335,7 @@ function tippWeg() {
       </ul>
     </template>
 
-    <AppAufklapp v-if="!laedt && !fehler && ansicht === 'lernen' && mitLektionen.length" titel="Einzelne Stationen ansehen">
+    <AppAufklapp v-if="ansicht === 'lernen' && mitLektionen.length" titel="Einzelne Stationen ansehen">
       <HubStationenUebersicht :kinder="kinder" :lernen="lernen" />
     </AppAufklapp>
 
@@ -574,12 +478,6 @@ function tippWeg() {
   max-width: 40rem;
 }
 
-
-.meldung {
-  display: flex;
-  gap: var(--abstand-2);
-  color: var(--farbe-fehler);
-}
 
 /* Die Karte scrollt in beide Richtungen: so bleiben Namen (links) und Köpfe (oben) stehen */
 .rahmen {
