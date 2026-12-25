@@ -1,6 +1,6 @@
 /* Schreibweise der Sätze im Thema «Haupt- und Nebensätze»: «|» trennt die Teilsätze (dort steht im Satz ein Komma), «*» steht vor der Personalform,
-   «~» vor den übrigen Teilen des Verbs (Partizip, Infinitiv, abgetrennte Vorsilbe), «_» hält die Wörter eines Satzglieds zusammen.
-   Ein Teilsatz ist ein Nebensatz, wenn er mit einem dieser Wörter beginnt. Ein Teil ohne Personalform ist der Rest eines Hauptsatzes, in dem ein Nebensatz steckt. «bis zum Ende» ist keiner, darum steht dort «bis_zum_Ende». */
+   «~» vor den übrigen Teilen des Verbs (Partizip, Infinitiv, abgetrennte Vorsilbe), «_» hält die Wörter eines Satzglieds zusammen, «^» steht vor einem Relativpronomen.
+   Ein Teilsatz ist ein Nebensatz, wenn er mit einem dieser Wörter oder mit einem Relativpronomen beginnt. Ein Teil ohne Personalform ist der Rest eines Hauptsatzes, in dem ein Nebensatz steckt. «bis zum Ende» ist keiner, darum steht dort «bis_zum_Ende». */
 import type { ErkBild, ErkKarte, GliederStand, TeilsatzStand } from './erklaerungKarte'
 import { gross, wahlKarte } from './faelle2'
 
@@ -9,8 +9,8 @@ const EINLEITER = ['weil', 'wenn', 'dass', 'obwohl', 'als', 'bis', 'ob', 'damit'
 export interface Teilsatz { /** Wörter, wie sie im Satz stehen, auch mit Komma in einer Aufzählung */ w: string[]; /** Nummer der Personalform */ v: number; /** Nummern der übrigen Verbteile */ starr: number[]; neben: boolean; text: string; /** Stellen im Teilsatz: jedes Satzglied, das Einleitewort und die Personalform */ stellen: string[] }
 export interface Gefuege { teile: Teilsatz[]; text: string }
 export function liesTeilsatz(t: string): Teilsatz {
-  const stuecke = t.trim().split(' '), roh = stuecke.flatMap((x) => x.split('_')), w = roh.map((x) => x.replace(/^[*~]/, ''))
-  return { w, v: roh.findIndex((x) => x[0] === '*'), starr: roh.flatMap((x, i) => (x[0] === '~' ? [i] : [])), neben: EINLEITER.includes(stuecke[0]), text: w.join(' '), stellen: stuecke.map((x) => x.replace(/^[*~]/, '').replace(/_/g, ' ')) }
+  const stuecke = t.trim().split(' '), roh = stuecke.flatMap((x) => x.split('_')), w = roh.map((x) => x.replace(/^[*~^]/, ''))
+  return { w, v: roh.findIndex((x) => x[0] === '*'), starr: roh.flatMap((x, i) => (x[0] === '~' ? [i] : [])), neben: stuecke[0][0] === '^' || EINLEITER.includes(stuecke[0]), text: w.join(' '), stellen: stuecke.map((x) => x.replace(/^[*~^]/, '').replace(/_/g, ' ')) }
 }
 export function liesGefuege(t: string): Gefuege {
   const teile = t.split('|').map(liesTeilsatz)

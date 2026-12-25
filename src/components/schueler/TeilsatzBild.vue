@@ -13,12 +13,12 @@ const mitKonj = computed(() => !!(p.bild.vor.konj || p.bild.nach.konj || p.bild.
 /** Hier setzt die Erklärung die Kommas erst nach und nach */
 const mitKomma = computed(() => !!(p.bild.vor.komma || p.bild.nach.komma))
 const reihe = computed(() => p.bild.teile.flatMap((x, nr) => {
-  const s = stand.value, name = s.namen?.[nr], n = x.w.length - 1, letzter = nr === p.bild.teile.length - 1
+  const s = stand.value, name = s.namen?.[nr], n = x.w.length - 1, letzter = nr === p.bild.teile.length - 1, nomen = (i: number) => !!s.bezug?.some((k) => p.bild.relativ?.[k]?.[0] === nr && p.bild.relativ[k][1] === i)
   const worte = x.w.map((w, i) => {
     const verb = i === x.v && s.verben.includes(nr), schild = name ? '' : verb ? { name: 'Personalform', zahl: String(nr + 1), stelle: x.v === n ? 'Schluss' : '2. Stelle', '': '' }[s.schild ?? ''] : ''
     return {
-      key: `${nr}-${i}`, t: nr || i || p.bild.allein ? w : gross(w), ende: i < n || p.bild.allein ? '' : letzter ? '.' : ',', komma: mitKomma.value && i === n && !letzter ? (s.komma?.includes(nr) ? 'tb__komma' : 'tb__komma tb__komma--fehlt') : '', schild, name: name && i === 0 ? WORTFARBEN[name] : '', konj: i === 0 && !!s.konj?.includes(nr),
-      klassen: { tb__wort: true, 'tb__wort--konj': i === 0 && s.konj?.includes(nr), 'tb__wort--luecke': (i === 0 && s.luecke === nr) || (i === x.v && s.leer?.includes(nr)), 'tb__wort--verb': verb, 'tb__wort--band': s.rahmen?.includes(nr) || name, 'tb__wort--erst': i === 0, 'tb__wort--letzt': i === n, [`tb__wort--art${name}`]: name } as Record<string, unknown>,
+      key: `${nr}-${i}`, t: nr || i || p.bild.allein ? w : gross(w), ende: i < n || p.bild.allein ? '' : letzter ? '.' : ',', komma: mitKomma.value && i === n && !letzter ? (s.komma?.includes(nr) ? 'tb__komma' : 'tb__komma tb__komma--fehlt') : '', schild, name: name && i === 0 ? (name === 28 && p.bild.relativ ? 'Relativsatz' : WORTFARBEN[name]) : '', konj: i === 0 && !!s.konj?.includes(nr),
+      klassen: { tb__wort: true, 'tb__wort--konj': (i === 0 && s.konj?.includes(nr)) || nomen(i), 'tb__wort--luecke': (i === 0 && s.luecke === nr) || (i === x.v && s.leer?.includes(nr)), 'tb__wort--verb': verb, 'tb__wort--band': s.rahmen?.includes(nr) || name, 'tb__wort--erst': i === 0, 'tb__wort--letzt': i === n, [`tb__wort--art${name}`]: name } as Record<string, unknown>,
     }
   })
   /* Ein leeres Stück über die ganze Breite: Danach beginnt eine neue Zeile */
@@ -28,7 +28,7 @@ const reihe = computed(() => p.bild.teile.flatMap((x, nr) => {
 
 <template>
   <TransitionGroup tag="p" name="tb" class="tb" :class="[`tb--${bild.teile.length}`, { 'tb--konj': mitKonj, 'tb--komma': mitKomma }]">
-    <span v-for="x in reihe" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="tb__text">{{ x.t }}</span><b v-if="x.komma" :class="x.komma">,</b><template v-else>{{ x.ende }}</template><small v-if="x.schild">{{ x.schild }}</small><small v-if="x.name" class="tb__name">{{ x.name }}</small><small v-if="x.konj && !bild.ohneName" class="tb__konj">Konjunktion</small></template></span>
+    <span v-for="x in reihe" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="tb__text">{{ x.t }}</span><b v-if="x.komma" :class="x.komma">,</b><template v-else>{{ x.ende }}</template><small v-if="x.schild">{{ x.schild }}</small><small v-if="x.name" class="tb__name">{{ x.name }}</small><small v-if="x.konj && !bild.ohneName" class="tb__konj">{{ bild.relativ ? 'Relativpronomen' : 'Konjunktion' }}</small></template></span>
   </TransitionGroup>
 </template>
 
