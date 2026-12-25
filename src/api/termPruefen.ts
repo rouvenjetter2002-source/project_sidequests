@@ -61,11 +61,12 @@ export function termWert(text: string, n: number): number | null {
   return fehler || i !== s.length || !Number.isFinite(ergebnis) ? null : ergebnis
 }
 
-/** Zusammengefasst: keine Klammer, kein Malzeichen, höchstens ein Teil mit n und eine Zahl */
+/** Zusammengefasst: keine Klammer, kein Malzeichen, höchstens ein Teil mit n², einer mit n und eine Zahl */
 export function istKurzerTerm(text: string): boolean {
   const s = putzen(text)
-  const teile = s.replace(/^[+-]/, '').split(/[+-]/)
-  return !/[*()]/.test(s) && teile.filter((t) => t.includes('n')).length <= 1 && teile.filter((t) => !t.includes('n')).length <= 1
+  /* Was in jedem Teil ausser der Zahl steht: «n²», «n» oder nichts. Jede Art darf nur einmal vorkommen */
+  const arten = s.replace(/^[+-]/, '').split(/[+-]/).map((t) => t.replace(/^\d+/, '').replace(/^([a-z])\1$/, '$1²'))
+  return !/[*()]/.test(s) && new Set(arten).size === arten.length
 }
 
 /** Sind zwei Terme für jedes geprüfte n gleich? */

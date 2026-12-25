@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { dunklesBild } from '../../api/dunkelBild'
 import type { HeftBild, HeftStreifen } from '../../api/erklaerungHeft'
 import BruchText from './BruchText.vue'
+import VierFeld from './VierFeld.vue'
 import WinkelBild from './WinkelBild.vue'
 import HoelzchenFolge from './HoelzchenFolge.vue'
 import SchachtelBild from './SchachtelBild.vue'
@@ -77,6 +78,7 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 <template>
   <div class="hb">
     <WinkelBild v-if="bild.winkel" :figur="bild.winkel" :fertig="fertig" class="hb-winkel" />
+    <VierFeld v-if="bild.felder" class="hb-felder" :bild="bild.felder" :dann="bild.felder.dann" :fertig="fertig" />
     <img v-if="svgBild" class="hb-svg" :src="svgBild" :alt="bild.alt ?? ''" />
 
     <ul v-if="bild.streifen" class="hb-streifen" :class="{ 'hb-streifen--kreis': bild.streifen[0].form === 'kreis' }">
@@ -142,6 +144,7 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 
 <style scoped>
 .hb-winkel { max-width: 400px; }
+.hb-felder { --ff-hoch: 200px; }
 .hb { align-self: center; display: flex; flex-direction: column; align-items: center; gap: var(--abstand-2); width: 100%; }
 .hb-svg { display: block; width: 100%; max-width: 440px; max-height: 210px; object-fit: contain; }
 .hb-streifen { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 460px; margin: 0; padding: 0; list-style: none; }

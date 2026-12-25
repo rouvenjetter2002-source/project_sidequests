@@ -1,4 +1,4 @@
-/* 2. Sek, Lektion 5 «Klammern und binomische Formeln». Schritt 1: Faktoren herausziehen.
+/* 2. Sek, Lektion 5 «Klammern und binomische Formeln». Schritt 1: Faktoren herausziehen. Schritt 2 (Klammer mal Klammer) steht in lernenSek2L5Klammer.ts.
    Ein Term AL+B gehört zu zwei gleich breiten Rechtecken mit den Flächen AL und B. Ihre Breite ist die Zahl vor der Klammer, ihre Längen stehen in der Klammer.
    Bei AL−B fehlt am Ende vom ganzen Rechteck ein Stück. Alle Zahlen hängen vom Kind ab. */
 import { hash, zufall } from './plaettchen'
@@ -7,6 +7,7 @@ import type { AufgabeTeil } from './types'
 import { fallen, kombis, NAMEN, type Niveau, type Zufall } from './lernenSek2Basis'
 import { figurTipp, teil } from './lernenSek2L4'
 import { ggt } from './faktor'
+import { kontrolleKlammern, STATIONEN_KLAMMERN, ZIEL_KLAMMERN, type FelderStation } from './lernenSek2L5Klammer'
 import { lesePoly, leseProdukt } from './termEingabe'
 
 /* ---------- Bilder ---------- */
@@ -237,16 +238,19 @@ const STATIONEN_1: Plan[] = [
 export const ZIEL_FAKTOR = 'tv-6-3'
 export const MERKSATZ_FAKTOR = 'Suche die grösste Zahl, die in beiden Teilen steckt, und schreibe sie vor die Klammer. Zur Kontrolle multiplizierst du aus.'
 export function formelnNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
-  const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, klammer: s.bau(zufall(hash(`${kind}|s2l5-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
+  const r = (id: string) => zufall(hash(`${kind}|s2l5-${id}-${niveau}|${seeds[id] ?? 1}`))
+  const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, klammer: s.bau(r(s.id), niveau) }))
+  const mitFeldern = (plan: { id: string; titel: string; bau: (r: Zufall, n: Niveau) => FelderStation }[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, felder: s.bau(r(s.id), niveau) }))
   return [
     { id: 'schritt-1', lernziel: ZIEL_FAKTOR, titel: 'Faktoren herausziehen', stationen: stationen(STATIONEN_1, ZIEL_FAKTOR), zusammenfassung: ['Suche die grösste Zahl, die in beiden Teilen steckt, und schreibe sie vor die Klammer.', 'Zur Kontrolle multiplizierst du aus.'] },
+    { id: 'schritt-2', lernziel: ZIEL_KLAMMERN, titel: 'Klammer mal Klammer', stationen: mitFeldern(STATIONEN_KLAMMERN, ZIEL_KLAMMERN), zusammenfassung: ['Jeder Teil der ersten Klammer trifft jeden Teil der zweiten. Das gibt vier Felder.', 'Die beiden Felder mit dem Buchstaben fasst du zusammen.'] },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleFormeln(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleFaktor(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleFaktor(niveau, wurzel, samen, platz ?? 0), ...kontrolleKlammern(niveau, zufall(hash(`${wurzel}|kontrolleKlammern|${samen}`)), hash(`${wurzel}#klammern#${samen}`) + (platz ?? 0))]
 }
 function kontrolleFaktor(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS2L5|${samen}`)), nr = hash(`${wurzel}#kontrolleS2L5#${samen}`) + platz, nimm = (f: (p: Paar) => boolean) => { const l = r.mischen(VORRAT[niveau].filter(f)); return l[nr % l.length] }

@@ -23,6 +23,8 @@ const unten = computed(() => { const f = b.value, z = props.stellen !== undefine
 const vh = computed(() => oben.value + (props.stellen !== undefined ? GRUND + STUFE * BREITE_MAX : hoch.value) + Math.max(unten.value, props.stellen !== undefined ? 24 : 0))
 const y1 = computed(() => oben.value + hoch.value)
 const flaeche = computed(() => { const f = b.value!; return f.leer ? ['?', '?'] : [`${f.A === 1 ? '' : f.A}${f.L}`, String(Math.abs(f.B))] })
+/** Zwei Klammern hintereinander bleiben in einer Zeile */
+const ungeteilt = (t: string) => t.replaceAll(')(', ')\u2060(')
 const klammer = (von: number, bis: number, y: number, h: number) => `M${von + 2} ${y}v${h}H${bis - 2}v${-h}`
 /** Bei einem Minus kommt die Länge vom Rest zuletzt */
 const zeileGanz = computed(() => y1.value + (b.value?.lang ? (fehlt.value ? 76 : 42) : 8))
@@ -41,7 +43,7 @@ function los(e: PointerEvent) { if (e.pointerId === zeiger) zeiger = -1 }
 </script>
 
 <template>
-  <div v-if="bild.art === 'nurTerm'" class="kt"><b v-for="z in bild.zeilen" :key="z" class="kt__zeile">{{ z }}</b></div>
+  <div v-if="bild.art === 'nurTerm'" class="kt"><b v-for="z in bild.zeilen" :key="z" class="kt__zeile">{{ ungeteilt(z) }}</b></div>
   <div v-else-if="b" class="kr" :class="{ 'kr--still': still }">
     <p v-if="b.term || b.wert" class="kr__kopf"><b v-if="b.term" class="kr__term">{{ b.term }}</b><span v-if="b.wert" class="kr__wert">{{ b.wert }}</span></p>
     <svg ref="svg" class="kr__bild" :viewBox="`0 0 520 ${vh}`" :style="{ '--vh': vh }" @pointermove="zieh" @pointerup="los" @pointercancel="los">
