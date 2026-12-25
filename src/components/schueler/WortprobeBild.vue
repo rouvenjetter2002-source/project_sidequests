@@ -47,6 +47,8 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
 .wp-art--11 { --farbe-art: var(--verb-infinitiv); }
 .wp-art--12 { --farbe-art: var(--zeit-praesens); }
 .wp-art--13 { --farbe-art: var(--zeit-praeteritum); }
+.wp-art--22 { --farbe-art: var(--glied-akkusativobjekt); }
+.wp-art--23 { --farbe-art: var(--glied-dativobjekt); }
 .wp-art--14 { --farbe-art: var(--zeit-perfekt); }
 .wp-nein { --farbe-art: var(--aufg-falsch); }
 @media (prefers-reduced-motion: reduce) { .wp * { transition: none; } }

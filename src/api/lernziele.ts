@@ -247,6 +247,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg1-umstellen', stufe: 1, name: 'Sätze umstellen', vorlagen: ['satzglieder1-umstellen', 'satzglieder1-richtig'] },
   { id: 'sg2-praedikat', stufe: 2, name: 'Das ganze Prädikat finden', vorlagen: ['satzglieder2-praedikat', 'satzglieder2-orte'] },
   { id: 'sg2-subjekt', stufe: 2, name: 'Das Subjekt finden und das Verb anpassen', vorlagen: ['satzglieder2-subjekt', 'satzglieder2-passt'] },
+  { id: 'sg3-objekte', stufe: 3, name: 'Akkusativobjekt und Dativobjekt finden', vorlagen: ['satzglieder3-objekt', 'satzglieder3-welches'] },
+  { id: 'sg3-verb', stufe: 3, name: 'Die passenden Objekte zu einem Verb brauchen', vorlagen: ['satzglieder3-braucht', 'satzglieder3-ersetzen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

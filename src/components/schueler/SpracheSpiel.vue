@@ -107,7 +107,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </div>
       <div class="sp-koerbe" :class="[`sp-koerbe--${s.koerbe.length}`, { 'sp-koerbe--lang': s.koerbe.length === 3 && s.karten.some((k) => /[^\s]{12}/.test(k)) }]">
         <div v-for="(name, j) in s.koerbe" :key="j" class="sp-korb" :class="[farbe(j), { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(j) }]" :data-ziel="j" @click="tippKorb(j)">
-          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name.replace(/(?<=.)pronomen$/, '\u00ADpronomen') }}<small v-if="s.hilfe">{{ s.hilfe[j] }}</small></button>
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(j)">{{ name.replace(/(?<=.)(pronomen|objekt)$/, '\u00AD$1') }}<small v-if="s.hilfe">{{ s.hilfe[j] }}</small></button>
           <template v-for="(k, i) in karten" :key="i">
             <button v-if="ein[i] === String(j)" type="button" class="sp-karte sp-karte--drin" :class="marke(i)" :disabled="gesperrt" @pointerdown="greif($event, i)" @click.stop="getippt(() => tippKarte(i))">{{ trennbar(k) }}</button>
           </template>
@@ -361,6 +361,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-art--19 { --farbe-art: var(--baustein-nachsilbe); }
 .sp-art--20 { --farbe-art: var(--glied-praedikat); }
 .sp-art--21 { --farbe-art: var(--glied-subjekt); }
+.sp-art--22 { --farbe-art: var(--glied-akkusativobjekt); }
+.sp-art--23 { --farbe-art: var(--glied-dativobjekt); }
 .sp-art--4 { --farbe-art: var(--aufg-gold-1); }
 .sp-lauf { width: var(--spiel-text); font-size: clamp(19px, 5vw, 26px); line-height: 1.6; text-align: center; }
 .sp-markiert { padding: 1px var(--abstand-1); color: var(--aufg-knopf-text); background: var(--wort-pronomen); border-radius: var(--radius-klein); }
