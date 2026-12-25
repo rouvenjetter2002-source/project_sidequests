@@ -173,6 +173,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       </div>
     </div>
 
+    <div v-else-if="s.art === 'sStriche'" class="sp-reihe">
+      <p v-if="!gesperrt" class="sp-klein">Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.</p>
+      <p class="sp-striche"><span v-for="(w, i) in s.woerter" :key="i" class="sp-strichwort">{{ w }}<button v-if="i < s.woerter.length - 1" type="button" class="sp-strich" :class="[{ 'sp-strich--an': ein[i] }, marke(i)]" :aria-pressed="!!ein[i]" :aria-label="`Strich nach «${w}»`" :disabled="gesperrt" @click="setze(i, ein[i] ? '' : '1')" /></span></p>
+    </div>
+
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
       <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
         <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ WORTFARBEN[f] }}</template></button>
@@ -240,10 +245,15 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <p class="sp-form sp-form--lang sp-form--endung"><template v-for="(w, i) in endungWorte" :key="i"><span v-if="w.nr < 0">{{ w.vor }}</span><span v-else class="sp-endwort">{{ w.vor }}<input class="sp-feld sp-feld--endung" :class="marke(w.nr)" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" :aria-label="w.vor ? `Endung von «${w.vor}»` : `Vorsilbe vor «${w.nach}»`" :value="ein[w.nr]" :disabled="gesperrt" @input="setze(w.nr, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ w.nach }}</span></template></p>
     </div>
 
+    <label v-else-if="s.art === 'sFall' && s.umstellen" class="sp-reihe sp-umstellen">
+      <b v-if="s.umstellen.vorn">{{ s.umstellen.vorn }} …</b>
+      <textarea class="sp-feld" :class="marke(0)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="s.umstellen.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[0]" :disabled="gesperrt" @input="setze(0, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
+    </label>
+
     <div v-else-if="s.art === 'sFall'" class="sp-reihe">
       <p v-if="alterSatz" class="sp-form sp-form--ganz sp-form--lang"><span>{{ alterSatz[0] }}<u class="sp-ersetzt">{{ alterSatz[1] }}</u>{{ alterSatz[2] }}</span></p>
       <p v-else-if="!s.ohneGrund" class="sp-grund"><b v-for="g in new Set(s.grund)" :key="g">{{ g }}</b></p>
-      <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="[marke(i - 1), { 'sp-feld--einzeln': s.einzeln }]" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span><template v-for="(x, k) in (i ? t.replace(/^[.,?!]+/, '') : t).split('■')" :key="k"><span v-if="k" class="sp-nah"><b class="sp-gleich" :class="{ 'sp-gleich--leer': !ein[0] }">{{ ein[0] || '?' }}</b>{{ /^[.,?!]*/.exec(x)?.[0] }}</span>{{ k ? x.replace(/^[.,?!]+/, '') : x }}</template></span></template></p>
+      <p class="sp-form sp-form--lang"><template v-for="(t, i) in s.satz.split('□')" :key="i"><span v-if="i" class="sp-luecketeil"><input class="sp-feld sp-feld--form" :class="[marke(i - 1), { 'sp-feld--einzeln': s.einzeln, 'sp-feld--zahl': s.zahl }]" :inputmode="s.zahl ? 'numeric' : undefined" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="34" :aria-label="s.grund.length > 1 ? `Lücke ${i}` : 'Lücke'" :value="ein[i - 1]" :disabled="gesperrt" @input="setze(i - 1, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />{{ /^[.,?!]*/.exec(t)![0] }}</span><span><template v-for="(x, k) in (i ? t.replace(/^[.,?!]+/, '') : t).split('■')" :key="k"><span v-if="k" class="sp-nah"><b class="sp-gleich" :class="{ 'sp-gleich--leer': !ein[0] }">{{ ein[0] || '?' }}</b>{{ /^[.,?!]*/.exec(x)?.[0] }}</span>{{ k ? x.replace(/^[.,?!]+/, '') : x }}</template></span></template></p>
       <div v-if="s.fall !== undefined" class="sp-faelle wahlgruppe" role="group" aria-label="Fall wählen">
         <button v-for="(f, i) in FALLNAMEN" :key="f" type="button" class="wahlknopf" :class="[`wahlknopf--${'abcd'[i]}`, ein[s.richtig.length] === String(i) ? ['wahlknopf--an', marke(s.richtig.length)] : '']" :aria-pressed="ein[s.richtig.length] === String(i)" :disabled="gesperrt" @click="setze(s.richtig.length, String(i))">{{ f }}</button>
       </div>
@@ -376,6 +386,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-form .sp-feld--form { margin-right: 2px; width: min(calc(100% - 24px), 250px); font-size: clamp(17px, 4.6vw, 24px); }
 /* Mehrere Felder mit Wörtern drin: schmal, damit ein Satz auf dem Handy in einer Zeile bleibt */
 .sp-form .sp-feld--einzeln { width: 7em; padding-inline: var(--abstand-1); }
+.sp-form .sp-feld--zahl { width: 3.4em; }
 .sp-gesucht { color: var(--aufg-gold-text); text-decoration: underline; text-underline-offset: 5px; }
 .sp-stelle { --farbe-art: var(--aufg-gold-1); }
 .sp-stelle .sp-zeile { gap: var(--abstand-3) var(--abstand-2); }
@@ -385,6 +396,16 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-faelle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--abstand-3); width: var(--spiel-text-breit); }
 .sp-faelle button { min-height: 52px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 19px); }
 @media (max-width: 700px) { .sp-faelle { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }
+.sp-striche { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--abstand-3); width: var(--spiel-text-breit); font-size: clamp(19px, 5vw, 26px); }
+.sp-strichwort { display: inline-flex; align-items: center; white-space: nowrap; }
+.sp-strich { position: relative; box-sizing: border-box; width: clamp(30px, 8vw, 40px); height: 48px; padding: 0; background: none; border: 0; border-radius: var(--radius-klein); }
+.sp-strich::after { content: ''; position: absolute; inset: 8px calc(50% - 1px); border-left: 2px dashed var(--aufg-chip-rand); }
+.sp-strich--an::after { inset: 2px calc(50% - 3px); border: 0; background: var(--aufg-gold-1); border-radius: var(--radius-klein); }
+.sp .sp-strich.sp-fast { background: none; }
+.sp-strich.sp-fast::after { background: var(--aufg-fast-ring); }
+.sp-strich.sp-richtig::after, .sp-strich.sp-loesung::after { background: var(--aufg-richtig); }
+.sp-umstellen { width: 100%; font-size: clamp(19px, 5vw, 26px); }
+.sp-umstellen .sp-feld { width: var(--spiel-text); height: auto; padding: var(--abstand-2) var(--abstand-3); font-size: clamp(17px, 4.6vw, 22px); line-height: 1.4; resize: none; }
 .sp-reihe { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: center; }
 .sp-form { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); min-height: 48px; font-size: var(--spiel-schrift); }
 .sp-form > span:empty { display: none; }
