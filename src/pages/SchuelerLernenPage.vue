@@ -8,6 +8,7 @@ import { api, zielHatVorlagen, zielName, NIVEAUS, farbKlasse, farbStil, type Lek
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { klassenKind, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lektionKontrolle, lektionSchritte, lektionSeedsFuerPlatz } from '../api/lektionSchritte'
+import { kontrolleDauerText, lektionDauerText, schrittDauerText } from '../api/lernDauer'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
@@ -119,6 +120,8 @@ const gesehen = computed(() => lauf.value?.gesehen ?? [])
 /** Die Theorie gilt auch als gesehen, wenn das Kind im selben Schritt schon weiter ist */
 const stationFertig = (s: Station) => gesehen.value.includes(`st-${s.id}`) || (!!s.theorie && !!schritte.value.find((x) => x.stationen[0].id === s.id)?.stationen.some((x) => gesehen.value.includes(`st-${x.id}`)))
 const schrittFertig = (i: number) => schritte.value[i].stationen.every(stationFertig)
+/** Ungefähre Dauer als Spanne. Was geschafft ist, zeigt keine Zeit mehr. */
+const schrittDauer = (i: number) => schrittDauerText(lektionId.value, niveau.value ?? 'leicht', i, schritte.value[i].stationen.filter(stationFertig).length, schritte.value[i].stationen.length)
 const alleSchritte = computed(() => schritte.value.every((_, i) => schrittFertig(i)))
 const gesamtStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.length, 0))
 const fertigStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.filter(stationFertig).length, 0))
@@ -131,6 +134,8 @@ const kontrolleGeschafft = computed(() => {
   return !!e && zielSchritte.value.every((s) => e[s.lernziel] === 'gut')
 })
 const prozent = computed(() => (hatKontrolle.value ? Math.round(((fertigStationen.value + (kontrolleGeschafft.value ? 1 : 0)) / (gesamtStationen.value + 1)) * 100) : Math.round((fertigStationen.value / gesamtStationen.value) * 100)))
+
+const gesamtDauer = computed(() => lektionDauerText(lektionId.value, niveau.value ?? 'leicht', prozent.value))
 
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
@@ -449,7 +454,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <!-- In Stationen und Lernkontrolle steht der Name der Lektion nur im Pfad: So bleibt mehr Platz für die Aufgabe -->
     <div v-if="ansicht !== 'station' && ansicht !== 'kontrolle'" class="lek__titelzeile">
       <h1 class="lek__titel">{{ lektion.name }}</h1>
-      <span class="lek__niveau">{{ lektion.klasse }} · {{ niveauName }}</span>
+      <span class="lek__niveau">{{ lektion.klasse }} · {{ niveauName }}<template v-if="ansicht === 'uebersicht' && gesamtDauer"> · {{ gesamtDauer }}</template></span>
     </div>
 
     <!-- Übersicht -->
@@ -462,7 +467,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="kachel__punkte" aria-hidden="true"><i v-for="st in s.stationen" :key="st.id" :class="{ an: stationFertig(st) }" /></span>
             <span class="kachel__status">
               <template v-if="schrittFertig(i)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Geschafft</template>
-              <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen</template>
+              <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen<template v-if="schrittDauer(i)"> · {{ schrittDauer(i) }}</template></template>
             </span>
             <span v-if="i === naechsterSchritt && !schrittFertig(i)" class="stein-knopf kachel__los">{{ s.stationen.some(stationFertig) ? 'Weiter' : 'Los' }}</span>
           </button>
@@ -470,7 +475,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="kachel__art">Lernkontrolle</span>
             <span class="kachel__name">Kannst du alles?</span>
             <span v-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft" class="kachel__punkte" aria-hidden="true"><i v-for="s in zielSchritte" :key="s.lernziel" :class="{ an: sitzt(s.lernziel) }" /></span>
-            <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${zielSchritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
+            <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${zielSchritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}<template v-if="!lauf.kontrolleLaeuft && !lauf.kontrolleErgebnis"> · {{ kontrolleDauerText(lektionId, niveau ?? 'leicht') }}</template></span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
             <span class="kachel__art">Zusätzliche Übungen</span>
