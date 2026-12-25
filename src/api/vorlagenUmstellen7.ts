@@ -8,7 +8,7 @@ const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
 const NAMEN = ['Mia', 'Ben', 'Lena', 'Noah']
 type S = 1 | 2 | 3
 const SCHW: Record<S, Schwierigkeit> = { 1: 1, 2: 2, 3: 3 }
-const erkl = (v: number): Aufgabe['erklaerung'] => ({
+export const erkl = (v: number): Aufgabe['erklaerung'] => ({
   ...textErklaerung('Formel umstellen', [{ titel: 'Das Gegenteil rechnen', text: 'Um eine Grösse allein zu bekommen, rechnet man das Gegenteil: Teilen statt Malnehmen, Minus statt Plus.' }], 'Das Gegenteil rechnen, auf beiden Seiten.'),
   umstellenMitmach: { v },
 })
@@ -18,13 +18,13 @@ const H_EINSETZEN = ['Welche Grösse ist gesucht? Welche sind bekannt?', 'Setze 
 const H_PRUEFEN = ['Setze Zahlen ein und rechne beide Seiten aus. Kommt dasselbe heraus?', 'Mache die Probe mit einfachen Zahlen. Was wird in der Formel mit der gesuchten Grösse gerechnet?', 'Wähle zuerst Zahlen für die bekannten Grössen.']
 
 interface Wahl { text: string; feedback: string }
-function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; antworten: Wahl[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
+export function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; antworten: Wahl[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
   const einmalig = p.antworten.filter((x, i) => p.antworten.findIndex((y) => y.text === x.text) === i)
   if (einmalig.length < 4) return null
   const g = rot(einmalig.slice(0, 4), p.dreh % 4)
   return { id: p.id, vorlage: p.vorlage, schwierigkeit: SCHW[p.s], themaId: p.themaId, stufe: p.stufe, frage: p.frage, bild: null, antworten: g, richtig: g.findIndex((x) => x.text === p.richtig), mischen: false, hinweise: p.hinweise, erklaerung: erkl(p.v) }
 }
-function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; links: string; richtig: string; fehler: { term: string; text: string }[]; weg: string; tipp: string; hinweise: string[]; v: number }): Aufgabe {
+export function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; links: string; richtig: string; fehler: { term: string; text: string }[]; weg: string; tipp: string; hinweise: string[]; v: number }): Aufgabe {
   return {
     id: p.id, vorlage: p.vorlage, schwierigkeit: SCHW[p.s], themaId: p.themaId, stufe: p.stufe, frage: p.frage, bild: null,
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
@@ -37,12 +37,12 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     hinweise: p.hinweise, erklaerung: erkl(p.v),
   }
 }
-function zahl(p: Parameters<typeof schwerZahl>[0], stellen = 3): Aufgabe {
+export function zahl(p: Parameters<typeof schwerZahl>[0], stellen = 3): Aufgabe {
   const z = schwerZahl({ ...p, fehler: p.fehler.filter((f) => f.wert !== p.wert && f.wert > 0) })
   return { ...z, zahl: { ...z.zahl!, stellen } }
 }
-const wahl = (z: [string, string][]): Wahl[] => z.map(([text, feedback]) => ({ text, feedback }))
-const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufgabe => x !== null)
+export const wahl = (z: [string, string][]): Wahl[] => z.map(([text, feedback]) => ({ text, feedback }))
+export const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufgabe => x !== null)
 
 /* Buchstaben für die Formeln */
 const RES = ['A', 'F', 'K', 'P', 'V', 'W']
@@ -204,7 +204,7 @@ export function umstellenEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufga
       const A = (g * h) / 2
       e.push(zahl({
         id: `umstellen-einsetzen-3-${i}-0-${g}-${h}`, vorlage: 'umstellen-einsetzen', schw: 3, themaId, stufe, frage: `Es gilt A = gh:2. Wenn A = ${A} und g = ${g} ist: Wie gross ist h?`, etikett: 'h =', wert: h,
-        fehler: [{ wert: A / g, text: 'Das Teilen durch 2 in der Formel muss auch rückgängig gemacht werden.' }, { wert: A * g, text: 'Es muss durch g geteilt werden.' }, { wert: (2 * A) / g + 1, text: 'Rechne noch einmal: zuerst mal 2, dann durch g.' }],
+        fehler: [{ wert: A / g, text: 'Das Teilen durch 2 in der Formel muss auch rückgängig gemacht werden.' }, { wert: A * g, text: 'Es muss durch g geteilt werden.' }, { wert: (2 * A) / g + 1, text: 'Rechne noch einmal: zuerst ⋅ 2, dann durch g.' }],
         weg: `2 ⋅ ${A} = ${2 * A}. ${2 * A} : ${g} = ${h}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
       }, 3))
     } else if (art === 1) {

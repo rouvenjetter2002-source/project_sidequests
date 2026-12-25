@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { umstellenProduktAufgaben, umstellenPlusMinusAufgaben, umstellenEinsetzenAufgaben, umstellenPruefenAufgaben } from './vorlagenUmstellen7'
+import { umstellenAlltagAufgaben, umstellenRueckwaertsAufgaben } from './vorlagenUmstellenAlltag7'
 import { formelStimmt, formelWert, formelBuchstaben } from './formelUmstellen'
 import type { Aufgabe } from './types'
 
-const pools = [['produkt', umstellenProduktAufgaben], ['plusminus', umstellenPlusMinusAufgaben], ['einsetzen', umstellenEinsetzenAufgaben], ['pruefen', umstellenPruefenAufgaben]] as const
+const pools = [['produkt', umstellenProduktAufgaben], ['plusminus', umstellenPlusMinusAufgaben], ['einsetzen', umstellenEinsetzenAufgaben], ['pruefen', umstellenPruefenAufgaben], ['alltag', umstellenAlltagAufgaben], ['rueckwaerts', umstellenRueckwaertsAufgaben]] as const
 const richtigText = (a: Aufgabe) => a.antworten[a.richtig].text
 const PROBEN: Record<string, number>[] = [0, 1, 2, 3].map((_, k) => Object.fromEntries('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c, j) => [c, 2 + ((j * 3 + k * 5) % 7) + k * 0.5])))
 
@@ -117,5 +118,23 @@ describe('Eingabe von Formeln', () => {
     expect(formelStimmt('b = A:a', 'A:a')).toBe(false)
     expect(formelStimmt('A:z', 'A:a')).toBe(false)
     expect(formelBuchstaben('(u−2b):2').sort()).toEqual(['b', 'u'])
+  })
+})
+
+describe('Lernziel 7.6: Alltag und Rückwärts rechnen', () => {
+  const kopf = (a: Aufgabe) => a.frage.match(/[A-Za-z] = [\da-z+−:]*[\da-z]/)![0]
+  it('Alltag: Jede Lösung löst die Formel aus dem Text, jede falsche nicht', () => {
+    for (const a of umstellenAlltagAufgaben('m6', 7)) {
+      expect(umstellungStimmt(kopf(a), 'x', a.zahl?.term?.richtig ?? richtigText(a)), a.frage).toBe(true)
+      for (const f of a.zahl?.term?.fehler.map((x) => x.term) ?? a.antworten.filter((_, i) => i !== a.richtig).map((x) => x.text)) expect(umstellungStimmt(kopf(a), 'x', f), `${a.frage} ${f}`).toBe(false)
+    }
+  })
+  it('Rückwärts: Formel, Zahl und erster Schritt stimmen', () => {
+    for (const a of umstellenRueckwaertsAufgaben('m6', 7)) {
+      const f = kopf(a), v = f.match(/[a-z](?=[^a-z]*$)/)![0]
+      if (a.zahl?.term) expect(umstellungStimmt(f, v, a.zahl.term.richtig), a.frage).toBe(true)
+      else if (a.zahl) expect(formelWert(f.split(' = ')[1], { [v]: a.zahl.wert }), a.frage).toBe(Number(a.frage.match(/(?:kostet|zahlt) (\d+) Franken/)![1]))
+      else { const [, z, c] = f.match(/([+−])(\d+)$/)!; expect(richtigText(a)).toBe(`${z === '+' ? '−' : '+'} ${c}`) }
+    }
   })
 })

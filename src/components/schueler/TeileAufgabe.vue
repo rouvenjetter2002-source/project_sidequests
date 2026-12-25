@@ -5,6 +5,7 @@
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
+import { bereinigeFormelFeld, formelStimmt } from '../../api/formelUmstellen'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
 import BeetFigur from './BeetFigur.vue'
@@ -98,6 +99,7 @@ function stimmt(): boolean {
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
   if (t.bruch) return bruchTermStatus(eingabe.value, t.richtig) === 'richtig'
+  if (t.formel) return formelStimmt(eingabe.value, t.richtig)
   if (t.klammer) return termGleich(eingabe.value, t.richtig) && klammerFaktor(eingabe.value) === klammerFaktor(t.richtig)
   if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || t.gleichwertig || !!t.anders) && termGleich(eingabe.value, t.richtig))
   if (t.gegenbeispiel) { const [a, b] = t.gegenbeispiel.map((x) => termWert(x, Number(norm(eingabe.value)))); return /^\d+(\.\d+)?$/.test(norm(eingabe.value)) && a !== b }
@@ -129,7 +131,7 @@ function fehlerText(): string {
   if (t.art === 'rechnung' && t.andersAls !== undefined
     && [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))) return 'Dieser Rechenweg steht schon oben. Setze andere Rechenzeichen ein.'
   const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
-  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
+  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.formel ? formelStimmt(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 /** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
@@ -191,7 +193,7 @@ function pruefen() {
 function eintippen(e: Event) {
   const el = e.target as HTMLInputElement
   const t = teil.value
-  const w = t.art === 'term' ? bereinigeTermFeld(el.value) : t.art === 'zahl' ? el.value.replace(/[^0-9.,\-−]/g, '').slice(0, 8) : el.value
+  const w = t.formel ? bereinigeFormelFeld(el.value) : t.art === 'term' ? bereinigeTermFeld(el.value) : t.art === 'zahl' ? el.value.replace(/[^0-9.,\-−]/g, '').slice(0, 8) : el.value
   el.value = w
   eingabe.value = w
   if (t.kurz || t.klammer || t.anders) tipp.value = ''

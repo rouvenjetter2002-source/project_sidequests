@@ -11,6 +11,7 @@ import type { FigurStation } from './lernenSek2L4'
 import type { KlammerStation } from './lernenSek2L5'
 import type { PotenzStation } from './lernenSek3L1'
 import type { BruchStation } from './lernenSek3L2'
+import type { UmstellStation } from './lernenSek3L3'
 import type { FelderStation } from './lernenSek2L5Klammer'
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
 import type { Beet, Garten, Legen, RandFlaeche, Trick, TrickBau, Verbinden, Zerlegen } from './lernenL5'
@@ -88,6 +89,8 @@ export interface Station {
   potenz?: PotenzStation
   /** 3. Sek, «Terme mit Brüchen» */
   bruch?: BruchStation
+  /** 3. Sek, «Formeln umstellen» */
+  umstellen?: UmstellStation
   /** Dieselbe Lektion, ab Schritt 2: Rechteck aus vier Feldern */
   felder?: FelderStation
   /** 2. Sek, «Flächen und Volumen» */

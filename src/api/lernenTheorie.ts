@@ -20,6 +20,8 @@ import { bruch, merksatzTeilen, teilText, type BruchBild } from './lernenSek3L1T
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
 import { ergebnis, MERKSATZ_ZUSAMMEN, nennerVon, paarBild, summeText, teilText as bruchTeil, zaehlerVon, type PaarBild, type Summe } from './lernenSek3L2Zusammen'
 import { MERKSATZ_NENNER, type FrankenBild } from './lernenSek3L2Nenner'
+import type { FormelBilderL3 } from './lernenSek3L3'
+import { hinUndZurueck, korbWaage, taxiPreis, veloTour } from './lernenTheorieUmstellen'
 import { bruchText, bruchWert, MERKSATZ_EINSETZEN, rechenweg, type BandBild, type BruchStation, type BruchTerm } from './lernenSek3L2'
 import { gekuerzt, groesste, klebeBild, kText, MERKSATZ_KUERZEN } from './lernenSek3L2Kuerzen'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
@@ -73,6 +75,8 @@ export type TheorieBild =
   | FaktorBild
   /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
   | NachrichtBild | BandBild | PaarBild | FrankenBild | KettenBild | KettenPaarBild | BruchBild
+  /** Zwei gleich lange Balken für eine Formel, Kette mit Rückweg, Formeln in Zeilen */
+  | FormelBilderL3
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -84,7 +88,7 @@ export type TheorieBild =
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
-export interface TheorieFrage { vor: string; nach: string; art: 'zahl' | 'term'; richtig: string; tipp: string; danach: string }
+export interface TheorieFrage { vor: string; nach: string; art: 'zahl' | 'term'; /** Bei «term»: eine Formel mit mehreren Buchstaben, auch mit : */ formel?: boolean; richtig: string; tipp: string; danach: string }
 export interface TheorieSchritt {
   text: string
   bild: TheorieBild
@@ -1808,6 +1812,12 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Warum darf man kürzen?', erarbeiten: 2, bauen: (s) => bandKleben(s.bruch!.kuerzen!) },
     'schritt-3': { titel: 'Wie viel ist das zusammen?', erarbeiten: 2, bauen: (s) => baenderZusammen(s.bruch!.zusammen!) },
     'schritt-4': { titel: 'Was passiert, wenn mehr Kinder teilen?', erarbeiten: 2, bauen: (s) => frankenTeilen(s.bruch!.franken!) },
+  },
+  'm6-14-formeln-umstellen': {
+    'schritt-1': { titel: 'Wie viel kostet die Fahrt?', erarbeiten: 2, bauen: (s) => taxiPreis(s.umstellen!.taxi!) },
+    'schritt-2': { titel: 'Wie steht der Buchstabe allein?', erarbeiten: 2, bauen: (s) => korbWaage(s.umstellen!.korb!) },
+    'schritt-3': { titel: 'Wie lang ist ein einziges Stück?', erarbeiten: 2, bauen: (s) => veloTour(s.umstellen!.velo!) },
+    'schritt-4': { titel: 'Wie kommst du zurück?', erarbeiten: 2, bauen: (s) => hinUndZurueck(s.umstellen!.kette!) },
   },
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },

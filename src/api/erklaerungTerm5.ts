@@ -587,6 +587,9 @@ const GEGEN: Record<string, string> = { mal: 'geteilt durch', geteilt: 'mal', pl
 function umstellung(formel: string, v: string): Umst {
   const [x, rechts] = formel.split(' = ')
   const ab = (l: string[], form: string): Umst => ({ x, rechts, v, tut: l, form, gegen: [...l].reverse().map((t) => { const [o, ...r] = t.split(' '); return `${GEGEN[o]} ${(o === 'geteilt' ? r.slice(1) : r).join(' ')}` }) })
+  /* x:3+5: zuerst teilen, dann + oder − */
+  const q = /^([a-z]):(\d+)([+−])(\d+)$/.exec(rechts)
+  if (q) return ab([`geteilt durch ${q[2]}`, `${q[3] === '+' ? 'plus' : 'minus'} ${q[4]}`], `${q[2]}(${x}${q[3] === '+' ? '−' : '+'}${q[4]})`)
   const halb = rechts.endsWith(':2')
   const kern = halb ? rechts.slice(0, -2) : rechts
   if (/^[a-z]{2,3}$/.test(kern)) { const o = kern.replace(v, ''); return ab([`mal ${o}`, ...(halb ? ['geteilt durch 2'] : [])], `${halb ? `2${x}` : x}:${o}`) }
@@ -598,25 +601,25 @@ function umstellung(formel: string, v: string): Umst {
 }
 function umKarten(u: Umst): ErkKarte[] {
   const f = `${u.x} = ${u.rechts}`
-  const strichPaar = u.tut.length === 2 && u.tut.every((t) => t.startsWith('plus'))
+  const strichPaar = u.tut.length === 2 && u.tut.every((t) => /^(plus|minus)/.test(t))
   const malWort = 'Zwischen zwei Buchstaben ohne Zeichen oder zwischen Zahl und Buchstabe steht ein Mal.'
   if (u.tut.length === 1 || strichPaar) {
     const t = u.tut.join(' und '), g = u.gegen.join(' und ')
-    const o = u.tut[0].startsWith('mal') ? `plus ${u.tut[0].slice(4)}` : u.tut[0].startsWith('plus') ? t.replace(/plus/g, 'mal') : t.replace('minus', 'plus')
+    const o = u.tut[0].startsWith('mal') ? `plus ${u.tut[0].slice(4)}` : u.tut[0].startsWith('plus') ? t.replace(/plus|minus/g, 'mal') : /plus/.test(t) ? t.replace(/plus|minus/g, 'mal') : t.replace('minus', 'plus')
     return [
-      w('Was passiert mit dem Buchstaben?', `Was wird in ${f} mit ${u.v} gemacht?`, [t, o, g], /mal/.test(t) ? malWort : `Schau, was ausser ${u.v} rechts noch steht, und welches Zeichen davor steht.`, `${u.v} ${t}`, L(f)),
+      w('Was passiert mit dem Buchstaben?', `Was wird in ${f} mit ${u.v} gemacht?`, [t, o, g], /mal/.test(t) ? malWort : `Schau, was neben ${u.v} noch steht, und welches Zeichen davor steht.`, strichPaar ? t : `${u.v} ${t}`, L(f)),
       w('Das Gegenteil', `Wie machst du «${t}» rückgängig?`, [g, t, ...(/mal/.test(t) ? [`minus ${u.tut[0].slice(4)}`] : [])], /mal|geteilt/.test(t) ? 'Das Gegenteil von Mal ist Teilen.' : 'Das Gegenteil von Plus ist Minus, das von Minus ist Plus.', `${g[0].toUpperCase()}${g.slice(1)}`, L(f)),
     ]
   }
   const [t1, t2] = u.tut
   return [
-    w('In welcher Reihenfolge?', `Was wird in ${f} mit ${u.v} gemacht?`, [`zuerst ${t1}, dann ${t2}`, `zuerst ${t2}, dann ${t1}`, `nur ${t1}`], t2.startsWith('geteilt') ? 'Rechne von links nach rechts.' : `Mal kommt vor Plus und Minus. ${malWort}`, `zuerst ${t1}, dann ${t2}`, L(f)),
+    w('In welcher Reihenfolge?', `Was wird in ${f} mit ${u.v} gemacht?`, [`zuerst ${t1}, dann ${t2}`, `zuerst ${t2}, dann ${t1}`, `nur ${t1}`], t2.startsWith('geteilt') ? 'Rechne von links nach rechts.' : t1.startsWith('geteilt') ? 'Geteilt kommt vor Plus und Minus.' : `Mal kommt vor Plus und Minus. ${malWort}`, `zuerst ${t1}, dann ${t2}`, L(f)),
     w('Rückwärts, der erste Schritt', 'Rückwärts beginnst du mit dem letzten Schritt. Was machst du zuerst?', [u.gegen[0], u.gegen[1], t2], `Zuletzt kam «${t2}». Was ist das Gegenteil?`, `zuerst ${u.gegen[0]}`, L(f, `${u.v} → ${t1} → ${t2} → ${u.x}`)),
     w('Rückwärts, der zweite Schritt', `Was machst du danach?`, [u.gegen[1], u.gegen[0], t1], `Übrig ist noch «${t1}». Was ist das Gegenteil?`, `dann ${u.gegen[1]}`, L(f, `${u.x} → ${u.gegen[0]} → …`)),
   ]
 }
 const kopf = (a: Aufgabe) => /([A-Za-z]) = ([\da-z+−:]+)/.exec(a.frage)![0]
-const zielVon = (a: Aufgabe) => /(?:man|nach|gross ist) (\d?[a-z])\b(?! und)(?=\?| berechnet| ist richtig| umgestellt| um )/.exec(a.frage)![1]
+const zielVon = (a: Aufgabe) => /(?:man|nach|gross ist) (\d?[a-z])\b(?! und)(?=\?| berechnet| ist richtig| umgestellt| um[ .])/.exec(a.frage)![1]
 const umstellen: Weg = (a) => { const u = umstellung(kopf(a), zielVon(a)); return [...umKarten(u), ende(a, u.tut.length === 1 || !/^mal/.test(u.tut[0]) ? `Nimm ${u.x} und rechne ${u.gegen.join(' und ')}.` : `Nimm ${u.x}. Rechne zuerst ${u.gegen[0]}, dann ${u.gegen[1]}.${u.gegen[0].startsWith('mal') ? ' Mal 2 schreibst du vorne hin.' : ' Was zuerst kommt, steht in einer Klammer.'}`, L(kopf(a)), `${u.v} = ${u.form}`)] }
 const umstellenEinsetzen: Weg = (a) => {
   const e = Object.fromEntries([...a.frage.matchAll(/([A-Za-z]) = (\d+)/g)].map((m) => [m[1], Number(m[2])]))
@@ -636,6 +639,16 @@ const umstellenPruefen: Weg = (a) => {
   const karten = umKarten(u)
   if (a.zahl) { const e = Object.fromEntries([...a.frage.matchAll(/([A-Za-z]) = (\d+)/g)].map((m) => [m[1], Number(m[2])])); const f = Object.entries(e).reduce((t, [k, x]) => t.replace(k, ` ${x} `), u.form).replace(/([+−:])/g, ' $1 ').replace(/\s+/g, ' ').trim(); return [...karten, ende(a, `Richtig ist also ${u.v} = ${u.form}. Setze die Zahlen ein.`, L([`${f} = ?`, `${f} = ${a.zahl.wert}`]))] }
   return [...karten, ende(a, /bekommt/.test(a.frage) ? `Schreibe deine Umstellung auf: ${u.x} ${u.gegen.join(' und ')}. Vergleiche.` : `Nimm ${u.x}. Rechne zuerst ${u.gegen[0]}, dann ${u.gegen[1] ?? ''}. Suche die Antwort, die das genau so macht.`, L(kopf(a)), `Richtig ist ${u.v} = ${u.form}.`)]
+}
+
+/** «mal 3», «geteilt durch 3», «plus 5» und «minus 5» stehen in den Karten als Zeichen */
+const alsZeichen = <T>(x: T): T => (typeof x === 'string' ? x.replace(/\bgeteilt durch (?=\d|[a-z]\b)/gi, ': ').replace(/\b(mal|plus|minus) (?=\d|[a-z]{1,2}\b)/gi, (_, o: string) => `${{ mal: '⋅', plus: '+', minus: '−' }[o.toLowerCase()]} `) : Array.isArray(x) ? x.map(alsZeichen) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, alsZeichen(y)])) : x) as T
+const mitZeichen = (weg: Weg): Weg => (a) => alsZeichen(weg(a))
+const umstellenRueckwaerts: Weg = (a) => {
+  const f = kopf(a)
+  if (a.zahl && !a.zahl.term) { const [, s, j, v] = /= (\d+)\+(\d+)([a-z])/.exec(f)!, P = Number(/(?:kostet|zahlt) (\d+) Franken/.exec(a.frage)![1]), rest = P - Number(s); return [w('Was kommt zuerst weg?', `In P = ${s}+${j}${v} steht ein fester Preis und ein Preis für jedes ${v}. Welche Zahl nimmst du zuerst weg?`, [s, j, String(Number(s) + Number(j))], `Die Zahl direkt vor ${v} zahlt man immer wieder. Welche zahlt man nur einmal?`, `Fest sind ${s} Franken`, L(f)), z('Ohne den festen Preis', `Rechne ${P} minus ${s}.`, 'Ergebnis:', rest, rechenTipp('−', P, Number(s)), `${P} − ${s} = ${rest}`, L(f, `${P} − ${s} = ?`)), ende(a, `${j}${v} sind ${rest} Franken. ${rechenTipp(':', rest, Number(j))}`, L(`${j}${v} = ${rest}`))] }
+  if (/zuerst auf beiden/.test(a.frage)) { const u = umstellung(f, zielVon(a)); return [umKarten(u)[0], ende(a, `Zuletzt wird «${u.tut[1]}» gerechnet. Was ist das Gegenteil?`, L(f))] }
+  return umstellen(a)
 }
 
 /* ═══════ Terme mit Brüchen ═══════ */
@@ -759,7 +772,7 @@ export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
   'potenz-ausschreiben': ausschreiben, 'potenz-mal': potenzMal, 'potenz-potenz': potenzPotenz, 'potenz-pruefen': potenzPruefen,
   'potenz-kuerzen': potenzTeilen, 'potenz-teilen': potenzTeilen, 'potenz-ergaenzen': potenzTeilen,
   'mehr-buchstaben-zusammen': zweiZusammen, 'mehr-buchstaben-klammer': zweiKlammer, 'mehr-buchstaben-einsetzen': zweiEinsetzen, 'mehr-buchstaben-situation': situation,
-  'umstellen-produkt': umstellen, 'umstellen-plusminus': umstellen, 'umstellen-einsetzen': umstellenEinsetzen, 'umstellen-pruefen': umstellenPruefen,
+  'umstellen-produkt': mitZeichen(umstellen), 'umstellen-plusminus': mitZeichen(umstellen), 'umstellen-einsetzen': mitZeichen(umstellenEinsetzen), 'umstellen-pruefen': mitZeichen(umstellenPruefen), 'umstellen-alltag': mitZeichen(umstellen), 'umstellen-rueckwaerts': mitZeichen(umstellenRueckwaerts),
   'bruch-term-gleichnamig': gleichnamig, 'bruch-term-kuerzen': kuerzen, 'bruch-term-einsetzen': bruchEinsetzen, 'bruch-term-alltag': bruchAlltag,
   'bruch-nenner-einsetzen': nennerEinsetzen, 'bruch-nenner-kuerzen': nennerKuerzen, 'bruch-nenner-verboten': nennerVerboten,
 })
