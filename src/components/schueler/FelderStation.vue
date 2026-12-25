@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/* Stationen der 2. Sek, Lektion «Klammern und binomische Formeln», Schritt 2 (Klammer mal Klammer) und 3 (Klammer im Quadrat): Karten in vier Felder legen, Teile von zwei Klammern verbinden,
-   Flächen zu Rechtecken ordnen, beide Seiten eines Rechtecks einstellen, Terme mit und ohne Klammern schreiben, eine Zeile antippen, n einstellen und eine Tabelle ausfüllen. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
+/* Stationen der 2. Sek, Lektion «Klammern und binomische Formeln», Schritt 2 (Klammer mal Klammer), 3 (Klammer im Quadrat) und 4 (Formeln geschickt nutzen): Karten in vier Felder legen, Teile von zwei Klammern verbinden,
+   Flächen zu Rechtecken ordnen, beide Seiten eines Rechtecks einstellen, Terme mit und ohne Klammern schreiben, eine Zeile antippen, n einstellen und eine Tabelle ausfüllen, Streifen umlegen oder wegnehmen, mit runden Zahlen rechnen. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { malText, seite, vierTeile, type FelderBild } from '../../api/felder'
 import { bildBeiSeiten, flaechenTipp, klammernTipp, produktTipp, produktVon, teileVon, term, zahlenTipp, type FelderBilder, type FelderStation } from '../../api/lernenSek2L5Klammer'
+import { eckeBild, kopfLoesung, kopfReihen, kopfTipp, type StreifenBild } from '../../api/lernenSek2L5Formeln'
 import { hoch2, N_MAX, N_MIN, nurQuadrate, termTipp, unterschiedTipp, wertBild } from '../../api/lernenSek2L5Quadrat'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld } from '../../api/termEingabe'
@@ -11,6 +12,7 @@ import { useAufgabenFolge } from './aufgabenFolge'
 import BogenFeld from './BogenFeld.vue'
 import { useEinstieg } from './einstieg'
 import FaktorFeld from './FaktorFeld.vue'
+import FormelFeld from './FormelFeld.vue'
 import StationFortschritt from './StationFortschritt.vue'
 import VierFeld from './VierFeld.vue'
 import { handStil, useZiehen } from './ziehen'
@@ -43,9 +45,13 @@ const seiten = ref<[number, number]>(f.z('seiten', [1, 1]))
 const nWert = ref(f.z('nWert', N_MIN))
 const gesehen = ref<number[]>(f.z('gesehen', [N_MIN]))
 const zellen = ref<Record<number, string>>(f.z('zellen', {}))
+/** Streifen umlegen: Hier liegt er. Ecke doppelt weg: Diese Streifen sind weg. Im Kopf: Zahlen in den Feldern */
+const ort = ref<StreifenBild['ort']>(f.z('ort', 'ende'))
+const weg = ref<[boolean, boolean]>(f.z('weg', [false, false]))
+const kopf = ref<string[]>(f.z('kopf', []))
 /** Angetippte Karte («k2») oder angetippter Teil einer Klammer («0-1») */
 const gewaehlt = ref<string | null>(null)
-function leeren() { eingabe.value = ''; liegt.value = {}; produkte.value = {}; seiten.value = [1, 1]; gewaehlt.value = null; nWert.value = N_MIN; gesehen.value = [N_MIN]; zellen.value = {} }
+function leeren() { eingabe.value = ''; liegt.value = {}; produkte.value = {}; seiten.value = [1, 1]; gewaehlt.value = null; nWert.value = N_MIN; gesehen.value = [N_MIN]; zellen.value = {}; ort.value = 'ende'; weg.value = [false, false]; kopf.value = [] }
 function anders() { tipp.value = '' }
 const karten = computed(() => { const a = jetzt.value; return a.art === 'legen' || a.art === 'zuordnen' ? a.karten : [] })
 const bild = computed((): FelderBilder => {
@@ -53,12 +59,16 @@ const bild = computed((): FelderBilder => {
   if (gemacht.value) return a.geloest ?? a.bild
   if (a.art === 'legen') return { ...(a.bild as FelderBild), felder: [0, 1, 2, 3].map((i) => (a.fest?.includes(i) ? (a.bild as FelderBild).felder![i] : karten.value[liegt.value[i]]?.text ?? '')) as FelderBild['felder'] }
   if (a.art === 'wachsen') return wertBild(a.q, nWert.value)
+  if (a.art === 'umlegen') return { ...(a.bild as StreifenBild), ort: ort.value }
+  if (a.art === 'weg') return eckeBild(a.L, a.b, weg.value)
   if (a.art === 'seiten') return bildBeiSeiten(a.bild as FelderBild, ...seiten.value)
   return a.bild
 })
 
 /* ---------- Karten und Teile ziehen oder antippen ---------- */
-const { zug, greif, schieb, lassLos, getippt } = useZiehen<string>({ darf: () => spielt.value, fallen: (t, ziel) => (t[0] === 'k' ? lege(Number(t.slice(1)), ziel) : ziel && verbinde(t, ziel)) })
+const { zug, greif, schieb, lassLos, getippt } = useZiehen<string>({ darf: () => spielt.value, fallen: (t, ziel) => (t === 'streifen' ? legeStreifen(ziel ?? 'ende') : t[0] === 'k' ? lege(Number(t.slice(1)), ziel) : ziel && verbinde(t, ziel)) })
+const legeStreifen = (z: string) => { if (spielt.value) { ort.value = z as StreifenBild['ort']; anders() } }
+function nimmWeg(i: number) { if (!spielt.value) return; weg.value = [i === 0 || weg.value[0], i === 1 || weg.value[1]]; anders() }
 const istFest = (ziel: string | null) => { const a = jetzt.value; return a.art === 'legen' && ziel !== null && !!a.fest?.includes(Number(ziel)) }
 function lege(k: number, ziel: string | null) {
   if (istFest(ziel)) ziel = null
@@ -110,6 +120,9 @@ const kannPruefen = computed(() => {
   if (a.art === 'legen') return Object.keys(liegt.value).length === 4 - (a.fest?.length ?? 0)
   if (a.art === 'zuordnen') return Object.keys(liegt.value).length === 3
   if (a.art === 'verbinden') return verbunden.value.length > 0 && verbunden.value.every((k) => produkte.value[k].trim() !== '')
+  if (a.art === 'umlegen') return ort.value !== 'ende'
+  if (a.art === 'weg') return weg.value[0] && weg.value[1] && eingabe.value !== ''
+  if (a.art === 'kopf') return kopfLoesung(a).every((_, i) => kopf.value[i])
   if (a.art === 'wachsen') return a.werte.every((n) => zellen.value[n])
   return eingabe.value.trim() !== ''
 })
@@ -122,6 +135,9 @@ function loesen() {
   else if (a.art === 'flaeche') eingabe.value = term(a)
   else if (a.art === 'klammern') eingabe.value = malText(a.L, a.p, a.q)
   else if (a.art === 'wachsen') { gesehen.value = [...a.werte]; nWert.value = a.werte[a.werte.length - 1]; zellen.value = Object.fromEntries(a.werte.map((n) => [n, String(2 * a.q.k * a.q.b * n)])) }
+  else if (a.art === 'umlegen') ort.value = 'unten'
+  else if (a.art === 'weg') { weg.value = [true, true]; eingabe.value = String(a.richtig) }
+  else if (a.art === 'kopf') kopf.value = kopfLoesung(a).map(String)
   else if (a.art === 'zahl' || a.art === 'wahl' || a.art === 'term') eingabe.value = String(a.richtig)
 }
 function melde(t: { text: string; kurz?: boolean } | null) { if (!t) f.richtig(); else if (t.kurz) tipp.value = t.text; else f.falsch(t.text, loesen) }
@@ -141,9 +157,11 @@ function pruefen() {
   else if (a.art === 'term') melde(termTipp(eingabe.value, a))
   else if (a.art === 'wahl') { const i = Number(eingabe.value); melde(i === a.richtig ? null : { text: a.tipps[i] }) }
   else if (a.art === 'wachsen') { const t = a.werte.map((n) => unterschiedTipp(Number(zellen.value[n]), n, a.q)).find((x) => x); melde(t ? { text: t } : null) }
-  else if (a.art === 'zahl') { const w = Number(eingabe.value); melde(w === a.richtig ? null : { text: a.fallen[w] ?? a.tipp }) }
+  else if (a.art === 'umlegen') melde(ort.value === 'unten' ? null : { text: 'So ist das Rechteck wieder gleich lang wie vorher. Welche Seite ist noch zu kurz?' })
+  else if (a.art === 'kopf') melde(kopfTipp(kopf.value.map(Number), a))
+  else if (a.art === 'zahl' || a.art === 'weg') { const w = Number(eingabe.value); melde(w === a.richtig ? null : { text: a.fallen[w] ?? a.tipp }) }
 }
-standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, liegt: liegt.value, produkte: produkte.value, seiten: seiten.value, nWert: nWert.value, gesehen: gesehen.value, zellen: zellen.value }), (s) => emit('stand', s))
+standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, liegt: liegt.value, produkte: produkte.value, seiten: seiten.value, nWert: nWert.value, gesehen: gesehen.value, zellen: zellen.value, ort: ort.value, weg: weg.value, kopf: kopf.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -152,7 +170,7 @@ function richtigEinsetzen() {
   if (a.art === 'satz') { satz.value = a.muster; muster.value = true } else loesen()
 }
 defineExpose({ richtigEinsetzen })
-const handText = computed(() => { const t = zug.value?.teil, a = jetzt.value; if (!t || !zug.value?.aktiv) return ''; if (t[0] === 'k') return karten.value[Number(t.slice(1))]?.text ?? ''; return a.art === 'verbinden' ? teileVon(a)[Number(t[0])][Number(t[2])] : '' })
+const handText = computed(() => { const t = zug.value?.teil, a = jetzt.value; if (!t || !zug.value?.aktiv || t === 'streifen') return ''; if (t[0] === 'k') return karten.value[Number(t.slice(1))]?.text ?? ''; return a.art === 'verbinden' ? teileVon(a)[Number(t[0])][Number(t[2])] : '' })
 const inHand = (k: number) => !!zug.value?.aktiv && zug.value.teil === `k${k}`
 const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.ziel === i)?.text : karten.value[liegt.value[i]]?.text)
 </script>
@@ -165,10 +183,12 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
 
     <section class="st-bild fs__bild" :class="{ 'st-wackel': wackeln && bild.art !== 'nurTerm' }" :aria-label="daten.bildText">
       <VierFeld v-if="bild.art === 'felder'" :bild="bild" :legen="spielt && jetzt.art === 'legen'" :ueber="zug?.aktiv ? zug.ueber : null" @feld="(i) => getippt(() => tippeFeld(String(i)))" @greif="(e, i) => greif(e, `k${liegt[i]}`)" />
+      <FormelFeld v-else-if="bild.art === 'streifen' || bild.art === 'ecke'" :key="dran > 1 ? dran : 0" :bild="bild" :aktiv="spielt && (jetzt.art === 'umlegen' || jetzt.art === 'weg')" :ueber="zug?.aktiv ? zug.ueber : null" :in-hand="!!zug?.aktiv" @greif="(e) => greif(e, 'streifen')" @ziel="(o) => getippt(() => legeStreifen(o))" @weg="nimmWeg" />
       <BogenFeld v-else-if="bild.art === 'bogen'" :key="dran" :bild="bild" :da="jetzt.art === 'verbinden' ? produkte : {}" :aktiv="spielt && jetzt.art === 'verbinden'" :gewaehlt="gewaehlt" :ueber="zug?.aktiv ? zug.ueber : null" @teil="(t) => getippt(() => tippeTeil(t))" @greif="greif" />
       <div v-else-if="bild.art === 'rechtecke'" class="fs__drei">
-        <div v-for="([p, q], i) in bild.liste" :key="`${dran}-${i}`" class="fs__rechteck" :class="{ 'fs__rechteck--ueber': zug?.aktiv && zug.ueber === String(i), 'fs__rechteck--bereit': spielt && gewaehlt !== null }" :data-ziel="i" role="button" :tabindex="spielt ? 0 : -1" :aria-label="`Rechteck ${seite(bild.L, p)} lang und ${seite(bild.L, q)} breit`" @click="getippt(() => tippeFeld(String(i)))" @keydown.enter.self="tippeFeld(String(i))">
-          <p v-if="bild.ohneZeichnung" class="fs__masse"><span>{{ seite(bild.L, p) }} lang</span><span>{{ seite(bild.L, q) }} breit</span></p>
+        <div v-for="([p, q], i) in bild.liste" :key="`${dran}-${i}`" class="fs__rechteck" :class="{ 'fs__rechteck--ueber': zug?.aktiv && zug.ueber === String(i), 'fs__rechteck--bereit': spielt && gewaehlt !== null }" :data-ziel="i" role="button" :tabindex="spielt ? 0 : -1" :aria-label="bild.titel ? `Formel ${bild.titel[i]}` : `Rechteck ${seite(bild.L, p)} lang und ${seite(bild.L, q)} breit`" @click="getippt(() => tippeFeld(String(i)))" @keydown.enter.self="tippeFeld(String(i))">
+          <p v-if="bild.titel" class="fs__masse"><span>{{ bild.titel[i].replaceAll(')(', ')\u2060(') }}</span></p>
+          <p v-else-if="bild.ohneZeichnung" class="fs__masse"><span>{{ seite(bild.L, p) }} lang</span><span>{{ seite(bild.L, q) }} breit</span></p>
           <VierFeld v-else :bild="{ art: 'felder', L: bild.L, p, q, ...(gemacht ? { felder: vierTeile(bild.L, p, q) } : {}) }" klein />
           <button v-if="imRechteck(i)" type="button" class="fs__karte" :class="{ 'fs__karte--fort': inHand(liegt[i]) }" :disabled="!spielt" @pointerdown="greif($event, `k${liegt[i]}`)" @click.stop="getippt(() => tippeFeld(String(i)))">{{ imRechteck(i) }}</button>
           <span v-else class="fs__leer">?</span>
@@ -199,7 +219,7 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
 
     <template v-else>
       <section v-for="(a, i) in aufgaben" v-show="i <= nr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === nr, 'st-aufgabe--fertig': i !== nr, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <p v-if="i === nr" class="st-auftrag st-auftrag--karte">{{ a.text }}</p>
+        <p v-if="i === nr" class="st-auftrag st-auftrag--karte">{{ a.text.replaceAll(')(', ')\u2060(') }}</p>
         <template v-if="a.art === 'satz'">
           <template v-if="i === nr && ausgang[i] === 'offen'">
             <textarea v-model="satz" class="st-textfeld" rows="3" maxlength="300" :disabled="muster" placeholder="Schreibe hier einen Satz." aria-label="Dein Satz" />
@@ -218,6 +238,10 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
         <p v-else-if="ausgang[i] !== 'offen'" class="st-satz">{{ a.danach }}</p>
         <template v-else-if="i === nr">
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="eingabe" @input="eingabe = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
+          <p v-if="a.art === 'weg'" class="st-satz">Dazuzählen: <input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="So viel zählst du dazu" :disabled="!weg[0] || !weg[1]" :value="eingabe" @input="eingabe = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" /></p>
+          <div v-if="a.art === 'kopf'" class="fs__kopf">
+            <p v-for="(r, j) in kopfReihen(a)" :key="j"><template v-for="(t, m) in r" :key="m"><span v-if="typeof t === 'string'">{{ t }}</span><span v-else-if="t < 0" class="fs__spiegel">{{ kopf[-1 - t] || '?' }}</span><input v-else class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln, 'fs__gross': r.length === 2 || (r[0] === '=' && m === 1) }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Feld ${t + 1}`" :value="kopf[t] ?? ''" @input="kopf[t] = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" /></template></p>
+          </div>
           <p v-if="a.art === 'flaeche' || a.art === 'klammern' || a.art === 'term'" class="st-satz">Term: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dein Term" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
           <div v-if="a.art === 'verbinden' && verbunden.length" class="fs__produkte">
             <label v-for="k in verbunden" :key="k" class="fs__produkt"><span>{{ zeile(k) }}</span><input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" :value="produkte[k]" @input="produkte[k] = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></label>
@@ -247,7 +271,7 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
       </section>
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <Teleport to="body"><span v-if="handText" class="fs__karte fs__hand" :style="handStil(zug!)" aria-hidden="true">{{ handText }}</span></Teleport>
+    <Teleport to="body"><span v-if="zug?.aktiv && zug.teil === 'streifen'" class="fs__streifen" :style="{ ...handStil(zug), width: `${zug.breite}px`, height: `${zug.hoehe}px` }" aria-hidden="true" /><span v-if="handText" class="fs__karte fs__hand" :style="handStil(zug!)" aria-hidden="true">{{ handText }}</span></Teleport>
     <StationFortschritt :schritte="ausgang" :nr="nr" :vorher="rede < 2" />
   </div>
 </template>
@@ -255,7 +279,7 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
 <style scoped>
 .fs__bild { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 330px; box-sizing: border-box; }
 .fs__drei { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
-.fs__rechteck { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 200px; padding: 12px 8px; border: 2px dashed var(--aufg-gold-rand); border-radius: 12px; outline-offset: 2px; }
+.fs__rechteck { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 200px; padding: 12px 8px; border: 2px dashed var(--aufg-gold-rand); border-radius: 12px; outline-offset: 2px; user-select: none; -webkit-user-select: none; }
 .fs__rechteck--bereit { cursor: pointer; border-color: var(--aufg-gold-1); }
 .fs__rechteck--ueber { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .fs__masse { display: grid; gap: 6px; margin: auto 0; font-size: 22px; line-height: 1.3; font-weight: 800; text-align: center; color: var(--aufg-frage-text); }
@@ -266,6 +290,12 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
 .fs__karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .fs__karte--fort { opacity: 0.25; cursor: default; border-style: dashed; }
 .fs__hand { position: fixed; left: 0; top: 0; z-index: 60; min-width: 74px; pointer-events: none; border-color: var(--aufg-gold-1); }
+.fs__streifen { position: fixed; left: 0; top: 0; z-index: 60; box-sizing: border-box; border: 3px solid var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-antwort-b-1) 62%, var(--aufg-karte)); pointer-events: none; }
+/* Im Kopf: Zerlegen und rechnen */
+.fs__kopf { display: grid; gap: 10px; }
+.fs__kopf p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 21px; font-weight: 800; white-space: nowrap; color: var(--aufg-frage-text); }
+.fs__kopf .st-eingabe { width: 74px; margin: 0; }
+.fs__spiegel { min-width: 22px; text-align: center; color: var(--aufg-gold-text); }
 /* Zeilen einer Rechnung oder Terme zum Antippen */
 .fs__waehlen { display: grid; gap: 12px; width: min(100%, 400px); }
 .fs__wahl { width: 100%; min-height: 54px; padding: 8px 14px; font: inherit; font-size: 21px; white-space: nowrap; }
@@ -297,6 +327,9 @@ const imRechteck = (i: number) => (gemacht.value ? karten.value.find((x) => x.zi
   .fs__karte { min-height: 44px; font-size: 17px; }
   .fs__waehlen { gap: 9px; }
   .fs__wahl { min-height: 46px; padding: 5px 10px; font-size: 18px; }
+  .fs__kopf p { gap: 4px; font-size: 18px; }
+  .fs__kopf .st-eingabe { width: 48px; padding-left: 2px; padding-right: 2px; font-size: 18px; }
+  .fs__kopf .fs__gross { width: 62px; }
   .fs__tabelle { font-size: 16px; }
   .fs__tabelle th, .fs__tabelle td { padding: 3px 2px; }
   .fs__tabelle .st-eingabe { width: 64px; }

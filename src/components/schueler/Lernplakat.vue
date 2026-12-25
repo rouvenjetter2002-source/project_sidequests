@@ -17,10 +17,12 @@ import { MERKSATZ_RAUM, quader, type KoerperBild } from '../../api/lernenSek2L4R
 import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
+import FormelFeld from './FormelFeld.vue'
 import VierFeld from './VierFeld.vue'
 import { MERKSATZ_KLAMMERN, volleFelder } from '../../api/lernenSek2L5Klammer'
 import { merksatzQuadrat, vollesQuadrat } from '../../api/lernenSek2L5Quadrat'
 import type { FelderBild } from '../../api/felder'
+import { MERKSATZ_FORMELN, streifen, type FormelBilder } from '../../api/lernenSek2L5Formeln'
 import { faktorFertig, MERKSATZ_FAKTOR, type FaktorBild } from '../../api/lernenSek2L5'
 import KoerperFeld from './KoerperFeld.vue'
 import SchraegFeld from './SchraegFeld.vue'
@@ -42,7 +44,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'felder' | 'koerper' | 'schraeg'; schraeg?: SchraegBild[]; faktor?: FaktorBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -264,6 +266,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '2(2a+b) = 4a+b schreiben.', ja: 'Die 2 gilt auch für das b: 4a+2b.' },
       { nein: '5a−(2a−b) = 3a−b schreiben.', ja: 'Das zweite Zeichen dreht auch: 3a+b.' },
+    ],
+  },
+  'tv-6-2-formeln': {
+    titel: 'Formeln geschickt nutzen',
+    satz: MERKSATZ_FORMELN,
+    chips: [],
+    bild: 'formel',
+    formel: streifen('n', 3, 'unten', { ecke: '9', term: '(n+3)(n−3) = n²−9' }),
+    schritte: [
+      { text: 'Suche die runde Zahl genau in der Mitte.', rechnung: '19 ⋅ 21: die 20' },
+      { text: 'Schreibe zwei Klammern.', rechnung: '(20−1)(20+1)' },
+      { text: 'Rechne grosses Quadrat − kleines Quadrat.', rechnung: '400 − 1 = 399' },
+      { text: 'Bei 29² kommen zwei Stücke weg und das kleine Quadrat dazu.', rechnung: '900 − 60 + 1 = 841' },
+    ],
+    fehler: [
+      { nein: 'Für 19 ⋅ 21 nur 20 ⋅ 20 rechnen.', ja: 'Das kleine Quadrat fehlt noch: 400 − 1 = 399.' },
+      { nein: '(n−3)² = n²−9 schreiben.', ja: 'Zwei Streifen kommen weg, die Ecke kommt zurück: n²−6n+9.' },
     ],
   },
   'tv-6-2-quadrat': {
@@ -754,6 +773,7 @@ const inhalt = computed<Inhalt>(() => {
           <div v-for="(x, i) in inhalt.recht" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><RechteckErklaerungBild :bild="x.bild" :fertig="!x.anfang" still /></div>
         </div>
         <div v-else-if="inhalt.folge" class="lp__theorie" role="group" aria-label="Bild aus Kästchen"><FolgeBild :bild="inhalt.folge" still /></div>
+        <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>

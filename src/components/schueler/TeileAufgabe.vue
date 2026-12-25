@@ -14,6 +14,7 @@ import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
 import StationFortschritt from './StationFortschritt.vue'
+import { tausenderImText } from '../../api/zahlAnzeige'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[], antworten: { frage: string; gegeben: string; richtig: string; ok: boolean }[]]
@@ -228,8 +229,8 @@ void feldWahl
         <div v-if="t.folge && i <= nr" class="teil__graph"><TreppenFigur :bild="t.folge" /></div>
         <div v-if="t.beet && i <= nr" class="teil__beet"><BeetFigur :beet="t.beet" :reihen="t.beet.breit" /></div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
-          <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
-          <template v-else>Richtig ist: {{ beispiel(t) }}<b>{{ anzeigeRichtig(i) }}</b></template>
+          <template v-if="ausgang[i] === 'richtig'">{{ t.art === 'zahl' ? tausenderImText(String(gegeben[i])) : gegeben[i] }}</template>
+          <template v-else>Richtig ist: {{ beispiel(t) }}<b>{{ t.art === 'zahl' ? tausenderImText(String(anzeigeRichtig(i))) : anzeigeRichtig(i) }}</b></template>
         </div>
         <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
         <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" :dazu-zeile="t.tabelle.dazuZeile" /></div>
