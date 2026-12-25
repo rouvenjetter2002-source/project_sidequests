@@ -1,10 +1,10 @@
 # Stufenplan «Teilbarkeit und Primzahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Negative Zahlen», orientiert am Lehrplan 21 des Kantons Luzern.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen» und Level 3 «Die Quersumme hilft».** Die weiteren Level: 4 Primzahlen, 5 Gemeinsame Teiler und Vielfache, 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen», Level 3 «Die Quersumme hilft» und Level 4 «Primzahlen».** Die weiteren Level: 5 Gemeinsame Teiler und Vielfache, 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
 
-Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe3.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
-Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern).
+Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe4.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
+Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern), `TeilerBaum.vue` (Zahlenbaum, als Bild oder zum Ausfüllen), `TeilerSteine.vue` (Primbausteine).
 Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -21,6 +21,10 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 | 3 | Geheime Ziffer | eine Ziffer fehlt, durch 9 | alle passenden Ziffern | zwei Ziffern fehlen, durch 5 und 9 |
 | 3 | Doppeltor | welcher Teiler folgt (vier Antworten) | durch 6, 12, 15 oder 18 | kleinste oder grösste Zahl für zwei Tore |
 | 3 | Sporttag | Dreier-, Sechser- und Neunergruppen | alle Gruppengrössen, auch 8 | Anzahl Kinder aus zwei Bedingungen |
+| 4 | Zahlensieb | alle Primzahlen in einem Abschnitt | nach 2, 3 und 5 bleibt eine Zahl der 7er-Reihe übrig | welche Primzahlen muss man prüfen, ist es eine Primzahl |
+| 4 | Wer passt nicht dazu? | die Primzahl finden (vier Antworten) | die Zahl finden, die keine ist, und einen Teiler nennen | Primzahlzwillinge zwischen zwei Grenzen |
+| 4 | Zahlenbaum | die letzten zwei Primzahlen fehlen | ganzen Baum bauen | von unten nach oben rechnen |
+| 4 | Primbausteine | Bausteine multiplizieren | Zahl aus Bausteinen bauen | ein oder zwei Bausteine fehlen |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
@@ -30,6 +34,7 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 - Kein Tipp und kein Hinweis nennt die Lösung.
 
 ## Gut zu wissen
+- Beim Zahlenbaum ist jeder Weg richtig, und die Reihenfolge der Primfaktoren spielt nirgends eine Rolle. 1 ist nie ein Ast.
 - Beim Doppeltor kommen nur Tore ohne gemeinsamen Teiler vor. Tor 2 und Tor 4 zusammen heisst nicht «durch 8 teilbar».
 - Jahreszahlen haben kein Apostroph. Darum lässt `mitTausendern` in `dummyAufgaben.ts` die Vorlage `teiler2-schaltjahr` aus.
 - Die Regel «durch 4 teilbar» gilt nur von 2001 bis 2099 für jedes Jahr, denn 2100 ist kein Schaltjahr. Der Satz steht deshalb in jeder Frage.

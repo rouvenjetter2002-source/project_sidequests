@@ -26,6 +26,10 @@ export type TBild =
   | { art: 'lampen'; a: number; b: number; ziel: number }
   /** Ein Balken wird halbiert: die Zahl, ihre Hälfte und so weiter */
   | { art: 'haelften'; zahlen: number[] }
+  /** Zahlensieb von 1 bis 30. «weg»: Deren Vielfache sind schon gefallen. Danach fallen die Vielfachen von «neu» */
+  | { art: 'sieb'; weg: number[]; neu: number }
+  /** Zahlenbaum (Plätze wie bei tBaum). «neu»: Diese Plätze sind bis dahin verdeckt. «dazu»: Diese Äste wachsen erst danach */
+  | { art: 'baum'; baum: string[]; neu?: number[]; dazu?: number[] }
 
 /** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
 export interface TWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
