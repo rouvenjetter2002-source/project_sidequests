@@ -1,6 +1,6 @@
 # Stufenplan «Haupt- und Nebensätze»
 
-Stand: Lernziele freigegeben am 25.12.2026. Gebaut: Level 1 (`docs/NEBENSAETZE-STUFE-1.md`) und Level 2 (`docs/NEBENSAETZE-STUFE-2.md`).
+Stand: Lernziele freigegeben am 25.12.2026. Gebaut: Level 1 (`docs/NEBENSAETZE-STUFE-1.md`), Level 2 (`docs/NEBENSAETZE-STUFE-2.md`) und Level 3 (`docs/NEBENSAETZE-STUFE-3.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/F8xYTYcsxx8AkpSjrqtaPa
 
 | Level | Lernziele |

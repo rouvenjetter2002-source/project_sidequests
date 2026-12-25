@@ -38,6 +38,9 @@ const planKarte = (f: number) => props.ein.indexOf(String(f))
 const gross = (t: string, f: number) => (f ? t : `${t[0].toUpperCase()}${t.slice(1)}`)
 const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : s.value.art === 'sKoerbe' && s.value.farbeAb ? `sp-art--${s.value.farbeAb + j}` : '')
 
+/** Striche und Kommas: Jeder Satz steht auf einer eigenen Zeile */
+const strichZeilen = computed(() => { const x = s.value; if (x.art !== 'sStriche') return []; const ab = [0, ...(x.neu ?? [])]; return ab.map((von, k) => x.woerter.map((w, i) => ({ w, i })).slice(von, ab[k + 1])) })
+
 /* ---------- Eintippen ---------- */
 const zeilen = computed(() => (s.value.art === 'sForm' ? s.value.reihe.map((t) => t.split('□')) : []))
 /** Lange Wörter dürfen auf schmalen Karten getrennt werden */
@@ -176,8 +179,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="s.art === 'sStriche'" class="sp-reihe">
-      <p v-if="!gesperrt" class="sp-klein">Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.</p>
-      <p class="sp-striche"><span v-for="(w, i) in s.woerter" :key="i" class="sp-strichwort">{{ w }}<button v-if="i < s.woerter.length - 1" type="button" class="sp-strich" :class="[{ 'sp-strich--an': ein[i] }, marke(i)]" :aria-pressed="!!ein[i]" :aria-label="`Strich nach «${w}»`" :disabled="gesperrt" @click="setze(i, ein[i] ? '' : '1')" /></span></p>
+      <p v-if="!gesperrt" class="sp-klein">{{ s.komma ? 'Tippe zwischen zwei Wörter. So setzt du ein Komma oder nimmst es wieder weg.' : 'Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.' }}</p>
+      <p v-for="(z, k) in strichZeilen" :key="k" class="sp-striche"><span v-for="{ w, i } in z" :key="i" class="sp-strichwort">{{ w }}<button v-if="i < s.woerter.length - 1 && !s.neu?.includes(i + 1)" type="button" class="sp-strich" :class="[{ 'sp-strich--an': ein[i], 'sp-strich--komma': s.komma }, marke(i)]" :aria-pressed="!!ein[i]" :aria-label="`${s.komma ? 'Komma' : 'Strich'} nach «${w}»`" :disabled="gesperrt" @click="setze(i, ein[i] ? '' : '1')" /></span></p>
     </div>
 
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
@@ -250,7 +253,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     <div v-else-if="s.art === 'sFall' && s.umstellen" class="sp-reihe">
       <label v-for="(u, i) in umstellungen(s)" :key="i" class="sp-reihe sp-umstellen">
         <b v-if="u.vorn">{{ u.vorn }} …</b>
-        <textarea class="sp-feld" :class="marke(i)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="u.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
+        <textarea class="sp-feld" :class="marke(i)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="u.ganz ? 'Der neue Satz' : u.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
       </label>
     </div>
 
@@ -416,6 +419,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 .sp-strich { position: relative; box-sizing: border-box; width: clamp(30px, 8vw, 40px); height: 48px; padding: 0; background: none; border: 0; border-radius: var(--radius-klein); }
 .sp-strich::after { content: ''; position: absolute; inset: 8px calc(50% - 1px); border-left: 2px dashed var(--aufg-chip-rand); }
 .sp-strich--an::after { inset: 2px calc(50% - 3px); border: 0; background: var(--aufg-gold-1); border-radius: var(--radius-klein); }
+/* Das Komma steht unten, gleich nach dem Wort */
+.sp-strich--komma.sp-strich--an::after { content: ','; inset: auto auto 6px 1px; color: var(--aufg-gold-1); background: none; border-radius: 0; font-size: 1.8em; font-weight: var(--gewicht-fett); line-height: 1; }
+.sp .sp-strich.sp-strich--komma::after { background: none; }
+.sp-strich--komma.sp-fast::after { color: var(--aufg-fast-ring); }
+.sp-strich--komma.sp-richtig::after, .sp-strich--komma.sp-loesung::after { color: var(--aufg-richtig); }
 .sp .sp-strich.sp-fast { background: none; }
 .sp-strich.sp-fast::after { background: var(--aufg-fast-ring); }
 .sp-strich.sp-richtig::after, .sp-strich.sp-loesung::after { background: var(--aufg-richtig); }
