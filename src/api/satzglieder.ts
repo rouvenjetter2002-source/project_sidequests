@@ -1,20 +1,14 @@
 /* Deutsch, Thema «Satzglieder» (d4). Level 1: Satzglieder durch Verschieben finden, Sätze umstellen.
-   Jeder Satz ist in Teile zerlegt: «|» trennt die Satzglieder, «*» steht vor dem Verb (auch vor seinem zweiten Teil), «>» vor dem Satzglied, das nach vorne kommt.
-   Der Anfang steht klein, wenn das Wort auch mitten im Satz klein ist. */
+   Wie die Sätze geschrieben sind: siehe satzgliederSatz.ts. */
 import type { Aufgabe, Schwierigkeit } from './types'
 import type { ErkBild, ErkKarte } from './erklaerungKarte'
 import { wortSchluessel } from './spracheSpiel'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { gross, wahlKarte, zeilen } from './faelle2'
+import { liesSatz, satzAus, type Satz } from './satzgliederSatz'
+import { ERZEUGER2, NAMEN2 } from './satzglieder2'
 
 type Tipps = Record<string, string>
-interface Satz { teile: string[]; /** Nummern der Verbteile */ verb: number[]; /** Nummern der Satzglieder */ glieder: number[]; /** Dieses Satzglied kommt nach vorne */ vorne: number; text: string; tipp: string }
-const satzAus = (teile: string[]) => gross(teile.join(' '))
-export function liesSatz(t: string): Satz {
-  const [satz, tipp = ''] = t.split('#'), roh = satz.split('|'), teile = roh.map((x) => x.replace(/^[*>]/, '')), nr = roh.map((_, i) => i)
-  return { teile, verb: nr.filter((i) => roh[i][0] === '*'), glieder: nr.filter((i) => roh[i][0] !== '*'), vorne: roh.findIndex((x) => x[0] === '>'), text: `${satzAus(teile)}.`, tipp }
-}
-
 /* ---------- Umstellen: jede richtige Reihenfolge ---------- */
 const FUERWORT = /^(ich|du|er|sie|es|wir|ihr)$/
 const reihen = (l: number[]): number[][] => (l.length < 2 ? [l] : l.flatMap((x) => reihen(l.filter((y) => y !== x)).map((r) => [x, ...r])))
@@ -474,8 +468,8 @@ function umgestellt(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'satzglieder1-zusammen': zusammen, 'satzglieder1-anzahl': anzahl, 'satzglieder1-umstellen': umstellen, 'satzglieder1-richtig': umgestellt, ...ERZEUGER2 }
 export const SATZGLIEDER_VORLAGEN = Object.keys(ERZEUGER)
-export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?' }
+export const SATZGLIEDER_NAMEN: Record<string, string> = { 'satzglieder1-zusammen': 'Was bleibt zusammen?', 'satzglieder1-anzahl': 'Wie viele Satzglieder?', 'satzglieder1-umstellen': 'Satz umstellen', 'satzglieder1-richtig': 'Richtig umgestellt?', ...NAMEN2 }
 /** Alle Aufgaben einer Vorlage */
 export const satzgliederAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd4', Number(vorlage[11]) as Aufgabe['stufe'], ERZEUGER[vorlage])
