@@ -253,6 +253,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg3-verb', stufe: 3, name: 'Die passenden Objekte zu einem Verb brauchen', vorlagen: ['satzglieder3-braucht', 'satzglieder3-ersetzen'] },
   { id: 'sg4-erkennen', stufe: 4, name: 'Adverbiale erkennen: Zeit, Ort, Art und Grund', vorlagen: ['satzglieder4-frage', 'satzglieder4-finden'] },
   { id: 'sg4-einsetzen', stufe: 4, name: 'Adverbiale einsetzen und von Objekten unterscheiden', vorlagen: ['satzglieder4-einsetzen', 'satzglieder4-objekt'] },
+  { id: 'sg5-finden', stufe: 5, name: 'Das Präpositionalobjekt finden', vorlagen: ['satzglieder5-praeposition', 'satzglieder5-finden'] },
+  { id: 'sg5-unterscheiden', stufe: 5, name: 'Präpositionalobjekt und Adverbiale unterscheiden', vorlagen: ['satzglieder5-welches', 'satzglieder5-fragen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

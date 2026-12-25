@@ -36,6 +36,7 @@ const reihe = computed(() => {
 .gb__teil--art22 { --farbe-art: var(--glied-akkusativobjekt); }
 .gb__teil--art23 { --farbe-art: var(--glied-dativobjekt); }
 .gb__teil--art24 { --farbe-art: var(--glied-adverbiale); }
+.gb__teil--art25 { --farbe-art: var(--glied-praepositionalobjekt); }
 .gb__teil--name { color: var(--aufg-knopf-text); background: var(--farbe-art); font-weight: var(--gewicht-fett); }
 .gb__teil--name small { left: 50%; right: auto; transform: translateX(-50%); color: var(--farbe-art); white-space: nowrap; }
 /* Die Linie wächst vom ersten zum zweiten Verbteil, Stück für Stück */
