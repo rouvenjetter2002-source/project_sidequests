@@ -20,6 +20,7 @@ import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
 import { ketten, MERKSATZ_MAL } from '../../api/lernenSek3L1Mal'
+import { MERKSATZ_HOCH, packBild } from '../../api/lernenSek3L1Hoch'
 import FormelFeld from './FormelFeld.vue'
 import VierFeld from './VierFeld.vue'
 import { MERKSATZ_KLAMMERN, volleFelder } from '../../api/lernenSek2L5Klammer'
@@ -354,6 +355,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Die Hochzahlen mit ⋅ rechnen: 2 ⋅ 3.', ja: 'Zähle sie zusammen: a² ⋅ a³ = a⁵.' },
       { nein: 'Bei a⁴ ⋅ a das einzelne a vergessen.', ja: 'Es zählt mit: a⁴ ⋅ a = a⁵.' },
+    ],
+  },
+  'tv-7-5-hoch': {
+    titel: 'Potenz einer Potenz',
+    satz: MERKSATZ_HOCH,
+    chips: [],
+    bild: 'potenz',
+    potenz: packBild('a', { teil: { e: 2 }, n: 3 }, { kurz: 'a⁶' }),
+    schritte: [
+      { text: 'Schau zuerst, was in der Klammer steht. Das liegt in einem Päckchen.', rechnung: 'a²' },
+      { text: 'Die Hochzahl nach der Klammer sagt, wie viele Päckchen es sind.', rechnung: '(a²)³ = a² ⋅ a² ⋅ a²' },
+      { text: 'Rechne die Hochzahlen mit ⋅.', rechnung: '3 ⋅ 2 = 6, also (a²)³ = a⁶' },
+      { text: 'Liegt auch eine Zahl im Päckchen, kommt sie in jedem vor.', rechnung: '(2a²)³ = 8a⁶' },
+    ],
+    fehler: [
+      { nein: 'Bei (a²)³ die Hochzahlen zusammenzählen: 2 + 3.', ja: 'Es sind gleiche Päckchen: (a²)³ = a⁶.' },
+      { nein: 'Bei a² ⋅ a³ die Hochzahlen mit ⋅ rechnen.', ja: 'Ohne Klammer zählst du zusammen: a² ⋅ a³ = a⁵.' },
     ],
   },
   'tv-6-3': {
@@ -813,7 +831,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
-        <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'ketten' ? 'Ketten, die zusammenhängen' : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
+        <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
         <div v-else-if="inhalt.schraeg" class="lp__theorie" role="group" aria-label="Parallelogramm und Dreieck"><SchraegFeld v-for="(b, i) in inhalt.schraeg" :key="i" :bild="b" still /></div>

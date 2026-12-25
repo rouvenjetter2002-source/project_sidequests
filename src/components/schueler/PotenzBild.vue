@@ -8,7 +8,7 @@ import { kartenVon } from '../../api/lernenSek3L1Mal'
 const props = defineProps<{ bild: PotenzBilder; still?: boolean }>()
 const LINKS = 116, BREIT = 330, OBEN = 40
 /** So breit ist das Bild mit allen Ketten, gerechnet in Karten */
-const breite = computed(() => { const b = props.bild; if (b.art !== 'ketten') return 1; const k = b.teile.map((t) => kartenVon(b.b, t).length); return k.reduce((s, x) => s + x * 1.5, 0) + 1 })
+const breite = computed(() => { const b = props.bild; if (b.art !== 'ketten') return 1; const k = b.teile.map((t) => kartenVon(b.b, t).length); return b.pack ? (b.raum ?? k.length) * (k[0] * 1.44 + 0.6) + 0.2 : b.raum ? b.raum * 1.5 + 1 : k.reduce((s, x) => s + x * 1.5, 0) + 1 })
 const n = computed(() => (props.bild.art === 'nachricht' ? props.bild : null))
 interface Runde { nr: number; y: number; hoch: number; spalten: number; lagen: number; r: number; punkte: { x: number; y: number }[]; striche: string }
 /** Alle Runden haben ihren Platz, auch die noch leeren: Das Bild springt nicht */
@@ -42,7 +42,20 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
     </div>
     <b v-if="bild.kurz" class="pb__kurz">{{ bild.kurz }}</b>
   </div>
+  <div v-else-if="bild.art === 'ketten' && bild.pack" class="pb pb--ketten" :class="{ 'pb--still': still }" :style="{ '--karten': breite }">
+    <b v-if="bild.titel" class="pb__titel">{{ bild.titel }}</b>
+    <div class="pb__packs">
+      <!-- Auch leere Plätze bleiben frei, damit nichts springt -->
+      <div v-for="i in bild.raum ?? bild.teile.length" :key="`${i}-${i <= bild.teile.length}`" class="pb__pack" :class="{ 'pb__pack--weg': i > bild.teile.length }">
+        <b class="pb__name">{{ (bild.teile[0].k ?? 1) === 1 ? '' : bild.teile[0].k }}{{ bild.b }}<sup v-if="bild.teile[0].e > 1">{{ bild.teile[0].e }}</sup></b>
+        <div class="pb__huelle"><template v-for="(x, k) in kartenVon(bild.b, bild.teile[0])" :key="k"><span v-if="k">⋅</span><b>{{ x }}</b></template></div>
+        <span class="pb__punkt-mal" :class="{ 'pb__pack--weg': i >= bild.teile.length }">{{ i < (bild.raum ?? bild.teile.length) ? '⋅' : '' }}</span>
+      </div>
+    </div>
+    <b class="pb__kurz">{{ bild.kurz ?? '' }}</b>
+  </div>
   <div v-else-if="bild.art === 'ketten'" class="pb pb--ketten" :class="{ 'pb--zusammen': bild.zusammen, 'pb--still': still }" :style="{ '--karten': breite }">
+    <b v-if="bild.titel" class="pb__titel">{{ bild.titel }}</b>
     <div class="pb__reihe">
       <template v-for="(t, i) in bild.teile" :key="i"><span v-if="i" class="pb__glied">⋅</span>
         <div class="pb__teil" :class="`pb__teil--${i % 3}`"><b class="pb__name">{{ (t.k ?? 1) === 1 ? '' : t.k }}{{ bild.b }}<sup v-if="t.e > 1">{{ t.e }}</sup></b><div class="pb__karten"><template v-for="(x, k) in kartenVon(bild.b, t)" :key="k"><span v-if="k">⋅</span><b>{{ x }}</b></template></div></div></template>
@@ -95,6 +108,17 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
 .pb--zusammen .pb__glied { margin: 0; opacity: 1; }
 .pb--zusammen .pb__klammer { opacity: 1; }
 .pb--ketten .pb__kurz { min-height: 1.2em; }
+/* Gleiche Päckchen: Passen nicht alle in eine Reihe, gibt es eine zweite */
+.pb__packs { --karte: min(50px * var(--kr-mass, 1), max(26px, 100cqw / var(--karten))); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; }
+.pb__pack { display: grid; grid-template-columns: auto auto; justify-items: center; align-items: center; row-gap: 4px; --teil: var(--aufg-antwort-a-1); }
+.pb__pack:not(.pb__pack--weg) { animation: pb-pack 0.5s ease-out; }
+.pb__pack--weg { visibility: hidden; }
+.pb__pack .pb__name { grid-column: 1; }
+.pb__huelle { grid-column: 1; display: flex; align-items: center; padding: calc(var(--karte) * 0.13); border: 2px solid var(--aufg-gold-1); border-radius: 12px; background: var(--aufg-gold-hinter); }
+.pb__huelle b { box-sizing: border-box; display: grid; place-items: center; width: var(--karte); height: calc(var(--karte) * 1.12); border: 2px solid var(--teil); border-radius: 9px; background: var(--st-tafel); font-size: calc(var(--karte) * 0.52); color: var(--aufg-frage-text); }
+.pb__huelle span, .pb__punkt-mal { width: calc(var(--karte) * 0.36); font-size: calc(var(--karte) * 0.52); font-weight: 800; text-align: center; color: var(--aufg-frage-text); }
+.pb__punkt-mal { grid-column: 2; color: var(--aufg-gold-text); }
+@keyframes pb-pack { from { opacity: 0; transform: translateY(-40px); } }
 .pb__svg { display: block; width: min(100%, 530px * var(--kr-mass, 1), var(--ff-hoch, 300px) * 530 / var(--vh)); height: auto; overflow: visible; }
 .pb__svg text { dominant-baseline: central; font-weight: 800; fill: var(--aufg-frage-text); }
 .pb__wort { font-size: 20px; }
@@ -108,8 +132,8 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
 .pb__text { opacity: 0.3; transition: opacity 0.4s; }
 .pb__text--da { opacity: 1; }
 .pb__svg .pb__text--hell text { fill: var(--aufg-gold-text); }
-.pb--still * { transition: none !important; }
-@media print { .pb__karten b { background: none; } .pb__punkt, .pb__start { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.pb--still * { transition: none !important; animation: none !important; }
+@media print { .pb__huelle, .pb__huelle b, .pb__karten b { background: none; } .pb__punkt, .pb__start { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 @media (max-width: 760px) {
   .pb__svg { --ff-hoch: 230px; }
   .pb__wort { font-size: 23px; }
@@ -120,5 +144,5 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
   .pb__zeichen { width: 17px; font-size: 22px; }
   .pb__kurz { font-size: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .pb__runde, .pb__text, .pb__glied, .pb__reihe > .pb__klammer { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pb__runde, .pb__text, .pb__glied, .pb__reihe > .pb__klammer { transition: none; } .pb__pack:not(.pb__pack--weg) { animation: none; } }
 </style>
