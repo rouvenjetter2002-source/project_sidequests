@@ -11,6 +11,7 @@ import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
 import { felder, MERKSATZ_KLAMMERN, volleFelder, type Zwei } from './lernenSek2L5Klammer'
 import { beideStuecke, langesQuadrat, merksatzQuadrat, quadratBild, quadratTerm as quadratAls, vollesQuadrat, wertBild, type Quadrat } from './lernenSek2L5Quadrat'
+import { MERKSATZ_FORMELN, paarTerm, paarText, streifen, type FormelBilder } from './lernenSek2L5Formeln'
 import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
@@ -64,6 +65,8 @@ export type TheorieBild =
   | FaktorBild
   /** Rechteck aus vier Feldern */
   | FelderBild
+  /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
+  | FormelBilder
   /** Quader aus Würfeln */
   | KoerperBild
   /** Parallelogramm, Dreieck oder Trapez */
@@ -1145,6 +1148,34 @@ function klammerImQuadrat(b: number): Theorie {
     },
   }
 }
+/** Dritte Formel: Der Streifen am Ende wird umgelegt, es entsteht fast ein Quadrat */
+function streifenUmlegen(b: number): Theorie {
+  const q = String(b * b), formel = `${paarText('n', b)} = ${paarTerm('n', b)}`, rechnung = '19 ⋅ 21 = (20−1)(20+1)'
+  return {
+    bildText: 'Ein Rechteck, dessen Streifen am Ende umgelegt wird',
+    schritte: [
+      { text: `Dieses Rechteck ist n+${b} lang und n−${b} breit. Der Streifen am Ende ist ${b} breit.`, bild: streifen('n', b, 'ende') },
+      { text: 'Schneide den Streifen ab und leg ihn an die lange Seite.', bild: streifen('n', b, 'unten') },
+      { text: 'Jetzt ist es fast ein Quadrat mit der Seite n. Es fehlt nur eine Ecke.', bild: streifen('n', b, 'unten', { ecke: '?' }), frage: zahl('Die Ecke ist ', b * b, ' gross.', `Sie ist ${b} lang und ${b} breit. Rechne Länge ⋅ Breite.`, `Ja, ${b} ⋅ ${b} = ${q}.`), geloest: { bild: streifen('n', b, 'unten', { ecke: q }) } },
+      { text: `Das ganze Quadrat ist n² gross. Davon ziehst du die Ecke ab.`, bild: streifen('n', b, 'unten', { ecke: q }), tafel: [formel] },
+      { text: 'Das hilft dir beim Rechnen. 19 und 21 sind beide um 1 von 20 entfernt.', bild: streifen('20', 1, 'unten', { ecke: '1' }), tafel: [formel, rechnung], frage: zahl('19 ⋅ 21 = ', 399, '', '20 ⋅ 20 = 400. Welches kleine Quadrat musst du noch abziehen?', 'Genau, 400 − 1 = 399.'), geloest: { tafel: [formel, rechnung, '400 − 1 = 399'] } },
+    ],
+    merke: MERKSATZ_FORMELN,
+    plakat: {
+      bilder: [{ bild: streifen('n', b, 'unten', { ecke: q, term: formel }) }],
+      schritte: [
+        { text: 'Suche die runde Zahl genau in der Mitte.', rechnung: '19 ⋅ 21: die 20' },
+        { text: 'Schreibe zwei Klammern.', rechnung: '(20−1)(20+1)' },
+        { text: 'Rechne grosses Quadrat − kleines Quadrat.', rechnung: '400 − 1 = 399' },
+      ],
+      spaeter: [{ text: 'Eine Zahl im Quadrat: Zwei Stücke kommen weg, das kleine Quadrat kommt dazu.', rechnung: '29² = 900 − 60 + 1 = 841' }],
+      fehler: [
+        { nein: 'Für 19 ⋅ 21 nur 20 ⋅ 20 rechnen.', ja: 'Das kleine Quadrat fehlt noch: 400 − 1 = 399.' },
+        { nein: '(n−3)² = n²−9 schreiben.', ja: 'Zwei Streifen kommen weg, die Ecke kommt zurück: n²−6n+9.' },
+      ],
+    },
+  }
+}
 /** Klammer mal Klammer: ein Garten aus vier Feldern */
 function vierFelderGarten({ p, q }: Zwei): Theorie {
   const z: Zwei = { L: 'n', p, q }, k = malText('n', p, q), lang = langeSumme('n', p, q), t = flaechenTerm('n', p, q), [a, b, l] = [`${p}n`, `${q}n`, String(p * q)]
@@ -1494,6 +1525,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-11-klammern-formeln': {
     'schritt-1': { titel: 'Welche Zahl steckt in beiden Teilen?', erarbeiten: 2, bauen: (s) => gemeinsameBreite(s.klammer!.faktor!) },
     'schritt-2': { titel: 'Aus welchen Feldern besteht das Rechteck?', erarbeiten: 2, bauen: (s) => vierFelderGarten(s.felder!.garten!) },
+    'schritt-4': { titel: 'Wie rechnest du 19\u00a0⋅\u00a021 im Kopf?', erarbeiten: 2, bauen: (s) => streifenUmlegen(s.felder!.garten!.p) },
     'schritt-3': { titel: 'Aus welchen Teilen besteht das Quadrat?', erarbeiten: 2, bauen: (s) => klammerImQuadrat(s.felder!.garten!.p) },
   },
   'm6-10-flaechen-volumen': {

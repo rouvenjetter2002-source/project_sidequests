@@ -15,6 +15,7 @@ import SprungStrahl from './SprungStrahl.vue'
 import FolgeBild from './FolgeBild.vue'
 import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
+import FormelFeld from './FormelFeld.vue'
 import VierFeld from './VierFeld.vue'
 import KoerperFeld from './KoerperFeld.vue'
 import SchraegFeld from './SchraegFeld.vue'
@@ -110,6 +111,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
 
   <TermBild v-else-if="b.art === 'murmeln' || b.art === 'korb' || b.art === 'staebe' || b.art === 'packungen'" :bild="b" :still="still" />
 
+  <FormelFeld v-else-if="b.art === 'streifen' || b.art === 'ecke'" :bild="b" :still="still" />
   <VierFeld v-else-if="b.art === 'felder'" :bild="b" :still="still" />
   <FaktorFeld v-else-if="b.art === 'faktor'" :bild="b" :still="still" />
 
