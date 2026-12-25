@@ -6,9 +6,11 @@ import type { SpielMarke, TeilerSpiel } from '../../api'
 import { nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerKisten from './TeilerKisten.vue'
+import TeilerLegen from './TeilerLegen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
 import TeilerSchere from './TeilerSchere.vue'
+import TeilerTafel from './TeilerTafel.vue'
 import TeilerZiffern from './TeilerZiffern.vue'
 
 const props = defineProps<{ spiel: TeilerSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -52,11 +54,15 @@ const lage = computed(() => {
 
     <TeilerKisten v-else-if="s.art === 'tKisten'" :zahlen="s.zahlen" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
     <TeilerZiffern v-else-if="s.art === 'tZiffern'" :karten="s.karten" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <TeilerLegen v-else-if="s.art === 'tTafel'" :teiler="s.teiler" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <div v-else-if="s.art === 'tFinde'" class="ts-zahlen">
+      <div v-for="(_, i) in ein" :key="i" class="ts-antwort"><label :for="`ts-feld-${i}`">{{ i + 1 }}. Zahl:</label><input :id="`ts-feld-${i}`" type="text" inputmode="numeric" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /></div>
+    </div>
     <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
 
     <template v-else-if="s.art === 'tWaehlen'">
       <p v-if="s.fleck" class="ts-fleck" :aria-label="`${s.fleck.slice(0, -1)} und eine verdeckte Ziffer`">{{ s.fleck.slice(0, -1) }}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M23 5c7-3 9 5 14 7s8 6 5 12 1 9-4 13-10 1-15 5-10-1-13-6-6-7-4-13 0-9 5-12 6-4 12-6z" /><circle cx="42" cy="40" r="3" /><circle cx="6" cy="9" r="2.4" /></svg></p>
-      <div class="ts-feld" :class="s.karten.length > 6 ? 'ts-feld--fuenf' : s.karten.length === 5 ? 'ts-feld--reihe' : ''" role="group" aria-label="Zum Antippen">
+      <div class="ts-feld" :class="s.karten.length > 6 ? 'ts-feld--fuenf' : s.karten.length === 4 || s.karten.length === 5 ? 'ts-feld--reihe' : ''" role="group" aria-label="Zum Antippen">
         <button v-for="(k, i) in s.karten" :key="k.text" type="button" class="ts-karte" :class="[{ 'ts-karte--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ k.text }}</button>
       </div>
     </template>
@@ -89,6 +95,7 @@ const lage = computed(() => {
     <template v-else>
       <TeilerLicht v-if="s.licht" :zahlen="[1, 2, 3].map((i) => i * (s.art === 'tZahlen' ? s.licht! : 0))" :an="3" weiter />
       <TeilerPlaettchen v-if="s.haufen" :n="s.haufen.n" :reihen="gesperrt ? s.haufen.reihen : 0" />
+      <TeilerTafel v-if="s.tafel" :stellen="s.tafel.stellen" :wandern="s.tafel.wandern" :los="gesperrt" />
       <TeilerBogen v-if="luecken" :werte="luecken.werte" :boegen="luecken.boegen" :neu="luecken.neu" />
       <div class="ts-zahlen">
         <div v-for="(f, i) in s.felder" :key="f.name" class="ts-antwort">

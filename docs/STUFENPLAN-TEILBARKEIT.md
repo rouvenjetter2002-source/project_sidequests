@@ -1,10 +1,10 @@
 # Stufenplan «Teilbarkeit und Primzahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Negative Zahlen», orientiert am Lehrplan 21 des Kantons Luzern.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler» und Level 2 «Auf die letzten Ziffern schauen».** Die weiteren Level: 3 Die Quersumme hilft, 4 Primzahlen, 5 Gemeinsame Teiler und Vielfache, 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
+Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen» und Level 3 «Die Quersumme hilft».** Die weiteren Level: 4 Primzahlen, 5 Gemeinsame Teiler und Vielfache, 6 Primfaktoren und Reste nutzen, 7 Knobeln und begründen.
 
-Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` und `teilerStufe2.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
-Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden).
+Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe3.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
+Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern).
 Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -17,6 +17,10 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 | 2 | Verschmierte Ziffer | alle passenden letzten Ziffern | mit zwei Bedingungen | aus Karten die grösste oder kleinste Zahl legen |
 | 2 | Abschneiden | mit der Schere das Stück für die 4 abschneiden | alle Zahlen, die durch 4 teilbar sind | durch 25, aber nicht durch 50; durch 50 |
 | 2 | Schaltjahr | Schaltjahre antippen | erstes nach oder letztes vor einem Jahr | Jahre auf 00 mit der 400er-Regel |
+| 3 | Plättchen in der Stellentafel | Zahl legen, Plättchen zählen, entscheiden | wie viele Plättchen fehlen bis zur Teilbarkeit | Plättchen wandern: neue Zahl und Unterschied |
+| 3 | Geheime Ziffer | eine Ziffer fehlt, durch 9 | alle passenden Ziffern | zwei Ziffern fehlen, durch 5 und 9 |
+| 3 | Doppeltor | welcher Teiler folgt (vier Antworten) | durch 6, 12, 15 oder 18 | kleinste oder grösste Zahl für zwei Tore |
+| 3 | Sporttag | Dreier-, Sechser- und Neunergruppen | alle Gruppengrössen, auch 8 | Anzahl Kinder aus zwei Bedingungen |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
@@ -26,6 +30,7 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 - Kein Tipp und kein Hinweis nennt die Lösung.
 
 ## Gut zu wissen
+- Beim Doppeltor kommen nur Tore ohne gemeinsamen Teiler vor. Tor 2 und Tor 4 zusammen heisst nicht «durch 8 teilbar».
 - Jahreszahlen haben kein Apostroph. Darum lässt `mitTausendern` in `dummyAufgaben.ts` die Vorlage `teiler2-schaltjahr` aus.
 - Die Regel «durch 4 teilbar» gilt nur von 2001 bis 2099 für jedes Jahr, denn 2100 ist kein Schaltjahr. Der Satz steht deshalb in jeder Frage.
 - Ein gedrehtes Rechteck ist das gleiche Rechteck. Darum zählt 3 ⋅ 5 und 5 ⋅ 3 nur einmal. Beim Regenbogen dürfen die zwei Zahlen eines Paars in beliebiger Reihenfolge stehen.

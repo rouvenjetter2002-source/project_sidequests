@@ -20,13 +20,13 @@ const ohne = (id: string, t: string, w: number) => expect(zahlen(t), `${id} ${t}
 /** Alle Rechnungen «a ⋅ b = c», «a + b = c» und «a = b ⋅ c + d» in einem Text */
 function falsch(text: string): string | null {
   const t = text.replace(/(\d)'(?=\d{3})/g, '$1')
-  for (const m of t.matchAll(/(\d+) ([⋅+−÷]) (\d+) = (\d+)/g)) if ((m[2] === '⋅' ? +m[1] * +m[3] : m[2] === '÷' ? +m[1] / +m[3] : m[2] === '−' ? +m[1] - +m[3] : +m[1] + +m[3]) !== +m[4]) return m[0]
+  for (const m of t.matchAll(/(?<![⋅+−÷] |\d)(\d+) ([⋅+−÷]) (\d+) = (\d+)/g)) if ((m[2] === '⋅' ? +m[1] * +m[3] : m[2] === '÷' ? +m[1] / +m[3] : m[2] === '−' ? +m[1] - +m[3] : +m[1] + +m[3]) !== +m[4]) return m[0]
   for (const m of t.matchAll(/(\d+) = (\d+) ⋅ (\d+) \+ (\d+)/g)) if (+m[1] !== +m[2] * +m[3] + +m[4]) return m[0]
   return null
 }
 
 describe('Teilbarkeit und Primzahlen: Aufbau', () => {
-  it.each([1, 2])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
+  it.each([1, 2, 3])('Level %i: 2 Lernziele mit je 2 Aufgabentypen, 400 bis 600 Aufgaben', (stufe) => {
     const typen = TEILER_VORLAGEN.filter((v) => lernzielVon(v)?.stufe === stufe), da = alle.filter((a) => typen.includes(a.vorlage ?? ''))
     expect(typen).toHaveLength(4); expect(LERNZIELE_TEILER.filter((l) => l.stufe === stufe)).toHaveLength(2)
     expect(da.length).toBeGreaterThanOrEqual(400); expect(da.length).toBeLessThanOrEqual(600)
@@ -36,7 +36,7 @@ describe('Teilbarkeit und Primzahlen: Aufbau', () => {
     }
   })
   it('jede Lösung wird als richtig erkannt, der Start nie', () => {
-    for (const a of alle) {
+    for (const a of alle.filter((x) => x.spiel)) {
       const s = a.spiel!, l = spielLoesung(s)
       expect(spielBereit(s, l), a.id).toBe(true); expect(pruefeSpiel(s, l).richtig, a.id).toBe(true)
       expect(spielBereit(s, spielStart(s)), a.id).toBe(false); expect(pruefeSpiel(s, spielStart(s)).richtig, a.id).toBe(false)
@@ -44,7 +44,7 @@ describe('Teilbarkeit und Primzahlen: Aufbau', () => {
     }
   })
   it('jede Runde hat 10 verschiedene Aufgaben zu beiden Lernzielen, auch pro Aufgabentyp', async () => {
-    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm14', undefined, (i % 2 + 1) as 1 | 2); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
+    for (let i = 0; i < 12; i++) { const r = await api.startRunde('1', 'mathe', 'm14', undefined, (i % 3 + 1) as 1 | 2 | 3); expect(new Set(r!.aufgaben.map(genauGleich)).size).toBe(10); expect(new Set(r!.aufgaben.map((a) => lernzielVon(a.vorlage)?.id)).size).toBe(2) }
     for (const v of TEILER_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm14', v); expect(new Set(r!.aufgaben.map(genauGleich)).size, v).toBe(10) }
   })
   it('Rechnungen in allen Texten stimmen', () => {
@@ -56,11 +56,11 @@ describe('Teilbarkeit und Primzahlen: Aufbau', () => {
   })
   it('kein Tipp nennt die gesuchte Zahl', () => {
     for (const a of alle) {
-      const s = a.spiel as TeilerSpiel
-      if (s.art !== 'tZahlen') continue
+      const s = a.spiel as TeilerSpiel | undefined
+      if (s?.art !== 'tZahlen') continue
       s.felder.forEach((f, i) => {
         for (const x of f.fehler) { const ein = spielLoesung(s); if (s.felder.length > 1) continue; ein[i] = String(x.wert); expect(pruefeSpiel(s, ein).rueck, a.id).toBe(x.text) }
-        for (const t of [s.tipp, ...f.fehler.map((x) => x.text), ...a.hinweise]) if (!zahlen(a.frage).includes(f.wert)) ohne(a.id, t, f.wert)
+        for (const t of [s.tipp, ...f.fehler.map((x) => x.text), ...a.hinweise]) if (!zahlen(a.frage).includes(f.wert) && !(f.wert < 10 && a.frage.includes(String(f.wert)))) ohne(a.id, t, f.wert)
       })
     }
   })
@@ -205,6 +205,83 @@ describe('Teilbarkeit und Primzahlen, Level 2: Lösungen nachrechnen', () => {
       const y = zahlen(a.frage).pop()!, dir = a.frage.includes('nach') ? 1 : -1
       let w = y + dir; while (!schalt(w)) w += dir
       expect(spielLoesung(a.spiel!), a.frage).toEqual([String(w)]); expect(w > 2000 && w < 2100).toBe(true)
+    }
+  })
+})
+
+describe('Teilbarkeit und Primzahlen, Level 3: Lösungen nachrechnen', () => {
+  const geht = (n: number, d: number) => { let v = 0; while (v < n) v += d; return v === n }
+  const wahl = (a: (typeof alle)[number], stimmt: (n: number) => boolean) => {
+    const s = art(a.spiel, 'tWaehlen'), l = spielLoesung(s)
+    expect(s.karten.filter((k) => k.gut).map((k) => k.text), a.frage).toEqual(s.karten.filter((k) => stimmt(Number(k.text))).map((k) => k.text))
+    expect(new Set(s.karten.map((k) => k.text)).size, a.id).toBe(s.karten.length); expect(l.includes('x') && l.includes(''), a.id).toBe(true)
+    s.karten.forEach((k, i) => { if (k.gut) return; expect(k.tipp, a.id).toMatch(/[.?]$/); expect(pruefeSpiel(s, l.map((x, j) => (j === i ? 'x' : x))).rueck).toBe(k.tipp) })
+  }
+  /** Behauptungen in Tipps: «n hat die Quersumme q», «n ist durch a teilbar, aber nicht durch b», «n ist gerade» */
+  const tippStimmt = (t: string) => {
+    const x = t.replace(/(\d)'(?=\d{3})/g, '$1')
+    for (const m of x.matchAll(/(\d+) hat die Quersumme (\d+)/g)) expect(m[1].split('').reduce((q, z) => q + +z, 0), t).toBe(+m[2])
+    for (const m of x.matchAll(/^(\d+) ist durch (\d+) teilbar, aber nicht durch (\d+)/g)) expect(geht(+m[1], +m[2]) && !geht(+m[1], +m[3]), t).toBe(true)
+    for (const m of x.matchAll(/^(\d+) ist (un)?gerade/g)) expect(geht(+m[1], 2), t).toBe(!m[2])
+  }
+  it('Plättchen in der Stellentafel', () => {
+    for (const { a, g } of von('teiler3-tafel')) {
+      const z = zahlen(a.frage), summe = (n: number) => { let q = 0; for (let r = n; r > 0; r = Math.floor(r / 10)) q += r % 10; return q }
+      if (g === 1) {
+        const s = art(a.spiel, 'tTafel'), l = spielLoesung(s)
+        expect([s.zahl, s.teiler]).toEqual([z[0], z[2]]); expect(l, a.frage).toEqual([...String(z[0]).split(''), String(summe(z[0])), geht(z[0], z[2]) ? 'ja' : 'nein'])
+        expect(pruefeSpiel(s, ['', ...l.slice(1)]).rueck).toContain('Bei den Hundertern liegen keine Plättchen'); expect(pruefeSpiel(s, [...l.slice(0, 4), l[4] === 'ja' ? 'nein' : 'ja']).richtig).toBe(false)
+      }
+      if (g === 2) {
+        /* Durch Ausprobieren: Plättchen in beliebige Spalten dazulegen */
+        let da = new Set([z[0]]), k = 0
+        while (![...da].some((n) => geht(n, z[1]))) { k++; da = new Set([...da].flatMap((n) => [n + 1, n + 10, n + 100].filter((m) => summe(m) === summe(n) + 1))) }
+        expect(spielLoesung(a.spiel!), a.frage).toEqual([String(k)])
+      }
+      if (g === 3) {
+        const wert = (t: string) => ({ Tausendern: 1000, Hundertern: 100, Zehnern: 10, Einern: 1 })[t]!, [, v, n] = /von den (\S+) zu den (\S+)\./.exec(a.frage)!, neu = z[0] - z[1] * wert(v) + z[1] * wert(n)
+        expect(spielLoesung(a.spiel!), a.frage).toEqual([String(neu), String(z[0] - neu)]); expect(neu).toBeLessThan(z[0]); expect(summe(neu)).toBe(summe(z[0]))
+      }
+    }
+  })
+  it('Geheime Ziffer: alle Ziffern ausprobiert', () => {
+    for (const { a, g } of von('teiler3-geheim')) {
+      const muster = a.frage.split(' ')[0].replace("'", ''), [d, e = 1] = [...a.frage.matchAll(/durch (\d+)/g)].map((m) => +m[1]), passt: number[] = []
+      for (let n = 100; n < 10000; n++) if (new RegExp(`^${muster.replace(/□/g, '\\d')}$`).test(String(n)) && geht(n, d) && geht(n, e)) passt.push(n)
+      const stelle = (n: number) => String(n)[muster.indexOf('□')]
+      if (g === 1) { const s = art(a.spiel, 'tZahlen'); expect(passt.map(stelle), a.frage).toEqual(spielLoesung(s)); s.felder[0].fehler.forEach((f) => tippStimmt(f.text)) }
+      if (g === 2) { wahl(a, (x) => passt.map(stelle).includes(String(x))); art(a.spiel, 'tWaehlen').karten.forEach((k) => tippStimmt(k.tipp)) }
+      if (g === 3) {
+        const s = art(a.spiel, 'tFinde'), l = spielLoesung(s)
+        expect(passt.map(String), a.frage).toEqual(l); expect(l).toHaveLength(2); expect(pruefeSpiel(s, [l[1], l[0]]).richtig).toBe(true); expect(pruefeSpiel(s, [l[0], l[0]]).rueck).toContain('zweimal')
+        for (let n = 1000; n < 10000; n += 7) if (!passt.includes(n)) { const r = pruefeSpiel(s, [l[0], String(n)]); expect(r.richtig).toBe(false); tippStimmt(r.rueck) }
+      }
+    }
+  })
+  it('Doppeltor', () => {
+    for (const { a, g } of von('teiler3-tore')) {
+      const z = zahlen(a.frage)
+      if (g === 1) {
+        expect(a.antworten.filter((x) => geht(z[0], Number(x.text))).map((x) => x.text), a.frage).toEqual([a.antworten[a.richtig].text]); expect(a.antworten).toHaveLength(4)
+        expect(Number(a.antworten[a.richtig].text)).toBe(z[1] * z[2]); expect(geht(z[0], z[1]) && geht(z[0], z[2])).toBe(true)
+        a.antworten.forEach((x, i) => { if (i !== a.richtig) { tippStimmt(x.feedback!); ohne(a.id, x.feedback!, z[1] * z[2]) } })
+      }
+      if (g === 2) wahl(a, (n) => geht(n, z[0]))
+      if (g === 3) {
+        const [x, y] = z.slice(-2), l: number[] = []
+        for (let n = a.frage.includes('grösser als') ? z[0] + 1 : 100; n < 1000; n++) if (geht(n, x) && geht(n, y)) l.push(n)
+        expect(spielLoesung(a.spiel!), a.frage).toEqual([String(a.frage.includes('grösste ') ? Math.max(...l) : Math.min(...l))]); art(a.spiel, 'tZahlen').felder[0].fehler.forEach((f) => tippStimmt(f.text))
+      }
+    }
+  })
+  it('Sporttag', () => {
+    const gruppe: Record<string, number> = { Dreier: 3, Vierer: 4, Fünfer: 5, Sechser: 6, Achter: 8, Neuner: 9 }
+    for (const { a, g } of von('teiler3-sporttag')) {
+      const z = zahlen(a.frage), d = [...a.frage.matchAll(/(\S+er)gruppen/g)].map((m) => gruppe[m[1]])
+      if (g === 1) wahl(a, (n) => geht(n, d[0]))
+      if (g === 2) wahl(a, (x) => geht(z[0], x))
+      if (g !== 3) art(a.spiel, 'tWaehlen').karten.forEach((k) => tippStimmt(k.tipp))
+      else { const l: number[] = []; for (let n = z[0] + 1; n < z[1]; n++) if (d.every((x) => geht(n, x))) l.push(n); expect(spielLoesung(a.spiel!).map(Number), a.frage).toEqual(l) }
     }
   })
 })

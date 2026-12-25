@@ -4,14 +4,17 @@
   Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in TeilerSpiel.vue, die Aufgaben stehen in teilerStufe1.ts.
 */
 import type { SpielPruefung } from './grundStufe1'
+import { tausender } from './zahlAnzeige'
 
 export interface TFehler { wert: number; text: string }
 export interface TFeld { name: string; wert: number; einheit: string; fehler: TFehler[] }
+/** Plättchen pro Spalte, zuletzt die Einer. Bei −1 steht ein Fragezeichen */
+export interface TTafel { stellen: number[]; wandern?: { von: number; zu: number; k: number } }
 export type TeilerSpiel =
   /** Alle Vielfachen von «teiler» antippen. Eingaben: pro Zahl «x» oder nichts */
   | { art: 'tTippen'; zahlen: number[]; teiler: number }
   /** Zahlen eintippen. «licht»: Zeitleiste mit den ersten drei Blinkern. «haufen»: Plättchen, daneben leere Reihen. «bogen»: Teiler-Regenbogen, null ist eine Lücke */
-  | { art: 'tZahlen'; felder: TFeld[]; tipp: string; licht?: number; haufen?: { n: number; reihen: number }; bogen?: (number | null)[] }
+  | { art: 'tZahlen'; felder: TFeld[]; tipp: string; licht?: number; haufen?: { n: number; reihen: number }; bogen?: (number | null)[]; /** Stellentafel mit dieser Zahl. «wandern»: Nach dem Lösen ziehen k Plättchen in eine andere Spalte */ tafel?: TTafel }
   /** Alle Rechtecke aus n Plättchen sammeln. Eingaben: «x» an der Stelle der kürzeren Seite (1, 2, 3 und so weiter) */
   | { art: 'tRechtecke'; n: number }
   /** Alle Teiler als Paare finden. Eingaben: immer zwei Zahlen gehören zusammen, leere Paare zählen nicht */
@@ -24,6 +27,10 @@ export type TeilerSpiel =
   | { art: 'tZiffern'; karten: number[]; teiler: number; gross: boolean }
   /** Hinten das kleinste Stück abschneiden, das für die 4 zählt, und dann entscheiden. Eingaben: Anzahl Ziffern hinten, «ja» oder «nein» */
   | { art: 'tSchere'; zahl: number }
+  /** Eine Zahl mit Plättchen in die Stellentafel legen, die Plättchen zählen und entscheiden. Eingaben: Plättchen pro Spalte, Anzahl, «ja» oder «nein» */
+  | { art: 'tTafel'; zahl: number; teiler: number }
+  /** Alle Zahlen finden, die zum Muster passen (□ ist eine versteckte Ziffer) und durch beide Teiler teilbar sind. Eingaben: die Zahlen in beliebiger Reihenfolge */
+  | { art: 'tFinde'; muster: string; teiler: [number, number] }
 
 /** Alle Teiler, der Grösse nach */
 export const teilerVon = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1).filter((t) => n % t === 0)
@@ -36,6 +43,13 @@ export const kisteVon = (n: number): number => (n % 10 === 0 ? 2 : n % 2 === 0 ?
 /** Alle dreistelligen Zahlen aus den Karten, jede Karte höchstens einmal */
 export const ausKarten = (k: number[]): number[] => k.flatMap((a, i) => k.flatMap((b, j) => k.flatMap((c, l) => (a && i !== j && i !== l && j !== l ? [100 * a + 10 * b + c] : []))))
 export const besteZahl = (s: { karten: number[]; teiler: number; gross: boolean }): number => { const l = ausKarten(s.karten).filter((n) => n % s.teiler === 0); return s.gross ? Math.max(...l) : Math.min(...l) }
+export const quersumme = (n: number): number => String(n).split('').reduce((q, z) => q + Number(z), 0)
+export const SPALTEN = ['Tausender', 'Hunderter', 'Zehner', 'Einer']
+/** Mehr als neun Plättchen haben in einer Spalte nicht Platz */
+export const SPALTE_MAX = 9
+/** Alle Zahlen zu einem Muster wie «3□4□» */
+const zuMuster = (muster: string): number[] => muster.split('').reduce<string[]>((l, z) => l.flatMap((t) => (z === '□' ? '0123456789'.split('').map((x) => t + x) : [t + z])), ['']).filter((t) => t[0] !== '0').map(Number)
+export const findeZahlen = (s: { muster: string; teiler: number[] }): number[] => zuMuster(s.muster).filter((n) => s.teiler.every((d) => n % d === 0))
 const zahl = (t = ''): number => (/^\d+$/.test(t.trim()) ? Number(t) : NaN)
 /** So viele Paare haben in der Aufgabe Platz */
 export const PAARE_MAX = 6
@@ -50,6 +64,8 @@ export function spielStartT(s: TeilerSpiel): string[] {
     case 'tWaehlen': return s.karten.map(() => '')
     case 'tKisten': return s.zahlen.map(() => '')
     case 'tZiffern': return ['', '', '']
+    case 'tTafel': return [...String(s.zahl).split('').map(() => ''), '', '']
+    case 'tFinde': return findeZahlen(s).map(() => '')
   }
 }
 export function spielLoesungT(s: TeilerSpiel): string[] {
@@ -60,6 +76,8 @@ export function spielLoesungT(s: TeilerSpiel): string[] {
     case 'tWaehlen': return s.karten.map((k) => (k.gut ? 'x' : ''))
     case 'tKisten': return s.zahlen.map((n) => String(kisteVon(n)))
     case 'tZiffern': return String(besteZahl(s)).split('')
+    case 'tTafel': return [...String(s.zahl).split(''), String(quersumme(s.zahl)), s.zahl % s.teiler ? 'nein' : 'ja']
+    case 'tFinde': return findeZahlen(s).map(String)
     case 'tSchere': return ['2', s.zahl % 4 ? 'nein' : 'ja']
     case 'tPaare': return paareVon(s.n).flatMap(([a, b]) => [String(a), String(b)])
   }
@@ -67,7 +85,8 @@ export function spielLoesungT(s: TeilerSpiel): string[] {
 export const spielBereitT = (s: TeilerSpiel, ein: string[]): boolean => {
   if (s.art === 'tTippen' || s.art === 'tRechtecke' || s.art === 'tWaehlen') return ein.includes('x')
   if (s.art === 'tKisten' || s.art === 'tZiffern' || s.art === 'tSchere') return ein.length > 0 && ein.every(Boolean)
-  if (s.art === 'tZahlen') return ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
+  if (s.art === 'tTafel') return ein.slice(0, -2).some(Boolean) && !Number.isNaN(zahl(ein[ein.length - 2])) && !!ein[ein.length - 1]
+  if (s.art === 'tZahlen' || s.art === 'tFinde') return ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
   const l = paareAus(ein)
   return l.some(([a, b]) => a && b) && l.every(([a, b]) => !a === !b)
 }
@@ -79,6 +98,8 @@ export function spielTextT(s: TeilerSpiel, ein: string[]): string {
     case 'tWaehlen': return s.karten.filter((_, i) => ein[i]).map((k) => k.text).join(', ')
     case 'tKisten': return KISTEN.map((k, i) => `${k}: ${s.zahlen.filter((_, j) => ein[j] === String(i)).join(', ') || 'keine'}`).join('; ')
     case 'tZiffern': return ein.join('')
+    case 'tTafel': return `${ein[ein.length - 2]} Plättchen, ${ein[ein.length - 1] === 'ja' ? 'teilbar' : 'nicht teilbar'}`
+    case 'tFinde': return ein.map((x) => tausender(Number(x))).join(' und ')
     case 'tSchere': return `${String(s.zahl).slice(-Number(ein[0] || 0))}, ${ein[1] === 'ja' ? 'teilbar' : 'nicht teilbar'}`
     case 'tPaare': return [...new Set(ein.filter(Boolean).map(Number))].sort((a, b) => a - b).join(', ')
   }
@@ -94,7 +115,7 @@ function pruefeTippen(s: Extract<TeilerSpiel, { art: 'tTippen' }>, ein: string[]
 function pruefeZahlen(s: Extract<TeilerSpiel, { art: 'tZahlen' }>, ein: string[]): SpielPruefung {
   const w = ein.map(zahl), marken = s.felder.map((f, i) => (w[i] === f.wert ? 'richtig' as const : 'fast' as const)), i = marken.indexOf('fast')
   if (i < 0) return { richtig: true, rueck: '', marken }
-  if (s.felder.length === 2) {
+  if (s.felder.length === 2 && s.bogen) {
     if (w[0] === s.felder[1].wert && w[1] === s.felder[0].wert) return { richtig: false, rueck: 'Beide Zahlen stimmen. Die Teiler stehen aber der Grösse nach: Zuerst kommt die kleinere.', marken }
     if (marken.includes('richtig')) return { richtig: false, rueck: 'Eine Zahl stimmt. Prüfe die andere mit ihrem Bogen.', marken }
   }
@@ -146,6 +167,23 @@ function pruefeSchere(s: Extract<TeilerSpiel, { art: 'tSchere' }>, ein: string[]
   const rueck = ein[0] === '1' ? 'Eine Ziffer genügt nicht, denn 10 ist nicht durch 4 teilbar.' : ein[0] !== stueck ? 'Das geht auch, aber ein kleineres Stück genügt.' : `Kommt ${s.zahl % 100} in der 4er-Reihe vor?`
   return { richtig: false, rueck, marken }
 }
+function pruefeTafel(s: Extract<TeilerSpiel, { art: 'tTafel' }>, ein: string[]): SpielPruefung {
+  const l = spielLoesungT(s), n = l.length - 2, stimmt = l.map((x, i) => (i < n ? Number(ein[i] || 0) === Number(x) : i === n ? zahl(ein[i]) === Number(x) : ein[i] === x))
+  const marken = stimmt.map((g) => (g ? 'richtig' as const : 'fast' as const)), i = stimmt.indexOf(false)
+  if (i < 0) return { richtig: true, rueck: '', marken }
+  const da = Number(ein[i] || 0), spalte = SPALTEN[SPALTEN.length - n + i]
+  const rueck = i < n ? `Bei den ${spalte}n ${da === 1 ? 'liegt 1' : `liegen ${da || 'keine'}`} Plättchen. Schau die ${['erste', 'zweite', 'dritte', 'vierte'][i]} Ziffer von ${s.zahl} an.` : i === n ? 'Zähle alle Plättchen in der Tafel zusammen.' : `Prüfe die Anzahl Plättchen: Ist sie durch ${s.teiler} teilbar?`
+  return { richtig: false, rueck, marken }
+}
+function pruefeFinde(s: Extract<TeilerSpiel, { art: 'tFinde' }>, ein: string[]): SpielPruefung {
+  const gut = findeZahlen(s), w = ein.map(zahl), [a, b] = s.teiler, muster = s.muster.replace(/^(.)(...)$/, "$1'$2")
+  const marken = w.map((n, i) => (gut.includes(n) && w.indexOf(n) === i ? 'richtig' as const : 'fast' as const)), i = marken.indexOf('fast')
+  if (i < 0) return { richtig: true, rueck: '', marken }
+  const n = w[i], t = tausender(n)
+  const rueck = gut.includes(n) ? 'Das ist zweimal die gleiche Zahl. Es gibt noch eine andere.' : !zuMuster(s.muster).includes(n) ? `Deine Zahl muss so aussehen: ${muster}.`
+    : n % a && n % b ? `${t} ist weder durch ${a} noch durch ${b} teilbar.` : n % a ? `${t} ist durch ${b} teilbar, aber nicht durch ${a}.` : `${t} ist durch ${a} teilbar, aber nicht durch ${b}.`
+  return { richtig: false, rueck, marken }
+}
 export function pruefeSpielT(s: TeilerSpiel, ein: string[]): SpielPruefung {
   switch (s.art) {
     case 'tTippen': return pruefeTippen(s, ein)
@@ -156,6 +194,8 @@ export function pruefeSpielT(s: TeilerSpiel, ein: string[]): SpielPruefung {
     case 'tKisten': return pruefeKisten(s, ein)
     case 'tZiffern': return pruefeZiffern(s, ein)
     case 'tSchere': return pruefeSchere(s, ein)
+    case 'tTafel': return pruefeTafel(s, ein)
+    case 'tFinde': return pruefeFinde(s, ein)
   }
 }
 
