@@ -275,6 +275,8 @@ export const LERNZIELE_NEBENSATZ: Lernziel[] = [
   { id: 'ns4-komma', stufe: 4, name: 'Hauptsätze mit Komma und mit deshalb, trotzdem und dann verbinden', vorlagen: ['nebensatz4-komma', 'nebensatz4-deshalb'] },
   { id: 'ns5-relativ', stufe: 5, name: 'Relativsätze erkennen und das passende Relativpronomen einsetzen', vorlagen: ['nebensatz5-finden', 'nebensatz5-pronomen'] },
   { id: 'ns5-bauen', stufe: 5, name: 'Relativsätze bauen und die Kommas setzen', vorlagen: ['nebensatz5-verbinden', 'nebensatz5-komma'] },
+  { id: 'ns6-dass', stufe: 6, name: '«das» und «dass» mit der Ersatzprobe unterscheiden', vorlagen: ['nebensatz6-das', 'nebensatz6-probe'] },
+  { id: 'ns6-sinn', stufe: 6, name: 'Verstehen, was ein Nebensatz sagt, und dasselbe anders sagen', vorlagen: ['nebensatz6-sinn', 'nebensatz6-gleich'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
