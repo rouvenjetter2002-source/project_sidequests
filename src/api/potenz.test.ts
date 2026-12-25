@@ -5,9 +5,9 @@ import type { Aufgabe } from './types'
 
 const pools = [['potenz-ausschreiben', potenzAusschreibenAufgaben], ['potenz-mal', potenzMalAufgaben], ['potenz-potenz', potenzPotenzAufgaben], ['potenz-pruefen', potenzPruefenAufgaben]] as const
 const SUPN: Record<string, number> = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6 }
-/** Rechnet einen Ausdruck wie «2n³ mal 3n²» oder «(n²)³» für den Buchstaben L = k */
+/** Rechnet einen Ausdruck wie «2n³ ⋅ 3n²» oder «(n²)³» für den Buchstaben L = k */
 const wert = (t: string, L: string, k: number): number => {
-  const s = t.replaceAll(' mal ', '*').replace(/[²³⁴⁵⁶]/g, (c) => `**${SUPN[c]}`).replaceAll(L, `(${k})`).replace(/(\d)\(/g, '$1*(')
+  const s = t.replaceAll(' ⋅ ', '*').replace(/[²³⁴⁵⁶]/g, (c) => `**${SUPN[c]}`).replaceAll(L, `(${k})`).replace(/(\d)\(/g, '$1*(')
   if (!/^[\d+\-*()\s]+$/.test(s)) throw new Error(`nicht lesbar: ${t}`)
   return Function(`return (${s})`)() as number
 }
@@ -34,7 +34,7 @@ describe('Lernziel 7.5: Nachrechnen', () => {
       if (a.schwierigkeit === 1) {
         if (/^Was bedeutet/.test(a.frage)) {
           const m = /Was bedeutet (\w)([²³⁴⁵⁶])\?/.exec(a.frage)!
-          expect(richtigText(a), a.id).toBe(Array.from({ length: SUPN[m[2]] }, () => m[1]).join(' mal '))
+          expect(richtigText(a), a.id).toBe(Array.from({ length: SUPN[m[2]] }, () => m[1]).join(' ⋅ '))
         } else {
           const m = /Wie schreibt man (.+) kürzer\?/.exec(a.frage)![1]
           const L = m[0]
@@ -45,7 +45,7 @@ describe('Lernziel 7.5: Nachrechnen', () => {
           const m = /Wie viel ist (\d)([²³⁴⁵⁶])\?/.exec(a.frage)!
           expect(a.zahl!.wert, a.id).toBe(Number(m[1]) ** SUPN[m[2]])
         } else {
-          const m = /(\w)([²³⁴⁵⁶]) mal \w([²³⁴⁵⁶]) ganz aus/.exec(a.frage)!
+          const m = /(\w)([²³⁴⁵⁶]) ⋅ \w([²³⁴⁵⁶]) ganz aus/.exec(a.frage)!
           expect(a.zahl!.wert, a.id).toBe(SUPN[m[2]] + SUPN[m[3]])
         }
       } else {
@@ -55,10 +55,10 @@ describe('Lernziel 7.5: Nachrechnen', () => {
     }
   })
   it('Malnehmen und Potenz einer Potenz: Ergebnis gilt für mehrere Zahlen, falsche Antworten nicht', () => {
-    for (const [f, re] of [[potenzMalAufgaben, /(?:Schreibe als eine Potenz: |Vereinfache: |^)(.+?)(?:\. Schreibe das Ergebnis als eine Potenz\.| \.\.\.| …)?$/], [potenzPotenzAufgaben, null]] as const) {
+    for (const [f, re] of [[potenzMalAufgaben, /(?:Schreibe als eine Potenz: |Vereinfache: |^)(.+?)(?:\. Schreibe das Ergebnis so kurz wie möglich\.| \.\.\.| …)?$/], [potenzPotenzAufgaben, null]] as const) {
       void re
       for (const a of f('m6', 7)) {
-        const q = a.frage.replace(/^Schreibe als eine Potenz: /, '').replace(/^Vereinfache: /, '').replace(/\. Schreibe das Ergebnis als eine Potenz\.$/, '')
+        const q = a.frage.replace(/^Schreibe als eine Potenz: /, '').replace(/^Vereinfache: /, '').replace(/\. Schreibe das Ergebnis so kurz wie möglich\.$/, '')
         const L = /[a-z]/.exec(q.replace(/mal|als|eine|Potenz|und|Wie|man|kürzer|ist|gleich|Klammer|Päckchen/g, ''))
         const buch = /(?:^|[^a-zäöüß])([nax])(?![a-zäöüß])/.exec(q)?.[1] ?? (L ? L[0] : 'n')
         if (a.zahl) {
@@ -68,7 +68,7 @@ describe('Lernziel 7.5: Nachrechnen', () => {
         } else if (a.schwierigkeit === 1) {
           const ausdruck = a.frage.replace(/^Wie schreibt man /, '').replace(/ kürzer\?$/, '').replace(/ ist gleich …$/, '')
           expect(gleichFuerAlle(ausdruck, richtigText(a), buch), a.id).toBe(true)
-          a.antworten.forEach((x, i) => { if (i !== a.richtig && /[nax]/.test(x.text) && !/mal|plus/.test(x.text)) expect(gleichFuerAlle(ausdruck, x.text.replace(/^(\d)([nax])$/, '$1*$2'), buch), a.id + x.text).toBe(false) })
+          a.antworten.forEach((x, i) => { if (i !== a.richtig && /[nax]/.test(x.text) && !/⋅|\+/.test(x.text)) expect(gleichFuerAlle(ausdruck, x.text.replace(/^(\d)([nax])$/, '$1*$2'), buch), a.id + x.text).toBe(false) })
         }
       }
     }
@@ -76,7 +76,7 @@ describe('Lernziel 7.5: Nachrechnen', () => {
   it('Prüfen', () => {
     for (const a of potenzPruefenAufgaben('m6', 7)) {
       if (a.schwierigkeit === 1) {
-        const m = /sagt: (\w)([²³⁴⁵⁶]?) mal \w([²³⁴⁵⁶]?) ist \w([²³⁴⁵⁶]?)\./.exec(a.frage)!
+        const m = /sagt: (\w)([²³⁴⁵⁶]?) ⋅ \w([²³⁴⁵⁶]?) ist \w([²³⁴⁵⁶]?)\./.exec(a.frage)!
         const ex = (s: string) => (s ? SUPN[s] : 1)
         const stimmt = ex(m[2]) + ex(m[3]) === ex(m[4])
         expect(richtigText(a) === 'Ja, das stimmt.', a.id).toBe(stimmt)

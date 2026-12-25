@@ -13,9 +13,9 @@ const SUP = ['⁰', '', '²', '³', '⁴', '⁵', '⁶']
 /** Potenz als Text: pot('n', 5) → «n⁵», pot('n', 1) → «n» */
 export const pot = (L: string, e: number) => `${L}${SUP[e] ?? '?'}`
 const WORT: Record<number, string> = { 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' }
-const reihe = (L: string, n: number) => Array.from({ length: n }, () => L).join(' mal ')
+const reihe = (L: string, n: number) => Array.from({ length: n }, () => L).join(' ⋅ ')
 const erkl = (v: number): Aufgabe['erklaerung'] => ({
-  ...textErklaerung('Potenzen', [{ titel: 'Ausschreiben', text: 'Eine Potenz ist eine Kurzschreibweise: n³ bedeutet n mal n mal n. Schreibe aus, dann siehst du die Regel.' }], 'Zähle, wie oft der Buchstabe steht.'),
+  ...textErklaerung('Potenzen', [{ titel: 'Ausschreiben', text: 'Eine Potenz ist eine Kurzschreibweise: n³ bedeutet n ⋅ n ⋅ n. Schreibe aus, dann siehst du die Regel.' }], 'Zähle, wie oft der Buchstabe steht.'),
   potenzMitmach: { v },
 })
 const H_AUS = ['Was bedeutet die kleine Hochzahl? Wie oft steht die Zahl oder der Buchstabe?', 'Die Hochzahl sagt, wie oft die Basis mit sich selbst malgenommen wird.', 'Schreibe zuerst die Potenz als Malkette auf.']
@@ -49,7 +49,7 @@ function zahl(p: Parameters<typeof schwerZahl>[0], stellen = 4): Aufgabe {
 }
 const wahl = (z: [string, string][]): Wahl[] => z.map(([text, feedback]) => ({ text, feedback }))
 const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufgabe => x !== null)
-const ganz = 'Schreibe das Ergebnis als eine Potenz.'
+const ganz = 'Schreibe das Ergebnis so kurz wie möglich.'
 
 /* ═══════ Vorlage 1: «Potenz ausschreiben» ═══════ */
 export function potenzAusschreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -61,7 +61,7 @@ export function potenzAusschreibenAufgaben(themaId: string, stufe: Stufe): Aufga
     const x = art === 'a'
       ? auswahl({
         id: `potenz-ausschreiben-1-${i}-a-${L}-${p}`, vorlage: 'potenz-ausschreiben', s: 1, themaId, stufe, frage: `Was bedeutet ${pot(L, p)}?`, richtig: reihe(L, p), dreh: i, hinweise: H_AUS, v: v++,
-        antworten: wahl([[reihe(L, p), 'Die Basis steht so oft, wie die Hochzahl sagt, und wird malgenommen.'], [`${p} mal ${L}`, `Die Hochzahl sagt nicht, mit welcher Zahl ${L} malgenommen wird.`], [Array.from({ length: p }, () => L).join(' plus '), 'Eine Potenz bedeutet Malnehmen, nicht Addieren.'], [`${L} mal ${p}`, `Die Hochzahl sagt nicht, mit welcher Zahl ${L} malgenommen wird.`]]),
+        antworten: wahl([[reihe(L, p), 'Die Basis steht so oft, wie die Hochzahl sagt, und wird malgenommen.'], [`${p}${L}`, `Die Hochzahl sagt nicht, mit welcher Zahl ${L} malgenommen wird.`], [Array.from({ length: p }, () => L).join(' + '), 'Eine Potenz bedeutet Malnehmen, nicht Addieren.'], [reihe(L, p - 1), 'Der Buchstabe steht hier einmal zu wenig.']]),
       })
       : auswahl({
         id: `potenz-ausschreiben-1-${i}-b-${L}-${p}`, vorlage: 'potenz-ausschreiben', s: 1, themaId, stufe, frage: `Wie schreibt man ${reihe(L, p)} kürzer?`, richtig: pot(L, p), dreh: i, hinweise: H_AUS, v: v++,
@@ -80,16 +80,16 @@ export function potenzAusschreibenAufgaben(themaId: string, stufe: Stufe): Aufga
     weg: `${Array.from({ length: p }, () => b).join(' ⋅ ')} = ${b ** p}.`, hinweise: H_AUS, erklaerung: erkl(v++),
   }, 4)))
   waehle5(l2b, 8).forEach(({ a, c, L }, i) => m2.push(zahl({
-    id: `potenz-ausschreiben-2-${i}-z-${L}-${a}-${c}`, vorlage: 'potenz-ausschreiben', schw: 2, themaId, stufe, frage: `Du schreibst ${pot(L, a)} mal ${pot(L, c)} ganz aus. Wie oft steht ${L} dann?`, etikett: 'Anzahl:', wert: a + c,
+    id: `potenz-ausschreiben-2-${i}-z-${L}-${a}-${c}`, vorlage: 'potenz-ausschreiben', schw: 2, themaId, stufe, frage: `Du schreibst ${pot(L, a)} ⋅ ${pot(L, c)} ganz aus. Wie oft steht ${L} dann?`, etikett: 'Anzahl:', wert: a + c,
     fehler: [{ wert: a * c, text: 'Zähle die Buchstaben beider Potenzen zusammen.' }, { wert: a, text: 'Es gibt noch eine zweite Potenz.' }, { wert: c, text: 'Es gibt noch eine zweite Potenz.' }],
-    weg: `${reihe(L, a)} mal ${reihe(L, c)}: ${a} + ${c} = ${a + c}.`, hinweise: H_AUS, erklaerung: erkl(v++),
+    weg: `${reihe(L, a)} ⋅ ${reihe(L, c)}: ${a} + ${c} = ${a + c}.`, hinweise: H_AUS, erklaerung: erkl(v++),
   }, 2)))
   e.push(...m2)
   const l3: { k: number; a: number; c: number; L: string }[] = []
   for (const k of [2, 3]) for (const a of [1, 2, 3, 4]) for (const c of [2, 3, 4]) for (const L of BUCH) if (k ** (a + c) <= 750) l3.push({ k, a, c, L })
   waehle5(l3, 14).forEach(({ k, a, c, L }, i) => {
     e.push(zahl({
-      id: `potenz-ausschreiben-3-${i}-${L}-${k}-${a}-${c}`, vorlage: 'potenz-ausschreiben', schw: 3, themaId, stufe, frage: `Für ${L} = ${k}: Wie viel ist ${pot(L, a)} mal ${pot(L, c)}?`, etikett: 'Ergebnis:', wert: k ** (a + c),
+      id: `potenz-ausschreiben-3-${i}-${L}-${k}-${a}-${c}`, vorlage: 'potenz-ausschreiben', schw: 3, themaId, stufe, frage: `Für ${L} = ${k}: Wie viel ist ${pot(L, a)} ⋅ ${pot(L, c)}?`, etikett: 'Ergebnis:', wert: k ** (a + c),
       fehler: [{ wert: k ** a + k ** c, text: 'Die beiden Teile werden malgenommen, nicht addiert.' }, { wert: k ** (a * c), text: 'Zähle die Buchstaben zusammen, rechne nicht mal.' }, { wert: k ** a * c, text: 'Die zweite Potenz muss ganz ausgerechnet werden.' }],
       weg: `${pot(L, a)} = ${k ** a} und ${pot(L, c)} = ${k ** c}. ${k ** a} ⋅ ${k ** c} = ${k ** (a + c)}.`, hinweise: H_AUS, erklaerung: erkl(v++),
     }, 4))
@@ -108,7 +108,7 @@ export function potenzMalAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const { a, b, L } of waehle5(l1, 50)) {
     if (n1 >= 14) break
     const x = auswahl({
-      id: `potenz-mal-1-${n1}-${L}-${a}-${b}`, vorlage: 'potenz-mal', s: 1, themaId, stufe, frage: `${pot(L, a)} mal ${pot(L, b)} ist gleich …`, richtig: pot(L, a + b), dreh: n1, hinweise: H_MAL, v: v++,
+      id: `potenz-mal-1-${n1}-${L}-${a}-${b}`, vorlage: 'potenz-mal', s: 1, themaId, stufe, frage: `${pot(L, a)} ⋅ ${pot(L, b)} ist gleich …`, richtig: pot(L, a + b), dreh: n1, hinweise: H_MAL, v: v++,
       antworten: wahl([[pot(L, a + b), 'Alle Buchstaben stehen zusammen in einer Malkette.'], [`${a + b}${L}`, 'Das wäre Addieren. Hier wird malgenommen.'], ...[a * b, a + b - 1, a + b + 1, Math.abs(a - b), a, b].filter((k, j, arr) => k >= 1 && k <= 6 && k !== a + b && arr.indexOf(k) === j).slice(0, 2).map((k): [string, string] => [pot(L, k), `Ausgeschrieben steht ${L} zuerst ${a}-mal, dann ${b}-mal. Zähle zusammen.`])]),
     })
     if (x) { e.push(x); n1++ }
@@ -118,9 +118,9 @@ export function potenzMalAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(l2, 14).forEach(({ a, b, L }, i) => {
     const r = pot(L, a + b)
     e.push(termAufgabe({
-      id: `potenz-mal-2-${i}-${L}-${a}-${b}`, vorlage: 'potenz-mal', s: 2, themaId, stufe, frage: `Schreibe als eine Potenz: ${pot(L, a)} mal ${pot(L, b)}`, richtig: r,
+      id: `potenz-mal-2-${i}-${L}-${a}-${b}`, vorlage: 'potenz-mal', s: 2, themaId, stufe, frage: `Schreibe als eine Potenz: ${pot(L, a)} ⋅ ${pot(L, b)}`, richtig: r,
       fehler: [{ term: pot(L, a * b), text: 'Die Hochzahlen werden nicht malgenommen.' }, { term: `${a + b}${L}`, text: 'Das wäre Addieren. Hier wird malgenommen.' }, { term: pot(L, a), text: `Es kommen noch Buchstaben dazu.` }],
-      weg: `${reihe(L, a)} mal ${reihe(L, b)}: ${a + b} Buchstaben, also ${r}.`, tipp: `${pot(L, a)} sind ${a} Buchstaben, ${pot(L, b)} sind ${b} Buchstaben. Zähle zusammen.`, hinweise: H_MAL, v: v++,
+      weg: `${reihe(L, a)} ⋅ ${reihe(L, b)}: ${a + b} Buchstaben, also ${r}.`, tipp: `${pot(L, a)} sind ${a} Buchstaben, ${pot(L, b)} sind ${b} Buchstaben. Zähle zusammen.`, hinweise: H_MAL, v: v++,
     }))
   })
   const l3: { c1: number; c2: number; a: number; b: number; L: string }[] = []
@@ -128,7 +128,7 @@ export function potenzMalAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(l3, 15).forEach(({ c1, c2, a, b, L }, i) => {
     const r = `${c1 * c2}${pot(L, a + b)}`
     e.push(termAufgabe({
-      id: `potenz-mal-3-${i}-${L}-${c1}-${c2}-${a}-${b}`, vorlage: 'potenz-mal', s: 3, themaId, stufe, frage: `Vereinfache: ${c1}${pot(L, a)} mal ${c2}${pot(L, b)}. ${ganz}`, richtig: r,
+      id: `potenz-mal-3-${i}-${L}-${c1}-${c2}-${a}-${b}`, vorlage: 'potenz-mal', s: 3, themaId, stufe, frage: `Vereinfache: ${c1}${pot(L, a)} ⋅ ${c2}${pot(L, b)}. ${ganz}`, richtig: r,
       fehler: [{ term: `${c1 + c2}${pot(L, a + b)}`, text: 'Die Zahlen vor dem Buchstaben werden malgenommen, nicht addiert.' }, { term: `${c1 * c2}${pot(L, a * b)}`, text: 'Die Hochzahlen werden nicht malgenommen.' }, { term: pot(L, a + b), text: 'Die Zahlen vor dem Buchstaben fehlen.' }],
       weg: `Zahlen: ${c1} ⋅ ${c2} = ${c1 * c2}. Buchstaben: ${a} + ${b} = ${a + b}. Ergebnis: ${r}.`, tipp: `Rechne getrennt: die Zahlen vor dem Buchstaben ${c1} und ${c2} und die Hochzahlen ${a} und ${b}.`, hinweise: H_MAL, v: v++,
     }))
@@ -146,7 +146,7 @@ export function potenzPotenzAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(l1, 16).forEach(({ a, b, L, art }, i) => {
     const r = a * b
     const kand = [a + b, a ** b, b ** a, r - 1, r + 1, a, b].filter((k, j, arr) => k <= 6 && k >= 1 && k !== r && arr.indexOf(k) === j).slice(0, 3)
-    const frage = art === 'a' ? `(${pot(L, a)})${SUP[b]} ist gleich …` : `Wie schreibt man ${Array.from({ length: b }, () => pot(L, a)).join(' mal ')} kürzer?`
+    const frage = art === 'a' ? `(${pot(L, a)})${SUP[b]} ist gleich …` : `Wie schreibt man ${Array.from({ length: b }, () => pot(L, a)).join(' ⋅ ')} kürzer?`
     const x = auswahl({
       id: `potenz-potenz-1-${i}-${art}-${L}-${a}-${b}`, vorlage: 'potenz-potenz', s: 1, themaId, stufe, frage, richtig: pot(L, r), dreh: i, hinweise: H_POT, v: v++,
       antworten: wahl([[pot(L, r), 'Alle Buchstaben aller Päckchen stehen in einer Malkette.'], ...kand.map((k): [string, string] => [pot(L, k), `Es sind ${b} Päckchen, in jedem steht ${L} ${a}-mal. Zähle alle ${L}.`])]),
@@ -157,7 +157,7 @@ export function potenzPotenzAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const [a, b] of AB) for (const L of BUCH) { l2.push({ a, b, c: 0, L, form: 0 }); for (const c of [1, 2]) if (a * b + c <= 6) { l2.push({ a, b, c, L, form: 1 }); l2.push({ a, b, c, L, form: 2 }) } }
   waehle5(l2, 15).forEach(({ a, b, c, L, form }, i) => {
     const k = `(${pot(L, a)})${SUP[b]}`
-    const ausdruck = form === 0 ? k : form === 1 ? `${k} mal ${pot(L, c)}` : `${pot(L, c)} mal ${k}`
+    const ausdruck = form === 0 ? k : form === 1 ? `${k} ⋅ ${pot(L, c)}` : `${pot(L, c)} ⋅ ${k}`
     const r = pot(L, a * b + c)
     e.push(termAufgabe({
       id: `potenz-potenz-2-${i}-${L}-${a}-${b}-${c}-${form}`, vorlage: 'potenz-potenz', s: 2, themaId, stufe, frage: `Schreibe als eine Potenz: ${ausdruck}`, richtig: r,
@@ -170,7 +170,7 @@ export function potenzPotenzAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(l3, 14).forEach(({ a, b, L, w }, i) => {
     const r = `${a * b}`
     const ausdruck = `(${pot(L, a)})${SUP[b]}`
-    const richtig = `${ausdruck} ist ${Array.from({ length: b }, () => pot(L, a)).join(' mal ')}. Das sind ${WORT[b]} Päckchen mit je ${WORT[a]} ${L}, also ${WORT[a * b]} ${L}.`
+    const richtig = `${ausdruck} ist ${Array.from({ length: b }, () => pot(L, a)).join(' ⋅ ')}. Das sind ${WORT[b]} Päckchen mit je ${WORT[a]} ${L}, also ${WORT[a * b]} ${L}.`
     const x = auswahl({
       id: `potenz-potenz-3-${i}-${L}-${a}-${b}-${w}`, vorlage: 'potenz-potenz', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${ausdruck} lässt sich zu ${pot(L, a * b)} vereinfachen. Welche Begründung stimmt?`, richtig, dreh: i + w, hinweise: H_POT, v: v++,
       antworten: wahl([[richtig, 'Die Päckchen werden ausgeschrieben und alle Buchstaben gezählt.'], [`Man rechnet ${a} + ${b} und schreibt das als Hochzahl.`, 'Die Hochzahlen werden hier nicht addiert.'], [`Ein Beispiel genügt: Für ${L} = 1 stimmt es.`, 'Mit einer einzigen Zahl ist es nicht für alle Zahlen gezeigt.'], [`Die Klammer macht die Hochzahl ${a} doppelt so gross.`, 'Das ist keine Regel für Klammern mit Hochzahl.']]),
@@ -195,7 +195,7 @@ export function potenzPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const beh = art === 0 ? a + b : art === 1 ? a * b : a - b
     const richtig = art === 0 ? JA : B
     const x = auswahl({
-      id: `potenz-pruefen-1-${i}-${L}-${a}-${b}-${art}`, vorlage: 'potenz-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${pot(L, a)} mal ${pot(L, b)} ist ${pot(L, beh)}. Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEF, v: v++,
+      id: `potenz-pruefen-1-${i}-${L}-${a}-${b}-${art}`, vorlage: 'potenz-pruefen', s: 1, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${pot(L, a)} ⋅ ${pot(L, b)} ist ${pot(L, beh)}. Stimmt das?`, richtig, dreh: i, hinweise: H_PRUEF, v: v++,
       antworten: [JA, B, C, D].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Ausgeschrieben steht ${L} zuerst ${a}-mal, dann ${b}-mal. Zusammen steht es ${a + b}-mal.` })),
     })
     if (x) e.push(x)
@@ -204,7 +204,7 @@ export function potenzPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   for (const [a, b] of PAARE) for (const k of [2, 3]) for (const L of BUCH) if (a * b !== a + b && k ** (a + b) <= 700 && a * b <= 6) l2.push({ a, b, k, L })
   waehle5(l2, 14).forEach(({ a, b, k, L }, i) => {
     e.push(zahl({
-      id: `potenz-pruefen-2-${i}-${L}-${a}-${b}-${k}`, vorlage: 'potenz-pruefen', schw: 2, themaId, stufe, frage: `${NAMEN[i % 4]} behauptet: ${pot(L, a)} mal ${pot(L, b)} ist ${pot(L, a * b)}. Für ${L} = ${k} wäre das ${k ** (a * b)}. Wie viel ist ${pot(L, a)} mal ${pot(L, b)} wirklich?`, etikett: 'Wirklich:', wert: k ** (a + b),
+      id: `potenz-pruefen-2-${i}-${L}-${a}-${b}-${k}`, vorlage: 'potenz-pruefen', schw: 2, themaId, stufe, frage: `${NAMEN[i % 4]} behauptet: ${pot(L, a)} ⋅ ${pot(L, b)} ist ${pot(L, a * b)}. Für ${L} = ${k} wäre das ${k ** (a * b)}. Wie viel ist ${pot(L, a)} ⋅ ${pot(L, b)} wirklich?`, etikett: 'Wirklich:', wert: k ** (a + b),
       fehler: [{ wert: k ** (a * b), text: `Das hat ${NAMEN[i % 4]} behauptet. Rechne beide Potenzen einzeln aus.` }, { wert: k ** a + k ** b, text: 'Die Potenzen werden malgenommen, nicht addiert.' }, { wert: k ** a * b, text: 'Rechne die zweite Potenz ganz aus.' }],
       weg: `${pot(L, a)} = ${k ** a} und ${pot(L, b)} = ${k ** b}. ${k ** a} ⋅ ${k ** b} = ${k ** (a + b)}.`, hinweise: H_PRUEF, erklaerung: erkl(v++),
     }, 4))
@@ -214,7 +214,7 @@ export function potenzPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   waehle5(l3, 14).forEach(({ a, b, L }, i) => {
     const R = 'Für alle Zahlen.'
     const x = auswahl({
-      id: `potenz-pruefen-3-${i}-${L}-${a}-${b}`, vorlage: 'potenz-pruefen', s: 3, themaId, stufe, frage: `Für welche Zahlen ${L} gilt ${pot(L, a)} mal ${pot(L, b)} = ${pot(L, a + b)}?`, richtig: R, dreh: i, hinweise: H_PRUEF, v: v++,
+      id: `potenz-pruefen-3-${i}-${L}-${a}-${b}`, vorlage: 'potenz-pruefen', s: 3, themaId, stufe, frage: `Für welche Zahlen ${L} gilt ${pot(L, a)} ⋅ ${pot(L, b)} = ${pot(L, a + b)}?`, richtig: R, dreh: i, hinweise: H_PRUEF, v: v++,
       antworten: wahl([[R, `Beide Seiten sind eine Malkette mit gleich vielen ${L}.`], [`Nur für gerade Zahlen.`, 'Die Malkette hat links und rechts gleich viele Buchstaben, egal welche Zahl.'], [`Nur für ${L} = 1.`, 'Auch bei anderen Zahlen sind beide Seiten gleich.'], [`Nur für Zahlen grösser als 1.`, 'Auch bei 1 sind beide Seiten gleich.']]),
     })
     if (x) e.push(x)

@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 /** Nur für Tests: rechnet jede Rechnung «a ⋅ b + c = d» in einem Text nach (auch −, ÷ und Klammern) */
 export function rechnungenStimmen(text: string): number {
   let n = 0
-  for (const m of text.matchAll(/(?<![\dn²+−^(] ?|[⋅÷+−] )(\(?\d+(?: [⋅÷+−] \(?\d+\)?)+) = (\d+)(?![\dn²]| ⋅)/g)) {
+  for (const m of text.matchAll(/(?<![\dn²+−^(] ?|[⋅÷+−] )(\(?\d+(?: [⋅÷+−] \(?\d+\)?)+) = (\d+)(?![\dn²³⁴⁵⁶]| ⋅)/g)) {
     const [, links, rechts] = m
     /* Nur Ziffern, Klammern und Rechenzeichen: Punkt vor Strich von Hand */
     const punkt = (t: string) => t.split(' + ').reduce((s, p) => s + p.split(' − ').map(malDurch).reduce((a, b) => a - b), 0)
