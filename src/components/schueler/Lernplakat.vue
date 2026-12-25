@@ -19,6 +19,7 @@ import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
 import VierFeld from './VierFeld.vue'
 import { MERKSATZ_KLAMMERN, volleFelder } from '../../api/lernenSek2L5Klammer'
+import { merksatzQuadrat, vollesQuadrat } from '../../api/lernenSek2L5Quadrat'
 import type { FelderBild } from '../../api/felder'
 import { faktorFertig, MERKSATZ_FAKTOR, type FaktorBild } from '../../api/lernenSek2L5'
 import KoerperFeld from './KoerperFeld.vue'
@@ -263,6 +264,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '2(2a+b) = 4a+b schreiben.', ja: 'Die 2 gilt auch für das b: 4a+2b.' },
       { nein: '5a−(2a−b) = 3a−b schreiben.', ja: 'Das zweite Zeichen dreht auch: 3a+b.' },
+    ],
+  },
+  'tv-6-2-quadrat': {
+    titel: 'Klammer im Quadrat',
+    satz: merksatzQuadrat(3),
+    chips: [],
+    bild: 'felder',
+    felder: vollesQuadrat({ L: 'n', k: 1, b: 3 }, { term: '(n+3)² = n²+6n+9' }),
+    schritte: [
+      { text: 'Schreibe die Klammer zweimal auf.', rechnung: '(n+3)(n+3)' },
+      { text: 'Berechne die beiden Quadrate.', rechnung: 'n² und 9' },
+      { text: 'Berechne die beiden gleichen Stücke.', rechnung: '3n und 3n' },
+      { text: 'Zähle alle vier Teile zusammen.', rechnung: 'n²+6n+9' },
+    ],
+    fehler: [
+      { nein: '(n+3)² = n²+9 schreiben.', ja: 'Zwei Stücke mit 3n gehören auch dazu.' },
+      { nein: '(n+3)² = n²+3n+9 schreiben.', ja: 'Das Stück 3n kommt zweimal vor: 6n.' },
     ],
   },
   'tv-6-2-klammern': {

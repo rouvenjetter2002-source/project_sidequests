@@ -10,6 +10,7 @@ import { REGEL_NAME, REGELN, regelFolge, zuwaechse, type BogenBild } from './ler
 import type { WuerfelBild, WuerfelFigur } from './lernenSek2L2Wuerfel'
 import { MERKSATZ_FLAECHE, MERKSATZ_FLAECHE_LEICHT } from './lernenSek2L4Flaeche'
 import { felder, MERKSATZ_KLAMMERN, volleFelder, type Zwei } from './lernenSek2L5Klammer'
+import { beideStuecke, langesQuadrat, merksatzQuadrat, quadratBild, quadratTerm as quadratAls, vollesQuadrat, wertBild, type Quadrat } from './lernenSek2L5Quadrat'
 import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
@@ -1114,6 +1115,36 @@ function gemeinsameBreite(p: Paar): Theorie {
     },
   }
 }
+/** Klammer im Quadrat: Ein Quadrat wächst auf beiden Seiten um b */
+function klammerImQuadrat(b: number): Theorie {
+  const q: Quadrat = { L: 'n', k: 1, b }, s = `n+${b}`, h = `(${s})²`, st = `${b}n`, zwei = beideStuecke(q), bb = String(b * b), t = quadratAls(q), n = 10
+  const f = (texte: [string, string, string, string], hell?: number[]) => quadratBild(q, texte, hell ? { hell } : {})
+  return {
+    bildText: 'Ein Quadrat, das auf beiden Seiten gewachsen ist',
+    schritte: [
+      { text: `Ein Quadrat mit der Seite n wird auf beiden Seiten um ${b} grösser. Die neue Seite ist ${s}.`, bild: f(['n²', '', '', '']) },
+      { text: `Das alte Quadrat ist n² gross, das kleine Quadrat ${b} ⋅ ${b} = ${bb}. Zwei Stücke fehlen noch.`, bild: f(['n²', '', '', bb], [0, 3]) },
+      { text: `Das helle Stück ist ${b} lang und n breit.`, bild: f(['n²', '?', '', bb], [1]), frage: { vor: 'Dieses Stück ist ', nach: ' gross.', art: 'term', richtig: st, tipp: 'Eine Fläche ist Länge ⋅ Breite. Schreibe zuerst die Zahl, dann den Buchstaben.', danach: `Ja, das Stück ist ${st} gross.` }, geloest: { bild: f(['n²', st, '', bb], [1]) } },
+      { text: 'Dieses Stück kommt zweimal vor.', bild: f(['n²', st, st, bb], [1, 2]), frage: { vor: 'Beide Stücke zusammen sind ', nach: ' gross.', art: 'term', richtig: zwei, tipp: `Ein Stück ist ${st} gross. Zähle beide zusammen.`, danach: `Genau, ${st} und ${st} sind zusammen ${zwei}.` } },
+      { text: 'Das ganze Quadrat besteht aus allen vier Teilen.', bild: f(['n²', st, st, bb]), tafel: [`${h} = ${langesQuadrat(q)}`, `${h} = ${t}`] },
+      { text: `Mach die Probe mit n = ${n}. Ohne die beiden Stücke wäre es zu wenig.`, bild: wertBild(q, n), tafel: [`${n + b} ⋅ ${n + b} = ${(n + b) ** 2}`, `${n * n} + ${2 * b * n} + ${bb} = ${(n + b) ** 2}`, `Nur ${n * n} + ${bb} = ${n * n + b * b}`] },
+    ],
+    merke: merksatzQuadrat(b),
+    plakat: {
+      bilder: [{ bild: vollesQuadrat(q, { term: `${h} = ${t}` }) }],
+      schritte: [
+        { text: 'Schreibe die Klammer zweimal auf.', rechnung: `(${s})(${s})` },
+        { text: 'Berechne die beiden Quadrate.', rechnung: `n² und ${bb}` },
+        { text: 'Berechne die beiden gleichen Stücke.', rechnung: `${st} und ${st}` },
+        { text: 'Zähle alle vier Teile zusammen.', rechnung: t },
+      ],
+      fehler: [
+        { nein: `${h} = n²+${bb} schreiben.`, ja: `Zwei Stücke mit ${st} gehören auch dazu.` },
+        { nein: `${h} = n²+${st}+${bb} schreiben.`, ja: `Das Stück ${st} kommt zweimal vor: ${zwei}.` },
+      ],
+    },
+  }
+}
 /** Klammer mal Klammer: ein Garten aus vier Feldern */
 function vierFelderGarten({ p, q }: Zwei): Theorie {
   const z: Zwei = { L: 'n', p, q }, k = malText('n', p, q), lang = langeSumme('n', p, q), t = flaechenTerm('n', p, q), [a, b, l] = [`${p}n`, `${q}n`, String(p * q)]
@@ -1463,6 +1494,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-11-klammern-formeln': {
     'schritt-1': { titel: 'Welche Zahl steckt in beiden Teilen?', erarbeiten: 2, bauen: (s) => gemeinsameBreite(s.klammer!.faktor!) },
     'schritt-2': { titel: 'Aus welchen Feldern besteht das Rechteck?', erarbeiten: 2, bauen: (s) => vierFelderGarten(s.felder!.garten!) },
+    'schritt-3': { titel: 'Aus welchen Teilen besteht das Quadrat?', erarbeiten: 2, bauen: (s) => klammerImQuadrat(s.felder!.garten!.p) },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },

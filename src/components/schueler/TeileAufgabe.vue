@@ -248,7 +248,7 @@ void feldWahl
           <template v-else>
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
             <input
-              :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung' }" type="text"
+              :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz }" type="text"
               :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'rechnung' ? 40 : 14"
               :value="eingabe" :disabled="gesperrt" @input="eintippen"
             />
@@ -299,6 +299,8 @@ void feldWahl
 .teil__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
 .teil__feld { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
 .teil__feld--term { width: 170px; }
+/* Platz für Terme wie 4n²+36n+81 */
+.teil__feld--lang { width: 214px; }
 .teil__feld:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -340,6 +342,7 @@ void feldWahl
   .teil__eingabe, .teil__tipp, .teil__antwort, .teil__beet, .teil__graph, .teil__streifen, .teil__quadrate, .teil__tabelle, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
+  .teil__feld--lang { width: 178px; }
   .teil__option { font-size: 17px; min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .teil--aktiv, .teil__tipp { animation: none; } }
