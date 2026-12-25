@@ -115,7 +115,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: ['mehr-buchstaben-zusammen', 'mehr-buchstaben-klammer', 'mehr-buchstaben-einsetzen', 'mehr-buchstaben-situation'] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag'] },
-  { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen'] },
+  { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen', 'potenz-kuerzen', 'potenz-teilen', 'potenz-ergaenzen'] },
   { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen'] },
 ]
 
@@ -322,6 +322,7 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-7-5-hochzahl', eltern: 'tv-7-5', name: 'Potenzen als Kette schreiben und Zahlen einsetzen', passt: (v) => v === 'potenz-ausschreiben' },
   { id: 'tv-7-5-mal', eltern: 'tv-7-5', name: 'Potenzen mit demselben Buchstaben malnehmen', passt: (v) => v === 'potenz-mal' || v === 'potenz-pruefen' },
   { id: 'tv-7-5-hoch', eltern: 'tv-7-5', name: 'Eine Potenz in der Klammer mit einer Hochzahl zusammenfassen', passt: (v) => v === 'potenz-potenz' },
+  { id: 'tv-7-5-teilen', eltern: 'tv-7-5', name: 'Potenzen mit demselben Buchstaben teilen', passt: (v) => v === 'potenz-kuerzen' || v === 'potenz-teilen' || v === 'potenz-ergaenzen' },
   { id: 'tv-6-2-klammern', eltern: 'tv-6-2', name: 'Klammer mal Klammer mit vier Feldern ausmultiplizieren', passt: (v) => !!v?.startsWith('klammern-') },
   { id: 'tv-6-2-quadrat', eltern: 'tv-6-2', name: 'Eine Klammer im Quadrat mit Flächen erklären und ausmultiplizieren', passt: (v, s) => v === 'binom-flaeche' || (v === 'binom-ausmult' && s === 1) || (v === 'binom-pruefen' && s !== 2) },
   { id: 'tv-6-2-formeln', eltern: 'tv-6-2', name: 'Die drei Formeln erkennen und damit geschickt rechnen', passt: (v, s) => v === 'binom-rechnen' || (v === 'binom-ausmult' && s !== 1) || (v === 'binom-pruefen' && s === 2) },

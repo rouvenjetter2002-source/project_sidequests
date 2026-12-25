@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { dunklesBild } from '../../api/dunkelBild'
 import type { HeftBild, HeftStreifen } from '../../api/erklaerungHeft'
 import BruchText from './BruchText.vue'
+import KuerzFeld from './KuerzFeld.vue'
 import VierFeld from './VierFeld.vue'
 import WinkelBild from './WinkelBild.vue'
 import HoelzchenFolge from './HoelzchenFolge.vue'
@@ -78,6 +79,7 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 <template>
   <div class="hb">
     <WinkelBild v-if="bild.winkel" :figur="bild.winkel" :fertig="fertig" class="hb-winkel" />
+    <KuerzFeld v-if="bild.bruch" :bild="fertig ? { ...bild.bruch, ...bild.bruch.dann } : bild.bruch" />
     <VierFeld v-if="bild.felder" class="hb-felder" :bild="bild.felder" :dann="bild.felder.dann" :fertig="fertig" />
     <img v-if="svgBild" class="hb-svg" :src="svgBild" :alt="bild.alt ?? ''" />
 
