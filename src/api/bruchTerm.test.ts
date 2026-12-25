@@ -23,6 +23,8 @@ function summe(t: string, L: string, n: number): number {
   return m[2] === '+' ? a + b : a - b
 }
 
+/** Die zwei Brüche aus einer Geschichte, der Reihe nach */
+const teileDerGeschichte = (frage: string) => { const l = [...frage.matchAll(/([a-z])\/(\d+) /g)]; expect(l, frage).toHaveLength(2); return ['', l[0][1], l[0][2], l[1][1], l[1][2]] }
 describe('Lernziel 7.4: Aufbau', () => {
   for (const [name, f] of pools) {
     it(`${name}: je Schwierigkeit mindestens 12 Aufgaben, Auswahl mit 4 Antworten, keine Bilder`, () => {
@@ -68,10 +70,10 @@ describe('Lernziel 7.4: Lösungen nachrechnen', () => {
         const t = a.frage.match(/zusammen: (.+?)\. Schreibe/)![1]
         for (const n of PROBEN) expect(summe(t, L, n), a.id).toBeCloseTo(wert(r, L, n), 9)
       } else if (a.schwierigkeit === 2) {
-        const m = a.frage.match(/(\S+)\/(\d+) \S+ und \S+ (\S+)\/(\d+) /)!
+        const m = teileDerGeschichte(a.frage)
         for (const n of PROBEN) expect(wert(`${m[1]}/${m[2]}`, L, n) + wert(`${m[3]}/${m[4]}`, L, n), a.id).toBeCloseTo(wert(r, L, n), 9)
       } else {
-        const m = a.frage.match(/(\S+)\/(\d+) \S+ weg und danach (\S+)\/(\d+) /)!
+        const m = teileDerGeschichte(a.frage)
         for (const n of PROBEN) expect(n - wert(`${m[1]}/${m[2]}`, L, n) - wert(`${m[3]}/${m[4]}`, L, n), a.id).toBeCloseTo(wert(r, L, n), 9)
       }
     }

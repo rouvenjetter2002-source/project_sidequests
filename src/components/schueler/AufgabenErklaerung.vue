@@ -25,6 +25,8 @@ import BruchErkBild from './BruchErkBild.vue'
 import KopfErkBild from './KopfErkBild.vue'
 import HeftErkBild from './HeftErkBild.vue'
 import BruchFeldEingabe from './BruchFeldEingabe.vue'
+import BruchEingabe from './BruchEingabe.vue'
+import { istBruchTerm } from '../../api/bruchTerm'
 import BruchText from './BruchText.vue'
 import GrundSpiel from './GrundSpiel.vue'
 import GrundSpiel2 from './GrundSpiel2.vue'
@@ -191,7 +193,7 @@ watch(nr, stifteStarten)
 /* Term: wächst Stück für Stück (zuerst «2n», dann «+1») */
 const termTeile = computed(() => {
   const k = karte.value
-  if (!k || k.art !== 'term') return [] as string[]
+  if (!k || k.art !== 'term' || istBruchTerm(k.richtig)) return [] as string[]
   const m = k.richtig.match(/^([^+−]+)(.*)$/)
   return m && m[2] ? [m[1], m[2]] : [k.richtig]
 })
@@ -357,6 +359,11 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <BruchFeldEingabe :key="`f${nr}`" :feld="karte.bruchFeld" :wert="jetzt.eingabe" :gesperrt="fertigeKarte" :falsch="wackeln && jetzt.fehler > 0 && !fertigeKarte" @aendern="(w) => { jetzt.eingabe = w; wackeln = false }" @pruefen="bruchBereit && pruefen()" />
         <button v-if="!fertigeKarte" type="button" class="st-knopf" :disabled="!bruchBereit" @click="pruefen">Prüfen</button>
       </div>
+      <div v-else-if="karte.art === 'term' && istBruchTerm(karte.richtig)" class="ae__frage">
+        <span class="ae__name">{{ karte.label }}</span>
+        <BruchEingabe :key="`t${nr}`" v-model="jetzt.eingabe" :buchstabe-im-nenner="/[a-z]/.test(karte.richtig.split('/')[1])" :gesperrt="jetzt.ausgang !== 'offen'" :falsch="wackeln && jetzt.fehler > 0 && jetzt.ausgang === 'offen'" @enter="pruefen" />
+        <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="jetzt.eingabe.trim() === ''" @click="pruefen">Prüfen</button>
+      </div>
       <div v-else class="ae__frage" :class="{ 'ae__frage--zu': !tippenFertig }" :aria-hidden="!tippenFertig">
         <label class="ae__name" :for="`ae-eingabe-${nr}`">{{ karte.label }}</label>
         <VorzeichenKnopf v-if="karte.bild?.art === 'negativ'" v-model="jetzt.eingabe" :gesperrt="jetzt.ausgang !== 'offen'" />
@@ -369,7 +376,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
       </div>
 
-      <p v-if="karte.art === 'term' && /[²³⁴-⁹]/.test(karte.richtig) && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
+      <p v-if="karte.art === 'term' && !istBruchTerm(karte.richtig) && /[²³⁴-⁹]/.test(karte.richtig) && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
         <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp"><BruchText :text="jetzt.tipp" /></p>

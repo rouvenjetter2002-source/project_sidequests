@@ -9,7 +9,7 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen', 'm6-13-brueche']
 /** Abgenommen, aber noch nicht freigeschaltet: Die Lehrperson entscheidet, wann die Kinder sie sehen */
 const WARTET: string[] = []
 /* Spiele, bei denen das Kind Zahlen oder Terme eintippt */

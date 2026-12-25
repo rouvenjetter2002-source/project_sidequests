@@ -253,7 +253,7 @@ void feldWahl
           </div>
           <template v-else>
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
-            <BruchEingabe v-if="t.bruch" :key="nr" v-model="eingabe" :falsch="wackeln" :gesperrt="gesperrt" @update:model-value="tipp = ''" />
+            <BruchEingabe v-if="t.bruch" :buchstabe-im-nenner="/\/\(?\d*[a-z]/.test(t.richtig)" :key="nr" v-model="eingabe" :falsch="wackeln" :gesperrt="gesperrt" @update:model-value="tipp = ''" />
             <input
               v-else :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz }" type="text"
               :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'rechnung' ? 40 : 14"

@@ -3,6 +3,7 @@
    Brüche stehen in den Texten mit Schrägstrich, zum Beispiel «n/2». Die Antworten werden mit Zähler und Nenner eingegeben (Text «5n/6»). */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
+import { bruchTermStatus } from './bruchTerm'
 import { waehle5 } from './klammer'
 
 const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
@@ -32,7 +33,7 @@ const H_EINSETZEN = ['Was bedeutet der Bruchstrich?', 'Rechne zuerst den ganzen 
 const H_ZWEI = ['Ersetze den Buchstaben überall durch die Zahl.', 'Rechne zuerst jeden Bruch einzeln aus. Zähle dann die Ergebnisse zusammen.', 'Rechne zuerst den ersten Bruch aus.']
 const H_ZAEHLER = ['Wie weit geht der Bruchstrich?', 'Rechne zuerst den ganzen Zähler aus. Teile erst am Schluss durch den Nenner.', 'Beginne mit dem Teil, in dem der Buchstabe steht.']
 const H_SAGT = ['Darf man die Nenner einfach zusammenzählen?', 'Setze für den Buchstaben eine Zahl ein und vergleiche beide Seiten. Oder mache die Nenner gleich.', 'Rechne zuerst nur den ersten Bruch mit deiner Zahl aus.']
-const H_ALLTAG = ['Wie viel von n bekommt jede Person? Wie fasst man das zusammen?', 'Schreibe zuerst auf, was jede Person bekommt, und fasse die Brüche zusammen.', 'Mache die Nenner gleich.']
+const H_ALLTAG = ['Welche Teile kommen in der Geschichte vor? Was ist gefragt?', 'Schreibe zuerst auf, wie gross jeder Teil ist. Mach danach die Brüche gleichnamig.', 'Suche einen Nenner, der für beide Brüche passt.']
 
 interface Wahl { text: string; feedback: string }
 function auswahl(p: { id: string; vorlage: string; s: S; themaId: string; stufe: Stufe; frage: string; antworten: Wahl[]; richtig: string; dreh: number; hinweise: string[]; v: number }): Aufgabe | null {
@@ -49,7 +50,7 @@ function bruchAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; s
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 14, etikett: 'Bruch:', weg: p.weg,
       rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
       fehler: [],
-      term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig && !f.term.includes('NaN')), tipp: p.tipp },
+      term: { richtig: p.richtig, fehler: p.fehler.filter((f) => !f.term.includes('NaN') && bruchTermStatus(f.term, p.richtig) === 'falsch'), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
   }
@@ -63,6 +64,9 @@ const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufga
 const BR = 'Schreibe das Ergebnis als Bruch mit Zähler und Nenner, so weit wie möglich gekürzt.'
 
 const NENNER: [number, number][] = [[2, 4], [2, 3], [3, 6], [2, 6], [3, 4], [4, 6], [4, 2], [6, 2], [6, 3], [4, 3], [6, 4], [3, 2]]
+
+/** Keine Brüche wie 2x/2 oder 2n/4: Sie wären schon vor dem Zusammenfassen kürzbar */
+const glatt = (d: [number, number], c: [number, number]) => ggt(c[0], d[0]) === 1 && ggt(c[1], d[1]) === 1
 
 /* ═══════ Vorlage 1: «Gleichnamig machen» ═══════ */
 export function bruchTermGleichnamigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -81,7 +85,7 @@ export function bruchTermGleichnamigAufgaben(themaId: string, stufe: Stufe): Auf
     if (o) { e.push(o); n1++ }
   }
   const l2: { d: [number, number]; c: [number, number]; L: string }[] = []
-  for (const d of NENNER) for (const c of [[1, 1], [2, 1], [1, 2]] as [number, number][]) for (const L of BUCH) { const k = kgv(d[0], d[1]); if (((k / d[0]) * c[0] + (k / d[1]) * c[1]) % k !== 0) l2.push({ d, c, L }) }
+  for (const d of NENNER) for (const c of [[1, 1], [2, 1], [1, 2]] as [number, number][]) for (const L of BUCH) { const k = kgv(d[0], d[1]); if (glatt(d, c) && ((k / d[0]) * c[0] + (k / d[1]) * c[1]) % k !== 0) l2.push({ d, c, L }) }
   waehle5(l2, 14).forEach(({ d: [d1, d2], c: [c1, c2], L }, i) => {
     const k = kgv(d1, d2)
     const z = (k / d1) * c1 + (k / d2) * c2
@@ -95,7 +99,7 @@ export function bruchTermGleichnamigAufgaben(themaId: string, stufe: Stufe): Auf
   for (const d of [[2, 3], [3, 2], [3, 4], [4, 3], [4, 6], [6, 4], [2, 6], [3, 6]] as [number, number][]) for (const c of [[1, 1], [2, 1], [1, 2], [3, 1]] as [number, number][]) for (const L of BUCH) for (const minus of [false, true]) {
     const k = kgv(d[0], d[1])
     const z = (k / d[0]) * c[0] + (minus ? -1 : 1) * (k / d[1]) * c[1]
-    if (z > 0 && z % k !== 0) l3.push({ d, c, L, minus })
+    if (glatt(d, c) && z > 0 && z % k !== 0) l3.push({ d, c, L, minus })
   }
   waehle5(l3, 15).forEach(({ d: [d1, d2], c: [c1, c2], L, minus }, i) => {
     const k = kgv(d1, d2)
@@ -214,11 +218,12 @@ export function bruchTermEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufga
 }
 
 /* ═══════ Vorlage 4: «Alltag» ═══════ */
-const DINGE: { frage: (L: string) => string; einheit: string }[] = [
-  { frage: (L) => `Von einer Flasche mit ${L} Litern Saft`, einheit: 'Liter' },
-  { frage: (L) => `Von einem Teig mit ${L} Kilogramm`, einheit: 'Kilogramm' },
-  { frage: (L) => `Von einem Weg von ${L} Kilometern`, einheit: 'Kilometer' },
-  { frage: (L) => `Von einer Schnur mit ${L} Metern`, einheit: 'Meter' },
+/** Jede Geschichte nennt das Ganze und zwei Teile. term, summe, rest: die Fragen für leicht, mittel und schwer */
+const DINGE: { geschichte: (L: string, x: string, y: string, A: string, B: string) => string; term: (A: string) => string; summe: (A: string) => string; rest: string }[] = [
+  { geschichte: (L, x, y, A, B) => `In einer Flasche sind ${L} Liter Saft. ${A} trinkt ${x} Liter und ${B} trinkt ${y} Liter.`, term: () => 'wie viele Liter beide zusammen trinken', summe: () => 'Wie viele Liter trinken beide zusammen?', rest: 'Wie viele Liter bleiben übrig?' },
+  { geschichte: (L, x, y, A, B) => `Ein Teig wiegt ${L} Kilogramm. ${A} nimmt ${x} Kilogramm und ${B} nimmt ${y} Kilogramm.`, term: () => 'wie viele Kilogramm beide zusammen nehmen', summe: () => 'Wie viele Kilogramm nehmen beide zusammen?', rest: 'Wie viele Kilogramm bleiben übrig?' },
+  { geschichte: (L, x, y, A) => `Ein Weg ist ${L} Kilometer lang. Am Morgen geht ${A} ${x} Kilometer, am Nachmittag ${y} Kilometer.`, term: (A) => `wie weit ${A} gegangen ist`, summe: (A) => `Wie weit ist ${A} gegangen?`, rest: 'Wie viele Kilometer bleiben übrig?' },
+  { geschichte: (L, x, y, A, B) => `Eine Schnur ist ${L} Meter lang. ${A} schneidet ${x} Meter ab und ${B} schneidet ${y} Meter ab.`, term: () => 'wie viele Meter beide zusammen abschneiden', summe: () => 'Wie viele Meter schneiden beide zusammen ab?', rest: 'Wie viele Meter bleiben übrig?' },
 ]
 export function bruchTermAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
@@ -232,7 +237,7 @@ export function bruchTermAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const D = DINGE[w]
     const t = (a: number, b: number) => `${L}/${a} + ${L}/${b}`
     const o = auswahl({
-      id: `bruch-term-alltag-1-${n1}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 1, themaId, stufe, frage: `${D.frage(L)} bekommt ${NAMEN[n1 % 4]} ${L}/${d1} ${D.einheit} und ${NAMEN[(n1 + 1) % 4]} ${L}/${d2} ${D.einheit}. Welcher Term gibt an, wie viel beide zusammen bekommen?`, richtig: t(d1, d2), dreh: n1, hinweise: H_ALLTAG, v: v++,
+      id: `bruch-term-alltag-1-${n1}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 1, themaId, stufe, frage: `${D.geschichte(L, `${L}/${d1}`, `${L}/${d2}`, NAMEN[n1 % 4], NAMEN[(n1 + 1) % 4])} Welcher Term gibt an, ${D.term(NAMEN[n1 % 4])}?`, richtig: t(d1, d2), dreh: n1, hinweise: H_ALLTAG, v: v++,
       antworten: wahl([[t(d1, d2), 'Zusammen bedeutet Plus.'], [`${L}/${d1} − ${L}/${d2}`, 'Zusammen bedeutet Plus, nicht Minus.'], [`2${L}/${d1 + d2}`, 'Zähler und Nenner dürfen nicht einfach addiert werden.'], [`${L}/${d1 + d2}`, 'Die Nenner dürfen nicht einfach addiert werden.']]),
     })
     if (o) { e.push(o); n1++ }
@@ -244,7 +249,7 @@ export function bruchTermAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const k = kgv(d1, d2)
     const z = k / d1 + k / d2
     e.push(bruchAufgabe({
-      id: `bruch-term-alltag-2-${i}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 2, themaId, stufe, frage: `${D.frage(L)} bekommt ${NAMEN[i % 4]} ${L}/${d1} ${D.einheit} und ${NAMEN[(i + 1) % 4]} ${L}/${d2} ${D.einheit}. Wie viel bekommen beide zusammen? ${BR}`, richtig: frac(L, z, k),
+      id: `bruch-term-alltag-2-${i}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 2, themaId, stufe, frage: `${D.geschichte(L, `${L}/${d1}`, `${L}/${d2}`, NAMEN[i % 4], NAMEN[(i + 1) % 4])} ${D.summe(NAMEN[i % 4])} ${BR}`, richtig: frac(L, z, k),
       fehler: [{ term: `2${L}/${d1 + d2}`, text: 'Zähler und Nenner dürfen nicht einfach addiert werden. Mache zuerst die Nenner gleich.' }, { term: roh(L, z + 1, k), text: 'Die Zähler stimmen nicht. Erweitere jeden Zähler mit der Zahl, mit der du den Nenner erweiterst.' }, { term: `2${L}/${k}`, text: 'Die Zähler müssen auch erweitert werden.' }],
       weg: `Gemeinsamer Nenner ${k}: ${roh(L, k / d1, k)} + ${roh(L, k / d2, k)} = ${roh(L, z, k)}${frac(L, z, k) === roh(L, z, k) ? '' : `, gekürzt ${frac(L, z, k)}`}.`, tipp: `Der gemeinsame Nenner ist ${k}. Erweitere beide Brüche und addiere die Zähler.`, hinweise: H_ALLTAG, v: v++,
     }))
@@ -256,8 +261,8 @@ export function bruchTermAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const k = kgv(d1, d2)
     const z = k - k / d1 - k / d2
     e.push(bruchAufgabe({
-      id: `bruch-term-alltag-3-${i}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 3, themaId, stufe, frage: `${D.frage(L)} nimmt ${NAMEN[i % 4]} zuerst ${L}/${d1} ${D.einheit} weg und danach ${L}/${d2} ${D.einheit}. Wie viel bleibt übrig? ${BR}`, richtig: frac(L, z, k),
-      fehler: [{ term: frac(L, k / d1 + k / d2, k), text: 'Das ist das, was weggenommen wurde. Gefragt ist, was übrig bleibt.' }, { term: `${L}/${d1 + d2}`, text: 'Zähler und Nenner dürfen nicht einfach addiert werden.' }, { term: frac(L, z + 1, k), text: 'Rechne noch einmal: Vom Ganzen werden beide Teile abgezogen.' }],
+      id: `bruch-term-alltag-3-${i}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 3, themaId, stufe, frage: `${D.geschichte(L, `${L}/${d1}`, `${L}/${d2}`, NAMEN[i % 4], NAMEN[(i + 1) % 4])} ${D.rest} ${BR}`, richtig: frac(L, z, k),
+      fehler: [{ term: frac(L, k / d1 + k / d2, k), text: 'So viel ist schon weg. Gefragt ist, was übrig bleibt.' }, { term: `${L}/${d1 + d2}`, text: 'Zähler und Nenner dürfen nicht einfach addiert werden.' }, { term: frac(L, z + 1, k), text: 'Rechne noch einmal: Vom Ganzen werden beide Teile abgezogen.' }],
       weg: `Das Ganze ist ${L} = ${roh(L, k, k)}. Weg: ${roh(L, k / d1, k)} und ${roh(L, k / d2, k)}. Übrig: ${roh(L, z, k)}${frac(L, z, k) === roh(L, z, k) ? '' : `, gekürzt ${frac(L, z, k)}`}.`, tipp: `Das Ganze sind ${k} von ${k}. Ziehe beide Teile ab, nachdem die Nenner gleich sind.`, hinweise: H_ALLTAG, v: v++,
     }))
   })

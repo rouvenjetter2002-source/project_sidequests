@@ -21,6 +21,8 @@ import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import BandBildAnsicht from './BandBild.vue'
 import { MERKSATZ_EINSETZEN, type BandBild } from '../../api/lernenSek3L2'
+import { MERKSATZ_NENNER, type FrankenBild } from '../../api/lernenSek3L2Nenner'
+import { MERKSATZ_ZUSAMMEN, type PaarBild } from '../../api/lernenSek3L2Zusammen'
 import { MERKSATZ_KUERZEN } from '../../api/lernenSek3L2Kuerzen'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
 import { ketten, MERKSATZ_MAL } from '../../api/lernenSek3L1Mal'
@@ -53,7 +55,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild | PaarBild | FrankenBild; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -326,6 +328,40 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '(n+3)(n+2) = n²+6 schreiben.', ja: 'Es sind vier Felder. 3n und 2n gehören auch dazu.' },
       { nein: 'Die letzte Zahl als 3 + 2 = 5 rechnen.', ja: 'Das kleinste Feld ist 3 ⋅ 2 = 6 gross.' },
+    ],
+  },
+  'tv-7-4-zusammen': {
+    titel: 'Zusammenfassen',
+    satz: MERKSATZ_ZUSAMMEN,
+    chips: [],
+    bild: 'band',
+    band: { art: 'paar', laenge: 'n cm', baender: [{ c: 1, d: 2, text: 'n/2' }, { c: 1, d: 3, text: 'n/3' }], k: 6, zusammen: '5n/6' },
+    schritte: [
+      { text: 'Suche einen Nenner, der für beide Brüche passt: die erste gemeinsame Zahl der Reihen.', rechnung: '6 passt für 2 und 3' },
+      { text: 'Schreibe die Brüche mit diesem Nenner.', rechnung: 'n/2 = 3n/6 und n/3 = 2n/6' },
+      { text: 'Zähle die Zähler zusammen. Der Nenner bleibt.', rechnung: '3n/6 + 2n/6 = 5n/6' },
+      { text: 'Bei − ziehst du die Zähler ab. Kürze am Schluss, wenn es geht.', rechnung: '3n/6 − 2n/6 = n/6' },
+    ],
+    fehler: [
+      { nein: 'n/2 + n/3 = 2n/5 schreiben.', ja: 'Die Nenner werden nie zusammengezählt. Mach sie zuerst gleich: 5n/6.' },
+      { nein: 'Bei n/2 nur den Nenner ändern: n/6.', ja: 'Auch der Zähler ändert sich: n/2 = 3n/6.' },
+    ],
+  },
+  'tv-7-4-nenner': {
+    titel: 'Buchstabe im Nenner',
+    satz: MERKSATZ_NENNER,
+    chips: [],
+    bild: 'band',
+    band: { art: 'franken', geld: 12, kinder: 4, text: '12/n' },
+    schritte: [
+      { text: 'Setze die Zahl in den Nenner ein und teile.', rechnung: '12/n für n = 4: 3' },
+      { text: 'Der Nenner darf nie 0 werden. Suche diese verbotene Zahl.', rechnung: '12/(n−3): n = 3 ist verboten' },
+      { text: 'Beim Kürzen teilst du Zähler und Nenner durch dieselbe Zahl.', rechnung: '12/(4n) = 3/n' },
+      { text: 'Steht der Buchstabe in Zähler und Nenner, streichst du immer ein Paar.', rechnung: '8a/(12a²) = 2/(3a)' },
+    ],
+    fehler: [
+      { nein: '12/(4n) = 3n schreiben.', ja: 'Der Buchstabe steht im Nenner und bleibt dort: 3/n.' },
+      { nein: 'Bei 12/(n−3) ist die 0 verboten.', ja: 'Der Nenner muss 0 werden. Das passiert für n = 3.' },
     ],
   },
   'tv-7-4-kuerzen': {
@@ -887,7 +923,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
-        <div v-else-if="inhalt.band" class="lp__theorie" role="group" aria-label="Ein Band in gleich langen Stücken, einige davon sind gefärbt"><BandBildAnsicht :bild="inhalt.band" still /></div>
+        <div v-else-if="inhalt.band" class="lp__theorie" role="group" :aria-label="inhalt.band.art === 'band' ? 'Ein Band in gleich langen Stücken, einige davon sind gefärbt' : inhalt.band.art === 'paar' ? 'Zwei gleich lange Bänder in gleich grossen Stücken' : 'Franken, gleichmässig auf Kinder verteilt'"><BandBildAnsicht :bild="inhalt.band" still /></div>
         <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'bruch' ? 'Ein Bruch aus Karten, zwei Paare sind weg' : inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>

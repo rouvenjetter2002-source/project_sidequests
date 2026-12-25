@@ -13,6 +13,7 @@ import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzch
 import { erklaerungZeigt, ohneGleiche, rundenAufgaben } from './gleicheAufgabe'
 import { aufgabenPool } from './dummyAufgaben'
 import { termStimmt } from './termEingabe'
+import { bruchTermStatus, istBruchTerm } from './bruchTerm'
 import { lernzielVon } from './lernziele'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
 import { grundBauart, grundJetztDu, grundWeg, hatGrund1 } from './erklaerungGrund1'
@@ -341,6 +342,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'wahl' || karte.art === 'mehr' || karte.art === 'spiel' || karte.art === 'bruch') return eingabe === karte.richtig || !!karte.auch?.includes(eingabe)
   if (karte.art === 'term' && karte.richtig.includes('²') && termStimmt(eingabe, karte.richtig)) return true
+  if (karte.art === 'term' && istBruchTerm(karte.richtig)) return bruchTermStatus(eingabe, karte.richtig) === 'richtig'
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   /* Grosse Zahlen auch mit Apostroph: 6'000 */
   if (karte.art === 'zahl') return t.replace(/['’]/g, '').replace('−', '-') === karte.richtig.replace('−', '-') || !!karte.auch?.includes(t.replace(/['’]/g, ''))

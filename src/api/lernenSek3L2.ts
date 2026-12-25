@@ -1,4 +1,5 @@
-/* 3. Sek, Lektion 2 «Terme mit Brüchen». Schritt 1: Zahlen einsetzen (Schritt 2 «Kürzen» steht in lernenSek3L2Kuerzen.ts).
+/* 3. Sek, Lektion 2 «Terme mit Brüchen». Schritt 1: Zahlen einsetzen.
+   Schritt 2 «Kürzen» steht in lernenSek3L2Kuerzen.ts, Schritt 3 «Zusammenfassen» in lernenSek3L2Zusammen.ts, Schritt 4 «Buchstabe im Nenner» in lernenSek3L2Nenner.ts.
    Ein Band ist n Zentimeter lang und wird in gleich lange Stücke geschnitten: Zwei von drei Stücken sind 2n/3 lang. Alle Zahlen hängen vom Kind ab.
    Brüche stehen in den Texten mit Schrägstrich («2n/3»). TermText zeichnet daraus einen richtigen Bruchstrich. */
 import { hash, zufall } from './plaettchen'
@@ -6,6 +7,8 @@ import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds,
 import type { AufgabeTeil } from './types'
 import { fallen, NAMEN, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleKuerzen, STATIONEN_KUERZEN, ZIEL_KUERZEN, type KTerm } from './lernenSek3L2Kuerzen'
+import { kontrolleNenner, STATIONEN_NENNER, ZIEL_NENNER, type FrankenBild, type NTerm, type StrahlBild, type StreichBild, type VerbotTerm } from './lernenSek3L2Nenner'
+import { kontrolleZusammen, STATIONEN_ZUSAMMEN, ZIEL_ZUSAMMEN, type FlascheBild, type Luecke, type LueckenGlied, type PaarBild, type Summe } from './lernenSek3L2Zusammen'
 
 /* ---------- Bilder ---------- */
 /** Ein Band, in d gleich lange Stücke geschnitten. d = 1: noch ganz */
@@ -35,7 +38,7 @@ export interface SchritteBild { art: 'schritte'; titel: string; werte: string[];
 export interface TermeBild { art: 'terme'; zeilen: string[] }
 /** Ein Bruch und daneben derselbe Bruch, Zähler und Nenner durch k geteilt. «✗»: geht nicht auf */
 export interface KuerzBild { art: 'kuerzen'; von: string; k: number; zaehler: string; nenner: string; notiz?: string }
-export type BandBilder = BandBild | SchritteBild | TermeBild | KuerzBild
+export type BandBilder = BandBild | SchritteBild | TermeBild | KuerzBild | PaarBild | FlascheBild | FrankenBild | StrahlBild | StreichBild
 
 /* ---------- Terme: (a n + z) / d ---------- */
 export interface BruchTerm { a: number; z: number; d: number }
@@ -73,9 +76,25 @@ export type BruchAufgabe = Grund & (
   | { art: 'teiler'; t: KTerm }
   /** Den gekürzten Bruch schreiben */
   | { art: 'bruch'; t: KTerm }
+  /** Alle Bänder in gleich grosse Stücke schneiden und die gefärbten zusammenzählen */
+  | { art: 'schnitt'; s: Summe }
+  /** Das Ergebnis einer Summe aus Brüchen schreiben */
+  | { art: 'summe'; s: Summe }
+  /** Die erste gemeinsame Zahl der Reihen antippen und die Brüche neu schreiben */
+  | { art: 'reihen'; s: Summe }
+  /** Lücken in einer Rechnung mit mehreren Zeilen */
+  | { art: 'luecken'; b: string; zeilen: LueckenGlied[][]; luecken: Luecke[] }
+  /** Zahl der Kinder einstellen, die Franken verteilen sich, Tabelle ausfüllen */
+  | { art: 'franken'; geld: number; zahlen: number[]; b: string }
+  /** Auf dem Zahlenstrahl die Zahl antippen, bei der der Nenner 0 wird */
+  | { art: 'verboten'; t: VerbotTerm }
+  /** Zähler und Nenner in Karten zerlegen, gleiche Karten streichen, schreiben, was bleibt. k: schon zerlegt */
+  | { art: 'streichen'; t: NTerm; k?: number }
+  /** Einen Bruch mit Buchstabe im Nenner kürzen */
+  | { art: 'nenner'; t: NTerm }
   | { art: 'satz'; muster: string }
 )
-export interface BruchStation { rede: string; bildText: string; aufgaben: BruchAufgabe[]; lob: string; /** Für die Theorie */ band?: { a: number; d: number; n: number; summe?: { z: number; d: number; n: number } }; kuerzen?: { a: number; d: number; /** (2n+2q)/4 = (n+q)/2 */ summe?: number } }
+export interface BruchStation { rede: string; bildText: string; aufgaben: BruchAufgabe[]; lob: string; /** Für die Theorie */ band?: { a: number; d: number; n: number; summe?: { z: number; d: number; n: number } }; kuerzen?: { a: number; d: number; /** (2n+2q)/4 = (n+q)/2 */ summe?: number }; /** n/d + n/e, fremd: zwei Nenner, von denen keiner in den anderen passt */ zusammen?: { d: number; e: number; fremd?: [number, number] }; /** Franken und verbotene Zahl */ franken?: { geld: number; wenig: number; viel: number; weg: number; k: number } }
 
 /** So weit geht der Regler für n */
 export const REGLER = 24
@@ -242,13 +261,15 @@ export function bruecheNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): 
   return [
     { id: 'schritt-1', lernziel: ZIEL_EINSETZEN, titel: 'Zahlen einsetzen', stationen: stationen(STATIONEN_1, ZIEL_EINSETZEN), zusammenfassung: ['Der Bruchstrich bedeutet geteilt.', 'Zuerst rechnest du den ganzen Zähler aus, dann teilst du durch den Nenner.'] },
     { id: 'schritt-2', lernziel: ZIEL_KUERZEN, titel: 'Kürzen', stationen: stationen(STATIONEN_KUERZEN, ZIEL_KUERZEN), zusammenfassung: ['Beim Kürzen teilst du Zähler und Nenner durch dieselbe Zahl.', 'Steht im Zähler eine Summe, teilst du jeden Teil davon.'] },
+    { id: 'schritt-3', lernziel: ZIEL_ZUSAMMEN, titel: 'Zusammenfassen', stationen: stationen(STATIONEN_ZUSAMMEN, ZIEL_ZUSAMMEN), zusammenfassung: ['Zuerst machst du die Nenner gleich.', 'Dann zählst du nur die Zähler zusammen. Der Nenner bleibt.'] },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: ZIEL_NENNER, titel: 'Buchstabe im Nenner', stationen: stationen(STATIONEN_NENNER, ZIEL_NENNER), zusammenfassung: ['Der Nenner darf nie 0 werden.', 'Beim Kürzen bleibt der Buchstabe im Nenner stehen, ausser er ist auch im Zähler ein Faktor.'] }]),
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleBrueche(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleEinsetzen(niveau, wurzel, samen, platz ?? 0), ...kontrolleKuerzen(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleEinsetzen(niveau, wurzel, samen, platz ?? 0), ...kontrolleKuerzen(niveau, wurzel, samen, platz ?? 0), ...kontrolleZusammen(niveau, wurzel, samen, platz ?? 0), ...(niveau === 'leicht' ? [] : kontrolleNenner(niveau, wurzel, samen, platz ?? 0))]
 }
 function kontrolleEinsetzen(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS3L2|${samen}`)), nr = hash(`${wurzel}#kontrolleS3L2#${samen}`) + platz, NAME = NAMEN[nr % NAMEN.length]

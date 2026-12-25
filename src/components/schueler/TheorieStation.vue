@@ -83,7 +83,7 @@ defineExpose({ richtigEinsetzen })
       <p class="st-satz"><TermText :text="jetzt.frage.vor" /><input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art === 'term', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'term' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
       <div v-if="offen" class="st-knoepfe"><button type="button" class="st-knopf" :disabled="!eingabe.trim()" @click="pruefen">Prüfen</button></div>
       <p v-if="offen && tipp" class="st-meldung st-meldung--tipp"><TermText :text="tipp" /></p>
-      <p v-if="geloest" class="st-meldung st-meldung--lob">{{ gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach }}</p>
+      <p v-if="geloest" class="st-meldung st-meldung--lob"><TermText :text="gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach" /></p>
     </section>
     </template>
     <div class="st-knoepfe ts__fuss">

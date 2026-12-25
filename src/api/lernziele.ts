@@ -114,7 +114,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-7-7', stufe: 7, name: 'Mit einem Term erklären, warum ein Zahlentrick klappt', vorlagen: ['trick-terme', 'trick-bauen', 'trick-lesen', ...FRUEHER.trick] },
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: ['mehr-buchstaben-zusammen', 'mehr-buchstaben-klammer', 'mehr-buchstaben-einsetzen', 'mehr-buchstaben-situation'] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
-  { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag'] },
+  { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag', 'bruch-nenner-einsetzen', 'bruch-nenner-kuerzen', 'bruch-nenner-verboten'] },
   { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen', 'potenz-kuerzen', 'potenz-teilen', 'potenz-ergaenzen'] },
   { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen'] },
 ]
@@ -329,6 +329,8 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-7-4-nenner', eltern: 'tv-7-4', name: 'Mit einem Buchstaben im Nenner rechnen', passt: (v) => !!v?.startsWith('bruch-nenner-') },
+  { id: 'tv-7-4-zusammen', eltern: 'tv-7-4', name: 'Terme mit Brüchen zusammenfassen', passt: (v) => v === 'bruch-term-gleichnamig' || v === 'bruch-term-alltag' },
   { id: 'tv-7-4-kuerzen', eltern: 'tv-7-4', name: 'Terme mit Brüchen kürzen', passt: (v) => v === 'bruch-term-kuerzen' },
   { id: 'tv-7-4-einsetzen', eltern: 'tv-7-4', name: 'Zahlen in Terme mit Brüchen einsetzen', passt: (v) => v === 'bruch-term-einsetzen' },
   { id: 'tv-7-5-hochzahl', eltern: 'tv-7-5', name: 'Potenzen als Kette schreiben und Zahlen einsetzen', passt: (v) => v === 'potenz-ausschreiben' },
