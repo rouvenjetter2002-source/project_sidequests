@@ -43,3 +43,11 @@ export function bruchTermStatus(eingabe: string, richtig: string): 'richtig' | '
   }
   return istGekuerzt(e.z, e.n, L) ? 'richtig' : 'ungekuerzt'
 }
+
+/** Steht derselbe Bruch da? Nenner genau gleich, Zähler gleich viel wert (n+2 und 2+n sind dasselbe) */
+export function gleicherBruch(a: string, b: string): boolean {
+  const x = teile(a), y = teile(b)
+  if (!x || !y || x.n !== y.n) return false
+  const L = [...new Set([...formelBuchstaben(x.z), ...formelBuchstaben(y.z)])]
+  return L.length <= 1 && formelBuchstaben(x.z).length === formelBuchstaben(y.z).length && PROBEN.every((v) => { const w = formelWert(x.z, { [L[0] ?? 'n']: v }); return w !== null && w === formelWert(y.z, { [L[0] ?? 'n']: v }) })
+}

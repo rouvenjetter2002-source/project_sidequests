@@ -85,11 +85,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch', 'tv-7-5-teilen'],
     schwer: ['tv-7-5-hochzahl', 'tv-7-5-mal', 'tv-7-5-hoch', 'tv-7-5-teilen'],
   }, '3. Sek'),
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlen die Schritte 2 bis 4 */
+  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Es fehlen die Schritte 3 und 4 */
   { ...lektion('m6-13-brueche', 'Terme mit Brüchen', 'Du rechnest mit Termen, in denen ein Bruchstrich steht, und lernst sie zu kürzen und zusammenzufassen.', {
-    leicht: ['tv-7-4-einsetzen'],
-    mittel: ['tv-7-4-einsetzen'],
-    schwer: ['tv-7-4-einsetzen'],
+    leicht: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen'],
+    mittel: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen'],
+    schwer: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen'],
   }, '3. Sek'), inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
@@ -112,7 +112,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-10-flaechen-volumen': [3, 4, 4],
   'm6-11-klammern-formeln': [3, 4, 4],
   'm6-12-potenzen': [3, 4, 4],
-  'm6-13-brueche': [1, 1, 1],
+  'm6-13-brueche': [2, 2, 2],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

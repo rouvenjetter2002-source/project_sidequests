@@ -1,10 +1,11 @@
-/* 3. Sek, Lektion 2 «Terme mit Brüchen». Schritt 1: Zahlen einsetzen.
+/* 3. Sek, Lektion 2 «Terme mit Brüchen». Schritt 1: Zahlen einsetzen (Schritt 2 «Kürzen» steht in lernenSek3L2Kuerzen.ts).
    Ein Band ist n Zentimeter lang und wird in gleich lange Stücke geschnitten: Zwei von drei Stücken sind 2n/3 lang. Alle Zahlen hängen vom Kind ab.
    Brüche stehen in den Texten mit Schrägstrich («2n/3»). TermText zeichnet daraus einen richtigen Bruchstrich. */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type StandSchritt, type Station } from './lernenL1'
 import type { AufgabeTeil } from './types'
 import { fallen, NAMEN, type Niveau, type Zufall } from './lernenSek2Basis'
+import { kontrolleKuerzen, STATIONEN_KUERZEN, ZIEL_KUERZEN, type KTerm } from './lernenSek3L2Kuerzen'
 
 /* ---------- Bilder ---------- */
 /** Ein Band, in d gleich lange Stücke geschnitten. d = 1: noch ganz */
@@ -17,18 +18,24 @@ export interface BandBild {
   laenge: string
   /** Hängt noch ein Band daran: Text darüber und sein Anteil am Ganzen (0 bis 1) */
   zusatz?: { text: string; anteil: number }
+  /** Immer so viele Stücke sind zu einem grossen Stück zusammengeklebt */
+  kleben?: number
   /** Steht in jedem gefärbten Stück */
   stueck?: string
   /** Steht unter den gefärbten Stücken */
   zusammen?: string
   /** Breite im Bild (0 bis 1), damit ein längeres Band auch länger aussieht */
   breite?: number
+  /** Das Band ist nur halb so lang wie sonst */
+  halb?: boolean
   titel?: string
 }
 /** Rechnen Schritt für Schritt: Zahl, Rechenschritt, Zahl … «?» ist noch gesucht */
 export interface SchritteBild { art: 'schritte'; titel: string; werte: string[]; rechnen: string[] }
 export interface TermeBild { art: 'terme'; zeilen: string[] }
-export type BandBilder = BandBild | SchritteBild | TermeBild
+/** Ein Bruch und daneben derselbe Bruch, Zähler und Nenner durch k geteilt. «✗»: geht nicht auf */
+export interface KuerzBild { art: 'kuerzen'; von: string; k: number; zaehler: string; nenner: string; notiz?: string }
+export type BandBilder = BandBild | SchritteBild | TermeBild | KuerzBild
 
 /* ---------- Terme: (a n + z) / d ---------- */
 export interface BruchTerm { a: number; z: number; d: number }
@@ -54,15 +61,21 @@ export type BruchAufgabe = Grund & (
   | { art: 'zahl'; vor: string; nach: string; richtig: number; fallen: Record<number, string> }
   /** Derselbe Term auf zwei Wegen: zuerst teilen oder zuerst malnehmen */
   | { art: 'wege'; t: BruchTerm; n: number }
-  | { art: 'wahl'; antworten: { text: string; tipp: string }[]; richtig: number }
+  | { art: 'wahl'; antworten: { text: string; tipp: string }[]; richtig: number; /** Zeilen einer Rechnung: Nummern statt Buchstaben */ nummern?: boolean }
   /** Karten auf zwei Felder verteilen */
   | { art: 'felder'; faecher: [string, string]; karten: FeldKarte[] }
   | { art: 'werte'; karten: RechenKarte[] }
   /** n so einstellen, dass der Term diesen Wert hat */
   | { art: 'stellen'; t: BruchTerm; ziel: number; n: number; start: number }
+  /** Stücke zusammenkleben, bis es nicht mehr weitergeht, und den gekürzten Bruch schreiben */
+  | { art: 'kleben'; t: KTerm }
+  /** Die grösste Zahl einstellen, durch die Zähler und Nenner teilbar sind */
+  | { art: 'teiler'; t: KTerm }
+  /** Den gekürzten Bruch schreiben */
+  | { art: 'bruch'; t: KTerm }
   | { art: 'satz'; muster: string }
 )
-export interface BruchStation { rede: string; bildText: string; aufgaben: BruchAufgabe[]; lob: string; /** Für die Theorie */ band?: { a: number; d: number; n: number; summe?: { z: number; d: number; n: number } } }
+export interface BruchStation { rede: string; bildText: string; aufgaben: BruchAufgabe[]; lob: string; /** Für die Theorie */ band?: { a: number; d: number; n: number; summe?: { z: number; d: number; n: number } }; kuerzen?: { a: number; d: number; /** (2n+2q)/4 = (n+q)/2 */ summe?: number } }
 
 /** So weit geht der Regler für n */
 export const REGLER = 24
@@ -104,8 +117,8 @@ export function stellTipp(t: BruchTerm, ziel: number, n: number): string | null 
 }
 
 /* ---------- Helfer ---------- */
-type Mehr = { rede?: string; danach?: string; text?: string; hinweise?: string[]; geloest?: BandBilder; tipp?: string }
-const terme = (...zeilen: string[]): TermeBild => ({ art: 'terme', zeilen })
+export type Mehr = { rede?: string; danach?: string; text?: string; hinweise?: string[]; geloest?: BandBilder; tipp?: string }
+export const terme = (...zeilen: string[]): TermeBild => ({ art: 'terme', zeilen })
 /** Zahlen für den Term: [a, d] */
 const PAARE: Record<Niveau, [number, number][]> = {
   leicht: [[2, 3], [3, 4], [2, 5], [3, 5]],
@@ -132,8 +145,8 @@ const einsetzen = (t: BruchTerm, n: number, mehr: Mehr = {}): BruchAufgabe => ({
   tipp: 'Rechne zuerst den ganzen Zähler aus. Teile dann durch den Nenner.', hinweise: ['Was steht im Zähler, wenn du die Zahl einsetzt?', 'Rechne zuerst den ganzen Zähler aus. Teile dann durch den Nenner.'], danach: rechenweg(t, n).join(', '),
   geloest: terme(bruchText(t), `n = ${n}`, ...rechenweg(t, n)), ...mehr,
 })
-const satz = (bild: BandBilder, text: string, muster: string, rede?: string): BruchAufgabe => ({ art: 'satz', rede, bild, text, tipp: '', hinweise: [], danach: '', muster })
-const mische = (r: Zufall, l: { text: string; tipp: string }[]): { antworten: { text: string; tipp: string }[]; richtig: number } => { const m = r.mischen(l); return { antworten: m, richtig: m.findIndex((x) => x.tipp === '') } }
+export const satz = (bild: BandBilder, text: string, muster: string, rede?: string): BruchAufgabe => ({ art: 'satz', rede, bild, text, tipp: '', hinweise: [], danach: '', muster })
+export const mische = (r: Zufall, l: { text: string; tipp: string }[]): { antworten: { text: string; tipp: string }[]; richtig: number } => { const m = r.mischen(l); return { antworten: m, richtig: m.findIndex((x) => x.tipp === '') } }
 
 /* ═══════ Station 1: Band schneiden (gleiches Band wie die Theorie) ═══════ */
 function bandSchneiden(r: Zufall, niveau: Niveau): BruchStation {
@@ -228,13 +241,14 @@ export function bruecheNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}): 
   const stationen = (plan: Plan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, bruch: s.bau(zufall(hash(`${kind}|s3l2-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: ZIEL_EINSETZEN, titel: 'Zahlen einsetzen', stationen: stationen(STATIONEN_1, ZIEL_EINSETZEN), zusammenfassung: ['Der Bruchstrich bedeutet geteilt.', 'Zuerst rechnest du den ganzen Zähler aus, dann teilst du durch den Nenner.'] },
+    { id: 'schritt-2', lernziel: ZIEL_KUERZEN, titel: 'Kürzen', stationen: stationen(STATIONEN_KUERZEN, ZIEL_KUERZEN), zusammenfassung: ['Beim Kürzen teilst du Zähler und Nenner durch dieselbe Zahl.', 'Steht im Zähler eine Summe, teilst du jeden Teil davon.'] },
   ]
 }
 
 /* ═══════ Lernkontrolle: leicht eine Aufgabe pro Schritt, mittel und schwer zwei ═══════ */
 export function kontrolleBrueche(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return kontrolleEinsetzen(niveau, wurzel, samen, platz ?? 0)
+  return [...kontrolleEinsetzen(niveau, wurzel, samen, platz ?? 0), ...kontrolleKuerzen(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleEinsetzen(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS3L2|${samen}`)), nr = hash(`${wurzel}#kontrolleS3L2#${samen}`) + platz, NAME = NAMEN[nr % NAMEN.length]

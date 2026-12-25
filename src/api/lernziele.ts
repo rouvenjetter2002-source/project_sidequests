@@ -327,6 +327,7 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-7-4-kuerzen', eltern: 'tv-7-4', name: 'Terme mit Brüchen kürzen', passt: (v) => v === 'bruch-term-kuerzen' },
   { id: 'tv-7-4-einsetzen', eltern: 'tv-7-4', name: 'Zahlen in Terme mit Brüchen einsetzen', passt: (v) => v === 'bruch-term-einsetzen' },
   { id: 'tv-7-5-hochzahl', eltern: 'tv-7-5', name: 'Potenzen als Kette schreiben und Zahlen einsetzen', passt: (v) => v === 'potenz-ausschreiben' },
   { id: 'tv-7-5-mal', eltern: 'tv-7-5', name: 'Potenzen mit demselben Buchstaben malnehmen', passt: (v) => v === 'potenz-mal' || v === 'potenz-pruefen' },
