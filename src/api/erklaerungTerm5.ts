@@ -7,6 +7,7 @@ import { ggt, heft, kgv, type HeftBild } from './erklaerungHeft'
 import { bruch, type BruchBild } from './lernenSek3L1Teilen'
 import { pot } from './lernenSek3L1'
 import { gestrichen, nennerRechnung, nWeg, strahlBild, streichBild, teilerVon, vText, type NTerm, type VerbotTerm } from './lernenSek3L2Nenner'
+import { RAUM7_WEGE } from './erklaerungRaum7'
 import { kgvKarte } from './erklaerungBruch2'
 import { B, L, abstand, ohneDoppelte, einsetzWeg, ende, fasseKarte, gruppenKarten, idZahlen, istFertig, klammerKarte, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, wertKarte, z, zusammenKarten, type Weg } from './erklaerungTermBasis'
 import { bausteine, buchstaben, fasseZusammen, hoch, schreibeTerm, wertVon, type Werte } from './termRechner'
@@ -773,6 +774,7 @@ export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
   'potenz-kuerzen': potenzTeilen, 'potenz-teilen': potenzTeilen, 'potenz-ergaenzen': potenzTeilen,
   'mehr-buchstaben-zusammen': zweiZusammen, 'mehr-buchstaben-klammer': zweiKlammer, 'mehr-buchstaben-einsetzen': zweiEinsetzen, 'mehr-buchstaben-situation': situation,
   'umstellen-produkt': mitZeichen(umstellen), 'umstellen-plusminus': mitZeichen(umstellen), 'umstellen-einsetzen': mitZeichen(umstellenEinsetzen), 'umstellen-pruefen': mitZeichen(umstellenPruefen), 'umstellen-alltag': mitZeichen(umstellen), 'umstellen-rueckwaerts': mitZeichen(umstellenRueckwaerts),
+  ...RAUM7_WEGE,
   'bruch-term-gleichnamig': gleichnamig, 'bruch-term-kuerzen': kuerzen, 'bruch-term-einsetzen': bruchEinsetzen, 'bruch-term-alltag': bruchAlltag,
   'bruch-nenner-einsetzen': nennerEinsetzen, 'bruch-nenner-kuerzen': nennerKuerzen, 'bruch-nenner-verboten': nennerVerboten,
 })

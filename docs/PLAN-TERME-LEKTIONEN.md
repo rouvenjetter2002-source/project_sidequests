@@ -32,5 +32,6 @@ Leicht hat je Lektion 3 Schritte (ohne Schritt 4), mittel und schwer 4.
 Stand: Lektion 1 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Potenzen teilen»). Die Lektion ist seit dem 25.12.2026 für die Kinder freigegeben.
 Lektion 2 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Buchstabe im Nenner»). Die Lektion ist seit dem 25.12.2026 für die Kinder freigegeben.
 Lektion 3 (`m6-14-formeln-umstellen`) ist gebaut, alle vier Schritte (leicht drei, ohne «In mehreren Schritten»). Am 26.12.2026 von der Lehrperson für die Kinder freigegeben.
+Lektion 4 (`m6-15-flaechen-koerper`) ist gebaut, alle vier Schritte «Flächen mit n²», «Kreis und Halbkreis», «Prisma und Zylinder» und «Alles doppelt so lang» (leicht drei, ohne den letzten), dazu 252 neue Übungsaufgaben zu Kreis, Prisma, Zylinder und längeren Seiten (Lernziele tv-6-4 und tv-7-5, nur in «Lernen» in Teilziele geteilt). Noch in Arbeit, bis die Lehrperson sie freigibt.
 
 Hinweis: Alle Titel in eigenen Worten (Copyright des Lehrmittels). Keine magischen Quadrate.

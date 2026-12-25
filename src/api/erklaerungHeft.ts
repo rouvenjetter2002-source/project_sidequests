@@ -5,6 +5,7 @@ import type { Aufgabe, AufgabeLegen } from './types'
 import type { WFigur } from './winkelFigur'
 import type { FelderBild } from './felder'
 import type { BruchBild } from './lernenSek3L1Teilen'
+import type { PlanBild } from './lernenSek3L4'
 import type { FrankenBild, StrahlBild, StreichBild } from './lernenSek3L2Nenner'
 import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
 import { gemischt, type BruchFeld } from './erklaerungBruch1'
@@ -47,6 +48,9 @@ export interface HeftBild {
   /** Buchstabe im Nenner: Franken verteilen, Zahlenstrahl, Karten streichen. nennerDann: So sieht es nach der Antwort aus */
   nenner?: FrankenBild | StrahlBild | StreichBild
   nennerDann?: FrankenBild | StrahlBild | StreichBild
+  /** Flächen und Körper. planDann: So sieht es nach der Antwort aus */
+  plan?: PlanBild
+  planDann?: PlanBild
   svg?: string
   alt?: string
   streifen?: HeftStreifen[]
@@ -87,7 +91,7 @@ export const aufgabenSvg = (a: Aufgabe): HeftBild => ({
   ...(a.zahl?.rechnung ? { zeilen: [zeile(`${a.zahl.rechnung.vor}?${a.zahl.rechnung.nach}`, `${a.zahl.rechnung.vor}${a.zahl.wert}${a.zahl.rechnung.nach}`)] } : {}),
 })
 export const bildName = (i: number) => 'ABCDEF'[i]
-const leer = (h: HeftBild) => !h.svg && !h.felder && !h.bruch && !h.nenner && !h.tabelle && !h.folge && !h.schachtel && !h.bilder && !h.streifen && !h.strahl && !h.menge && !h.gitter && !h.zeilen?.length
+const leer = (h: HeftBild) => !h.svg && !h.felder && !h.bruch && !h.nenner && !h.plan && !h.tabelle && !h.folge && !h.schachtel && !h.bilder && !h.streifen && !h.strahl && !h.menge && !h.gitter && !h.zeilen?.length
 
 /* ---------- Karten ---------- */
 export const zahl = (titel: string, auftrag: string, label: string, r: number, tipp: string, weg: string, h: HeftBild | null = null, x: Partial<ErkKarte> = {}): ErkKarte =>

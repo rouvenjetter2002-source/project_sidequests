@@ -29,6 +29,7 @@ export const DAUER: Record<Id, Record<Niveau, LektionDauer>> = {
   'm6-12-potenzen': { leicht: d([15, 15, 15], 5, 15), mittel: d([20, 15, 15, 15], 15, 20), schwer: d([20, 20, 15, 20], 15, 20) },
   'm6-13-brueche': { leicht: d([15, 15, 15], 5, 15), mittel: d([15, 15, 15, 20], 10, 20), schwer: d([20, 20, 20, 25], 15, 20) },
   'm6-14-formeln-umstellen': { leicht: d([15, 15, 15], 5, 15), mittel: d([20, 20, 20, 15], 15, 20), schwer: d([20, 20, 20, 20], 15, 20) },
+  'm6-15-flaechen-koerper': { leicht: d([15, 20, 15], 5, 15), mittel: d([20, 20, 20, 15], 15, 20), schwer: d([20, 20, 20, 15], 15, 20) },
 }
 
 const runden = (m: number) => Math.max(5, Math.round(m / 5) * 5)

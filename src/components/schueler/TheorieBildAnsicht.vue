@@ -17,6 +17,7 @@ import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
 import BandBild from './BandBild.vue'
 import FormelBalken from './FormelBalken.vue'
+import RaumFeld from './RaumFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import FormelFeld from './FormelFeld.vue'
 import VierFeld from './VierFeld.vue'
@@ -118,6 +119,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
   <VierFeld v-else-if="b.art === 'felder'" :bild="b" :still="still" />
   <FaktorFeld v-else-if="b.art === 'faktor'" :bild="b" :still="still" />
   <BandBild v-else-if="b.art === 'band' || b.art === 'paar' || b.art === 'franken'" :bild="b" :still="still" />
+  <RaumFeld v-else-if="b.art === 'plan' || b.art === 'planzeilen'" :bild="b" :still="still" />
   <FormelBalken v-else-if="b.art === 'balken' || b.art === 'wegkette' || b.art === 'zeilen'" :bild="b" :still="still" />
   <PotenzBild v-else-if="b.art === 'nachricht' || b.art === 'ketten' || b.art === 'kette' || b.art === 'bruch'" :bild="b" :still="still" />
 

@@ -26,7 +26,7 @@ import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
 import { probeSatz } from '../api/rueckTerm'
-import { bereinigeFormelFeld, formelStimmt } from '../api/formelUmstellen'
+import { bereinigeFormelFeld, FERTIG_TIPP, formelFertig, formelStimmt } from '../api/formelUmstellen'
 import { alsBruchText, bereinigeNennerFeld, bereinigeZaehlerFeld, bruchTermStatus } from '../api/bruchTerm'
 import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
@@ -938,8 +938,15 @@ function bruchTippen(e: Event, teil: 'z' | 'n') {
 
 /** Aufgaben zum Umstellen von Formeln (Lernziel 7.6) */
 function formel(): boolean {
-  return !!aufgabe.value?.vorlage?.startsWith('umstellen-')
+  return !!aufgabe.value?.vorlage?.startsWith('umstellen-') || raumTerm()
 }
+/** Terme zu Kreis, Körper und Vergrössern (Lernziele 6.4 und 7.5): mit π und Hochzahlen, fertig ausgerechnet */
+function raumTerm(): boolean {
+  return /^(kreis|raum|doppelt)-/.test(aufgabe.value?.vorlage ?? '')
+}
+const formelKnoepfe = computed(() => (!raumTerm() ? [':', '(', ')'] : aufgabe.value?.zahl?.term?.richtig.includes('π') ? ['π', ...(aufgabe.value.zahl.term.richtig.includes(':') ? [':'] : [])] : []))
+/** Term aus einer Formel: gleichwertig und, wo nötig, fertig ausgerechnet */
+const formelOk = (e: string, r: string) => formelStimmt(e, r) && (!raumTerm() || formelFertig(e, r))
 
 /** Aufgaben mit den zwei Buchstaben a und b (Lernziel 7.2) */
 function zweiBuchstaben(): boolean {
@@ -1129,7 +1136,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
   }
   if (zl.term) {
     const rechnung = istGrundrechnung.value
-    const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
+    const stimmt = rechnung ? rechnungStimmt : formel() ? formelOk : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
     if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen, zl.term.klammern, zl.term.produktteile) : stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
@@ -1140,7 +1147,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const t = normieren(eingabeZahl.value)
     const gelesen = leseTerm(eingabeZahl.value)
     const abweichung = gelesen ? zl.term.punkte?.find((p) => gelesen.a * p.n + gelesen.b !== p.wert) : undefined
-    versuchRueck.value = zl.term.fehler.find((f) => (rechnung ? normieren(f.term) === t : stimmt(eingabeZahl.value, f.term)))?.text
+    versuchRueck.value = (raumTerm() && formelStimmt(eingabeZahl.value, zl.term.richtig) ? FERTIG_TIPP : undefined) ?? zl.term.fehler.find((f) => (rechnung ? normieren(f.term) === t : stimmt(eingabeZahl.value, f.term)))?.text
       ?? (gelesen && abweichung ? `Dein Term ergibt für Figur ${abweichung.n} den Wert ${gelesen.a * abweichung.n + gelesen.b}. Die Figur hat ${abweichung.wert} Hölzchen.` : undefined)
       ?? (rechnung || formel() ? zl.term.tipp ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.' : `${zl.term.tipp ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'} ${probeSatz(eingabeZahl.value, zl.term.richtig)}`.trim())
     if (versuch.value === 0) {
@@ -1989,9 +1996,9 @@ const geschafftesLevel = computed(() => (aufstieg.value && ergebnis.value?.level
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? maxTermLaenge : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
-          <template v-if="aufgabe.zahl.term && formel()">
+          <template v-if="aufgabe.zahl.term && formel() && formelKnoepfe.length">
             <span class="umbruch" aria-hidden="true" />
-            <button v-for="h in [':', '(', ')']" :key="h" type="button" class="hoch2" :aria-label="`Zeichen ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeFormelZeichen($event, h)">{{ h }}</button>
+            <button v-for="h in formelKnoepfe" :key="h" type="button" class="hoch2" :aria-label="`Zeichen ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeFormelZeichen($event, h)">{{ h }}</button>
           </template>
           <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('mehr-buchstaben')">
             <span class="umbruch" aria-hidden="true" />

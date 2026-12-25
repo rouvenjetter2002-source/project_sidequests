@@ -24,6 +24,7 @@ const LEKTIONEN = [
   { id: 'm6-12-potenzen', name: 'Potenzen in Termen (3. Sek)' },
   { id: 'm6-13-brueche', name: 'Terme mit Brüchen (3. Sek)' },
   { id: 'm6-14-formeln-umstellen', name: 'Formeln umstellen (3. Sek)' },
+  { id: 'm6-15-flaechen-koerper', name: 'Flächen und Körper (3. Sek)' },
 ]
 const lektion = ref(LEKTIONEN[0].id)
 const NIVEAUS = [{ id: 'leicht', name: 'Leicht' }, { id: 'mittel', name: 'Mittel' }, { id: 'schwer', name: 'Schwer' }] as const

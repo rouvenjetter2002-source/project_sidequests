@@ -3,6 +3,7 @@
    1. Karten mit dem Weg, mit den Zahlen und Figuren genau dieser Aufgabe.
    2. Am Ende des Wegs steht die Frage der Aufgabe selbst (dieselbe Antwort).
    3. «Jetzt du»: dieselbe Art Frage mit neuen Zahlen (eine andere Aufgabe derselben Art). */
+import { formelFertig, formelStimmt } from './formelUmstellen'
 import { hatWortartenErklaerung, wortartenBauart, wortartenKarte, wortartenWeg } from './wortarten'
 import { hatTeilerErklaerung, teilerBauart, teilerKarte, teilerWeg } from './teilerAufgaben'
 import { hatNegativErklaerung, negativBauart, negativKarte, negativWeg } from './negativAufgaben'
@@ -342,6 +343,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'wahl' || karte.art === 'mehr' || karte.art === 'spiel' || karte.art === 'bruch') return eingabe === karte.richtig || !!karte.auch?.includes(eingabe)
   if (karte.art === 'term' && karte.richtig.includes('²') && termStimmt(eingabe, karte.richtig)) return true
+  if (karte.art === 'term' && /π|^\d+[a-z]²?[a-z]+$/.test(karte.richtig)) return formelStimmt(eingabe, karte.richtig) && formelFertig(eingabe, karte.richtig)
   if (karte.art === 'term' && istBruchTerm(karte.richtig)) return bruchTermStatus(eingabe, karte.richtig) === 'richtig'
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   /* Grosse Zahlen auch mit Apostroph: 6'000 */

@@ -1263,6 +1263,8 @@ export interface AufgabeTeil {
   bruch?: boolean
   /** Bei «term»: eine Formel mit mehreren Buchstaben, auch mit : zum Teilen */
   formel?: boolean
+  /** Bei «formel»: Der Term muss fertig ausgerechnet sein (keine Klammer, gleiche Teile zusammengefasst) */
+  fertig?: boolean
   /** Bei «zahl»: jede ganze Zahl ist richtig, bei der dieser Term nicht durch diese Zahl teilbar ist */
   nichtTeilbar?: [string, number]
   /** Bei «zahl»: jede Zahl ist richtig, bei der die beiden Terme nicht dasselbe ergeben */
