@@ -12,6 +12,7 @@ import { potenzAusschreibenAufgaben, potenzMalAufgaben, potenzPotenzAufgaben, po
 import { potenzErgaenzenAufgaben, potenzKuerzenAufgaben, potenzTeilenAufgaben } from './vorlagenPotenzTeilen7'
 import { buchstabenZusammenAufgaben, buchstabenKlammerAufgaben, buchstabenEinsetzenAufgaben, buchstabenSituationAufgaben } from './vorlagenBuchstaben7'
 import { bruchTermGleichnamigAufgaben, bruchTermKuerzenAufgaben, bruchTermEinsetzenAufgaben, bruchTermAlltagAufgaben } from './vorlagenBruchTerm7'
+import { umstellenAlltagAufgaben, umstellenRueckwaertsAufgaben } from './vorlagenUmstellenAlltag7'
 import { umstellenProduktAufgaben, umstellenPlusMinusAufgaben, umstellenEinsetzenAufgaben, umstellenPruefenAufgaben } from './vorlagenUmstellen7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { klammernAusmultAufgaben, klammernFelderAufgaben, klammernPruefenAufgaben } from './vorlagenKlammer6'
@@ -165,6 +166,8 @@ const pools: [string, Aufgabe[]][] = [
   ['umstellen-plusminus', umstellenPlusMinusAufgaben('m6', 7)],
   ['umstellen-einsetzen', umstellenEinsetzenAufgaben('m6', 7)],
   ['umstellen-pruefen', umstellenPruefenAufgaben('m6', 7)],
+  ['umstellen-alltag', umstellenAlltagAufgaben('m6', 7)],
+  ['umstellen-rueckwaerts', umstellenRueckwaertsAufgaben('m6', 7)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

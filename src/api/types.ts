@@ -1261,6 +1261,8 @@ export interface AufgabeTeil {
   klammer?: boolean
   /** Bei «term»: ein Bruch mit zwei Feldern, Zähler und Nenner. Er muss fertig gekürzt sein */
   bruch?: boolean
+  /** Bei «term»: eine Formel mit mehreren Buchstaben, auch mit : zum Teilen */
+  formel?: boolean
   /** Bei «zahl»: jede ganze Zahl ist richtig, bei der dieser Term nicht durch diese Zahl teilbar ist */
   nichtTeilbar?: [string, number]
   /** Bei «zahl»: jede Zahl ist richtig, bei der die beiden Terme nicht dasselbe ergeben */

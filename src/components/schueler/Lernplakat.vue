@@ -20,8 +20,13 @@ import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import BandBildAnsicht from './BandBild.vue'
+import FormelBalken from './FormelBalken.vue'
 import { MERKSATZ_EINSETZEN, type BandBild } from '../../api/lernenSek3L2'
 import { MERKSATZ_NENNER, type FrankenBild } from '../../api/lernenSek3L2Nenner'
+import { MERKSATZ_LESEN, preisBild, type FormelBilderL3 } from '../../api/lernenSek3L3'
+import { malBild, MERKSATZ_PUNKT } from '../../api/lernenSek3L3Punkt'
+import { kettenBild, MERKSATZ_SCHRITTE } from '../../api/lernenSek3L3Schritte'
+import { MERKSATZ_STRICH, plusBild } from '../../api/lernenSek3L3Strich'
 import { MERKSATZ_ZUSAMMEN, type PaarBild } from '../../api/lernenSek3L2Zusammen'
 import { MERKSATZ_KUERZEN } from '../../api/lernenSek3L2Kuerzen'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
@@ -55,7 +60,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild | PaarBild | FrankenBild; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'umstellen' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild | PaarBild | FrankenBild; umstellen?: FormelBilderL3; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -345,6 +350,74 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'n/2 + n/3 = 2n/5 schreiben.', ja: 'Die Nenner werden nie zusammengezählt. Mach sie zuerst gleich: 5n/6.' },
       { nein: 'Bei n/2 nur den Nenner ändern: n/6.', ja: 'Auch der Zähler ändert sich: n/2 = 3n/6.' },
+    ],
+  },
+  'tv-5-5': {
+    titel: 'Formeln lesen',
+    satz: MERKSATZ_LESEN,
+    chips: [],
+    bild: 'umstellen',
+    umstellen: preisBild(4, 3, 'k', 5, { platz: 19, legende: [{ f: 'b', text: 'Einsteigen' }, { f: 'a', text: 'je 1 Kilometer' }] }),
+    schritte: [
+      { text: 'Lies die Formel als Satz.', rechnung: 'Preis = 4 + 3 ⋅ Kilometer' },
+      { text: 'Setze die Zahl für den Buchstaben ein.', rechnung: 'k = 5: 4 + 3 ⋅ 5' },
+      { text: 'Rechne zuerst ⋅, dann + und −.', rechnung: '4 + 15 = 19' },
+      { text: 'Zwei Buchstaben ohne Zeichen dazwischen: Auch hier gehört ein ⋅ dazu.', rechnung: 'A = ab bedeutet a ⋅ b' },
+    ],
+    fehler: [
+      { nein: 'Zuerst 4 + 3 rechnen und dann ⋅ 5.', ja: 'Die 4 Franken zahlst du nur einmal: 4 + 3 ⋅ 5 = 19.' },
+      { nein: 'Bei 3k für k = 5 die Zahl 35 schreiben.', ja: 'Dazwischen gehört ein ⋅: 3 ⋅ 5 = 15.' },
+    ],
+  },
+  'tv-7-6-plusminus': {
+    titel: 'Plus und Minus umkehren',
+    satz: MERKSATZ_STRICH,
+    chips: [],
+    bild: 'umstellen',
+    umstellen: plusBild('G', 'x', 3, true, 'G = x+3'),
+    schritte: [
+      { text: 'Schau, was neben dem gesuchten Buchstaben steht.', rechnung: 'In G = x+3 ist es + 3' },
+      { text: 'Rechne auf beiden Seiten das Gegenteil.', rechnung: 'G−3 = x' },
+      { text: 'Bei − rechnest du auf beiden Seiten +.', rechnung: 'P = x−8, also x = P+8' },
+      { text: 'Stehen mehrere Teile daneben, kommen alle auf die andere Seite.', rechnung: 'u = a+b+c, also a = u−b−c' },
+    ],
+    fehler: [
+      { nein: 'Aus G = x+3 wird x = G+3.', ja: '«+» macht «+» nicht rückgängig. Richtig ist x = G−3.' },
+      { nein: 'Nur auf einer Seite 3 wegnehmen.', ja: 'Dann sind die Balken nicht mehr gleich lang. Rechne immer auf beiden Seiten.' },
+    ],
+  },
+  'tv-7-6-maldurch': {
+    titel: 'Mal und Durch umkehren',
+    satz: MERKSATZ_PUNKT,
+    chips: [],
+    bild: 'umstellen',
+    umstellen: malBild('s', 'v', 3, true, 's = 3v'),
+    schritte: [
+      { text: 'Schau, was mit dem gesuchten Buchstaben gerechnet wird.', rechnung: 'In s = 3v ist es ⋅ 3' },
+      { text: 'Rechne auf beiden Seiten das Gegenteil.', rechnung: 'v = s:3' },
+      { text: 'Mit zwei Buchstaben geht es genau gleich.', rechnung: 's = vt, also t = s:v' },
+      { text: 'Bei : rechnest du auf beiden Seiten ⋅.', rechnung: 'y = x:4, also x = 4y' },
+    ],
+    fehler: [
+      { nein: 'Aus s = 3v wird v = s−3.', ja: 'In 3v steckt ein ⋅. Richtig ist v = s:3.' },
+      { nein: 'Aus s = vt wird t = v:s.', ja: 'Du teilst die ganze Strecke. Richtig ist t = s:v.' },
+    ],
+  },
+  'tv-7-6-schritte': {
+    titel: 'In mehreren Schritten umstellen',
+    satz: MERKSATZ_SCHRITTE,
+    chips: [],
+    bild: 'umstellen',
+    umstellen: kettenBild({ R: 'P', v: 'k', m: 3, c: 4, minus: false, durch: false }, 2),
+    schritte: [
+      { text: 'Schreibe den Hinweg auf.', rechnung: 'k, ⋅ 3, + 4, P' },
+      { text: 'Mach den letzten Schritt zuerst rückgängig.', rechnung: 'P−4 = 3k' },
+      { text: 'Dann machst du den anderen Schritt rückgängig. Alles, was schon dasteht, kommt in eine Klammer.', rechnung: 'k = (P−4):3' },
+      { text: 'So geht es auch mit bekannten Formeln.', rechnung: 'U = 2a+2b, also a = (U−2b):2' },
+    ],
+    fehler: [
+      { nein: 'k = P−4:3 schreiben.', ja: 'So wird nur die 4 geteilt. Setze eine Klammer: k = (P−4):3.' },
+      { nein: 'Zuerst durch 3 teilen und dann − 4.', ja: 'Der letzte Schritt vom Hinweg kommt zuerst zurück, also − 4.' },
     ],
   },
   'tv-7-4-nenner': {
@@ -923,6 +996,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
+        <div v-else-if="inhalt.umstellen" class="lp__theorie"><FormelBalken :bild="inhalt.umstellen" still /></div>
         <div v-else-if="inhalt.band" class="lp__theorie" role="group" :aria-label="inhalt.band.art === 'band' ? 'Ein Band in gleich langen Stücken, einige davon sind gefärbt' : inhalt.band.art === 'paar' ? 'Zwei gleich lange Bänder in gleich grossen Stücken' : 'Franken, gleichmässig auf Kinder verteilt'"><BandBildAnsicht :bild="inhalt.band" still /></div>
         <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'bruch' ? 'Ein Bruch aus Karten, zwei Paare sind weg' : inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
@@ -1034,6 +1108,7 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
 /* Beete: Felder mit dunklem Rand, damit man sie auch in Schwarzweiss sieht */
 .lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
+.lp--druck :deep(:is(.fk__stueck--a, .fk__stueck--c):not(.fk__stueck--weg)) { color: #fff; }
 .lp--druck :deep(.bf__n) { stroke: #0d5a6b; stroke-width: 1.5; }
 .lp--druck :deep(.bf__z) { fill: #ececec; stroke: #444; stroke-width: 1.5; }
 .lp--druck :deep(.bf__text) { fill: #111; stroke: #ececec; }

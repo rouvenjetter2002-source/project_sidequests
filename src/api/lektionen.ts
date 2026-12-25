@@ -90,6 +90,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen', 'tv-7-4-zusammen', 'tv-7-4-nenner'],
     schwer: ['tv-7-4-einsetzen', 'tv-7-4-kuerzen', 'tv-7-4-zusammen', 'tv-7-4-nenner'],
   }, '3. Sek'),
+  lektion('m6-14-formeln-umstellen', 'Formeln umstellen', 'Du liest Formeln, setzt Zahlen ein und stellst sie so um, dass der gesuchte Buchstabe allein steht.', {
+    leicht: ['tv-5-5', 'tv-7-6-plusminus', 'tv-7-6-maldurch'],
+    mittel: ['tv-5-5', 'tv-7-6-plusminus', 'tv-7-6-maldurch', 'tv-7-6-schritte'],
+    schwer: ['tv-5-5', 'tv-7-6-plusminus', 'tv-7-6-maldurch', 'tv-7-6-schritte'],
+  }, '3. Sek'),
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
@@ -112,6 +117,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-11-klammern-formeln': [3, 4, 4],
   'm6-12-potenzen': [3, 4, 4],
   'm6-13-brueche': [3, 4, 4],
+  'm6-14-formeln-umstellen': [3, 4, 4],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

@@ -116,7 +116,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag', 'bruch-nenner-einsetzen', 'bruch-nenner-kuerzen', 'bruch-nenner-verboten'] },
   { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen', 'potenz-kuerzen', 'potenz-teilen', 'potenz-ergaenzen'] },
-  { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen'] },
+  { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen', 'umstellen-alltag', 'umstellen-rueckwaerts'] },
 ]
 
 /* Thema «Winkel und Konstruktionen» (Mathe): 7 Level mit je 2 Lernzielen (docs/STUFENPLAN-WINKEL.md).
@@ -331,6 +331,9 @@ export const LERNZIELE: Lernziel[] = [
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
 interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: string | undefined, schwierigkeit: number | undefined) => boolean }
 const TEILZIELE: Teilziel[] = [
+  { id: 'tv-7-6-plusminus', eltern: 'tv-7-6', name: 'In Formeln Plus und Minus umkehren', passt: (v, s) => v === 'umstellen-alltag' || (v === 'umstellen-plusminus' && s !== 3) },
+  { id: 'tv-7-6-maldurch', eltern: 'tv-7-6', name: 'In Formeln Mal und Durch umkehren', passt: (v, s) => v === 'umstellen-produkt' || (v === 'umstellen-einsetzen' && s === 1) || (v === 'umstellen-pruefen' && s !== 2) },
+  { id: 'tv-7-6-schritte', eltern: 'tv-7-6', name: 'Formeln in mehreren Schritten umstellen', passt: (v, s) => v === 'umstellen-rueckwaerts' || (v === 'umstellen-plusminus' && s === 3) || (v === 'umstellen-einsetzen' && s !== 1) || (v === 'umstellen-pruefen' && s === 2) },
   { id: 'tv-7-4-nenner', eltern: 'tv-7-4', name: 'Mit einem Buchstaben im Nenner rechnen', passt: (v) => !!v?.startsWith('bruch-nenner-') },
   { id: 'tv-7-4-zusammen', eltern: 'tv-7-4', name: 'Terme mit Brüchen zusammenfassen', passt: (v) => v === 'bruch-term-gleichnamig' || v === 'bruch-term-alltag' },
   { id: 'tv-7-4-kuerzen', eltern: 'tv-7-4', name: 'Terme mit Brüchen kürzen', passt: (v) => v === 'bruch-term-kuerzen' },
