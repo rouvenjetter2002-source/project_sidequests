@@ -8,6 +8,7 @@ import { gross, wahlKarte, zeilen } from './faelle2'
 import { alleWoerter, gleitKarte, HAUPT, liesForm, liesGefuege, liesTeilsatz, nameVon, NEBEN, nur, pfKarte, pfKarten, satzBild, stueckBild, welcherKarte, type Gefuege, type Teilsatz } from './nebensatzSatz'
 import { ERZEUGER2, NAMEN2 } from './nebensaetze2'
 import { ERZEUGER3, NAMEN3 } from './nebensaetze3'
+import { ERZEUGER4, NAMEN4 } from './nebensaetze4'
 
 /* ---------- 1. Personalformen antippen ---------- */
 const PERSONALFORMEN = [`
@@ -444,8 +445,8 @@ function stelle(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'nebensatz1-formen': formen, 'nebensatz1-anzahl': anzahl, 'nebensatz1-welcher': hauptNeben, 'nebensatz1-stelle': stelle, ...ERZEUGER2, ...ERZEUGER3 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'nebensatz1-formen': formen, 'nebensatz1-anzahl': anzahl, 'nebensatz1-welcher': hauptNeben, 'nebensatz1-stelle': stelle, ...ERZEUGER2, ...ERZEUGER3, ...ERZEUGER4 }
 export const NEBENSATZ_VORLAGEN = Object.keys(ERZEUGER)
-export const NEBENSATZ_NAMEN: Record<string, string> = { 'nebensatz1-formen': 'Personalformen antippen', 'nebensatz1-anzahl': 'Wie viele Teilsätze?', 'nebensatz1-welcher': 'Hauptsatz oder Nebensatz?', 'nebensatz1-stelle': 'Wo steht die Personalform?', ...NAMEN2, ...NAMEN3 }
+export const NEBENSATZ_NAMEN: Record<string, string> = { 'nebensatz1-formen': 'Personalformen antippen', 'nebensatz1-anzahl': 'Wie viele Teilsätze?', 'nebensatz1-welcher': 'Hauptsatz oder Nebensatz?', 'nebensatz1-stelle': 'Wo steht die Personalform?', ...NAMEN2, ...NAMEN3, ...NAMEN4 }
 /** Alle Aufgaben einer Vorlage */
 export const nebensatzAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd11', Number(vorlage[9]) as Aufgabe['stufe'], ERZEUGER[vorlage])
