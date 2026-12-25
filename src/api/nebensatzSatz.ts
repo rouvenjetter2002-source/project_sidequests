@@ -1,11 +1,11 @@
 /* Schreibweise der Sätze im Thema «Haupt- und Nebensätze»: «|» trennt die Teilsätze (dort steht im Satz ein Komma), «*» steht vor der Personalform,
    «~» vor den übrigen Teilen des Verbs (Partizip, Infinitiv, abgetrennte Vorsilbe), «_» hält die Wörter eines Satzglieds zusammen.
-   Ein Teilsatz ist ein Nebensatz, wenn er mit einem dieser Wörter beginnt. «bis zum Ende» ist keiner, darum steht dort «bis_zum_Ende». */
+   Ein Teilsatz ist ein Nebensatz, wenn er mit einem dieser Wörter beginnt. Ein Teil ohne Personalform ist der Rest eines Hauptsatzes, in dem ein Nebensatz steckt. «bis zum Ende» ist keiner, darum steht dort «bis_zum_Ende». */
 import type { ErkBild, ErkKarte, GliederStand, TeilsatzStand } from './erklaerungKarte'
 import { gross, wahlKarte } from './faelle2'
 
 export const HAUPT = 27, NEBEN = 28
-const EINLEITER = ['weil', 'wenn', 'dass', 'obwohl', 'als', 'bis', 'ob', 'damit']
+const EINLEITER = ['weil', 'wenn', 'dass', 'obwohl', 'als', 'bis', 'ob', 'damit', 'sobald', 'falls', 'bevor', 'nachdem']
 export interface Teilsatz { /** Wörter, wie sie im Satz stehen, auch mit Komma in einer Aufzählung */ w: string[]; /** Nummer der Personalform */ v: number; /** Nummern der übrigen Verbteile */ starr: number[]; neben: boolean; text: string; /** Stellen im Teilsatz: jedes Satzglied, das Einleitewort und die Personalform */ stellen: string[] }
 export interface Gefuege { teile: Teilsatz[]; text: string }
 export function liesTeilsatz(t: string): Teilsatz {

@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -35,7 +35,7 @@ export type SpracheSpiel =
       /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur einzelne Felder sind falsch: Der Tipp geht zuerst auf das ein, was das Kind geändert hat */ einzeln?: boolean; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[]; /** Tipp, wenn das Wort bis auf ein oder zwei Buchstaben stimmt */ tippfehler?: string; /** Weitere richtige Wörter pro Lücke */ mehr?: string[][]; /** Gross und klein zählt */ genau?: boolean; /** Gesucht ist eine Zahl */ zahl?: boolean;
       /** Satz umstellen: Die Lücke ist ein grosses Feld für mehrere Wörter. vorn: Damit beginnt der neue Satz (leer: Ja-Nein-Frage). Satzzeichen zählen nicht */ umstellen?: Umstellung; /** Zweiter Satz zum Umstellen, mit einem eigenen Feld */ zweite?: Umstellung }
   /** Striche zwischen die Satzglieder setzen. richtig: Nach diesen Wörtern steht ein Strich. lang: eigener Tipp, wenn dieses lange Satzglied zerschnitten ist */
-  | { art: 'sStriche'; woerter: string[]; richtig: number[]; verb: string; lang?: { teil: string; tipp: string } }
+  | { art: 'sStriche'; woerter: string[]; richtig: number[]; verb: string; lang?: { teil: string; tipp: string }; /** Statt Strichen setzt das Kind Kommas. fallen: Tipp nach jedem Wort, wenn dort keines hingehört */ komma?: { fallen: string[] }; /** Mehrere Sätze: Mit diesen Wörtern beginnt ein neuer */ neu?: number[] }
   /** Zuerst die Stelle im Satz antippen, die ein unbekanntes Wort verrät, dann die Bedeutung wählen. wort: Nummer des unbekannten Worts (nicht antippbar), richtig: Nummer der Stelle */
   | { art: 'sStelle'; teile: string[]; wort: number; richtig: number; wahl: string[]; gut: string; tippStelle: string; tippWahl: string }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
@@ -71,6 +71,10 @@ const ohneZeichen = (t: string) => t.replace(/[.,;:!?«»"„“]/g, ' ').replac
 const stuecke = (woerter: string[], ein: string[]) => woerter.reduce<string[]>((l, w, i) => { if (i && !ein[i - 1]) l.push(`${l.pop()} ${w}`); else l.push(w); return l }, [])
 /** Striche: zuerst die falschen, dann die fehlenden */
 function pruefeStriche(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: string[]): SpielPruefung {
+  if (s.komma) {
+    const falsch = ein.findIndex((x, i) => x && !s.richtig.includes(i)), fehlt = s.richtig.filter((r) => !ein[r]).length
+    return { richtig: falsch < 0 && !fehlt, rueck: falsch >= 0 ? s.komma.fallen[falsch] : fehlt ? 'Bis hier stimmt es. Es fehlt noch ein Komma.' : '', marken: ein.map((x, i): SpielMarke => (!x ? '' : s.richtig.includes(i) ? 'richtig' : 'fast')) }
+  }
   const falsch = ein.map((x, i) => !!x && !s.richtig.includes(i)), i = falsch.indexOf(true), marken = ein.map((x, k): SpielMarke => (!x ? '' : falsch[k] ? 'fast' : 'richtig'))
   if (i >= 0) {
     /* Das Satzglied, in dem der falsche Strich steht */
@@ -106,8 +110,8 @@ export function spielLoesungS(s: SpracheSpiel): string[] {
 export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStriche' ? ein.some(Boolean) : s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
-  if (s.art === 'sStriche') return stuecke(s.woerter, ein).join(' | ')
-  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}.` : `${t || '–'}?` }).join(' ')
+  if (s.art === 'sStriche') return s.komma ? s.woerter.map((w, i) => (ein[i] ? `${w},` : w)).join(' ') : stuecke(s.woerter, ein).join(' | ')
+  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}.` : `${t || '–'}?` }).join(' ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
@@ -166,8 +170,22 @@ function vorgabeTipp(eigen: string, vorgabe: string, e: string, soll: string[]):
   if (passt && soll.length > 1 && !eigen.includes('Das Begleitwort stimmt')) return 'Das Begleitwort stimmt jetzt. Prüfe die anderen Wörter.'
   return eigen.replace(`«${vorgabe}»`, `«${e}»`)
 }
+/** Den ganzen Satz neu schreiben: zuerst die Wörter, dann ihre Reihenfolge, zuletzt das Komma */
+function ganzTipp(s: FallSpiel, nr: number, ein: string): string {
+  const { verb, schluss, ganz } = umstellungen(s)[nr], da = wortSchluessel(ohneZeichen(ein)).split(' '), vorne = wortSchluessel(ganz!), soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map((t) => wortSchluessel(ohneZeichen(t)))
+  const fehlt = soll[0].split(' '), fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 }), n = vorne.split(' ').length
+  if (fremd.length) return 'Brauche genau die Wörter aus dem alten Satz. Prüfe jedes Wort.'
+  if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.'
+  if (da.slice(0, n).join(' ') !== vorne) return da[0] === vorne.split(' ')[0] ? 'Der Anfang stimmt. Im Nebensatz ändert sich nichts. Vergleiche mit dem alten Satz.' : 'Der neue Satz soll mit dem Nebensatz beginnen. Mit welchem Wort fängt er an?'
+  if (da[n] !== wortSchluessel(verb)) return 'Der Nebensatz steht vorne. Welches Wort kommt gleich danach?'
+  if (schluss && da.at(-1) !== wortSchluessel(schluss)) return 'Das Verb hat zwei Teile. Wo steht der zweite Teil im alten Satz?'
+  if (!soll.includes(da.join(' '))) return 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
+  const stuecke = ein.split(',').map((t) => wortSchluessel(ohneZeichen(t)))
+  return stuecke.length === 1 ? 'Die Wörter stehen richtig. Zwischen den Teilsätzen fehlt noch ein Satzzeichen.' : stuecke.length === 2 && stuecke[0] === vorne ? '' : 'Die Wörter stehen richtig. Prüfe das Komma: Wo hört der Nebensatz auf?'
+}
 /** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
+  if (umstellungen(s)[nr].ganz) return ganzTipp(s, nr, ein)
   const { vorn, verb, schluss, neben } = umstellungen(s)[nr], k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(ohneZeichen(vorn)), konj = neben ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */
   const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : neben && k.startsWith(`${konj} `) ? k.slice(konj.length + 1) : k, soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)
@@ -175,7 +193,7 @@ function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
   const da = e.split(' '), alle = soll[0].split(' '), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
   if (fremd.length) return 'Brauche genau die Wörter aus dem alten Satz. Prüfe jedes Wort.'
   if (neben) return fehlt.length ? 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.' : da.at(-1) !== wortSchluessel(verb) ? `Alle Wörter sind da. Aber wo steht im Nebensatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
-  if (da[0] !== wortSchluessel(verb)) return vorn ? `«${vorn}» steht schon vorne. Welches Wort kommt gleich danach?` : 'Mit welchem Wort beginnt eine Ja-Nein-Frage?'
+  if (da[0] !== wortSchluessel(verb)) return vorn ? `«${vorn.replace(/,$/, '')}» steht schon vorne. Welches Wort kommt gleich danach?` : 'Mit welchem Wort beginnt eine Ja-Nein-Frage?'
   if (schluss && fehlt.includes(wortSchluessel(schluss))) return 'Vom Verb fehlt noch ein Teil.'
   if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.'
   if (schluss && da.at(-1) !== wortSchluessel(schluss)) return 'Das Verb hat zwei Teile. Wo steht der zweite Teil im alten Satz?'

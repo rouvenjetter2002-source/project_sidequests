@@ -269,6 +269,8 @@ export const LERNZIELE_NEBENSATZ: Lernziel[] = [
   { id: 'ns1-unterscheiden', stufe: 1, name: 'Hauptsatz und Nebensatz unterscheiden', vorlagen: ['nebensatz1-welcher', 'nebensatz1-stelle'] },
   { id: 'ns2-konjunktion', stufe: 2, name: 'Konjunktionen finden und passend wählen', vorlagen: ['nebensatz2-konjunktion', 'nebensatz2-passt'] },
   { id: 'ns2-bauen', stufe: 2, name: 'Den Nebensatz richtig bauen', vorlagen: ['nebensatz2-verbinden', 'nebensatz2-mia'] },
+  { id: 'ns3-komma', stufe: 3, name: 'Das Komma zwischen Haupt- und Nebensatz setzen', vorlagen: ['nebensatz3-komma', 'nebensatz3-welches'] },
+  { id: 'ns3-vorne', stufe: 3, name: 'Den Nebensatz nach vorne stellen', vorlagen: ['nebensatz3-weiter', 'nebensatz3-vorne'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
