@@ -18,7 +18,7 @@ const reihe = computed(() => {
   const erst = s.folge.indexOf(p.bild.verb[0]), letzt = s.folge.indexOf(p.bild.verb.at(-1)!)
   return sicht.map((nr, i) => {
     const t = p.bild.teile[nr], ende = i === s.folge.length - (s.antwort ? 2 : 1) ? (s.frage ? '?' : p.bild.plan && s.folge.length < p.bild.teile.length ? '' : p.bild.schluss) : '', name = s.namen?.[nr], zahl = s.zahlen?.indexOf(nr) ?? -1
-    return { nr, t: i || s.fragewort || (p.bild.plan && nr) ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), name, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: name ? s.schilder?.[nr] ?? WORTFARBEN[name] : zahl < 0 ? '' : String(zahl + 1) }
+    return { nr, t: i || p.bild.klein || s.fragewort || (p.bild.plan && nr) ? t : `${t[0].toUpperCase()}${t.slice(1)}`, ende, verb: (!!s.verb && p.bild.verb.includes(nr)) || (!!s.nurErst && nr === p.bild.verb[0]), name, klammer: !!s.klammer && i >= erst && i <= letzt, i: i - erst, rahmen: !!s.rahmen?.includes(nr), zahl: name ? s.schilder?.[nr] ?? WORTFARBEN[name] : zahl < 0 ? '' : String(zahl + 1) }
   })
 })
 </script>
@@ -26,7 +26,7 @@ const reihe = computed(() => {
 <template>
   <div class="gb__alles">
     <Bauplan v-if="bild.plan" :plan="bild.plan" />
-    <TransitionGroup tag="p" name="gb" class="gb" :class="{ 'gb--namen': bild.platz, 'gb--bogen': mitBogen }">
+    <TransitionGroup tag="p" name="gb" class="gb" :class="{ 'gb--namen': bild.platz, 'gb--bogen': mitBogen, 'gb--klein': bild.klein }">
       <b v-if="stand.fragewort" key="fragewort" class="gb__teil gb__frage">{{ stand.fragewort }}</b>
       <span v-for="x in reihe" :key="x.nr" class="gb__teil" :class="{ 'gb__teil--verb': x.verb, 'gb__teil--rahmen': x.rahmen, [`gb__teil--name gb__teil--art${x.name}`]: x.name, 'gb__teil--klammer': x.klammer }" :style="{ '--nr': x.i }"><span>{{ x.t }}{{ x.ende }}</span><i v-if="bild.platz" class="gb__platz" aria-hidden="true">{{ bild.platz[x.nr] }}</i><i v-for="h in halb(x.nr)" :key="h.key" class="gb__halb" :class="[`gb__halb--${h.seite}`, { 'gb__halb--spaet': h.spaet }]" aria-hidden="true" /><small>{{ x.zahl }}</small></span>
       <span v-if="stand.bis" key="rest" class="gb__teil">…</span>
@@ -44,6 +44,7 @@ const reihe = computed(() => {
 .gb__teil small { position: absolute; top: calc(100% + 2px); left: 0; right: 0; color: var(--aufg-gold-text); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.3; }
 .gb__teil--rahmen { border-color: var(--aufg-gold-1); }
 .gb__teil--verb { color: var(--aufg-knopf-text); background: var(--wort-verb); font-weight: var(--gewicht-fett); }
+.gb--klein .gb__teil--verb { background: var(--verb-personalform); }
 .gb__frage { color: var(--aufg-gold-text); }
 .gb__platz { display: block; height: 0; padding-inline: 3px; overflow: hidden; font-size: var(--text-klein); font-style: normal; font-weight: var(--gewicht-fett); white-space: nowrap; visibility: hidden; }
 .gb__teil--art20 { --farbe-art: var(--glied-praedikat); }
