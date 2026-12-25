@@ -6,6 +6,7 @@ import type { AufgabeTeil } from './types'
 import { fallen, NAMEN, ohne, type Niveau, type Zufall } from './lernenSek2Basis'
 import { kontrolleMal, STATIONEN_MAL, ZIEL_MAL, type PaarKarte } from './lernenSek3L1Mal'
 import { kontrolleHoch, STATIONEN_HOCH, ZIEL_HOCH, type Pack, type Stellen } from './lernenSek3L1Hoch'
+import { kontrolleTeilen, STATIONEN_TEILEN, ZIEL_TEILEN, type BruchBild, type LueckenZeile, type Teilung, type WegTeil } from './lernenSek3L1Teilen'
 import { normiereTerm } from './termEingabe'
 import { hoch } from './termRechner'
 
@@ -33,7 +34,7 @@ export interface KettenTeil { e: number; k?: number }
 /** Mehrere Ketten, jede in ihrer Farbe. zusammen: Sie hängen aneinander, ein ⋅ steht dazwischen */
 export interface KettenPaarBild { art: 'ketten'; b: string; teile: KettenTeil[]; zusammen: boolean; /** Steht unter der Klammer: das Ergebnis oder eine Frage */ kurz?: string; titel?: string; /** Gleiche Päckchen: Jede Kette liegt in einem eigenen Kasten */ pack?: boolean; /** So viele Päckchen (oder Karten) haben Platz: Das Bild springt nicht, wenn etwas dazukommt */ raum?: number }
 export type Zeichen = '⋅' | '+'
-export type PotenzBilder = NachrichtBild | KettenBild | KettenPaarBild | TitelBild
+export type PotenzBilder = NachrichtBild | KettenBild | KettenPaarBild | TitelBild | BruchBild
 
 export const pot = (b: string | number, e: number) => `${b}${hoch(e)}`
 export const kette = (b: string | number, e: number, z: Zeichen = '⋅') => Array.from({ length: e }, () => b).join(z === '⋅' ? ' ⋅ ' : '+')
@@ -44,12 +45,22 @@ export interface Potenz { k: number; b: string; e: number }
 export const potText = (p: Potenz) => `${p.k === 1 ? '' : p.k}${pot(p.b, p.e)}`
 export interface FachKarte { text: string; fach: 0 | 1; tipp: string }
 export interface WertKarte { text: string; richtig: number; fallen: Record<number, string> }
+/** Eine Zeile der Tabelle «Mit Zahlen prüfen», pro eingesetzte Zahl ein Wert */
+export interface ProbeZeile { text: string; werte: number[]; gegeben: boolean[]; fallen: Record<number, string>[]; sonst?: string[] }
 interface Grund extends StandSchritt { rede?: string; bild: PotenzBilder; geloest?: PotenzBilder }
 export type PotenzAufgabe = Grund & (
   /** Die Runde einstellen, in der so viele Kinder die Nachricht bekommen */
   | { art: 'runde'; ziel: number; max: number }
   /** Als Potenz eintippen */
-  | { art: 'potenz'; p: Potenz; /** Ergebnis von mehreren Potenzen mit ⋅ dazwischen */ teile?: KettenTeil[]; /** Ergebnis von gleichen Päckchen: (a²)³ */ pack?: Pack }
+  | { art: 'potenz'; p: Potenz; /** Ergebnis von mehreren Potenzen mit ⋅ dazwischen */ teile?: KettenTeil[]; /** Ergebnis von gleichen Päckchen: (a²)³ */ pack?: Pack; /** Ergebnis von a⁵ : a² */ teilung?: Teilung }
+  /** Paare aus Zähler und Nenner wegnehmen, dann das Ergebnis eintippen */
+  | { art: 'kuerzen'; b: string; teilung: Teilung }
+  /** Tabelle: jeden Term mit eingesetzten Zahlen ausrechnen */
+  | { art: 'probe'; b: string; spalten: number[]; zeilen: ProbeZeile[] }
+  /** Reihe von Schritten, fehlende Hochzahlen eintippen */
+  | { art: 'weg'; b: string; teile: WegTeil[] }
+  /** In jede Rechnung die fehlende Karte legen */
+  | { art: 'luecken'; b: string; zeilen: LueckenZeile[]; karten: KettenTeil[] }
   /** Gleiche Päckchen hinlegen, dann das Ergebnis als Potenz eintippen */
   | { art: 'packen'; b: string; pack: Pack; vorrat: KettenTeil[] }
   /** Die fehlende Hochzahl einstellen */
@@ -75,7 +86,7 @@ export type PotenzAufgabe = Grund & (
   | { art: 'reihe'; karten: { text: string; wert: number }[] }
   | { art: 'satz'; muster: string }
 )
-export interface PotenzStation { rede: string; bildText: string; aufgaben: PotenzAufgabe[]; lob: string; /** Für die Theorie */ nachricht?: { wer: string; b: number }; ketten?: { b: string; p: number; q: number; einzel: number }; pack?: { b: string; p: number; n: number } }
+export interface PotenzStation { rede: string; bildText: string; aufgaben: PotenzAufgabe[]; lob: string; /** Für die Theorie */ nachricht?: { wer: string; b: number }; ketten?: { b: string; p: number; q: number; einzel: number }; pack?: { b: string; p: number; n: number }; teilen?: { b: string; p: number; q: number } }
 
 export interface Rueckmeldung { text: string; /** Kein Fehler, nur noch nicht fertig */ kurz?: boolean }
 /** Hochzahlen auch über 6 lesen: «3a^12» */
@@ -271,6 +282,7 @@ export function potenzenNiveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
     { id: 'schritt-1', lernziel: ZIEL_HOCHZAHL, titel: 'Hochzahlen verstehen', stationen: stationen(STATIONEN_1, ZIEL_HOCHZAHL), zusammenfassung: ['Die Hochzahl sagt, wie oft der Buchstabe in der Kette steht.', 'Zwischen den Buchstaben steht immer ein ⋅, nie ein +.'] },
     { id: 'schritt-2', lernziel: ZIEL_MAL, titel: 'Potenzen malnehmen', stationen: stationen(STATIONEN_MAL, ZIEL_MAL), zusammenfassung: ['Bei demselben Buchstaben zählst du die Hochzahlen zusammen.', 'Ein Buchstabe ohne Hochzahl zählt als einer.'] },
     { id: 'schritt-3', lernziel: ZIEL_HOCH, titel: 'Potenz einer Potenz', stationen: stationen(STATIONEN_HOCH, ZIEL_HOCH), zusammenfassung: ['Eine Klammer mit Hochzahl bedeutet gleiche Päckchen: Du rechnest die Hochzahlen mit ⋅.', 'Ohne Klammer hängen zwei Ketten zusammen: Du zählst die Hochzahlen zusammen.'] },
+    ...(niveau === 'leicht' ? [] : [{ id: 'schritt-4', lernziel: ZIEL_TEILEN, titel: 'Potenzen teilen', stationen: stationen(STATIONEN_TEILEN, ZIEL_TEILEN), zusammenfassung: ['Beim Teilen ziehst du die Hochzahlen voneinander ab.', 'Jeder Buchstabe im Nenner nimmt einen gleichen im Zähler weg.'] }]),
   ]
 }
 
@@ -279,7 +291,7 @@ export const HOCHZAHL_TIPPEN = 'Eine Hochzahl tippst du mit ^, zum Beispiel x^2 
 const alsFehler = (l: [string | number, string][], richtig: string) => l.map(([antwort, text]) => ({ antwort: String(antwort), text })).filter((x, i, a) => x.antwort !== richtig && a.findIndex((y) => y.antwort === x.antwort) === i)
 export function kontrollePotenzen(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
-  return [...kontrolleHochzahl(niveau, wurzel, samen, platz ?? 0), ...kontrolleMal(niveau, wurzel, samen, platz ?? 0), ...kontrolleHoch(niveau, wurzel, samen, platz ?? 0)]
+  return [...kontrolleHochzahl(niveau, wurzel, samen, platz ?? 0), ...kontrolleMal(niveau, wurzel, samen, platz ?? 0), ...kontrolleHoch(niveau, wurzel, samen, platz ?? 0), ...kontrolleTeilen(niveau, wurzel, samen, platz ?? 0)]
 }
 function kontrolleHochzahl(niveau: Niveau, wurzel: string, samen: number, platz: number): KontrollAufgabe[] {
   const r = zufall(hash(`${wurzel}|mischenS3L1|${samen}`)), nr = hash(`${wurzel}#kontrolleS3L1#${samen}`) + platz, L = ['a', 'x', 'n'][nr % 3], M = ['x', 'n', 'a'][nr % 3], NAME = NAMEN[nr % NAMEN.length]
