@@ -26,7 +26,7 @@ const womit = (p: string) => `Wo${/^[aeiouäöü]/.test(p) ? 'r' : ''}${p}`
 const mitPerson = (p: string, dativ: boolean) => `${gross(p)} ${dativ ? 'wem' : 'wen'}`
 const DATIV = /^(von|vor|mit|nach|zu|bei|aus)$/
 /** Das Fragewort zum Präpositionalobjekt: Sache «Worauf», Person «Auf wen» oder «Mit wem» */
-const proWort = (t: string, art: ProArt) => (art === 's' ? womit(praep(t)) : mitPerson(praep(t), art === 'd'))
+export const proWort = (t: string, art: ProArt) => (art === 's' ? womit(praep(t)) : mitPerson(praep(t), art === 'd'))
 const wortZu = (s: Satz, nr: number) => (s.adv[nr] ? FRAGE[s.adv[nr]] : nr === s.pro ? proWort(s.teile[nr], s.proArt!) : 'Wer oder was')
 /** Reihenfolge in der Frage: Prädikat, Subjekt, der Rest */
 const frageFolge = (s: Satz, nr: number) => [s.verb[0], ...(nr === s.subjekt ? [] : [s.subjekt]), ...s.glieder.filter((i) => i !== s.subjekt && i !== nr)]

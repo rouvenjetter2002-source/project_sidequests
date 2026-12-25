@@ -62,6 +62,8 @@ const lang = (z: string[]) => z.join('').length > (s.value.art === 'sForm' && s.
 
 /* ---------- Satz: Wörter antippen oder darüberwischen ---------- */
 const satz = computed(() => (s.value.art === 'sSatz' ? s.value : null))
+/** Lange Namen («Präpositionalobjekt») trennt das Handy vor «objekt» */
+const farbName = (a: number) => WORTFARBEN[a].replace(/(?<=.)objekt$/, '\u00adobjekt')
 const gewaehlteFarbe = ref(0)
 const farbe1 = computed(() => (satz.value?.farben.includes(gewaehlteFarbe.value) ? gewaehlteFarbe.value : satz.value?.farben[0] ?? 0))
 const pinsel = computed(() => String(farbe1.value))
@@ -143,10 +145,10 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
           <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ karten[planKarte(f)] }}</button>
         </div>
       </div>
-      <div v-else class="sp-plan" :class="[`sp-plan--${s.plan.length}`, { 'sp-plan--bau': s.bau }]">
+      <div v-else class="sp-plan" :class="[`sp-plan--${s.plan.length}`, { 'sp-plan--bau': s.bau || (s.plan.length === 4 && s.plan[0] >= 20) }]">
         <div v-if="s.da" class="sp-korb sp-planfeld sp-planfeld--da" :class="`sp-art--${s.da.art}`" :style="{ order: s.da.art }"><span class="sp-korbname">{{ WORTFARBEN[s.da.art] }}</span><b class="sp-karte sp-karte--drin">{{ s.da.wort }}</b></div>
         <div v-for="(a, f) in s.plan" :key="f" class="sp-korb sp-planfeld" :class="[`sp-art--${a}`, { 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }]" :data-ziel="f" :style="s.da ? { order: a } : undefined" @click="tippKorb(f)">
-          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da && !s.bau">{{ f + 1 }}</small>{{ WORTFARBEN[a] }}</button>
+          <button type="button" class="sp-korbname" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)"><small v-if="!s.da && !s.bau">{{ f + 1 }}</small>{{ farbName(a) }}</button>
           <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ s.da || s.bau ? karten[planKarte(f)] : gross(karten[planKarte(f)], f) }}</button>
         </div>
       </div>
@@ -179,8 +181,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="satz" class="sp-satzfeld" :class="{ 'sp-satzfeld--saetze': satz.plan }" @pointermove="strichWeiter" @pointerup="strichEnde" @pointercancel="strichEnde">
-      <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3 }" role="group" aria-label="Farbe wählen">
-        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ WORTFARBEN[f] }}</template></button>
+      <div v-if="satz.farben.length > 1 && !bild" class="sp-farben" :class="{ 'sp-farben--zu': gesperrt, 'sp-farben--viele': satz.farben.length > 3, 'sp-farben--sechs': satz.farben.length === 6 }" role="group" aria-label="Farbe wählen">
+        <button v-for="f in satz.farben" :key="f" type="button" class="sp-farbe" :class="[`sp-art--${f}`, { 'sp-farbe--an': farbe1 === f, 'sp-farbe--lang': f === 25 }]" :aria-pressed="farbe1 === f" :disabled="gesperrt" @click="gewaehlteFarbe = f"><template v-if="satz.worte">{{ satz.worte[f] }}<small class="sp-farbname">{{ WORTFARBEN[f] }}</small></template><template v-else>{{ farbName(f) }}</template></button>
       </div>
       <Bauplan v-if="satz.plan" :plan="satz.plan" />
       <p v-if="!gesperrt && !satz.plan" class="sp-klein">{{ satz.worte ? 'Wähle ein Wort. Tippe dann die Lücken an oder wische darüber.' : satz.einzeln ? 'Tippe ein Wort an.' : satz.bausteine ? (satz.farben.length > 1 ? `Wähle eine Farbe. Tippe dann ${satz.bausteine === 'buchstaben' ? 'Buchstaben' : 'Bausteine'} an oder wische darüber.` : 'Tippe an oder wische darüber.') : satz.farben.length > 1 ? 'Wähle eine Farbe. Tippe dann Wörter an oder wische darüber.' : 'Tippe an oder wische darüber.' }}</p>
@@ -439,8 +441,10 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
 /* Vier oder fünf Farben: am Handy in zwei Reihen */
 .sp-farben--viele { grid-auto-columns: auto; width: 100%; }
 @media (max-width: 700px) { .sp-farben--viele { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--abstand-2); } .sp-farben--viele .sp-farbe { grid-column: span 2; min-height: 44px; } .sp-farben--viele .sp-farbe:nth-child(n + 4) { grid-column: span 3; } }
+@media (max-width: 700px) { .sp-farben--sechs .sp-farbe:nth-child(n) { grid-column: span 2; } }
 .sp-farben--zu { visibility: hidden; }
 .sp-farbe { min-height: 48px; padding: 0 var(--abstand-1); font: inherit; font-size: clamp(15px, 4.2vw, 20px); font-weight: var(--gewicht-fett); color: var(--aufg-knopf-text); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--farbe-art) 85%, var(--aufg-frage-text)) 0 57%, var(--farbe-art) 57.2%); border: 0; border-radius: var(--radius-klein); box-shadow: 0 4px 0 color-mix(in srgb, var(--farbe-art) 60%, var(--aufg-karte)); }
+.sp-farbe.sp-farbe--lang { font-size: clamp(12px, 3.3vw, 18px); line-height: 1.15; }
 .sp-farbe--an { outline: 4px solid var(--aufg-frage-text); outline-offset: 2px; }
 .sp-satz { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-2); width: 100%; }
 /* Bausteine eines Worts liegen dicht nebeneinander, Buchstaben passen auch auf dem Handy in eine Reihe */

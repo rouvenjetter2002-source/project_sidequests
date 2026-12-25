@@ -82,7 +82,7 @@ export type ErkBild =
   | { art: 'decke'; satz: string; wort: string; hilfe: string; neu: string }
   /** Satzglieder: Der Satz in Teilen (GliederBild.vue). vor und nach: So steht er vor und nach der Antwort da, die Teile gleiten an ihren Platz.
       folge: Reihenfolge der Teile, bis: nur so viele zeigen (dann «…»), verb: Das Verb leuchtet, rahmen: Diese Teile haben einen Rahmen, zahlen: Diese Rahmen sind nummeriert, frage: Fragezeichen am Schluss */
-  | { art: 'glieder'; teile: string[]; verb: number[]; vor: GliederStand; nach: GliederStand; schluss: string }
+  | { art: 'glieder'; teile: string[]; verb: number[]; vor: GliederStand; nach: GliederStand; schluss: string; /** Dieser Bauplan steht darüber */ plan?: number[]; /** So viel Platz braucht der Name unter jedem Teil. Er ist von Anfang an reserviert, damit nichts springt und keine Namen übereinanderliegen */ platz?: Record<number, string> }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
@@ -108,7 +108,7 @@ export type ErkBild =
   /** schieben: Das Kind tippt +1 bis zu dieser Anzahl. danach: Nach der Antwort wachsen die Balken bis hierhin */
   | { art: 'balken'; a: ErkAngebot; b: ErkAngebot; n: number; gesucht?: 'a' | 'b'; schieben?: number; danach?: number; viele: string; eins: string }
 
-export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean; /** Nur der erste Verbteil leuchtet */ nurErst?: boolean; /** Eine Linie wächst vom ersten zum zweiten Verbteil */ klammer?: boolean; /** Diese Teile bekommen Farbe und Namen ihres Satzglieds (WORTFARBEN) */ namen?: Record<number, 21 | 22 | 23 | 24 | 25>; /** Steht statt des Namens unter dem Teil («Zeit») */ schilder?: Record<number, string>; /** Steht als Fragewort vor allen Teilen */ fragewort?: string; /** Der letzte Teil steht als Antwort hinter der Frage */ antwort?: boolean }
+export interface GliederStand { folge: number[]; bis?: number; verb?: boolean; rahmen?: number[]; zahlen?: number[]; frage?: boolean; /** Nur der erste Verbteil leuchtet */ nurErst?: boolean; /** Eine Linie wächst vom ersten zum zweiten Verbteil */ klammer?: boolean; /** Diese Teile bekommen Farbe und Namen ihres Satzglieds (WORTFARBEN) */ namen?: Record<number, 20 | 21 | 22 | 23 | 24 | 25>; /** Steht statt des Namens unter dem Teil («Zeit») */ schilder?: Record<number, string>; /** Steht als Fragewort vor allen Teilen */ fragewort?: string; /** Der letzte Teil steht als Antwort hinter der Frage */ antwort?: boolean }
 type AlltagWare = Extract<AlltagSpiel, { art: 'aSchild' }>['bild']
 export interface ErkAngebot { name: string; preis: number; grund: number }
 
