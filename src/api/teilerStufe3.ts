@@ -31,7 +31,7 @@ function halb(n: number): ErkKarte {
   return zk('Zweimal halbieren', `Halbiere ${n} zweimal. Was kommt heraus?`, 'Ergebnis:', v, `Die erste Hälfte ist ${h}. Halbiere noch einmal.`, gut ? `${v} ist gerade. Es geht noch ein drittes Mal auf. Also ist ${n} durch 8 teilbar.` : `${v} ist ungerade. Ein drittes Mal geht es nicht auf. Also ist ${n} nicht durch 8 teilbar.`, { art: 'haelften', zahlen: gut ? [n, h, v, v / 2] : [n, h, v] })
 }
 /** Eine Regel an einer Zahl ausprobieren */
-function regelKarte(n: number, d: number): ErkKarte {
+export function regelKarte(n: number, d: number): ErkKarte {
   const gut = n % d === 0, e = n % 10, q = quersumme(n)
   if (d === 8 && n % 2 === 0) return halb(n)
   if (d === 3 || d === 9) return zk('Die Quersumme', `Rechne die Quersumme von ${n}: ${ziffern(n).join(' + ')}.`, 'Quersumme:', q, 'Addiere alle Ziffern der Zahl.', `${q} ist ${gut ? '' : 'nicht '}durch ${d} teilbar, also auch ${n}${gut ? '' : ' nicht'}.`, { art: 'tafel', stellen: ziffern(n), sammeln: true })

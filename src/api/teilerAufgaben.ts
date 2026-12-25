@@ -1,6 +1,6 @@
 /*
   Thema «Teilbarkeit und Primzahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in teilerStufe1.ts bis teilerStufe3.ts (weitere Level kommen dazu), die Regeln in teilerSpiel.ts.
+  Die Aufgaben stehen in teilerStufe1.ts bis teilerStufe4.ts (weitere Level kommen dazu), die Regeln in teilerSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { TErzeuger, TRoh } from './teilerBau'
@@ -8,14 +8,16 @@ import { spielLoesungT, spielTextT } from './teilerSpiel'
 import { TEILER1 } from './teilerStufe1'
 import { TEILER2 } from './teilerStufe2'
 import { TEILER3 } from './teilerStufe3'
+import { TEILER4 } from './teilerStufe4'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, TErzeuger> = { ...TEILER1, ...TEILER2, ...TEILER3 }
+const ERZEUGER: Record<string, TErzeuger> = { ...TEILER1, ...TEILER2, ...TEILER3, ...TEILER4 }
 export const TEILER_VORLAGEN = Object.keys(ERZEUGER)
 export const TEILER_NAMEN: Record<string, string> = {
   'teiler1-fangen': 'Vielfache fangen', 'teiler1-blinken': 'Blinklicht', 'teiler1-rechtecke': 'Rechtecke legen', 'teiler1-regenbogen': 'Teiler-Regenbogen',
   'teiler2-sortieren': 'Sortiermaschine', 'teiler2-fleck': 'Verschmierte Ziffer', 'teiler2-schneiden': 'Abschneiden', 'teiler2-schaltjahr': 'Schaltjahr',
   'teiler3-tafel': 'Plättchen in der Stellentafel', 'teiler3-geheim': 'Geheime Ziffer', 'teiler3-tore': 'Doppeltor', 'teiler3-sporttag': 'Sporttag',
+  'teiler4-sieb': 'Zahlensieb', 'teiler4-passt': 'Wer passt nicht dazu?', 'teiler4-baum': 'Zahlenbaum', 'teiler4-steine': 'Primbausteine',
 }
 const rohe = new Map<string, TRoh>()
 /** Alle Aufgaben einer Vorlage */

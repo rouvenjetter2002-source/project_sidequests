@@ -4,12 +4,14 @@
 import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
 import { nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
+import TeilerBaum from './TeilerBaum.vue'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerKisten from './TeilerKisten.vue'
 import TeilerLegen from './TeilerLegen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
 import TeilerSchere from './TeilerSchere.vue'
+import TeilerSteine from './TeilerSteine.vue'
 import TeilerTafel from './TeilerTafel.vue'
 import TeilerZiffern from './TeilerZiffern.vue'
 
@@ -27,6 +29,15 @@ const luecken = computed(() => {
   const b = s.value.bogen, offen = b.flatMap((x, i) => (x === null ? [i] : []))
   return { werte: b.map((x, i) => (x === null ? props.ein[offen.indexOf(i)] || '?' : String(x))), neu: offen, boegen: b.slice(0, b.length / 2).map((_, i): [number, number] => [i, b.length - 1 - i]) }
 })
+/* ---------- Baum als Bild: Nach dem Lösen stehen alle Zahlen da ---------- */
+const bild = computed(() => {
+  const b = s.value.art === 'tZahlen' ? s.value.baum : undefined
+  if (!b || !props.gesperrt) return b
+  const voll = [...b], rechne = (i: number): number => { const n = voll[2 * i + 1] ? rechne(2 * i + 1) * rechne(2 * i + 2) : Number(voll[i]); voll[i] = String(n); return n }
+  rechne(0)
+  return voll
+})
+const FARBEN = ['', 'wahlknopf--b', 'wahlknopf--c', 'wahlknopf--d']
 /* ---------- Teilerpaare: Der Regenbogen wächst mit ---------- */
 const paare = computed(() => paareAus(props.ein))
 const eigene = computed(() => {
@@ -55,16 +66,33 @@ const lage = computed(() => {
     <TeilerKisten v-else-if="s.art === 'tKisten'" :zahlen="s.zahlen" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
     <TeilerZiffern v-else-if="s.art === 'tZiffern'" :karten="s.karten" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
     <TeilerLegen v-else-if="s.art === 'tTafel'" :teiler="s.teiler" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
-    <div v-else-if="s.art === 'tFinde'" class="ts-zahlen">
+    <template v-else-if="s.art === 'tBaum'">
+      <TeilerBaum :baum="ein" :vor="s.vor" :marken="marken" :gesperrt="gesperrt" frei :teilbar="!s.fest" @aendern="(e) => emit('aendern', e)" />
+      <p v-if="!s.fest" class="ts-klein" :class="{ 'ts-unsichtbar': gesperrt }">Mit «teilen» wachsen zwei Äste. Mit × nimmst du sie wieder weg.</p>
+    </template>
+    <TeilerSteine v-else-if="s.art === 'tBauen'" :karten="s.karten" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <template v-else-if="s.art === 'tBegruende'">
+      <div class="wahlgruppe ts-wahl" role="group" aria-label="Keine Primzahl">
+        <button v-for="(n, i) in s.zahlen" :key="n" type="button" class="wahlknopf" :class="[FARBEN[i], { 'wahlknopf--an': ein[0] === String(i) }, ein[0] === String(i) ? marke(0) : '']" :disabled="gesperrt" :aria-pressed="ein[0] === String(i)" @click="setze(0, String(i))">{{ n }}</button>
+      </div>
+      <div class="ts-antwort"><label for="ts-teiler">teilbar durch:</label><input id="ts-teiler" type="text" inputmode="numeric" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="zahl($event, 1)" /></div>
+    </template>
+    <div v-else-if="s.art === 'tFinde' || s.art === 'tZwilling'" class="ts-zahlen">
       <div v-for="(_, i) in ein" :key="i" class="ts-antwort"><label :for="`ts-feld-${i}`">{{ i + 1 }}. Zahl:</label><input :id="`ts-feld-${i}`" type="text" inputmode="numeric" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /></div>
     </div>
     <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
 
     <template v-else-if="s.art === 'tWaehlen'">
       <p v-if="s.fleck" class="ts-fleck" :aria-label="`${s.fleck.slice(0, -1)} und eine verdeckte Ziffer`">{{ s.fleck.slice(0, -1) }}<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M23 5c7-3 9 5 14 7s8 6 5 12 1 9-4 13-10 1-15 5-10-1-13-6-6-7-4-13 0-9 5-12 6-4 12-6z" /><circle cx="42" cy="40" r="3" /><circle cx="6" cy="9" r="2.4" /></svg></p>
-      <div class="ts-feld" :class="s.karten.length > 6 ? 'ts-feld--fuenf' : s.karten.length === 4 || s.karten.length === 5 ? 'ts-feld--reihe' : ''" role="group" aria-label="Zum Antippen">
+      <div class="ts-feld" :class="s.dann ? 'ts-feld--reihe ts-feld--schmal' : s.karten.length > 6 ? 'ts-feld--fuenf' : s.karten.length === 4 || s.karten.length === 5 ? 'ts-feld--reihe' : ''" role="group" aria-label="Zum Antippen">
         <button v-for="(k, i) in s.karten" :key="k.text" type="button" class="ts-karte" :class="[{ 'ts-karte--an': ein[i] }, marke(i)]" :disabled="gesperrt" :aria-pressed="!!ein[i]" @click="setze(i, ein[i] ? '' : 'x')">{{ k.text }}</button>
       </div>
+      <template v-if="s.dann">
+        <p class="ts-dann">{{ s.dann.frage }}</p>
+        <div class="wahlgruppe ts-wahl" role="group" :aria-label="s.dann.frage">
+          <button v-for="(w, i) in ['ja', 'nein']" :key="w" type="button" class="wahlknopf" :class="[FARBEN[i], { 'wahlknopf--an': ein[s.karten.length] === w }, ein[s.karten.length] === w ? marke(s.karten.length) : '']" :disabled="gesperrt" :aria-pressed="ein[s.karten.length] === w" @click="setze(s.karten.length, w)">{{ w }}</button>
+        </div>
+      </template>
     </template>
 
     <template v-else-if="s.art === 'tRechtecke'">
@@ -92,10 +120,12 @@ const lage = computed(() => {
       <button type="button" class="ts-knopf ts-knopf--breit" :class="{ 'ts-unsichtbar': gesperrt || paare.length >= PAARE_MAX }" :disabled="gesperrt" @click="mehr">+ Noch ein Paar</button>
     </template>
 
-    <template v-else>
+    <template v-else-if="s.art === 'tZahlen'">
       <TeilerLicht v-if="s.licht" :zahlen="[1, 2, 3].map((i) => i * (s.art === 'tZahlen' ? s.licht! : 0))" :an="3" weiter />
       <TeilerPlaettchen v-if="s.haufen" :n="s.haufen.n" :reihen="gesperrt ? s.haufen.reihen : 0" />
       <TeilerTafel v-if="s.tafel" :stellen="s.tafel.stellen" :wandern="s.tafel.wandern" :los="gesperrt" />
+      <TeilerBaum v-if="bild" :baum="bild" />
+      <TeilerSteine v-if="s.steine" :steine="s.steine" />
       <TeilerBogen v-if="luecken" :werte="luecken.werte" :boegen="luecken.boegen" :neu="luecken.neu" />
       <div class="ts-zahlen">
         <div v-for="(f, i) in s.felder" :key="f.name" class="ts-antwort">
@@ -118,6 +148,10 @@ button { font: inherit; color: inherit; }
 .ts-feld--fuenf { grid-template-columns: repeat(5, 56px); }
 .ts-feld--reihe { display: flex; flex-wrap: wrap; justify-content: center; }
 .ts-feld--reihe .ts-karte { width: 84px; }
+.ts-feld--schmal .ts-karte { width: 60px; }
+.ts-dann { text-align: center; font-weight: var(--gewicht-fett); }
+.ts-wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); }
+.ts-wahl button { min-width: 72px; min-height: 56px; padding: 0 var(--abstand-3); }
 .ts-fleck { display: flex; align-items: center; font-size: 40px; font-weight: var(--gewicht-fett); letter-spacing: 0.06em; }
 .ts-fleck svg { width: 52px; height: 52px; fill: var(--aufg-bild-violett); }
 .ts-karte { height: 56px; padding: 0; font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-chip-rand); border-radius: var(--radius-klein); }
