@@ -30,6 +30,18 @@ export type TBild =
   | { art: 'sieb'; weg: number[]; neu: number }
   /** Zahlenbaum (Plätze wie bei tBaum). «neu»: Diese Plätze sind bis dahin verdeckt. «dazu»: Diese Äste wachsen erst danach */
   | { art: 'baum'; baum: string[]; neu?: number[]; dazu?: number[] }
+  /** Alle Teiler jeder Zahl. Danach leuchten die gemeinsamen, der grösste am stärksten */
+  | { art: 'listen'; zahlen: number[] }
+  /** Haufen und k leere Säckli. Danach verteilt sich alles */
+  | { art: 'fuellen'; namen: string[]; mengen: number[]; k: number }
+  /** Boden, b breit und l lang. Danach legen sich die Platten */
+  | { art: 'boden'; b: number; l: number; seite: number }
+  /** Pro Takt ein Zahlenstrahl. Danach hüpfen alle bis zum ersten Treffpunkt */
+  | { art: 'huepfen'; takte: number[] }
+  /** Zwei Zahnräder. Danach drehen sie sich, bis beide Punkte wieder am Anfang stehen */
+  | { art: 'raeder'; a: number; b: number }
+  /** Zeigeruhr. Danach laufen die Zeiger so viele Minuten weiter */
+  | { art: 'uhr'; start: number; dazu: number }
 
 /** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
 export interface TWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }

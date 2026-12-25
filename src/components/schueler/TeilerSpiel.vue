@@ -3,13 +3,17 @@
    Die Regeln stehen in teilerSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
-import { nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
+import { kgv, nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
+import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
+import TeilerHuepfen from './TeilerHuepfen.vue'
 import TeilerKisten from './TeilerKisten.vue'
 import TeilerLegen from './TeilerLegen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
+import TeilerRaeder from './TeilerRaeder.vue'
+import TeilerSaeckli from './TeilerSaeckli.vue'
 import TeilerSchere from './TeilerSchere.vue'
 import TeilerSteine from './TeilerSteine.vue'
 import TeilerTafel from './TeilerTafel.vue'
@@ -80,6 +84,12 @@ const lage = computed(() => {
     <div v-else-if="s.art === 'tFinde' || s.art === 'tZwilling'" class="ts-zahlen">
       <div v-for="(_, i) in ein" :key="i" class="ts-antwort"><label :for="`ts-feld-${i}`">{{ i + 1 }}. Zahl:</label><input :id="`ts-feld-${i}`" type="text" inputmode="numeric" autocomplete="off" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" /></div>
     </div>
+    <template v-else-if="s.art === 'tTreffen'">
+      <TeilerHuepfen v-if="s.bild && s.sache === 'bus'" :takte="s.takte" :lauf="gesperrt ? 1 : 0" :namen="['Bus A', 'Bus B']" frei />
+      <TeilerRaeder v-else-if="s.bild" :a="s.takte[0]" :b="s.takte[1]" :stand="kgv(...s.takte)" frei :fest="gesperrt" />
+      <div v-if="s.uhr === undefined" class="ts-antwort"><label for="ts-feld-0">{{ s.sache === 'bus' ? 'Minuten' : 'Zähne' }}:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
+      <div v-else class="ts-antwort ts-uhr" role="group" aria-label="Uhrzeit"><input type="text" inputmode="numeric" autocomplete="off" aria-label="Stunden" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /><span>:</span><input type="text" inputmode="numeric" autocomplete="off" aria-label="Minuten" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="zahl($event, 1)" /><span>Uhr</span></div>
+    </template>
     <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
 
     <template v-else-if="s.art === 'tWaehlen'">
@@ -125,6 +135,8 @@ const lage = computed(() => {
       <TeilerPlaettchen v-if="s.haufen" :n="s.haufen.n" :reihen="gesperrt ? s.haufen.reihen : 0" />
       <TeilerTafel v-if="s.tafel" :stellen="s.tafel.stellen" :wandern="s.tafel.wandern" :los="gesperrt" />
       <TeilerBaum v-if="bild" :baum="bild" />
+      <TeilerSaeckli v-if="s.saeckli" v-bind="s.saeckli" :voll="gesperrt" frei />
+      <TeilerBoden v-if="s.boden" v-bind="s.boden" :seite="s.felder[0].wert" einheit="Kästchen" kaestchen frei :fest="gesperrt" />
       <TeilerSteine v-if="s.steine" :steine="s.steine" />
       <TeilerBogen v-if="luecken" :werte="luecken.werte" :boegen="luecken.boegen" :neu="luecken.neu" />
       <div class="ts-zahlen">
@@ -176,5 +188,6 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ts-richtig { border-color: var(--aufg-richtig); }
 .ts-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .ts-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
+.ts-uhr input { width: 3.2em; }
 @media (max-width: 600px) { .ts-feld--viel { grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; } .ts-feld--viel .ts-karte { height: 48px; } .ts-paare { flex-direction: column; } }
 </style>

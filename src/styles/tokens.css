@@ -823,9 +823,11 @@
   --baustein-vorsilbe: #ffb35c;
   --baustein-stamm: #7fd0ff;
   --baustein-nachsilbe: #a8e67a;
-  /* Satzglieder: Das Subjekt steht immer im Nominativ und trägt dessen Farbe */
+  /* Satzglieder: Subjekt und Objekte tragen die Farbe ihres Falls */
   --glied-praedikat: var(--wort-verb);
   --glied-subjekt: var(--fall-nominativ);
+  --glied-akkusativobjekt: var(--fall-akkusativ);
+  --glied-dativobjekt: var(--fall-dativ);
   --aufg-antwort-e-1: #ffe27a;
   /* Auf den Knöpfen steht weisse Schrift: kräftiges Goldgelb, gleich gut lesbar wie auf Orange */
   --aufg-antwort-e-licht: #fbc92e;

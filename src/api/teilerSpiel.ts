@@ -7,7 +7,7 @@ import type { SpielMarke, SpielPruefung } from './grundStufe1'
 import { tausender } from './zahlAnzeige'
 
 export interface TFehler { wert: number; text: string }
-export interface TFeld { name: string; wert: number; einheit: string; fehler: TFehler[] }
+export interface TFeld { name: string; wert: number; einheit: string; fehler: TFehler[]; /** Tipp zu jeder anderen Zahl, sonst gilt der Tipp der Aufgabe */ sonst?: string }
 /** Plättchen pro Spalte, zuletzt die Einer. Bei −1 steht ein Fragezeichen */
 export interface TTafel { stellen: number[]; wandern?: { von: number; zu: number; k: number } }
 /** Ja-Nein-Frage nach dem Antippen */
@@ -16,7 +16,7 @@ export type TeilerSpiel =
   /** Alle Vielfachen von «teiler» antippen. Eingaben: pro Zahl «x» oder nichts */
   | { art: 'tTippen'; zahlen: number[]; teiler: number }
   /** Zahlen eintippen. «licht»: Zeitleiste mit den ersten drei Blinkern. «haufen»: Plättchen, daneben leere Reihen. «bogen»: Teiler-Regenbogen, null ist eine Lücke */
-  | { art: 'tZahlen'; felder: TFeld[]; tipp: string; licht?: number; haufen?: { n: number; reihen: number }; bogen?: (number | null)[]; /** Stellentafel mit dieser Zahl. «wandern»: Nach dem Lösen ziehen k Plättchen in eine andere Spalte */ tafel?: TTafel; /** Zahlenbaum als Bild, «?» ist noch verdeckt */ baum?: string[]; /** Primbausteine als Bild */ steine?: number[]; /** Die Reihenfolge der Zahlen ist egal */ frei?: boolean }
+  | { art: 'tZahlen'; felder: TFeld[]; tipp: string; licht?: number; haufen?: { n: number; reihen: number }; bogen?: (number | null)[]; /** Stellentafel mit dieser Zahl. «wandern»: Nach dem Lösen ziehen k Plättchen in eine andere Spalte */ tafel?: TTafel; /** Zahlenbaum als Bild, «?» ist noch verdeckt */ baum?: string[]; /** Primbausteine als Bild */ steine?: number[]; /** Die Reihenfolge der Zahlen ist egal */ frei?: boolean; /** Säckli zum Verteilen */ saeckli?: { namen: string[]; mengen: number[]; k: number }; /** Boden in Kästchen, die Platten lassen sich einstellen */ boden?: { b: number; l: number } }
   /** Alle Rechtecke aus n Plättchen sammeln. Eingaben: «x» an der Stelle der kürzeren Seite (1, 2, 3 und so weiter) */
   | { art: 'tRechtecke'; n: number }
   /** Alle Teiler als Paare finden. Eingaben: immer zwei Zahlen gehören zusammen, leere Paare zählen nicht */
@@ -41,6 +41,8 @@ export type TeilerSpiel =
   | { art: 'tBaum'; vor: string[]; fest?: boolean }
   /** Eine Zahl aus Primbausteinen bauen. Eingaben: pro Baustein, wie oft er liegt */
   | { art: 'tBauen'; zahl: number; karten: number[] }
+  /** Wann treffen sich alle Takte zum ersten Mal wieder? «uhr»: Startzeit in Minuten, gesucht ist dann die Uhrzeit. «bild»: Busse zum Hüpfen oder Räder zum Drehen. Eingaben: eine Anzahl oder Stunden und Minuten */
+  | { art: 'tTreffen'; takte: number[]; sache: 'bus' | 'rad'; uhr?: number; bild?: boolean }
 
 /** Alle Teiler, der Grösse nach */
 export const teilerVon = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1).filter((t) => n % t === 0)
@@ -81,6 +83,11 @@ export function baumAus(primzahlen: number[], plaetze: number, baum: string[] = 
 export const geteilt = (baum: string[], i: number): boolean => !!baum[2 * i + 1]
 /** Was unten steht, von links nach rechts */
 export const unten = (baum: string[], i = 0): number[] => (geteilt(baum, i) ? [...unten(baum, 2 * i + 1), ...unten(baum, 2 * i + 2)] : [i])
+const ggt2 = (a: number, b: number): number => (b ? ggt2(b, a % b) : a)
+export const ggt = (...l: number[]): number => l.reduce(ggt2)
+export const kgv = (...l: number[]): number => l.reduce((a, b) => (a * b) / ggt2(a, b))
+/** Minuten ab Mitternacht als Uhrzeit: 516 → 8:36 */
+export const uhrText = (min: number): string => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`
 const gebaut = (s: { karten: number[] }, ein: string[]): number[] => s.karten.flatMap((k, i) => Array.from({ length: Number(ein[i] || 0) }, () => k))
 /** So viele Bausteine haben nebeneinander Platz */
 export const STEINE_MAX = 6
@@ -99,6 +106,7 @@ export function spielStartT(s: TeilerSpiel): string[] {
     case 'tBegruende': case 'tZwilling': return ['', '']
     case 'tBaum': return [...s.vor]
     case 'tBauen': return s.karten.map(() => '')
+    case 'tTreffen': return s.uhr === undefined ? [''] : ['', '']
     case 'tKisten': return s.zahlen.map(() => '')
     case 'tZiffern': return ['', '', '']
     case 'tTafel': return [...String(s.zahl).split('').map(() => ''), '', '']
@@ -115,6 +123,7 @@ export function spielLoesungT(s: TeilerSpiel): string[] {
     case 'tZwilling': return zwillinge(s.von, s.bis)[0].map(String)
     case 'tBaum': { if (!s.fest) return baumAus(primfaktoren(Number(s.vor[0])), s.vor.length); const i = s.vor.indexOf('?'), p = primfaktoren(Number(s.vor[(i - 1) / 2])); return s.vor.map((x, j) => (j === i ? String(p[0]) : j === i + 1 ? String(p[1]) : x)) }
     case 'tBauen': return s.karten.map((k) => String(primfaktoren(s.zahl).filter((p) => p === k).length || ''))
+    case 'tTreffen': return s.uhr === undefined ? [String(kgv(...s.takte))] : uhrText(s.uhr + kgv(...s.takte)).split(':')
     case 'tKisten': return s.zahlen.map((n) => String(kisteVon(n)))
     case 'tZiffern': return String(besteZahl(s)).split('')
     case 'tTafel': return [...String(s.zahl).split(''), String(quersumme(s.zahl)), s.zahl % s.teiler ? 'nein' : 'ja']
@@ -131,7 +140,7 @@ export const spielBereitT = (s: TeilerSpiel, ein: string[]): boolean => {
   if (s.art === 'tTippen' || s.art === 'tRechtecke' || s.art === 'tWaehlen') return ein.includes('x')
   if (s.art === 'tKisten' || s.art === 'tZiffern' || s.art === 'tSchere') return ein.length > 0 && ein.every(Boolean)
   if (s.art === 'tTafel') return ein.slice(0, -2).some(Boolean) && !Number.isNaN(zahl(ein[ein.length - 2])) && !!ein[ein.length - 1]
-  if (s.art === 'tZahlen' || s.art === 'tFinde' || s.art === 'tZwilling') return ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
+  if (s.art === 'tZahlen' || s.art === 'tFinde' || s.art === 'tZwilling' || s.art === 'tTreffen') return ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
   const l = paareAus(ein)
   return l.some(([a, b]) => a && b) && l.every(([a, b]) => !a === !b)
 }
@@ -145,6 +154,7 @@ export function spielTextT(s: TeilerSpiel, ein: string[]): string {
     case 'tZwilling': return ein.join(' und ')
     case 'tBaum': return `${ein[0]} = ${unten(ein).map((i) => ein[i]).join(' ⋅ ')}`
     case 'tBauen': return gebaut(s, ein).join(' ⋅ ')
+    case 'tTreffen': return s.uhr === undefined ? `${ein[0]} ${s.sache === 'bus' ? 'Minuten' : 'Zähne'}` : `${ein[0]}:${ein[1].padStart(2, '0')} Uhr`
     case 'tKisten': return KISTEN.map((k, i) => `${k}: ${s.zahlen.filter((_, j) => ein[j] === String(i)).join(', ') || 'keine'}`).join('; ')
     case 'tZiffern': return ein.join('')
     case 'tTafel': return `${ein[ein.length - 2]} Plättchen, ${ein[ein.length - 1] === 'ja' ? 'teilbar' : 'nicht teilbar'}`
@@ -170,7 +180,7 @@ function pruefeZahlen(s: Extract<TeilerSpiel, { art: 'tZahlen' }>, ein: string[]
     if (w[0] === s.felder[1].wert && w[1] === s.felder[0].wert) return { richtig: false, rueck: 'Beide Zahlen stimmen. Die Teiler stehen aber der Grösse nach: Zuerst kommt die kleinere.', marken }
     if (marken.includes('richtig')) return { richtig: false, rueck: 'Eine Zahl stimmt. Prüfe die andere mit ihrem Bogen.', marken }
   }
-  return { richtig: false, rueck: s.felder[i].fehler.find((f) => f.wert === w[i])?.text ?? s.tipp, marken }
+  return { richtig: false, rueck: s.felder[i].fehler.find((f) => f.wert === w[i])?.text ?? s.felder[i].sonst ?? s.tipp, marken }
 }
 function pruefeRechtecke(s: Extract<TeilerSpiel, { art: 'tRechtecke' }>, ein: string[]): SpielPruefung {
   const l = spielLoesungT(s), marken = ein.map((x) => (x ? 'richtig' as const : '' as const))
@@ -238,6 +248,23 @@ function pruefeBauen(s: Extract<TeilerSpiel, { art: 'tBauen' }>, ein: string[]):
   const rechnung = l.length > 1 ? `${l.join(' ⋅ ')} = ${p}.` : `Erst liegt die ${p}.`
   return { richtig: false, rueck: !l.length ? 'Lege zuerst einen Baustein.' : fremd ? `${rechnung} Ist ${s.zahl} durch ${fremd} teilbar?` : p > s.zahl ? `${rechnung} Das ist zu gross.` : s.zahl % p ? `${rechnung} Ist ${s.zahl} durch ${p} teilbar?` : `${rechnung} Es fehlt noch etwas bis ${s.zahl}.`, marken }
 }
+function pruefeTreffen(s: Extract<TeilerSpiel, { art: 'tTreffen' }>, ein: string[]): SpielPruefung {
+  const w = ein.map(zahl), n = kgv(...s.takte), uhr = s.uhr !== undefined, t = uhr ? 60 * w[0] + w[1] - s.uhr! : w[0], soll = spielLoesungT(s).map(Number)
+  const marken = w.map((x, i) => (x === soll[i] ? 'richtig' as const : 'fast' as const)), nein = (rueck: string): SpielPruefung => ({ richtig: false, rueck, marken })
+  if (!marken.includes('fast')) return { richtig: true, rueck: '', marken }
+  if (uhr && w[1] > 59) return nein(t === n ? 'Die Minuten stimmen. Aber eine Stunde hat nur 60 Minuten.' : 'Eine Stunde hat nur 60 Minuten.')
+  if (uhr && t <= 0) return nein(t ? `Das ist vor ${uhrText(s.uhr!)} Uhr.` : 'Das ist die Startzeit. Gesucht ist das nächste Mal.')
+  if (!t) return nein('Das ist der Anfang. Gesucht ist das nächste Mal.')
+  const [a, b] = s.takte, da = s.takte.filter((k) => t % k === 0), alle = s.takte.length > 2 ? 'alle drei Busse' : 'beide Busse', wann = uhr ? `Um ${uhrText(t + s.uhr!)} Uhr` : `Nach ${t} Minuten`
+  if (s.sache === 'rad') {
+    if (da.length === 2) return nein(`Nach ${t} Zähnen passt es. Es geht aber schon früher.`)
+    if (da.length) return nein(`Nach ${t} Zähnen steht nur der Punkt auf dem ${da[0] === a ? 'kleinen' : 'grossen'} Rad am Anfang.`)
+    return nein(t === a + b ? `${t} ist die Summe. Suche eine Zahl aus der ${a}er- und der ${b}er-Reihe.` : `Nach ${t} Zähnen steht noch kein Punkt am Anfang.`)
+  }
+  if (da.length === s.takte.length) return nein(`${wann} fahren ${alle}. Es geht aber schon früher.`)
+  if (s.takte.length > 2) return nein(da.length === 2 ? `${t} liegt in der ${da[0]}er- und in der ${da[1]}er-Reihe, aber nicht in der ${s.takte.find((k) => t % k)}er-Reihe.` : da.length ? `${wann} fährt nur der Bus, der alle ${da[0]} Minuten fährt.` : `${wann} fährt keiner der drei Busse.`)
+  return nein(da.length ? `${wann} fährt nur Bus ${da[0] === a ? 'A' : 'B'}.` : `${wann} fährt keiner der beiden Busse. Zähle in ${a}er- und in ${b}er-Schritten.`)
+}
 function pruefeKisten(s: Extract<TeilerSpiel, { art: 'tKisten' }>, ein: string[]): SpielPruefung {
   const marken = s.zahlen.map((n, i) => (!ein[i] ? '' as const : ein[i] === String(kisteVon(n)) ? 'richtig' as const : 'fast' as const)), f = marken.indexOf('fast')
   if (f < 0) return marken.includes('') ? { richtig: false, rueck: 'Lege alle Zahlen in eine Kiste.', marken } : { richtig: true, rueck: '', marken }
@@ -286,6 +313,7 @@ export function pruefeSpielT(s: TeilerSpiel, ein: string[]): SpielPruefung {
     case 'tZwilling': return pruefeZwilling(s, ein)
     case 'tBaum': return pruefeBaum(s, ein)
     case 'tBauen': return pruefeBauen(s, ein)
+    case 'tTreffen': return pruefeTreffen(s, ein)
     case 'tKisten': return pruefeKisten(s, ein)
     case 'tZiffern': return pruefeZiffern(s, ein)
     case 'tSchere': return pruefeSchere(s, ein)

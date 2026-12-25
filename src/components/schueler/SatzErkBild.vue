@@ -79,6 +79,8 @@ const reihe = computed(() => {
 .ud .ud__karte--art14 b { background: var(--zeit-perfekt); }
 .ud .ud__karte--art15 b { background: var(--zeit-plusquamperfekt); }
 .ud .ud__karte--art16 b { background: var(--zeit-futur); }
+.ud .ud__karte--art22 b { background: var(--glied-akkusativobjekt); }
+.ud .ud__karte--art23 b { background: var(--glied-dativobjekt); }
 .ud .ud__karte--von4 .ud__vorn { box-sizing: border-box; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
 .ud__fest { box-sizing: border-box; display: flex; align-items: center; min-height: 54px; padding: 0 var(--abstand-4); font-weight: var(--gewicht-fett); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .ud .ud__karte--von0 .ud__vorn { background: var(--wort-nomen); }

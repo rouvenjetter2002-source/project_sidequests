@@ -166,6 +166,8 @@ export const LERNZIELE_TEILER: Lernziel[] = [
   { id: 'tp3-kombinieren', stufe: 3, name: 'Teilbarkeitsregeln kombinieren, auch für 6 und 8', vorlagen: ['teiler3-tore', 'teiler3-sporttag'] },
   { id: 'tp4-primzahl', stufe: 4, name: 'Primzahlen erkennen und begründen, warum eine Zahl keine Primzahl ist', vorlagen: ['teiler4-sieb', 'teiler4-passt'] },
   { id: 'tp4-zerlegen', stufe: 4, name: 'Zahlen in Primfaktoren zerlegen', vorlagen: ['teiler4-baum', 'teiler4-steine'] },
+  { id: 'tp5-ggt', stufe: 5, name: 'Den grössten gemeinsamen Teiler (ggT) finden und anwenden', vorlagen: ['teiler5-saeckli', 'teiler5-boden'] },
+  { id: 'tp5-kgv', stufe: 5, name: 'Das kleinste gemeinsame Vielfache (kgV) finden und anwenden', vorlagen: ['teiler5-busse', 'teiler5-raeder'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */
@@ -245,6 +247,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg1-umstellen', stufe: 1, name: 'Sätze umstellen', vorlagen: ['satzglieder1-umstellen', 'satzglieder1-richtig'] },
   { id: 'sg2-praedikat', stufe: 2, name: 'Das ganze Prädikat finden', vorlagen: ['satzglieder2-praedikat', 'satzglieder2-orte'] },
   { id: 'sg2-subjekt', stufe: 2, name: 'Das Subjekt finden und das Verb anpassen', vorlagen: ['satzglieder2-subjekt', 'satzglieder2-passt'] },
+  { id: 'sg3-objekte', stufe: 3, name: 'Akkusativobjekt und Dativobjekt finden', vorlagen: ['satzglieder3-objekt', 'satzglieder3-welches'] },
+  { id: 'sg3-verb', stufe: 3, name: 'Die passenden Objekte zu einem Verb brauchen', vorlagen: ['satzglieder3-braucht', 'satzglieder3-ersetzen'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
