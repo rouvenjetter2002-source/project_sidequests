@@ -22,6 +22,7 @@ Fehlt etwas, erscheint das Lernziel beim Kind nur halb. `src/api/lektionKomplett
 - [ ] Erklärung zu **jeder** Übungsaufgabe
 - [ ] Plakat: in der Lektion das Feld `plakat` der Theorie, für Vertiefen `Lernplakat.vue` und `plakatZiele.ts`
 - [ ] Schrittzahl in `SCHRITTZAHL` (`src/api/lektionen.ts`) und Lektion in der Liste von `lernenTheorie.test.ts`
+- [ ] Ungefähre Dauer in `DAUER` (`src/api/lernDauer.ts`): `lernDauer.test.ts` nennt die fertige Zeile
 - [ ] Lehrerseiten: `HubStationenUebersicht.vue` und `HubTestenPage.vue`
 
 ## 3. Übungsaufgaben (Vertiefen und Sidequests)
