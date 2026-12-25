@@ -313,6 +313,7 @@ interface Teilziel { id: string; eltern: string; name: string; passt: (vorlage: 
 const TEILZIELE: Teilziel[] = [
   { id: 'tv-7-5-hochzahl', eltern: 'tv-7-5', name: 'Potenzen als Kette schreiben und Zahlen einsetzen', passt: (v) => v === 'potenz-ausschreiben' },
   { id: 'tv-7-5-mal', eltern: 'tv-7-5', name: 'Potenzen mit demselben Buchstaben malnehmen', passt: (v) => v === 'potenz-mal' || v === 'potenz-pruefen' },
+  { id: 'tv-7-5-hoch', eltern: 'tv-7-5', name: 'Eine Potenz in der Klammer mit einer Hochzahl zusammenfassen', passt: (v) => v === 'potenz-potenz' },
   { id: 'tv-6-2-klammern', eltern: 'tv-6-2', name: 'Klammer mal Klammer mit vier Feldern ausmultiplizieren', passt: (v) => !!v?.startsWith('klammern-') },
   { id: 'tv-6-2-quadrat', eltern: 'tv-6-2', name: 'Eine Klammer im Quadrat mit Flächen erklären und ausmultiplizieren', passt: (v, s) => v === 'binom-flaeche' || (v === 'binom-ausmult' && s === 1) || (v === 'binom-pruefen' && s !== 2) },
   { id: 'tv-6-2-formeln', eltern: 'tv-6-2', name: 'Die drei Formeln erkennen und damit geschickt rechnen', passt: (v, s) => v === 'binom-rechnen' || (v === 'binom-ausmult' && s !== 1) || (v === 'binom-pruefen' && s === 2) },

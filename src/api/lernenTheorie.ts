@@ -15,6 +15,7 @@ import { MERKSATZ_FORMELN, paarTerm, paarText, streifen, type FormelBilder } fro
 import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './felder'
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { ketten, MERKSATZ_MAL } from './lernenSek3L1Mal'
+import { klammer as packTerm, MERKSATZ_HOCH, packBild } from './lernenSek3L1Hoch'
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
@@ -1091,6 +1092,37 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
 }
 
 /** Potenzen malnehmen: Zwei Ketten hängen zusammen. einzel: Hochzahl für das Beispiel mit einem einzelnen Buchstaben */
+/** (a²)³ sind drei gleiche Päckchen. Zum Vergleich: a² ⋅ a³ sind zwei verschiedene Ketten */
+function gleichePaeckchen(b: string, p: number, n: number): Theorie {
+  const P = { teil: { e: p }, n }, K = packTerm(b, P), A = `${pot(b, p)} ⋅ ${pot(b, n)}`, regel = `${K} = ${pot(b, p * n)}, denn ${n} ⋅ ${p} = ${p * n}`, summe = `${A} = ${pot(b, p + n)}, denn ${p} + ${n} = ${p + n}`
+  const paeckchen = (kurz?: string) => packBild(b, P, { kurz }), neben = (kurz?: string) => ketten(b, [{ e: p }, { e: n }], { zusammen: true, kurz })
+  return {
+    bildText: 'Päckchen mit Karten, auf jeder Karte steht derselbe Buchstabe.',
+    schritte: [
+      { text: `In diesem Päckchen liegt ${pot(b, p)}. Das sind ${p} Karten mit ${b}.`, bild: packBild(b, { teil: { e: p }, n: 1 }, { raum: n }) },
+      { text: `Bei ${K} steht nach der Klammer die Hochzahl ${n}. Sie sagt: Es sind ${n} solche Päckchen. Dazwischen steht immer ein\u00a0⋅.`, bild: paeckchen() },
+      { text: 'Alle Päckchen sind gleich gross. Zähle die Buchstaben.', bild: paeckchen('?'), frage: zahl('Zusammen sind es ', p * n, ' Buchstaben.', `Es sind ${n} Päckchen, und in jedem liegen ${p} ${b}.`, `Ja, ${n} ⋅ ${p} = ${p * n}.`), geloest: { bild: paeckchen(pot(b, p * n)), tafel: [regel] } },
+      { text: 'Weil alle Päckchen gleich gross sind, musst du nicht einzeln zählen. Du rechnest die Hochzahlen mit\u00a0⋅.', bild: paeckchen(pot(b, p * n)), tafel: [regel] },
+      { text: `Vergleiche mit ${A}. Hier ist keine Klammer. Es sind zwei verschiedene Ketten, die zusammenhängen.`, bild: neben('?'), tafel: [regel], frage: zahl('Zusammen sind es ', p + n, ' Buchstaben.', `In der ersten Kette steht ${b} ${p}-mal, in der zweiten ${n}-mal.`, `Genau, ${p} + ${n} = ${p + n}.`), geloest: { bild: neben(pot(b, p + n)), tafel: [regel, summe] } },
+      { text: 'Schau also immer zuerst, ob eine Klammer da ist. Mit Klammer rechnest du die Hochzahlen mit ⋅, ohne Klammer zählst du sie zusammen.', bild: paeckchen(pot(b, p * n)), tafel: [regel, summe] },
+    ],
+    merke: MERKSATZ_HOCH,
+    plakat: {
+      bilder: [{ bild: paeckchen(pot(b, p * n)) }],
+      schritte: [
+        { text: 'Schau zuerst, was in der Klammer steht. Das liegt in einem Päckchen.', rechnung: pot(b, p) },
+        { text: 'Die Hochzahl nach der Klammer sagt, wie viele Päckchen es sind.', rechnung: `${K} = ${Array.from({ length: n }, () => pot(b, p)).join(' ⋅ ')}` },
+        { text: 'Rechne die Hochzahlen mit ⋅.', rechnung: `${n} ⋅ ${p} = ${p * n}` },
+        { text: 'Schreibe den Buchstaben mit der neuen Hochzahl.', rechnung: `${K} = ${pot(b, p * n)}` },
+      ],
+      spaeter: [{ text: 'Liegt auch eine Zahl im Päckchen, kommt sie in jedem vor.', rechnung: `(2${pot(b, 2)})³ = 8${pot(b, 6)}` }],
+      fehler: [
+        { nein: `Bei ${K} die Hochzahlen zusammenzählen: ${p} + ${n}.`, ja: `Es sind gleiche Päckchen: ${K} = ${pot(b, p * n)}.` },
+        { nein: `Bei ${A} die Hochzahlen mit ⋅ rechnen.`, ja: `Ohne Klammer zählst du zusammen: ${A} = ${pot(b, p + n)}.` },
+      ],
+    },
+  }
+}
 function kettenZusammen(b: string, p: number, q: number, einzel: number): Theorie {
   const T = [{ e: p }, { e: q }], s = p + q, E = [{ e: einzel }, { e: 1 }], P = `${pot(b, p)} ⋅ ${pot(b, q)}`, w = (e: number) => 2 ** e
   const offen = ketten(b, T), ganz = (kurz?: string) => ketten(b, T, { zusammen: true, kurz }), regel = `${P} = ${pot(b, s)}, denn ${p} + ${q} = ${s}`
@@ -1546,7 +1578,7 @@ function wuerfel(k: number, niveau: string): Theorie {
 }
 
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
-interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
+interface Plan { titel: string | ((erste: Station) => string); /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
   'm6-1-figurenfolgen-terme': {
     'schritt-1': { titel: 'Was ist eine Reihe?', erarbeiten: 1, bauen: (s) => reiheAusHoelzchen(s.beobachten!.form) },
@@ -1600,6 +1632,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },
     'schritt-2': { titel: 'Wie lang ist die ganze Kette?', erarbeiten: 2, bauen: (s) => { const k = s.potenz!.ketten!; return kettenZusammen(k.b, k.p, k.q, k.einzel) } },
+    'schritt-3': { titel: (s) => { const k = s.potenz!.pack!; return `Was bedeutet ${packTerm(k.b, { teil: { e: k.p }, n: k.n })}?` }, erarbeiten: 2, bauen: (s) => { const k = s.potenz!.pack!; return gleichePaeckchen(k.b, k.p, k.n) } },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },
@@ -1622,7 +1655,7 @@ export function mitTheorie(lektionId: string, niveau: string, schritte: Schritt[
   return schritte.map((s) => {
     const p = plan[s.id]
     if (!p) return s
-    const theorie: Station = { id: `th-${s.id}`, titel: p.titel, lernziel: s.lernziel, phase: 'theorie', theorie: { ...p.bauen(s.stationen[0], niveau), titel: s.titel } }
+    const theorie: Station = { id: `th-${s.id}`, titel: typeof p.titel === 'string' ? p.titel : p.titel(s.stationen[0]), lernziel: s.lernziel, phase: 'theorie', theorie: { ...p.bauen(s.stationen[0], niveau), titel: s.titel } }
     return { ...s, stationen: [theorie, ...s.stationen.map((st, i): Station => ({ ...st, phase: i < p.erarbeiten ? 'erarbeiten' : 'ueben' }))] }
   })
 }
