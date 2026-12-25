@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGesehen, NIVEAUS, type LernMaterial, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { anzahlSchritte } from '../api/lektionen'
+import { kachelDauerText, lektionDauerText } from '../api/lernDauer'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import MaterialAnsehen from '../components/MaterialAnsehen.vue'
 import { useAuffrischen } from '../composables/auffrischen'
@@ -98,7 +99,7 @@ function angesehen(m: LernMaterial) {
       <h2>{{ g.klasse }}</h2>
       <div class="lekt__liste">
         <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="stein lekt__kachel" :class="{ 'lekt__kachel--ruhig': weitester(l) === 0 && l !== naechste(g.lektionen) }" :style="{ '--i': i }" @click="oeffne(l, $event)">
-          <span class="stein__feld"><span class="stein__oben">Lektion {{ i + 1 }}</span><span class="stein__name">{{ l.name }}</span></span>
+          <span class="stein__feld"><span class="stein__oben lekt__oben"><span>Lektion {{ i + 1 }}</span><span class="lekt__dauer">{{ kachelDauerText(l.id, laeufe) }}</span></span><span class="stein__name">{{ l.name }}</span></span>
           <span class="stein__fuss">
             <svg v-if="weitester(l) >= 100" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             {{ standText(weitester(l)) }}
@@ -128,7 +129,7 @@ function angesehen(m: LernMaterial) {
       <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
         <span v-for="b in 3" :key="b" :class="{ an: b <= i + 1 }" :style="{ height: `${6 + b * 5}px` }" />
       </span>
-      <span class="ap-text"><b>{{ n.name }}</b><small>{{ anzahlSchritte(offen.lektion, n.id) }} {{ anzahlSchritte(offen.lektion, n.id) === 1 ? 'Schritt' : 'Schritte' }}</small></span>
+      <span class="ap-text"><b>{{ n.name }}</b><small>{{ anzahlSchritte(offen.lektion, n.id) }} {{ anzahlSchritte(offen.lektion, n.id) === 1 ? 'Schritt' : 'Schritte' }}<template v-if="lektionDauerText(offen.lektion.id, n.id, prozent(offen.lektion, n.id))"> · {{ lektionDauerText(offen.lektion.id, n.id, prozent(offen.lektion, n.id)) }}</template></small></span>
       <span class="ap-rechts">
         <svg v-if="prozent(offen.lektion, n.id) >= 100" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         <template v-else-if="prozent(offen.lektion, n.id) > 0">Angefangen</template>
@@ -151,6 +152,8 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__gruppe--leer { flex-direction: row; align-items: baseline; }
 .lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
 .lekt__kachel { min-height: 178px; }
+.lekt__oben { display: flex; justify-content: space-between; gap: 8px; }
+.lekt__kachel--ruhig .lekt__dauer { color: var(--farbe-text-leise); }
 .lekt__kachel--ruhig { background: var(--stein-ruhig); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); }
 .lekt__kachel--ruhig .stein__fuss { background: var(--stein-ruhig-kante); color: var(--farbe-text-leise); }
 .lekt__balken { flex: 1; height: 9px; margin-left: 8px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--k3) 55%, #000); }

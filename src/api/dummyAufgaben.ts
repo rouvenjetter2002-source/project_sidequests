@@ -286,7 +286,7 @@ export const vorlagenNamen: Record<string, string> = {
   'mehr-buchstaben-situation': 'Alltag mit zwei Grössen (Auswahl, Term, Eingabe)',
   'bruch-term-gleichnamig': 'Brüche gleichnamig machen (Auswahl, Bruch)',
   'bruch-term-kuerzen': 'Brüche mit Buchstaben kürzen (Auswahl, Bruch)',
-  'bruch-term-einsetzen': 'Einsetzen und prüfen (Eingabe, Auswahl)',
+  'bruch-term-einsetzen': 'Zahlen in Brüche einsetzen (Eingabe)',
   'bruch-term-alltag': 'Brüche im Alltag (Auswahl, Bruch)',
   'umstellen-produkt': 'Produkt umstellen (Auswahl, Formel)',
   'umstellen-plusminus': 'Mit Plus und Minus umstellen (Auswahl, Formel)',

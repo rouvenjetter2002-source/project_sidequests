@@ -1,6 +1,7 @@
 <script setup lang="ts">
-/* Zeigt Text mit Brüchen: {1|2} wird als Bruch mit Strich dargestellt. Nur Text, kein HTML. */
+/* Zeigt Text mit Brüchen: {1|2} wird als Bruch mit Strich dargestellt, «2n/3» auch. Nur Text, kein HTML. */
 import { computed } from 'vue'
+import { mitBruchstrich } from '../../api/bruchstrich'
 
 const props = defineProps<{ text: string }>()
 
@@ -10,20 +11,21 @@ type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nen
 const RECHNUNG = /[\d()][\d.'²³()]*(?: [⋅·:+−×=<>] [\d()?][\d.'²³()]*)+/g
 const rechnungFest = (t: string) => t.replace(RECHNUNG, (r) => (r.length <= 16 ? r.replace(/ /g, '\u00a0') : r.replace(/ ([⋅·:+−×=<>]) /g, ' $1\u00a0')))
 /* «3-mal» und «n = 4» bleiben am Zeilenende beisammen */
-const fest = (t: string) => rechnungFest(t).replace(/(\d)-mal/g, '$1-\u2060mal').replace(/\b([A-Za-z]) = (?=\S)/g, '$1\u00a0=\u00a0')
+const fest = (t: string) => rechnungFest(t).replace(/(\d)-mal/g, '$1-\u2060mal').replace(/\b([A-Za-z]) = (?=\S)/g, '$1\u00a0=\u00a0').replace(/^ = (?=\d)/, '\u00a0=\u00a0')
 
 const teile = computed<Teil[]>(() => {
   const ergebnis: Teil[] = []
   const muster = /\{([^|{}]+)\|([^|{}]+)\}/g
   let ende = 0
-  for (const treffer of props.text.matchAll(muster)) {
+  const text = mitBruchstrich(props.text)
+  for (const treffer of text.matchAll(muster)) {
     const start = treffer.index ?? 0
-    const davor = props.text.slice(ende, start), minus = /(^|[\s(])−$/.test(davor), text = minus ? davor.slice(0, -1) : davor
-    if (text) ergebnis.push({ art: 'text', text })
+    const davor = text.slice(ende, start), minus = /(^|[\s(])−$/.test(davor), rest = minus ? davor.slice(0, -1) : davor
+    if (rest) ergebnis.push({ art: 'text', text: rest })
     ergebnis.push({ art: 'bruch', zaehler: treffer[1], nenner: treffer[2], minus })
     ende = start + treffer[0].length
   }
-  if (ende < props.text.length) ergebnis.push({ art: 'text', text: props.text.slice(ende) })
+  if (ende < text.length) ergebnis.push({ art: 'text', text: text.slice(ende) })
   return ergebnis
 })
 </script>
@@ -76,4 +78,5 @@ const teile = computed<Teil[]>(() => {
   border-radius: 2px;
   background: currentColor;
 }
+@media print { .bruch__strich { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
