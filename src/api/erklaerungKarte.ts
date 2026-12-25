@@ -74,6 +74,10 @@ export type ErkBild =
   | { art: 'dach'; karten: string[]; ober: string; an: boolean }
   | { art: 'treppe'; stufen: string[]; da: number[]; neu: number[] }
   | { art: 'merkmale'; titel: string; danach?: string; punkte: { t: string; ja?: boolean; neu?: boolean }[] }
+  /** Zwei Bedeutungen und Redewendungen, siehe ZweiBild.vue. zweige: Wort mit zwei Bedeutungen (an: Der Weg zur richtigen leuchtet auf). zweisatz: ein Wort für zwei Sätze. wende: Die Karte dreht sich um */
+  | { art: 'zweige'; satz: string; wort: string; hilfe: string; beide: string[]; nr: number; an: boolean }
+  | { art: 'zweisatz'; saetze: [string, string][]; wort: string; beide: boolean }
+  | { art: 'wende'; vorne: string; hinten?: string }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */
