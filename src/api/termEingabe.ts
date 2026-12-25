@@ -21,7 +21,7 @@ export function normiereTerm(eingabe: string): string {
 
 /** Zeichen, die im Feld stehen dürfen (der Rest wird beim Tippen entfernt) */
 export function bereinigeTermFeld(eingabe: string): string {
-  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²³⁴⁵⁶^\s]/g, '').slice(0, 14)
+  return eingabe.replace(/[^0-9a-zA-Z+\-−–()⁰¹²³⁴⁵⁶⁷⁸⁹^\s]/g, '').slice(0, 14)
 }
 
 /** Einen Term der Form «an+b» (a, b ganze Zahlen) lesen. Gibt null zurück, wenn der Term eine andere Form hat. */
@@ -138,9 +138,9 @@ function istVereinfachtZwei(eingabe: string): boolean {
 /** Ein Term mit nur einem Teil, auch mit Hochzahl bis 6: «6n⁵», «n⁴», «n» */
 export function leseMonom(eingabe: string): { c: number; e: number; buchstabe: string } | null {
   const t = normiereTerm(eingabe)
-  const m = /^(\d*)([a-z])([²³⁴⁵⁶])?$/.exec(t)
+  const m = /^(\d*)([a-z])(?:\^(\d+)|([⁰¹²³⁴⁵⁶⁷⁸⁹]+))?$/.exec(t)
   if (!m) return null
-  return { c: m[1] === '' ? 1 : Number(m[1]), e: m[3] ? '⁰¹²³⁴⁵⁶'.indexOf(m[3]) : 1, buchstabe: m[2] }
+  return { c: m[1] === '' ? 1 : Number(m[1]), e: m[3] ? Number(m[3]) : m[4] ? Number([...m[4]].map((x) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(x)).join('')) : 1, buchstabe: m[2] }
 }
 
 export function termStimmt(eingabe: string, richtig: string): boolean {
@@ -150,7 +150,7 @@ export function termStimmt(eingabe: string, richtig: string): boolean {
     const e2 = leseZweiBuchstaben(eingabe)
     return !!e2 && e2.a === r2.a && e2.b === r2.b && e2.c === r2.c && istVereinfachtZwei(eingabe)
   }
-  if (/[⁴⁵⁶]/.test(normiereTerm(richtig))) {
+  if (/[⁰¹⁴⁵⁶⁷⁸⁹]/.test(normiereTerm(richtig))) {
     const e = leseMonom(eingabe)
     const r = leseMonom(richtig)
     return !!e && !!r && e.c === r.c && e.e === r.e && e.buchstabe === r.buchstabe
