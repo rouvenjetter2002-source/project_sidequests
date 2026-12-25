@@ -257,6 +257,8 @@ export const LERNZIELE_SATZGLIEDER: Lernziel[] = [
   { id: 'sg4-einsetzen', stufe: 4, name: 'Adverbiale einsetzen und von Objekten unterscheiden', vorlagen: ['satzglieder4-einsetzen', 'satzglieder4-objekt'] },
   { id: 'sg5-finden', stufe: 5, name: 'Das Präpositionalobjekt finden', vorlagen: ['satzglieder5-praeposition', 'satzglieder5-finden'] },
   { id: 'sg5-unterscheiden', stufe: 5, name: 'Präpositionalobjekt und Adverbiale unterscheiden', vorlagen: ['satzglieder5-welches', 'satzglieder5-fragen'] },
+  { id: 'sg6-bestimmen', stufe: 6, name: 'Alle Satzglieder eines Satzes bestimmen', vorlagen: ['satzglieder6-anmalen', 'satzglieder6-mia'] },
+  { id: 'sg6-bauplan', stufe: 6, name: 'Sätze nach einem Bauplan bauen und prüfen', vorlagen: ['satzglieder6-bauen', 'satzglieder6-passt'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
