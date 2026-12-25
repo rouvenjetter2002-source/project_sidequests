@@ -356,6 +356,7 @@ export {
 export { aufgabenAusText, type EingefuegteAufgabe } from './hubEinfuegen'
 export { kursAlsDatei, kursDateiLesen, kursImportieren, type KursDatei } from './hubKursDatei'
 export * from './hubRaster'
+export { hubFortschrittLaden, fortschrittGemerkt, fortschrittNachfuehren, fortschrittVorladen, type FortschrittDaten, type FortschrittKurs } from './hubFortschrittDaten'
 export * from './hubAktivitaet'
 export {
   protokollLaden,
