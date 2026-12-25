@@ -17,4 +17,4 @@ Freigegebene Beschreibung mit Beispielen und Rückmeldungen: https://claude.ai/a
 - Keine Bilder in den Aufgaben.
 
 ## Wo es steht
-Sätze und Aufgaben: `src/api/satzglieder.ts`. Spiel «Striche setzen»: `sStriche`, umgestellter Satz: Feld `umstellen` bei `sFall`, beide in `spracheSpiel.ts` und `SpracheSpiel.vue`. Bewegtes Bild (Satzteile gleiten vor das Verb): `glieder` in `GliederBild.vue`. Test mit eigenen Listen: `src/api/satzglieder.test.ts`.
+Sätze und Aufgaben: `src/api/satzglieder.ts`, Schreibweise der Sätze: `src/api/satzgliederSatz.ts`. Spiel «Striche setzen»: `sStriche`, umgestellter Satz: Feld `umstellen` bei `sFall`, beide in `spracheSpiel.ts` und `SpracheSpiel.vue`. Bewegtes Bild (Satzteile gleiten vor das Verb): `glieder` in `GliederBild.vue`. Test mit eigenen Listen: `src/api/satzglieder.test.ts`.

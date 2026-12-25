@@ -15,7 +15,7 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
   <div class="wp" :class="{ 'wp--fertig': fertig && !bild.still, 'wp--nur-bild': nurBild, 'wp--finde': bild.finde, 'wp--gefunden': bild.finde && fertig }">
     <img v-if="svg" class="wp-bild" :src="svg" :alt="bild.alt ?? ''" />
     <p v-if="!bild.still" class="wp-karte" :class="passt ? `wp-art--${bild.wortart}` : ''">{{ bild.raten ? '?' : bild.wort }}</p>
-    <p v-if="!nurBild" class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
+    <p v-if="!nurBild" class="wp-satz"><span>{{ bild.satz[0] }}</span><b class="wp-luecke" :class="[passt && fertig ? `wp-art--${bild.wortart}` : '', { 'wp-nein': fertig && !passt && !bild.still }]"><span>{{ bild.raten && !fertig ? '…' : bild.form }}</span></b><span :class="{ 'wp-nah': /^[.,?]/.test(bild.satz[1]) }">{{ bild.satz[1] }}</span></p>
     <p v-if="!bild.still" class="wp-schild" :class="passt ? `wp-art--${bild.wortart}` : 'wp-nein'">{{ passt ? `✓ ${bild.schild ?? WORTARTEN[bild.wortart!]}` : '✗ passt nicht' }}</p>
   </div>
 </template>

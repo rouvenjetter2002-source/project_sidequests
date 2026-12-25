@@ -10,6 +10,7 @@ const ANZAHL = ['3 2 3 3 2 3 3 2 4 2 3 3 2 4 3 3 2 4 2 3 4 3 2 4', '3 3 2 4 3 3 
 const LANG = 'die Kinder aus der dritten Klasse|Das Fahrrad meiner Schwester|der Sohn des Bäckers|Der Hund des Nachbarn|der Bruder meiner Mutter|Das Haus mit dem roten Dach|die Schwester meiner Oma|Die Tür des alten Hauses|ein Mann aus Italien|Der Vater von Ben|die Blätter der grossen Bäume|Das Mädchen aus der Nachbarklasse|die Brille meines Grossvaters|Die Kinder aus unserem Haus|die Besitzerin des Ladens|Der Schlüssel der Garage|die Freundin meiner Cousine|Das Buch über die Dinosaurier|der Hahn des Bauern|Der Junge aus dem zweiten Stock|die Tochter unserer Nachbarn|Die Blumen meiner Grossmutter|Das Ende der Geschichte|die Mutter von Lena'.split('|')
 /** Von Hand: Wer macht es? */
 const WER = 'die Katze|das Mädchen|der Lehrer|der Hund|die Polizistin|die Cousine|der Postbote|der Drache|der Trainer|die Ziege|der Fuchs|die Sängerin|der Ritter|der Clown|die Touristin|die Lehrerin|der Reporter|die Prinzessin|die Verkäuferin|das Schaf|der Passagier|die Katze|der Zwerg|der Matrose'.split('|')
+const LEVEL1 = SATZGLIEDER_VORLAGEN.filter((v) => v.startsWith('satzglieder1-'))
 const liste = (art: string, s: number): Aufgabe[] => satzgliederAufgaben(`satzglieder1-${art}`).filter((a) => a.id.startsWith(`satzglieder1-${art}-${s}-`))
 const spiel = <A extends SpracheSpiel['art']>(a: Aufgabe, art: A) => { const s = a.spiel as SpracheSpiel; if (s?.art !== art) throw new Error(a.id); return s as Extract<SpracheSpiel, { art: A }> }
 const loesung = (a: Aufgabe) => a.antworten[a.richtig].text
@@ -17,7 +18,7 @@ const woerter = (t: string) => t.toLowerCase().replace(/[.?«»|]/g, '').split(/
 
 describe('Satzglieder Level 1', () => {
   it('jeder Typ hat pro Schwierigkeit 24 verschiedene Aufgaben, Auswahl immer mit vier Antworten', () => {
-    for (const v of SATZGLIEDER_VORLAGEN) for (const s of [1, 2, 3]) {
+    for (const v of LEVEL1) for (const s of [1, 2, 3]) {
       const l = liste(v.split('-')[1], s)
       expect(l.length, `${v} ${s}`).toBe(24)
       expect(new Set(l.map((a) => a.frage + JSON.stringify(a.spiel ?? ''))).size).toBe(24)
@@ -89,7 +90,7 @@ describe('Satzglieder Level 1', () => {
   })
 
   it('Erklärung: die Lösung steht immer zur Wahl, und jedes Bild zeigt nur Teile des Satzes', () => {
-    for (const v of SATZGLIEDER_VORLAGEN) for (const a of satzgliederAufgaben(v)) for (const k of wortartenWeg(a).slice(0, -1)) {
+    for (const v of LEVEL1) for (const a of satzgliederAufgaben(v)) for (const k of wortartenWeg(a).slice(0, -1)) {
       expect(k.wahl, a.id).toContain(k.richtig)
       expect(new Set(k.wahl).size, a.id).toBe(k.wahl!.length)
       expect(k.tipp, a.id).not.toContain(`«${k.richtig}»`)
