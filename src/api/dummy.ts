@@ -20,7 +20,7 @@ import { gehoertZu, LERNZIELE, lernzielVon, zielVonAufgabe } from './lernziele'
 import { LEKTIONEN, istAlterStand } from './lektionen'
 import type { ThemaBereich } from './hubAusblenden'
 import { zuletztErgaenzen } from './zuletzt'
-import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -1100,12 +1100,12 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
+    /* Der Vorrat ist gross: nur einmal durchgehen und die Vorlagen pro Thema sammeln */
+    const vorlagen = new Map<string, Set<string>>(fach.themen.map((t) => [t.themaId, new Set()]))
+    for (const a of aufgabenPool) if (!a.ohneLevel && a.vorlage) vorlagen.get(a.themaId)?.add(a.vorlage)
     const themenListe: UebersichtThema[] = fach.themen.map((t) => {
-      const ziele: UebersichtLernziel[] = []
-      for (const z of LERNZIELE) {
-        if (aufgabenPool.some((a) => !a.ohneLevel && a.themaId === t.themaId && lernzielVon(a.vorlage)?.id === z.id)) ziele.push({ id: z.id, name: z.name })
-      }
-      return { themaId: t.themaId, name: t.name, ziele }
+      const da = new Set([...vorlagen.get(t.themaId)!].map((v) => lernzielVon(v)?.id))
+      return { themaId: t.themaId, name: t.name, ziele: LERNZIELE.filter((z) => da.has(z.id)).map((z) => ({ id: z.id, name: z.name })) }
     })
     return kopie({ fachId: fach.fachId, fachName: fach.name, farbe: fach.farbe, themen: themenListe })
   },
