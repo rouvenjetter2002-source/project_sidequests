@@ -21,6 +21,7 @@ import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import BandBildAnsicht from './BandBild.vue'
 import { MERKSATZ_EINSETZEN, type BandBild } from '../../api/lernenSek3L2'
+import { MERKSATZ_KUERZEN } from '../../api/lernenSek3L2Kuerzen'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
 import { ketten, MERKSATZ_MAL } from '../../api/lernenSek3L1Mal'
 import { bruch, merksatzTeilen, type BruchBild } from '../../api/lernenSek3L1Teilen'
@@ -325,6 +326,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '(n+3)(n+2) = n²+6 schreiben.', ja: 'Es sind vier Felder. 3n und 2n gehören auch dazu.' },
       { nein: 'Die letzte Zahl als 3 + 2 = 5 rechnen.', ja: 'Das kleinste Feld ist 3 ⋅ 2 = 6 gross.' },
+    ],
+  },
+  'tv-7-4-kuerzen': {
+    titel: 'Kürzen',
+    satz: MERKSATZ_KUERZEN,
+    chips: [],
+    bild: 'band',
+    band: { art: 'band', d: 6, farbig: [0, 1, 2, 3], laenge: 'n cm', kleben: 2, stueck: 'n/3', zusammen: '4n/6 = 2n/3' },
+    schritte: [
+      { text: 'Suche eine Zahl, die Zähler und Nenner teilt.', rechnung: '2 teilt 4n und 6' },
+      { text: 'Teile Zähler und Nenner durch diese Zahl.', rechnung: '4n : 2 = 2n und 6 : 2 = 3' },
+      { text: 'Schreibe den neuen Bruch. Geht es noch weiter?', rechnung: '4n/6 = 2n/3' },
+      { text: 'Bei einer Summe im Zähler teilst du jeden Teil.', rechnung: '(4n+6)/8 = (2n+3)/4' },
+    ],
+    fehler: [
+      { nein: 'Bei 4n/6 nur den Zähler teilen: 2n/6.', ja: 'Teile Zähler und Nenner durch dieselbe Zahl: 2n/3.' },
+      { nein: '(n+4)/4 wird zu n+1.', ja: 'Hier geht Kürzen nicht. Auch n gehört zum Zähler und wurde nicht geteilt.' },
     ],
   },
   'tv-7-4-einsetzen': {
@@ -869,7 +887,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
-        <div v-else-if="inhalt.band" class="lp__theorie" role="group" aria-label="Ein Band in drei gleich langen Stücken, zwei davon sind gefärbt"><BandBildAnsicht :bild="inhalt.band" still /></div>
+        <div v-else-if="inhalt.band" class="lp__theorie" role="group" aria-label="Ein Band in gleich langen Stücken, einige davon sind gefärbt"><BandBildAnsicht :bild="inhalt.band" still /></div>
         <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'bruch' ? 'Ein Bruch aus Karten, zwei Paare sind weg' : inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>

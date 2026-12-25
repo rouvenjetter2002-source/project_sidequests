@@ -11,6 +11,7 @@ import { lektionKontrolle, lektionSchritte, lektionSeedsFuerPlatz } from '../api
 import { kontrolleDauerText, lektionDauerText, schrittDauerText } from '../api/lernDauer'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import TermText from '../components/schueler/TermText.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
 import RegelStation from '../components/schueler/RegelStation.vue'
 import PreisschildStation from '../components/schueler/PreisschildStation.vue'
@@ -679,11 +680,11 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
                   <li v-for="(f, fi) in auswAntworten(s.lernziel)" :key="fi" class="ausw__frageblock" :class="f.ok ? 'ausw__frageblock--ok' : 'ausw__frageblock--nein'">
                     <span class="ausw__marke" aria-hidden="true">{{ f.ok ? '✓' : '✕' }}</span>
                     <div class="ausw__inhalt">
-                      <p class="ausw__frage">{{ f.frage }}</p>
-                      <p v-if="f.ok" class="ausw__antwort ausw__antwort--richtig">{{ f.richtig }}</p>
+                      <p class="ausw__frage"><TermText :text="f.frage" /></p>
+                      <p v-if="f.ok" class="ausw__antwort ausw__antwort--richtig"><TermText :text="f.richtig" /></p>
                       <template v-else>
-                        <p class="ausw__antwort ausw__antwort--falsch">Du hast geschrieben: <b>{{ f.gegeben || '—' }}</b></p>
-                        <p class="ausw__antwort ausw__antwort--richtig">Richtig ist: <b>{{ f.richtig }}</b></p>
+                        <p class="ausw__antwort ausw__antwort--falsch">Du hast geschrieben: <b><TermText :text="f.gegeben || '—'" /></b></p>
+                        <p class="ausw__antwort ausw__antwort--richtig">Richtig ist: <b><TermText :text="f.richtig" /></b></p>
                       </template>
                     </div>
                   </li>
