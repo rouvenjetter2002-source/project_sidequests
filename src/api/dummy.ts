@@ -1251,7 +1251,7 @@ export const dummyApi: Api = {
     const truhe = truhenStand[schuelerId]?.find((t) => t.id === truheId && !t.offen)
     if (!s || !truhe) return null
     const besitz = besitzVon(schuelerId)
-    const waren = KATALOG.filter((g) => g.quelle === 'shop' && !besitz.includes(g.id)).map((g) => ({ id: g.id, preis: preisVon(g) ?? 0 }))
+    const waren = KATALOG.filter((g) => g.quelle === 'shop' && g.seltenheit === 'gewoehnlich' && !besitz.includes(g.id))
     const inhalt = truheZiehen(truhe.art, waren)
     truhe.offen = true
     speichereJson(TRUHEN_SCHLUESSEL, truhenStand)

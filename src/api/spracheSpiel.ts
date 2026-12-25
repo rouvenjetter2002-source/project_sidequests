@@ -26,7 +26,7 @@ export type SpracheSpiel =
       /** Der Satz ist kleingeschrieben: Beim Antippen wird der erste Buchstabe gross */ gross?: boolean; /** Bogen vom ersten zum zweiten Wort, wächst nach der Lösung */ bogen?: [number, number]; /** Mehrere Sätze mit je einem Wort zum Anmalen: der Text davor und danach */ saetze?: [string, string][];
       /** Nur diese Wörter sind umrandet und lassen sich anmalen, der Rest ist gewöhnlicher Text. umbruch: Hier beginnt eine neue Zeile */ nur?: number[]; umbruch?: number[]; /** Lücken: Dieses Wort steht dort, wenn sie so angemalt sind (3 das, 5 dass) */ worte?: Record<number, string>; /** Tipp pro Wort, wenn es falsch angemalt ist */ fragen?: string[]; /** Fälle: der ganze Satzteil, zu dem jedes Wort gehört («den Brief»), leer beim Rest */ teile?: string[]; /** Mia und die Zeitformen: In welchem Satz steht jedes Wort? */ satzNr?: number[]; /** Die «Wörter» sind Bausteine oder Buchstaben eines einzigen Worts. Teile ohne Farbe (Endung) lassen sich nicht anmalen */ bausteine?: 'stuecke' | 'buchstaben'; /** Bausteine von mehreren Wörtern: Hier beginnt jedes Wort, es steht auf einer eigenen Zeile */ reihen?: number[] }
   /** Satz bauen: Karten auf die farbigen Felder legen. arten: Wortart jeder Karte. loesungen: pro Feld die Nummer der Karte, jeder richtige Satz zählt. Gemerkt wird pro Karte ihr Feld */
-  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Falltabelle: Die Felder sind vier Zeilen, eine pro Fall */ tabelle?: boolean; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[]; /** Aus den Karten entsteht ein einziges Wort */ bau?: boolean }
+  | { art: 'sPlan'; plan: number[]; karten: string[]; arten: number[]; loesungen: number[][]; /** Fälle: Die Karten kommen in die Lücken «□» dieses Satzes */ satz?: string; /** Falltabelle: Die Felder sind vier Zeilen, eine pro Fall */ tabelle?: boolean; /** Wortfamilie: Dieses Wort steht schon da */ da?: { art: number; wort: string }; /** Tipp zu einer Karte, die nicht dazugehört */ fallen?: string[]; /** Aus den Karten entsteht ein einziges Wort */ bau?: boolean; /** Nach Stärke ordnen: Die Felder sind eine Treppe, das erste ist unten. Der Text ist die Frage, wenn zwei Karten vertauscht sind */ treppe?: string; /** Tipp pro Lücke, wenn dort die falsche Karte liegt */ feldTipps?: string[] }
   /** Wortfamilie: ein Feld pro Wortart, entweder schon gefüllt (wort) oder zum Eintippen (richtig: alle Wörter, die zählen). Gross und klein zählt */
   | { art: 'sLuecken'; /** Pro Zeile eine Lücke «□» für den Artikel, oder für Artikel und Nomen zusammen («der Holzlöffel»). tipp: Tipp zu dieser Zeile */ zeilen: { text: string; richtig: string[]; tipp: string }[] }
   /** Fälle: Wörter in der richtigen Form in den Satz schreiben, pro «□» eine Lücke. grund: die Grundform zu jeder Lücke. oben und unter: der alte Satz, darin unterstrichen, was ersetzt wird. fall: Danach den Fall wählen (Nummer in FALLNAMEN) */
@@ -80,6 +80,7 @@ export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sFamilie') return luecken(s).map((f, i) => `${WORTFARBEN[f.art]}: ${ein[i]}`).join(' | ')
   if (s.art === 'sPlan' && (s.da || s.tabelle)) return aufFeld(s, ein).map((k, f) => `${WORTFARBEN[s.plan[f]]}: ${s.karten[k] ?? '–'}`).join(' | ')
   if (s.art === 'sPlan' && s.satz) return fuelle(s.satz, aufFeld(s, ein).map((k, f) => (f || !s.satz!.startsWith('□') ? s.karten[k] ?? '' : mitGross(s.karten[k] ?? '–'))))
+  if (s.art === 'sPlan' && s.treppe) return aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(', ')
   if (s.art === 'sPlan') { const t = aufFeld(s, ein).map((k) => s.karten[k] ?? '–').join(s.bau ? '' : ' '); if (s.bau) return t; return `${t[0].toUpperCase()}${t.slice(1)}` }
   if (s.art === 'sSatz') {
     if (s.reihen) return s.reihen.map((a, k) => s.woerter.filter((_, i) => i >= a && i < (s.reihen![k + 1] ?? s.woerter.length) && ein[i]).join('') || '–').join(', ')
@@ -206,10 +207,16 @@ export function pruefeSpielS(s: SpracheSpiel, ein: string[]): SpielPruefung {
       const formen = s.loesungen[0].map((k) => s.karten[k]), falsch = da.map((k, i) => s.karten[k] !== formen[i])
       return nein(zeilenTipp(falsch.indexOf(true)), ein.map((x): SpielMarke => (falsch[Number(x)] ? 'fast' : 'richtig')))
     }
+    if (s.treppe) {
+      const rang = da.map((k) => s.loesungen[0].indexOf(k)), i = rang.findIndex((r, k) => r > rang[k + 1])
+      if (rang.every((r, k) => r === rang.length - 1 - k)) return nein('Die Reihe stimmt, aber sie beginnt am falschen Ende. Drehe sie um.', ein.map((): SpielMarke => 'fast'))
+      return nein(`Vergleiche «${s.karten[da[i]]}» und «${s.karten[da[i + 1]]}». ${s.treppe}`, ein.map((_, k): SpielMarke => (k === da[i] || k === da[i + 1] ? 'fast' : '')))
+    }
     const f = da.findIndex((k, i) => s.arten[k] !== s.plan[i])
     if (s.bau && f >= 0) return nein(s.plan[f] === 18 ? `«${s.karten[da[f]]}» ist nicht der Stamm. Welcher Teil sagt, worum es geht?` : `«${s.karten[da[f]]}» ist der Stamm. Lege ihn auf das Feld «Stamm».`, ein.map((_, k): SpielMarke => (k === da[f] ? 'fast' : '')))
     const fremd = s.fallen ? da.find((k) => s.fallen![k]) : undefined
     if (fremd !== undefined) return nein(s.fallen![fremd], ein.map((_, k): SpielMarke => (k === fremd ? 'fast' : '')))
+    if (s.feldTipps) { const i = da.findIndex((k, n) => k !== s.loesungen[0][n]); return nein(s.feldTipps[i], ein.map((_, k): SpielMarke => (k === da[i] ? 'fast' : ''))) }
     if (s.da) return nein('Die Wörter gehören zur Familie. Aber welche Wortart steht auf dem Feld? Tausche sie.', ein.map((x): SpielMarke => (x ? 'fast' : '')))
     if (f < 0) return nein('Alle Wortarten stimmen. Lies den Satz laut: Passt jedes Wort an seinen Platz?', ein.map((): SpielMarke => ''))
     return nein(`Auf Feld ${f + 1} liegt «${s.karten[da[f]]}». ${wortFrage(s.plan[f], s.arten[da[f]])}`, ein.map((x, k): SpielMarke => (x && s.arten[k] !== s.plan[Number(x)] ? 'fast' : '')))

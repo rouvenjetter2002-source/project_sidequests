@@ -32,6 +32,8 @@ function tippKarte(k: number) {
 }
 function tippKorb(j: number) { if (!props.gesperrt && gewaehlt.value !== null) lege(gewaehlt.value, String(j)) }
 /** Bauplan: die Karte auf diesem Feld. Das erste Wort im Satz ist gross */
+/** Die Treppe zeigt die oberste Stufe zuerst */
+const absteigend = (n: number) => Array.from({ length: n }, (_, k) => n - 1 - k)
 const planKarte = (f: number) => props.ein.indexOf(String(f))
 const gross = (t: string, f: number) => (f ? t : `${t[0].toUpperCase()}${t.slice(1)}`)
 const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : s.value.art === 'sKoerbe' && s.value.farbeAb ? `sp-art--${s.value.farbeAb + j}` : '')
@@ -114,8 +116,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </template>
 
     <template v-else-if="s.art === 'sPlan'">
-      <p v-if="!gesperrt" class="sp-klein">{{ s.tabelle ? 'Ziehe die Karten in die Zeilen. Oder tippe zuerst die Karte an und dann die Zeile.' : s.satz ? 'Ziehe die Karten in die Lücken. Oder tippe zuerst die Karte an und dann die Lücke.' : `Ziehe die Karten auf die ${s.da ? 'freien ' : ''}Felder. Oder tippe zuerst die Karte an und dann das Feld.` }}</p>
-      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da || s.satz || s.tabelle || s.bau }">
+      <p v-if="!gesperrt" class="sp-klein">{{ s.treppe ? 'Ziehe die Karten auf die Treppe. Oder tippe zuerst die Karte an und dann die Stufe. Stufe 1 ist unten.' : s.tabelle ? 'Ziehe die Karten in die Zeilen. Oder tippe zuerst die Karte an und dann die Zeile.' : s.satz ? 'Ziehe die Karten in die Lücken. Oder tippe zuerst die Karte an und dann die Lücke.' : `Ziehe die Karten auf die ${s.da ? 'freien ' : ''}Felder. Oder tippe zuerst die Karte an und dann das Feld.` }}</p>
+      <div class="sp-karten sp-karten--plan" :class="{ 'sp-karten--vier': s.da || s.satz || s.tabelle || s.bau || s.treppe }">
         <button v-for="(k, i) in karten" :key="i" type="button" class="sp-karte" :class="{ 'sp-weg': liegt(i), 'sp-karte--an': gewaehlt === i }" :disabled="gesperrt || liegt(i)" :aria-pressed="gewaehlt === i" @pointerdown="greif($event, i)" @click="getippt(() => tippKarte(i))">{{ k }}</button>
       </div>
       <p v-if="s.satz" class="sp-form sp-form--lang">
@@ -133,6 +135,12 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
             <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ karten[planKarte(f)] }}</button>
             <button v-else type="button" class="sp-leer" :disabled="gesperrt || gewaehlt === null" :aria-label="`Zeile ${FALLNAMEN[f]}`" @click.stop="tippKorb(f)" />
           </span>
+        </div>
+      </div>
+      <div v-else-if="s.art === 'sPlan' && s.treppe" class="sp-treppe">
+        <div v-for="f in absteigend(s.plan.length)" :key="f" class="sp-korb sp-stufe" :class="{ 'sp-korb--bereit': gewaehlt !== null || zug?.aktiv, 'sp-korb--ueber': zug?.aktiv && zug.ueber === String(f) }" :style="{ '--stufe': f }" :data-ziel="f" @click="tippKorb(f)">
+          <button type="button" class="sp-stufennr" :aria-label="`Stufe ${f + 1}`" :disabled="gesperrt || gewaehlt === null" @click.stop="tippKorb(f)">{{ f + 1 }}</button>
+          <button v-if="planKarte(f) >= 0" type="button" class="sp-karte sp-karte--drin" :class="marke(planKarte(f))" :disabled="gesperrt" @pointerdown="greif($event, planKarte(f))" @click.stop="getippt(() => tippKarte(planKarte(f)))">{{ karten[planKarte(f)] }}</button>
         </div>
       </div>
       <div v-else class="sp-plan" :class="[`sp-plan--${s.plan.length}`, { 'sp-plan--bau': s.bau }]">
@@ -272,6 +280,11 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
   .sp-koerbe--lang .sp-korbname { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; }
   .sp-koerbe--lang .sp-karte--drin { font-size: clamp(14px, 3.8vw, 17px); }
 }
+.sp-treppe { display: grid; gap: var(--abstand-1); width: min(100%, 460px); margin-inline: auto; }
+.sp-stufe { flex-direction: row; align-items: center; min-height: 54px; margin-left: calc(var(--stufe) * 6%); }
+.sp-stufennr { flex: none; width: 32px; background: none; border: 0; font: inherit; font-weight: var(--gewicht-fett); color: var(--aufg-gold-text); }
+.sp-stufennr:disabled { opacity: 1; cursor: default; }
+.sp .sp-stufe .sp-karte--drin { font-size: clamp(14px, 3.9vw, 18px); }
 .sp-plan { display: flex; justify-content: center; gap: var(--abstand-2); width: 100%; }
 .sp-planfeld { flex: 0 1 140px; min-height: 104px; border-width: 3px; }
 .sp-planfeld .sp-korbname { font-size: clamp(13px, 3.6vw, 17px); }
