@@ -204,7 +204,7 @@ describe('Falsche Auswahl-Antworten verraten die richtige nicht', () => {
         const r = a.antworten[a.richtig]?.text
         if (!r || r.length < 4) continue
         // Wortfamilien: «Koch» steckt in «Kochtopf». Verraten ist es nur, wenn das ganze Wort allein dasteht.
-        const nennt = (f: string) => (/^wortschatz[345]-/.test(name) ? f.toLowerCase().split(/[^a-zäöü]+/).includes(r.toLowerCase()) : normalize(f).includes(normalize(r)))
+        const nennt = (f: string) => (/^wortschatz[3456]-/.test(name) ? f.toLowerCase().split(/[^a-zäöü]+/).includes(r.toLowerCase()) : normalize(f).includes(normalize(r)))
         a.antworten.forEach((x, i) => {
           if (i !== a.richtig && x.feedback && nennt(x.feedback)) schlecht.push(`${a.id}: ${x.feedback}`)
         })

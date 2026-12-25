@@ -7,11 +7,15 @@ import type { FelderBild } from '../../api/felder'
 const props = defineProps<{ bild: FelderBild; /** Nach der Antwort steht das in den Feldern */ dann?: string[]; fertig?: boolean; still?: boolean; legen?: boolean; ueber?: string | null; klein?: boolean }>()
 const emit = defineEmits<{ feld: [i: number]; greif: [e: PointerEvent, i: number] }>()
 /** L ist auf beiden Seiten gleich lang gezeichnet, und eine grössere Zahl ist immer länger als eine kleinere */
-const X0 = 58, Y0 = 40, GROSS = 150, HOCH = 150, W = 380, H = 326
-const stueckLang = (k: number) => 50 + Math.min(12, Math.abs(k)) * 7
+const X0 = 58, Y0 = 40, LANG = 150, W = 380, H = 326
+/** Mit einer Zahl für L ist das Bild massstäblich: So viel Platz hat eine Länge von 1 */
+const EINS = computed(() => (props.bild.n ? 284 / ((props.bild.k ?? 1) * Math.max(8, props.bild.n) + Math.abs(props.bild.p)) : 0))
+const gross = computed(() => (props.bild.n ? props.bild.n * (props.bild.k ?? 1) * EINS.value : LANG))
+const amL = computed(() => (props.bild.n ? String(props.bild.n * (props.bild.k ?? 1)) : `${props.bild.k ?? ''}${props.bild.L}`))
+const stueckLang = (k: number) => (props.bild.n ? Math.abs(k) * EINS.value : 50 + Math.min(12, Math.abs(k)) * 7)
 const w2 = computed(() => stueckLang(props.bild.p))
 const h2 = computed(() => stueckLang(props.bild.q))
-const orte = computed(() => [[X0, Y0, GROSS, HOCH], [X0 + GROSS, Y0, w2.value, HOCH], [X0, Y0 + HOCH, GROSS, h2.value], [X0 + GROSS, Y0 + HOCH, w2.value, h2.value]])
+const orte = computed(() => { const g = gross.value; return [[X0, Y0, g, g], [X0 + g, Y0, w2.value, g], [X0, Y0 + g, g, h2.value], [X0 + g, Y0 + g, w2.value, h2.value]] })
 const texte = computed(() => (props.fertig && props.dann ? props.dann : props.bild.felder ?? ['', '', '', '']))
 const minus = (i: number) => (props.bild.p < 0 && i % 2 === 1) || (props.bild.q < 0 && i > 1)
 const blass = (i: number) => !!props.bild.hell && !props.bild.hell.includes(i)
@@ -19,17 +23,17 @@ const am = (n: 'p' | 'q') => (props.bild.ohneSeiten || props.bild.ohneZahl === n
 </script>
 
 <template>
-  <div class="vf" :class="{ 'vf--still': still, 'vf--klein': klein }">
+  <div class="vf" :class="{ 'vf--still': still, 'vf--klein': klein, 'vf--zahlen': bild.n }">
     <p v-if="bild.term || bild.wert" class="vf__kopf"><b v-if="bild.term" class="vf__term">{{ bild.term }}</b><span v-if="bild.wert" class="vf__wert">{{ bild.wert }}</span></p>
     <svg class="vf__bild" :viewBox="klein ? '-30 -24 376 352' : `0 0 ${W} ${H}`">
-      <g v-for="([x, y, w, h], i) in orte" :key="i" class="vf__feld" :class="[`vf__feld--${i}`, { 'vf__feld--minus': minus(i), 'vf__feld--blass': blass(i), 'vf__feld--legen': legen, 'vf__feld--ueber': legen && ueber === String(i) }]" :data-ziel="legen ? i : undefined" :role="legen ? 'button' : undefined" :tabindex="legen ? 0 : undefined" :aria-label="legen ? `Feld ${i + 1}, ${i % 2 ? am('p') : bild.L} lang und ${i > 1 ? am('q') : bild.L} breit` : undefined" @click="legen && emit('feld', i)" @keydown.enter="legen && emit('feld', i)" @pointerdown="legen && texte[i] && emit('greif', $event, i)">
+      <g v-for="([x, y, w, h], i) in orte" :key="i" class="vf__feld" :class="[`vf__feld--${i}`, { 'vf__feld--minus': minus(i), 'vf__feld--blass': blass(i), 'vf__feld--legen': legen, 'vf__feld--ueber': legen && ueber === String(i) }]" :data-ziel="legen ? i : undefined" :role="legen ? 'button' : undefined" :tabindex="legen ? 0 : undefined" :aria-label="legen ? `Feld ${i + 1}, ${i % 2 ? am('p') : amL} lang und ${i > 1 ? am('q') : amL} breit` : undefined" @click="legen && emit('feld', i)" @keydown.enter="legen && emit('feld', i)" @pointerdown="legen && texte[i] && emit('greif', $event, i)">
         <rect :x="x" :y="y" :width="w" :height="h" />
         <text v-if="texte[i]" :key="texte[i]" class="vf__text" :class="{ 'vf__text--neu': fertig && dann && dann[i] !== bild.felder?.[i], 'vf__text--frage': texte[i] === '?' }" :x="x + w / 2" :y="y + h / 2">{{ texte[i] }}</text>
       </g>
-      <text class="vf__mass" :x="X0 + GROSS / 2" :y="klein ? 6 : 20">{{ bild.L }}</text>
-      <text class="vf__mass" :x="X0 + GROSS + w2 / 2" :y="klein ? 6 : 20">{{ am('p') }}</text>
-      <text class="vf__mass" :x="klein ? 12 : 28" :y="Y0 + HOCH / 2">{{ bild.L }}</text>
-      <text class="vf__mass" :x="klein ? 12 : 28" :y="Y0 + HOCH + h2 / 2">{{ am('q') }}</text>
+      <text class="vf__mass" :x="X0 + gross / 2" :y="klein ? 6 : 20">{{ amL }}</text>
+      <text class="vf__mass" :x="X0 + gross + w2 / 2" :y="klein ? 6 : 20">{{ am('p') }}</text>
+      <text class="vf__mass" :x="klein ? 12 : 28" :y="Y0 + gross / 2">{{ amL }}</text>
+      <text class="vf__mass" :x="klein ? 12 : 28" :y="Y0 + gross + h2 / 2">{{ am('q') }}</text>
     </svg>
   </div>
 </template>
@@ -56,10 +60,11 @@ const am = (n: 'p' | 'q') => (props.bild.ohneSeiten || props.bild.ohneZahl === n
 .vf__bild .vf__text--frage { fill: var(--aufg-gold-text); font-size: 38px; }
 .vf__text--neu { animation: vf-steigt 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .vf__mass { font-size: 28px; }
+.vf--zahlen .vf__text, .vf--zahlen .vf__mass { font-size: 22px; }
 .vf--klein .vf__mass { font-size: 44px; }
 .vf--klein .vf__text { font-size: 42px; }
 @keyframes vf-steigt { from { opacity: 0; transform: translateY(16px); } }
 @media print { .vf__feld rect { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-@media (max-width: 760px) { .vf__bild { --ff-hoch: 214px; } .vf__text { font-size: 34px; } .vf__mass { font-size: 32px; } .vf--klein .vf__mass, .vf--klein .vf__text { font-size: 52px; } .vf__term { font-size: 20px; } .vf__wert { font-size: 16px; } }
+@media (max-width: 760px) { .vf__bild { --ff-hoch: 214px; } .vf__text { font-size: 34px; } .vf__mass { font-size: 32px; } .vf--zahlen .vf__text, .vf--zahlen .vf__mass { font-size: 25px; } .vf--klein .vf__mass, .vf--klein .vf__text { font-size: 52px; } .vf__term { font-size: 20px; } .vf__wert { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .vf__feld rect, .vf__bild text { transition: none; animation: none; } }
 </style>
