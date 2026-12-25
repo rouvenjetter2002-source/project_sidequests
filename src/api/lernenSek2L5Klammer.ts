@@ -4,6 +4,7 @@ import { flaechenTerm, malText, seite, stueck, vierTeile, type FelderBild } from
 import type { KontrollAufgabe, StandSchritt } from './lernenL1'
 import { fallen, NAMEN, type Niveau, type Zufall } from './lernenSek2Basis'
 import type { NurTermBild, Rueckmeldung } from './lernenSek2L5'
+import type { FormelBilder, Kopf } from './lernenSek2L5Formeln'
 import type { Quadrat } from './lernenSek2L5Quadrat'
 import { lesePoly, normiereTerm } from './termEingabe'
 import type { AufgabeTeil } from './types'
@@ -12,11 +13,11 @@ import type { AufgabeTeil } from './types'
 export interface Zwei { L: string; p: number; q: number }
 /** Zwei Klammern, deren Teile man verbindet. fertig: Alle vier Produkte stehen da */
 export interface BogenBild extends Zwei { art: 'bogen'; fertig?: boolean }
-/** Drei Rechtecke, denen man Karten gibt. ohneZeichnung: nur die Seiten */
-export interface RechteckeBild { art: 'rechtecke'; L: string; liste: [number, number][]; ohneZeichnung?: boolean }
+/** Drei Rechtecke, denen man Karten gibt. ohneZeichnung: nur die Seiten. titel: Formeln statt Rechtecke */
+export interface RechteckeBild { art: 'rechtecke'; L: string; liste: [number, number][]; ohneZeichnung?: boolean; titel?: string[] }
 /** Zeilen oder Terme zum Antippen. falsch und richtig: So ist die Zeile nach der Antwort markiert */
 export interface WahlBild { art: 'wahl'; zeilen: string[]; nummern?: boolean; falsch?: number; richtig?: number }
-export type FelderBilder = FelderBild | NurTermBild | BogenBild | RechteckeBild | WahlBild
+export type FelderBilder = FelderBild | NurTermBild | BogenBild | RechteckeBild | WahlBild | FormelBilder
 
 interface Grund extends StandSchritt { rede?: string; bild: FelderBilder; geloest?: FelderBilder }
 export interface FeldKarte { text: string; /** Feld oder Rechteck, −1: bleibt übrig */ ziel: number; tipp: string }
@@ -29,6 +30,12 @@ export type FelderAufgabe = Grund & (
   | { art: 'wahl'; richtig: number; tipps: string[] }
   /** n einstellen und in einer Tabelle den Unterschied von (n+b)² und n²+b² eintragen */
   | { art: 'wachsen'; q: Quadrat; werte: number[] }
+  /** Den Streifen am Ende abschneiden und an die lange Seite legen */
+  | { art: 'umlegen'; L: string; b: number }
+  /** Zwei Streifen antippen und sagen, wie viel wieder dazukommt */
+  | { art: 'weg'; L: string; b: number; richtig: number; fallen: Record<number, string> }
+  /** Mit einer runden Zahl rechnen: alle Felder der Rechnung ausfüllen */
+  | ({ art: 'kopf' } & Kopf)
   /** Teile der Klammern verbinden und jedes Produkt eintippen */
   | ({ art: 'verbinden' } & Zwei)
   /** Karten zu Rechtecken legen */
@@ -91,7 +98,8 @@ export function zahlenTipp(p: number, q: number, z: Zwei): string | null {
   const s = z.p + z.q, m = z.p * z.q
   if (p + q === s && p * q === m) return null
   if (p + q === -s && p * q === m) return 'Das Feld ohne Buchstaben stimmt. Achte jetzt auf die Zeichen in den Klammern.'
-  if (p * q === m) return `Das Feld ohne Buchstaben stimmt. Zusammen brauchst du aber ${stueck(s, z.L)}.`
+  if (p * q === m) return s ? `Das Feld ohne Buchstaben stimmt. Zusammen brauchst du aber ${stueck(s, z.L)}.` : `Das Feld ohne Buchstaben stimmt. Die Teile mit ${z.L} müssen sich aber aufheben.`
+  if (!s) return `Suche eine Zahl, die mit sich selbst multipliziert ${-m} ergibt. Sie steht in beiden Klammern, einmal mit + und einmal mit −.`
   if (p + q === s) return `Die Felder mit ${z.L} stimmen. Das Feld ohne Buchstaben muss aber ${stueck(m)} sein.`
   return `Suche zwei Zahlen, die multipliziert ${stueck(m)} ergeben. Welche davon ergeben zusammen ${stueck(s)}?`
 }
