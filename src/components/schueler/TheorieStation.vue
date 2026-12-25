@@ -7,6 +7,7 @@ import { termStimmt } from '../../api/termEingabe'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import Lernplakat from './Lernplakat.vue'
+import TermText from './TermText.vue'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
 
 const props = defineProps<{ daten: Theorie; start?: StandDaten }>()
@@ -72,16 +73,16 @@ defineExpose({ richtigEinsetzen })
       <Lernplakat class="ts__plakat" :theorie="daten" schluss />
     </template>
     <template v-else>
-    <div class="st-rede ts__rede" aria-live="polite"><p :key="nr">{{ jetzt.text }}</p></div>
+    <div class="st-rede ts__rede" aria-live="polite"><p :key="nr"><TermText :text="jetzt.text" /></p></div>
     <section class="st-bild ts__bild" :class="{ 'ts__bild--zettel': bild.art === 'erk' && bild.bild.art === 'zettel' }" :aria-label="daten.bildText">
       <TheorieBildAnsicht :bild="bild" :vorher="vorher" />
-      <ul v-if="tafelPlatz" class="ts__tafel" :style="{ '--zeilen': tafelPlatz }"><li v-for="t in tafel" :key="t">{{ t }}</li></ul>
+      <ul v-if="tafelPlatz" class="ts__tafel" :style="{ '--zeilen': tafelPlatz }"><li v-for="t in tafel" :key="t"><TermText :text="t" /></li></ul>
     </section>
     <section v-if="jetzt.frage" :key="`f${nr}`" class="st-aufgabe" :class="offen ? 'st-aufgabe--aktiv' : gezeigt ? 'st-aufgabe--fertig st-aufgabe--loesung' : 'st-aufgabe--fertig'">
       <p v-if="offen" class="st-auftrag st-auftrag--karte">Jetzt du</p>
-      <p class="st-satz">{{ jetzt.frage.vor }}<input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art === 'term', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'term' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
+      <p class="st-satz"><TermText :text="jetzt.frage.vor" /><input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art === 'term', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'term' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
       <div v-if="offen" class="st-knoepfe"><button type="button" class="st-knopf" :disabled="!eingabe.trim()" @click="pruefen">Prüfen</button></div>
-      <p v-if="offen && tipp" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <p v-if="offen && tipp" class="st-meldung st-meldung--tipp"><TermText :text="tipp" /></p>
       <p v-if="geloest" class="st-meldung st-meldung--lob">{{ gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach }}</p>
     </section>
     </template>

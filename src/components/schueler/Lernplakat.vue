@@ -2,6 +2,7 @@
 /* Lernplakat (eine Seite, kein Blättern), für jedes Lernziel gleich aufgebaut:
    Titel mit Merksatz, So geht es (mit Bild), Häufige Fehler. Kein Selbsttest (die Aufgaben sind das Üben). */
 import { computed } from 'vue'
+import TermText from './TermText.vue'
 import SchachtelBild from './SchachtelBild.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import QuadratReihe from './QuadratReihe.vue'
@@ -18,6 +19,8 @@ import { anbau, MERKSATZ_UMFANG, type FigurBild } from '../../api/lernenSek2L4'
 import FigurFeld from './FigurFeld.vue'
 import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
+import BandBildAnsicht from './BandBild.vue'
+import { MERKSATZ_EINSETZEN, type BandBild } from '../../api/lernenSek3L2'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
 import { ketten, MERKSATZ_MAL } from '../../api/lernenSek3L1Mal'
 import { bruch, merksatzTeilen, type BruchBild } from '../../api/lernenSek3L1Teilen'
@@ -49,7 +52,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -322,6 +325,23 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: '(n+3)(n+2) = n²+6 schreiben.', ja: 'Es sind vier Felder. 3n und 2n gehören auch dazu.' },
       { nein: 'Die letzte Zahl als 3 + 2 = 5 rechnen.', ja: 'Das kleinste Feld ist 3 ⋅ 2 = 6 gross.' },
+    ],
+  },
+  'tv-7-4-einsetzen': {
+    titel: 'Zahlen einsetzen',
+    satz: MERKSATZ_EINSETZEN,
+    chips: [],
+    bild: 'band',
+    band: { art: 'band', d: 3, farbig: [0, 1], laenge: 'n cm', stueck: 'n/3', zusammen: '2n/3' },
+    schritte: [
+      { text: 'Setze die Zahl für n ein.', rechnung: '2n/3 für n = 12' },
+      { text: 'Rechne zuerst den ganzen Zähler aus.', rechnung: '2 ⋅ 12 = 24' },
+      { text: 'Teile dann durch den Nenner.', rechnung: '24 : 3 = 8' },
+      { text: 'Auch eine Summe im Zähler rechnest du zuerst ganz aus, zum Beispiel (n+6)/2 für n = 8.', rechnung: '8 + 6 = 14, 14 : 2 = 7' },
+    ],
+    fehler: [
+      { nein: '2n/3 als 2n − 3 lesen.', ja: 'Der Bruchstrich bedeutet geteilt: 2n/3 ist 2n : 3.' },
+      { nein: 'Bei (n+6)/2 nur die 6 teilen.', ja: 'Der Bruchstrich geht unter dem ganzen Zähler durch. Rechne zuerst n+6.' },
     ],
   },
   'tv-7-5-hochzahl': {
@@ -822,7 +842,7 @@ const inhalt = computed<Inhalt>(() => {
   <article class="lp" :class="{ 'lp--druck': druck }" :aria-label="`Lernplakat: ${inhalt.titel}`">
     <header class="lp__kopf">
       <h3 class="lp__titel">{{ inhalt.titel }}</h3>
-      <p class="lp__satz">{{ inhalt.satz }}</p>
+      <p class="lp__satz"><TermText :text="inhalt.satz" /></p>
       <p v-if="inhalt.chips.length" class="lp__term"><template v-for="(c, i) in inhalt.chips" :key="i"><i v-if="c === 'für'">für</i><span v-else>{{ c }}</span></template></p>
     </header>
 
@@ -849,6 +869,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
+        <div v-else-if="inhalt.band" class="lp__theorie" role="group" aria-label="Ein Band in drei gleich langen Stücken, zwei davon sind gefärbt"><BandBildAnsicht :bild="inhalt.band" still /></div>
         <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'bruch' ? 'Ein Bruch aus Karten, zwei Paare sind weg' : inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
         <div v-else-if="inhalt.figur" class="lp__theorie" role="group" aria-label="Figur mit angeschriebenen Seiten"><FigurFeld :bild="inhalt.figur" still /></div>
         <div v-else-if="inhalt.koerper" class="lp__theorie" role="group" aria-label="Quader aus Scheiben"><KoerperFeld :bild="inhalt.koerper" still /></div>
@@ -872,13 +893,13 @@ const inhalt = computed<Inhalt>(() => {
       </div>
       <p v-if="inhalt.bildText" class="lp__unter">{{ inhalt.bildText }}</p>
       <ol class="lp__schritte">
-        <li v-for="(st, i) in inhalt.schritte" :key="i"><span class="lp__nr">{{ i + 1 }}</span><p>{{ st.text }}</p><b v-if="st.rechnung" class="lp__rechnung"><template v-for="(t, k) in st.rechnung.split(', ')" :key="k">{{ k ? ', ' : '' }}<span>{{ t }}</span></template></b></li>
+        <li v-for="(st, i) in inhalt.schritte" :key="i"><span class="lp__nr">{{ i + 1 }}</span><p><TermText :text="st.text" /></p><b v-if="st.rechnung" class="lp__rechnung"><template v-for="(t, k) in st.rechnung.split(', ')" :key="k">{{ k ? ', ' : '' }}<span><TermText :text="t" /></span></template></b></li>
       </ol>
     </section>
 
     <section class="lp__achtung" aria-label="Häufige Fehler">
       <h4 class="lp__h lp__h--rot">Häufige Fehler</h4>
-      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein"><i aria-hidden="true">✗</i>{{ fest(f.nein) }}</span><span class="lp__ja"><i aria-hidden="true">✓</i>{{ fest(f.ja) }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
+      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein"><i aria-hidden="true">✗</i><TermText :text="fest(f.nein)" /></span><span class="lp__ja"><i aria-hidden="true">✓</i><TermText :text="fest(f.ja)" /></span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
     </section>
 
     <button v-if="!druck && !schluss" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>

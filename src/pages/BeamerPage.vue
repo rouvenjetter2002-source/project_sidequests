@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LEKTIONEN } from '../api'
 import { lektionSchritte } from '../api/lektionSchritte'
+import TermText from '../components/schueler/TermText.vue'
 import TheorieBildAnsicht from '../components/schueler/TheorieBildAnsicht.vue'
 
 const BREITE = 960, HOEHE = 540
@@ -84,22 +85,22 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 
       <section v-if="amSchluss" class="bm__schluss">
         <p class="bm__marke">Merke dir</p>
-        <p class="bm__merke">{{ theorie.merke }}</p>
+        <p class="bm__merke"><TermText :text="theorie.merke" /></p>
         <div class="bm__auftrag"><p class="bm__marke">Jetzt du</p><p>Öffne «Lernen», dann «{{ lektion?.name }}». Starte mit Schritt {{ schrittNr }}.</p></div>
       </section>
 
       <template v-else>
-        <p :key="nr" class="bm__satz">{{ text }}</p>
+        <p :key="nr" class="bm__satz"><TermText :text="text" /></p>
         <section ref="rahmen" class="bm__bild" :aria-label="theorie.bildText">
           <div class="bm__zeichnung" :style="{ zoom: massstab }"><TheorieBildAnsicht :key="samen" :bild="bild" :vorher="vorher" /></div>
           <div ref="messung" class="bm__messen" aria-hidden="true"><div v-for="(b, i) in alleBilder" :key="`${samen}-${i}`"><TheorieBildAnsicht :bild="b" /></div></div>
         </section>
         <div class="bm__unten">
           <div v-if="jetzt.frage" class="bm__frage">
-            <p class="bm__luecke" :class="{ 'bm__luecke--lang': (jetzt.frage.vor + jetzt.frage.nach).length > 28 }">{{ jetzt.frage.vor }}<b :class="{ 'bm__loesung': offenGelegt }">{{ offenGelegt ? jetzt.frage.richtig : '?' }}</b>{{ jetzt.frage.nach }}</p>
-            <p v-if="tippDa" class="bm__tipp">{{ jetzt.frage.tipp }}</p>
+            <p class="bm__luecke" :class="{ 'bm__luecke--lang': (jetzt.frage.vor + jetzt.frage.nach).length > 28 }"><TermText :text="jetzt.frage.vor" /><b :class="{ 'bm__loesung': offenGelegt }">{{ offenGelegt ? jetzt.frage.richtig : '?' }}</b>{{ jetzt.frage.nach }}</p>
+            <p v-if="tippDa" class="bm__tipp"><TermText :text="jetzt.frage.tipp" /></p>
           </div>
-          <ul v-if="tafel.length" class="bm__tafel" :class="{ 'bm__tafel--drei': tafel.length === 3, 'bm__tafel--vier': tafel.length > 3 }"><li v-for="t in tafel" :key="t">{{ t }}</li></ul>
+          <ul v-if="tafel.length" class="bm__tafel" :class="{ 'bm__tafel--drei': tafel.length === 3, 'bm__tafel--vier': tafel.length > 3 }"><li v-for="t in tafel" :key="t"><TermText :text="t" /></li></ul>
         </div>
       </template>
 
@@ -146,7 +147,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 .bm__bild :deep(.tb__wert) { font-size: 30px; line-height: 46px; border-radius: 26px; }
 .bm__bild :deep(.kb) { --ware: 70px; --kb-schrift: 34px; --kb-term: 46px; --kb-klein: 30px; }
 .bm__bild :deep(:is(.pa, .gs)) { --pa-breit: 700px; --pa-einheit: 32px; --pa-hoehe: 60px; --pa-schrift: 32px; --gs-breit: 700px; --gs-schrift: 34px; --gs-klein: 26px; }
-.bm__bild :deep(.ff), .bm__bild :deep(.kf), .bm__bild :deep(.sf), .bm__bild :deep(.kr), .bm__bild :deep(.pb), .bm__bild :deep(.vf) { --kr-mass: 1.9; --ff-mass: 1.9px; --ff-hoch: 44vh; --ff-term: 42px; --ff-wert: 30px; }
+.bm__bild :deep(.ff), .bm__bild :deep(.kf), .bm__bild :deep(.sf), .bm__bild :deep(.kr), .bm__bild :deep(.pb), .bm__bild :deep(.bb), .bm__bild :deep(.vf) { --kr-mass: 1.9; --ff-mass: 1.9px; --ff-hoch: 44vh; --ff-term: 42px; --ff-wert: 30px; }
 .bm__bild :deep(.sr) { --stab-einheit: 58px; --stab-hoehe: 84px; --stab-schrift: 42px; }
 .bm__bild :deep(.kb__preis) { min-width: 120px; }
 .bm__bild :deep(.tb__zeichen) { width: 40px; font-size: 38px; line-height: 40px; }

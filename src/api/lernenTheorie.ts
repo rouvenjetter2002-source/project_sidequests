@@ -18,6 +18,7 @@ import { ketten, MERKSATZ_MAL } from './lernenSek3L1Mal'
 import { klammer as packTerm, MERKSATZ_HOCH, packBild } from './lernenSek3L1Hoch'
 import { bruch, merksatzTeilen, teilText, type BruchBild } from './lernenSek3L1Teilen'
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
+import { bruchText, bruchWert, MERKSATZ_EINSETZEN, rechenweg, type BandBild, type BruchStation, type BruchTerm } from './lernenSek3L2'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
 import { anbau, eckeWeg, MERKSATZ_UMFANG, rechteck, teil, umfangTerm, type FigurBild } from './lernenSek2L4'
@@ -68,7 +69,7 @@ export type TheorieBild =
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
   /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
-  | NachrichtBild | KettenBild | KettenPaarBild | BruchBild
+  | NachrichtBild | BandBild | KettenBild | KettenPaarBild | BruchBild
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -1186,6 +1187,40 @@ function kettenZusammen(b: string, p: number, q: number, einzel: number): Theori
     },
   }
 }
+/** Zahlen einsetzen: Ein Band von n Zentimetern wird in d gleich lange Stücke geschnitten, a davon sind gefärbt */
+function bandStuecke({ a, d, n, summe }: NonNullable<BruchStation['band']>): Theorie {
+  const t: BruchTerm = { a, z: 0, d }, eins = n / d, w = bruchWert(t, n), alle = Array.from({ length: a }, (_, i) => i), stueck = `n/${d}`, name = bruchText(t)
+  const bild = (mehr: Partial<BandBild>): BandBild => ({ art: 'band', d, farbig: [], laenge: 'n cm', ...mehr }), zahlen = `n = ${n}`
+  const zuerstTeilen = [`${n} : ${d} = ${eins}`, `${a} ⋅ ${eins} = ${w}`], zuerstZaehler = rechenweg(t, n)
+  const s: BruchTerm | null = summe ? { a: 1, z: summe.z, d: summe.d } : null
+  const mitSumme = summe && s ? [{ text: `An ein Band von n Zentimetern klebst du noch ${summe.z} cm. Dann schneidest du alles zusammen in ${s.d} gleich lange Stücke. Ein Stück ist ${bruchText(s)} cm lang.`, bild: bild({ d: s.d, farbig: [0], stueck: bruchText(s), laenge: 'n cm', zusatz: { text: `${summe.z} cm`, anteil: summe.z / (summe.n + summe.z) } }) },
+    { text: `Der Bruchstrich geht unter der ganzen Summe durch. Darum rechnest du sie zuerst aus. So geht es für n = ${summe.n}.`, bild: bild({ d: s.d, farbig: [0], laenge: `n = ${summe.n}`, zusatz: { text: `${summe.z} cm`, anteil: summe.z / (summe.n + summe.z) }, zusammen: `${bruchWert(s, summe.n)} cm` }), tafel: rechenweg(s, summe.n) }] : []
+  return {
+    bildText: 'Ein Band, das in gleich lange Stücke geschnitten ist. Einige Stücke sind gefärbt.',
+    schritte: [
+      { text: `Dieses Band ist n Zentimeter lang. Du schneidest es in ${d} gleich lange Stücke. Ein Stück ist ${stueck} cm lang.`, bild: bild({ farbig: [0], stueck }) },
+      { text: `Hier sind ${a} Stücke gefärbt. Zusammen sind sie ${name} cm lang.`, bild: bild({ farbig: alle, stueck, zusammen: name }) },
+      { text: `Jetzt ist das Band ${n} cm lang. Für n setzt du also ${n} ein. Rechne zuerst ein einziges Stück aus.`, bild: bild({ farbig: [0], laenge: zahlen, stueck: '?' }), frage: zahl('Ein Stück ist ', eins, ' cm lang.', `Das Band ist ${n} cm lang und hat ${d} gleich lange Stücke. Teile.`, `Ja, ${zuerstTeilen[0]}.`), geloest: { bild: bild({ farbig: [0], laenge: zahlen, stueck: String(eins) }), tafel: [zuerstTeilen[0]] } },
+      { text: `Ein Stück kennst du nun. Gefärbt sind aber ${a} Stücke.`, bild: bild({ farbig: alle, laenge: zahlen, stueck: String(eins), zusammen: '?' }), tafel: [zuerstTeilen[0]], frage: zahl('Zusammen sind sie ', w, ' cm lang.', `Ein Stück ist ${eins} cm lang. Wie lang sind ${a} davon?`, `Genau, ${zuerstTeilen[1]}.`), geloest: { bild: bild({ farbig: alle, laenge: zahlen, stueck: String(eins), zusammen: `${w} cm` }), tafel: zuerstTeilen } },
+      { text: `Es geht auch andersherum: Rechne zuerst den Zähler ${a}n aus und teile dann durch ${d}. Es kommt gleich viel heraus.`, bild: bild({ farbig: alle, laenge: zahlen, stueck: String(eins), zusammen: `${w} cm` }), tafel: zuerstZaehler },
+      ...mitSumme,
+    ],
+    merke: MERKSATZ_EINSETZEN,
+    plakat: {
+      bilder: [{ bild: bild({ farbig: alle, stueck, zusammen: name }) }],
+      schritte: [
+        { text: 'Setze die Zahl für n ein.', rechnung: `${name} für n = ${n}` },
+        { text: 'Rechne zuerst den ganzen Zähler aus.', rechnung: zuerstZaehler[0] },
+        { text: 'Teile dann durch den Nenner.', rechnung: zuerstZaehler[1] },
+        ...(summe && s ? [{ text: `Auch eine Summe im Zähler rechnest du zuerst ganz aus, zum Beispiel ${bruchText(s)} für n = ${summe.n}.`, rechnung: rechenweg(s, summe.n).join(', ') }] : []),
+      ],
+      fehler: [
+        { nein: `${name} als ${a}n − ${d} lesen.`, ja: `Der Bruchstrich bedeutet geteilt: ${name} ist ${a}n : ${d}.` },
+        summe && s ? { nein: `Bei ${bruchText(s)} nur die ${summe.z} teilen.`, ja: `Der Bruchstrich geht unter dem ganzen Zähler durch. Rechne zuerst n+${summe.z}.` } : { nein: `Bei ${name} nur ein Stück ausrechnen.`, ja: `${stueck} ist ein Stück, ${name} sind ${a} Stücke.` },
+      ],
+    },
+  }
+}
 /** Hochzahlen verstehen: In jeder Runde schickt jedes Kind die Nachricht an b neue Kinder */
 function nachrichtWeiter(wer: string, b: number): Theorie {
   const w = (e: number) => b ** e, zeile = (e: number) => `Runde ${e}: ${kette(b, e)} = ${w(e)}`, bild = (runden: number, zahlen: Record<number, number | '?'>, hell?: number) => nachricht(wer, b, runden, { platz: 4, zahlen, hell })
@@ -1661,6 +1696,9 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Aus welchen Feldern besteht das Rechteck?', erarbeiten: 2, bauen: (s) => vierFelderGarten(s.felder!.garten!) },
     'schritt-4': { titel: 'Wie rechnest du 19\u00a0⋅\u00a021 im Kopf?', erarbeiten: 2, bauen: (s) => streifenUmlegen(s.felder!.garten!.p) },
     'schritt-3': { titel: 'Aus welchen Teilen besteht das Quadrat?', erarbeiten: 2, bauen: (s) => klammerImQuadrat(s.felder!.garten!.p) },
+  },
+  'm6-13-brueche': {
+    'schritt-1': { titel: 'Wie lang sind die gefärbten Stücke?', erarbeiten: 2, bauen: (s) => bandStuecke(s.bruch!.band!) },
   },
   'm6-12-potenzen': {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },

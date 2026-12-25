@@ -2,6 +2,7 @@
 /* Eine Aufgabe auf der Übungsseite des Dossiers: Frage, Bild, Platz für den Rechenweg, Antwort. Nur für den Druck. */
 import { computed } from 'vue'
 import { BUCHSTABEN, type DossierAufgabe } from '../../api/dossier'
+import TermText from './TermText.vue'
 import HoelzchenFolge from './HoelzchenFolge.vue'
 import PlaettchenFolge from './PlaettchenFolge.vue'
 
@@ -14,7 +15,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
 
 <template>
   <article class="da">
-    <p class="da__frage"><span class="da__nr">{{ nr }}</span><b>{{ aufgabe.frage }}</b></p>
+    <p class="da__frage"><span class="da__nr">{{ nr }}</span><b><TermText :text="aufgabe.frage" /></b></p>
     <div v-if="aufgabe.folge" class="da__bild da__bild--holz"><HoelzchenFolge :folge="aufgabe.folge" /></div>
     <div v-if="aufgabe.plaettchen" class="da__bild da__bild--platte"><PlaettchenFolge :folge="aufgabe.plaettchen" /></div>
     <div v-if="svgUrl" class="da__svg"><img :src="svgUrl" alt="" /></div>
@@ -27,7 +28,7 @@ const platz = computed(() => !props.aufgabe.aussagen && !props.aufgabe.gitter &&
       <thead><tr><th /><th v-for="k in aufgabe.spalten ?? ['immer', 'manchmal', 'nie']" :key="k">{{ k }}</th></tr></thead>
       <tbody><tr v-for="x in aufgabe.aussagen" :key="x"><td>{{ x }}</td><td v-for="k in 3" :key="k"><i class="da__kasten" /></td></tr></tbody>
     </table>
-    <ul v-if="aufgabe.optionen" class="da__optionen" :class="{ 'da__optionen--bild': aufgabe.optionenBild }"><li v-for="(o, i) in aufgabe.optionen" :key="o"><i class="da__kasten" /><b>{{ BUCHSTABEN[i] }}</b><img v-if="aufgabe.optionenBild" :src="alsUrl(aufgabe.optionenBild[o])" alt="" /><span v-else>{{ o }}</span></li></ul>
+    <ul v-if="aufgabe.optionen" class="da__optionen" :class="{ 'da__optionen--bild': aufgabe.optionenBild }"><li v-for="(o, i) in aufgabe.optionen" :key="o"><i class="da__kasten" /><b>{{ BUCHSTABEN[i] }}</b><img v-if="aufgabe.optionenBild" :src="alsUrl(aufgabe.optionenBild[o])" alt="" /><span v-else><TermText :text="o" /></span></li></ul>
     <div v-if="platz" class="da__platz" :class="{ 'da__platz--gross': aufgabe.zeichnen, 'da__platz--klein': aufgabe.optionen }" />
     <p v-if="aufgabe.etikett" class="da__antwort"><span>{{ aufgabe.etikett }}</span><i /></p>
   </article>

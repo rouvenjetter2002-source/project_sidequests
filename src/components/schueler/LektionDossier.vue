@@ -4,6 +4,7 @@
    Aussehen im Druck (weisser Grund, dunkle Farben) kommt aus ZusammenfassungBlatt.vue (Klasse zb-druck). */
 import { computed, nextTick, ref } from 'vue'
 import DossierAufgabeBlatt from './DossierAufgabeBlatt.vue'
+import TermText from './TermText.vue'
 import Lernplakat from './Lernplakat.vue'
 import { dossierUebungen, type DossierAufgabe } from '../../api/dossier'
 import type { Schritt } from '../../api/lernenL1'
@@ -127,7 +128,7 @@ async function drucken(aufgaben: boolean) {
         <div class="do__einpassen do__loesungen">
           <div v-for="(s, i) in schritte" v-show="hatUebung(i)" :key="s.id" class="do__block">
             <h3 class="do__h">{{ s.titel }} (Seite {{ seiteVon(i) + 1 }})</h3>
-            <ol><li v-for="a in uebungen[i]" :key="a.id"><b>{{ a.loesung }}</b><span v-if="a.weg">{{ a.weg }}</span></li></ol>
+            <ol><li v-for="a in uebungen[i]" :key="a.id"><b><TermText :text="a.loesung" /></b><span v-if="a.weg"><TermText :text="a.weg" /></span></li></ol>
           </div>
         </div>
         <p class="do__fuss"><span>{{ titel }}</span><span>Seite {{ seiten }} von {{ seiten }}</span></p>

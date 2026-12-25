@@ -28,7 +28,10 @@ const erkl = (v: number): Aufgabe['erklaerung'] => ({
 })
 const H_GLEICH = ['Haben beide Brüche denselben Nenner?', 'Mache die Nenner gleich: Zähler und Nenner mit derselben Zahl multiplizieren. Dann werden nur die Zähler zusammengezählt.', 'Schreibe zuerst beide Brüche mit dem gemeinsamen Nenner auf.']
 const H_KUERZEN = ['Gibt es eine Zahl, durch die Zähler und Nenner teilbar sind?', 'Teile Zähler und Nenner durch dieselbe Zahl. Der Buchstabe bleibt stehen.', 'Suche zuerst die grösste Zahl, die in beiden Zahlen steckt.']
-const H_EINSETZEN = ['Ersetze den Buchstaben überall durch die Zahl.', 'Rechne zuerst jeden Bruch einzeln aus, dann Plus oder Minus.', 'Rechne zuerst den ersten Bruch aus.']
+const H_EINSETZEN = ['Was bedeutet der Bruchstrich?', 'Rechne zuerst den ganzen Zähler aus. Teile dann durch den Nenner.', 'Setze die Zahl ein und rechne den Zähler aus.']
+const H_ZWEI = ['Ersetze den Buchstaben überall durch die Zahl.', 'Rechne zuerst jeden Bruch einzeln aus. Zähle dann die Ergebnisse zusammen.', 'Rechne zuerst den ersten Bruch aus.']
+const H_ZAEHLER = ['Wie weit geht der Bruchstrich?', 'Rechne zuerst den ganzen Zähler aus. Teile erst am Schluss durch den Nenner.', 'Beginne mit dem Teil, in dem der Buchstabe steht.']
+const H_SAGT = ['Darf man die Nenner einfach zusammenzählen?', 'Setze für den Buchstaben eine Zahl ein und vergleiche beide Seiten. Oder mache die Nenner gleich.', 'Rechne zuerst nur den ersten Bruch mit deiner Zahl aus.']
 const H_ALLTAG = ['Wie viel von n bekommt jede Person? Wie fasst man das zusammen?', 'Schreibe zuerst auf, was jede Person bekommt, und fasse die Brüche zusammen.', 'Mache die Nenner gleich.']
 
 interface Wahl { text: string; feedback: string }
@@ -103,6 +106,27 @@ export function bruchTermGleichnamigAufgaben(themaId: string, stufe: Stufe): Auf
       weg: `Gemeinsamer Nenner ${k}: ${roh(L, (k / d1) * c1, k)} ${minus ? '−' : '+'} ${roh(L, (k / d2) * c2, k)} = ${roh(L, z, k)}${frac(L, z, k) === roh(L, z, k) ? '' : `, gekürzt ${frac(L, z, k)}`}.`, tipp: `Der gemeinsame Nenner ist ${k}. Erweitere beide Brüche und ${minus ? 'ziehe die Zähler ab' : 'addiere die Zähler'}.`, hinweise: H_GLEICH, v: v++,
     }))
   })
+  /* schwer, zweite Art: stimmt die Gleichung? */
+  const l4: { art: 0 | 1 | 2 | 3; d: [number, number]; L: string }[] = []
+  for (const d of [[2, 3], [2, 4], [3, 4], [2, 5], [3, 6], [4, 6]] as [number, number][]) for (const L of BUCH) { l4.push({ art: 0, d, L }); l4.push({ art: 1, d, L }) }
+  for (const k of [2, 3, 4]) for (const L of BUCH) { l4.push({ art: 2, d: [k, k], L }); l4.push({ art: 3, d: [k, 2 * k], L }) }
+  waehle5(l4, 16).forEach(({ art, d: [d1, d2], L }, i) => {
+    const JA = 'Ja, das stimmt.'
+    const NEIN1 = 'Nein, Zähler und Nenner dürfen nicht einfach addiert werden.'
+    const NEIN2 = 'Nein, man muss die Nenner malnehmen.'
+    const NEIN3 = 'Nein, es fehlt eine Klammer.'
+    let behauptung: string
+    let richtig: string
+    if (art === 0) { behauptung = `${L}/${d1} + ${L}/${d2} = 2${L}/${d1 + d2}`; richtig = NEIN1 }
+    else if (art === 1) { behauptung = `${L}/${d1} + ${L}/${d2} = ${L}/${d1 + d2}`; richtig = NEIN1 }
+    else if (art === 2) { behauptung = `${L}/${d1} + ${L}/${d2} = ${frac(L, 2, d1)}`; richtig = JA }
+    else { behauptung = `${L}/${d1} + ${L}/${d2} = ${frac(L, (d2 / d1) + 1, d2)}`; richtig = JA }
+    const o = auswahl({
+      id: `bruch-term-gleichnamig-3-sagt-${i}-${art}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-gleichnamig', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${behauptung}. Stimmt das?`, richtig, dreh: i, hinweise: H_SAGT, v: v++,
+      antworten: [JA, NEIN1, NEIN2, NEIN3].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Probe mit ${L} = ${d1 * d2}: Links steht ${d2} + ${d1} = ${d1 + d2}. Rechts muss gleich viel stehen.` })),
+    })
+    if (o) e.push(o)
+  })
   return nichtNull(e)
 }
 
@@ -143,54 +167,50 @@ export function bruchTermKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   return nichtNull(e)
 }
 
-/* ═══════ Vorlage 3: «Einsetzen und prüfen» ═══════ */
+/* ═══════ Vorlage 3: «Zahlen einsetzen» ═══════ */
 export function bruchTermEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 200
-  const l1: { d: [number, number]; m: number; L: string }[] = []
-  for (const d of NENNER) for (const m of [1, 2, 3]) for (const L of BUCH) l1.push({ d, m, L })
-  waehle5(l1, 14).forEach(({ d: [d1, d2], m, L }, i) => {
-    const N = kgv(d1, d2) * m
-    const w = N / d1 + N / d2
-    e.push(zahl({
-      id: `bruch-term-einsetzen-1-${i}-${L}-${d1}-${d2}-${m}`, vorlage: 'bruch-term-einsetzen', schw: 1, themaId, stufe, frage: `Für ${L} = ${N}: Wie viel ist ${L}/${d1} + ${L}/${d2}?`, etikett: 'Ergebnis:', wert: w,
-      fehler: [{ wert: N / (d1 + d2) > 0 && Number.isInteger(N / (d1 + d2)) ? 2 * N / (d1 + d2) : w + 1, text: 'Rechne jeden Bruch einzeln aus.' }, { wert: N / d1, text: 'Der zweite Bruch fehlt.' }, { wert: N / d2, text: 'Der erste Bruch fehlt.' }],
-      weg: `${N} : ${d1} = ${N / d1} und ${N} : ${d2} = ${N / d2}. ${N / d1} + ${N / d2} = ${w}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
-    }, 3))
-  })
-  const l2: { c: number; d: number; m: number; L: string }[] = []
-  for (const c of [2, 3, 4, 5]) for (const d of [2, 3, 4, 6]) for (const m of [1, 2, 3]) for (const L of BUCH) if (ggt(c, d) === 1) l2.push({ c, d, m, L })
-  waehle5(l2, 14).forEach(({ c, d, m, L }, i) => {
+  /* leicht: ein Bruch, zum Beispiel 2n/3 */
+  const l1: { c: number; d: number; m: number; L: string }[] = []
+  for (const c of [2, 3, 4, 5]) for (const d of [2, 3, 4, 6]) for (const m of [1, 2, 3]) for (const L of BUCH) if (ggt(c, d) === 1) l1.push({ c, d, m, L })
+  waehle5(l1, 14).forEach(({ c, d, m, L }, i) => {
     const N = d * m * 2
     const w = (c * N) / d
     e.push(zahl({
-      id: `bruch-term-einsetzen-2-${i}-${L}-${c}-${d}-${m}`, vorlage: 'bruch-term-einsetzen', schw: 2, themaId, stufe, frage: `Für ${L} = ${N}: Wie viel ist ${roh(L, c, d)}?`, etikett: 'Ergebnis:', wert: w,
-      fehler: [{ wert: c * N + d, text: 'Zähler und Nenner werden malgenommen und geteilt, nicht addiert.' }, { wert: N / d, text: `Der Zähler ist ${c}${L}, nicht nur ${L}.` }, { wert: c + N / d, text: `Der Zähler ${c}${L} wird mit ${c} malgenommen.` }],
+      id: `bruch-term-einsetzen-1-${i}-${L}-${c}-${d}-${m}`, vorlage: 'bruch-term-einsetzen', schw: 1, themaId, stufe, frage: `Für ${L} = ${N}: Wie viel ist ${roh(L, c, d)}?`, etikett: 'Ergebnis:', wert: w,
+      fehler: [{ wert: c * N, text: 'Das ist erst der Zähler. Teile noch durch den Nenner.' }, { wert: N / d, text: `Der Zähler ist ${c}${L}, nicht nur ${L}.` }, { wert: c + N / d, text: `${c}${L} bedeutet ${c} ⋅ ${L}, nicht ${c} + ${L}.` }, { wert: c * N - d, text: 'Der Bruchstrich bedeutet geteilt.' }],
       weg: `${c} ⋅ ${N} = ${c * N}. ${c * N} : ${d} = ${w}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
     }, 3))
   })
-  /* schwer: stimmt die Gleichung? */
-  const l3: { art: 0 | 1 | 2 | 3; d: [number, number]; L: string }[] = []
-  for (const d of [[2, 3], [2, 4], [3, 4], [2, 5], [3, 6], [4, 6]] as [number, number][]) for (const L of BUCH) { l3.push({ art: 0, d, L }); l3.push({ art: 1, d, L }) }
-  for (const k of [2, 3, 4]) for (const L of BUCH) { l3.push({ art: 2, d: [k, k], L }); l3.push({ art: 3, d: [k, 2 * k], L }) }
-  waehle5(l3, 16).forEach(({ art, d: [d1, d2], L }, i) => {
-    const JA = 'Ja, das stimmt.'
-    const NEIN1 = 'Nein, Zähler und Nenner dürfen nicht einfach addiert werden.'
-    const NEIN2 = 'Nein, man muss die Nenner malnehmen.'
-    const NEIN3 = 'Nein, es fehlt eine Klammer.'
-    let behauptung: string
-    let richtig: string
-    if (art === 0) { behauptung = `${L}/${d1} + ${L}/${d2} = 2${L}/${d1 + d2}`; richtig = NEIN1 }
-    else if (art === 1) { behauptung = `${L}/${d1} + ${L}/${d2} = ${L}/${d1 + d2}`; richtig = NEIN1 }
-    else if (art === 2) { behauptung = `${L}/${d1} + ${L}/${d2} = ${frac(L, 2, d1)}`; richtig = JA }
-    else { behauptung = `${L}/${d1} + ${L}/${d2} = ${frac(L, (d2 / d1) + 1, d2)}`; richtig = JA }
-    const o = auswahl({
-      id: `bruch-term-einsetzen-3-${i}-${art}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-einsetzen', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${behauptung}. Stimmt das?`, richtig, dreh: i, hinweise: H_EINSETZEN, v: v++,
-      antworten: [JA, NEIN1, NEIN2, NEIN3].map((t) => ({ text: t, feedback: t === richtig ? 'So ist es.' : `Probe mit ${L} = ${d1 * d2}: Links steht ${d2} + ${d1} = ${d1 + d2}. Rechts muss gleich viel stehen.` })),
-    })
-    if (o) e.push(o)
+  /* mittel: zwei Brüche, zum Beispiel n/2 + n/4 */
+  const l2: { d: [number, number]; m: number; L: string }[] = []
+  for (const d of NENNER) for (const m of [1, 2, 3]) for (const L of BUCH) l2.push({ d, m, L })
+  waehle5(l2, 14).forEach(({ d: [d1, d2], m, L }, i) => {
+    const N = kgv(d1, d2) * m
+    const w = N / d1 + N / d2
+    e.push(zahl({
+      id: `bruch-term-einsetzen-2-${i}-${L}-${d1}-${d2}-${m}`, vorlage: 'bruch-term-einsetzen', schw: 2, themaId, stufe, frage: `Für ${L} = ${N}: Wie viel ist ${L}/${d1} + ${L}/${d2}?`, etikett: 'Ergebnis:', wert: w,
+      fehler: [{ wert: (2 * N) / (d1 + d2), text: 'Zähler und Nenner darf man nicht einzeln zusammenzählen. Rechne jeden Bruch für sich aus.' }, { wert: N / d1, text: 'Der zweite Bruch fehlt.' }, { wert: N / d2, text: 'Der erste Bruch fehlt.' }],
+      weg: `${N} : ${d1} = ${N / d1} und ${N} : ${d2} = ${N / d2}. ${N / d1} + ${N / d2} = ${w}.`, hinweise: H_ZWEI, erklaerung: erkl(v++),
+    }, 3))
   })
-  return nichtNull(e)
+  /* schwer: eine Summe oder Differenz im Zähler, zum Beispiel (2n+6)/4 */
+  const l3: { a: number; b: number; d: number; N: number; L: string; minus: boolean }[] = []
+  for (const a of [2, 3, 4, 5]) for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) for (const d of [2, 3, 4, 5]) for (let N = 3; N <= 12; N++) for (const minus of [false, true]) {
+    const z = a * N + (minus ? -b : b)
+    if (z % d === 0 && z / d > 1 && b !== d && N !== d && a !== d) l3.push({ a, b, d, N, L: BUCH[(a + b + N) % 3], minus })
+  }
+  waehle5(l3, 14).forEach(({ a, b, d, N, L, minus }, i) => {
+    const vz = minus ? '−' : '+', m = a * N, z = minus ? m - b : m + b, w = z / d
+    const GANZ = 'Der Bruchstrich geht unter dem ganzen Zähler durch.'
+    e.push(zahl({
+      id: `bruch-term-einsetzen-3-${i}-${L}-${a}-${b}-${d}-${N}-${minus ? 'm' : 'p'}`, vorlage: 'bruch-term-einsetzen', schw: 3, themaId, stufe, frage: `Für ${L} = ${N}: Wie viel ist (${a}${L}${vz}${b})/${d}?`, etikett: 'Ergebnis:', wert: w,
+      fehler: [{ wert: z, text: 'Das ist erst der Zähler. Teile noch durch den Nenner.' }, { wert: m / d + (minus ? -b : b), text: `Du hast nur ${a}${L} geteilt. ${GANZ}` }, { wert: m + (minus ? -b : b) / d, text: `Du hast nur die ${b} geteilt. ${GANZ}` }, { wert: (N + (minus ? -b : b)) / d, text: `Im Zähler steht ${a}${L}, nicht nur ${L}.` }].filter((f) => Number.isInteger(f.wert)),
+      weg: `${a} ⋅ ${N} = ${m}. ${m} ${vz} ${b} = ${z}. ${z} : ${d} = ${w}.`, hinweise: H_ZAEHLER, erklaerung: erkl(v++),
+    }, 3))
+  })
+  return e
 }
 
 /* ═══════ Vorlage 4: «Alltag» ═══════ */

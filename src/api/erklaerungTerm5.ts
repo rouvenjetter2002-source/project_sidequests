@@ -658,6 +658,7 @@ function bruchWeg(a: Aufgabe, f: Fr[], minus: boolean): ErkKarte[] {
     ende(a, g > 1 ? `Kürze ${bt(s, v, N)}: Oben und unten durch dieselbe Zahl teilen, so weit es geht.` : `Rechne nur oben: ${mitZahl(x, v)} ${o} ${mitZahl(y, v)}. Der Nenner bleibt ${N}.`, L(l), g > 1 ? `${bt(s, v, N)}, gekürzt mit ${g}: ${kurz}` : `${l} = ${kurz}`)]
 }
 const gleichnamig: Weg = (a) => {
+  if (/sagt/.test(a.frage)) return bruchSagt(a)
   const f = bruchTerme(a.frage)
   if (/Welchen Nenner/.test(a.frage)) { const [p, q] = f.map((x) => x.n), N = kgv(p, q); return [w('Warum gleicher Nenner?', 'Wann darf man Brüche zusammenzählen?', ['wenn die Nenner gleich sind', 'wenn die Zähler gleich sind', 'immer'], 'Der Nenner sagt, wie gross die Teile sind. Nur gleich grosse Teile kann man zusammenzählen.', 'Nur gleich grosse Teile kann man zusammenzählen.', L(`${f[0].t} + ${f[1].t}`)), ...nenner(f), ende(a, `Die Zahl muss in der ${p}er-Reihe und in der ${q}er-Reihe stehen, und sie soll möglichst klein sein.`, null, `${p} und ${q} gehen beide in ${N} auf.`)] }
   return bruchWeg(a, f, a.frage.includes('−'))
@@ -671,13 +672,23 @@ const kuerzen: Weg = (a) => {
   const [f] = bruchTerme(a.frage), g = ggt(f.k, f.n)
   return [z('Womit kürzen?', `Welches ist die grösste Zahl, die ${f.k} und ${f.n} teilt?`, 'Zahl:', g, 'Es muss oben und unten ohne Rest aufgehen.', `${f.k} : ${g} = ${f.k / g} und ${f.n} : ${g} = ${f.n / g}`, L(f.t)), teilenKarte('Oben', f.k, g), teilenKarte('Unten', f.n, g), ende(a, `Oben und unten sind geteilt. Der Buchstabe ${f.v} bleibt oben stehen.${f.k / g === 1 ? ` Statt 1${f.v} schreibt man ${f.v}.` : ''}`, L(f.t), `${f.t} = ${f.n / g === 1 ? `${f.k / g === 1 ? '' : f.k / g}${f.v}` : bt(f.k / g, f.v, f.n / g)}`)]
 }
+/** «Mia sagt: n/2 + n/3 = 2n/5. Stimmt das?» */
+const bruchSagt: Weg = (a) => {
+  const f = bruchTerme(a.frage)
+  const N = kgv(f[0].n, f[1].n), [x, y] = f.slice(0, 2).map((b) => (b.k * N) / b.n)
+  const zwei = f.slice(0, 2), v = f[0].v
+  const claim = / = (\S+?)\. Stimmt/.exec(a.frage)![1]
+  return [...nenner(zwei), ...(f[0].n === f[1].n ? [w('Der Nenner', `Beide Brüche haben den Nenner ${N}. Musst du erweitern?`, ['Nein, die Nenner sind schon gleich.', 'Ja, auf einen grösseren Nenner.'], 'Gleiche Nenner heissen gleich grosse Teile.', 'Die Nenner sind schon gleich.', L(`${f[0].t} + ${f[1].t}`))] : erweitern(zwei, N, 'Bruch')), z('Die Zähler', `Rechne ${mitZahl(x, v)} + ${mitZahl(y, v)}. Der Nenner bleibt ${N}.`, `Anzahl ${v}:`, x + y, rechenTipp('+', x, y), `${bt(x, v, N)} + ${bt(y, v, N)} = ${bt(x + y, v, N)}`, L([`${bt(x, v, N)} + ${bt(y, v, N)} = ?${v}/${N}`, `${bt(x, v, N)} + ${bt(y, v, N)} = ${bt(x + y, v, N)}`])), ende(a, `Vergleiche dein Ergebnis mit ${claim}.${(x + y) % N === 0 ? ' Kannst du noch kürzen?' : ''}`, L(`${person(a)}: ${claim}`), `Richtig ist ${bt(x + y, v, N)}${ggt(x + y, N) > 1 ? `, gekürzt ${N / ggt(x + y, N) === 1 ? `${(x + y) / N === 1 ? '' : (x + y) / N}${v}` : bt((x + y) / ggt(x + y, N), v, N / ggt(x + y, N))}` : ''}.`)]
+}
 const bruchEinsetzen: Weg = (a) => {
   const f = bruchTerme(a.frage)
-  if (/sagt/.test(a.frage)) {
-    const N = kgv(f[0].n, f[1].n), [x, y] = f.slice(0, 2).map((b) => (b.k * N) / b.n)
-    const zwei = f.slice(0, 2), v = f[0].v
-    const claim = / = (\S+?)\. Stimmt/.exec(a.frage)![1]
-    return [...nenner(zwei), ...(f[0].n === f[1].n ? [w('Der Nenner', `Beide Brüche haben den Nenner ${N}. Musst du erweitern?`, ['Nein, die Nenner sind schon gleich.', 'Ja, auf einen grösseren Nenner.'], 'Gleiche Nenner heissen gleich grosse Teile.', 'Die Nenner sind schon gleich.', L(`${f[0].t} + ${f[1].t}`))] : erweitern(zwei, N, 'Bruch')), z('Die Zähler', `Rechne ${mitZahl(x, v)} + ${mitZahl(y, v)}. Der Nenner bleibt ${N}.`, `Anzahl ${v}:`, x + y, rechenTipp('+', x, y), `${bt(x, v, N)} + ${bt(y, v, N)} = ${bt(x + y, v, N)}`, L([`${bt(x, v, N)} + ${bt(y, v, N)} = ?${v}/${N}`, `${bt(x, v, N)} + ${bt(y, v, N)} = ${bt(x + y, v, N)}`])), ende(a, `Vergleiche dein Ergebnis mit ${claim}.${(x + y) % N === 0 ? ' Kannst du noch kürzen?' : ''}`, L(`${person(a)}: ${claim}`), `Richtig ist ${bt(x + y, v, N)}${ggt(x + y, N) > 1 ? `, gekürzt ${N / ggt(x + y, N) === 1 ? `${(x + y) / N === 1 ? '' : (x + y) / N}${v}` : bt((x + y) / ggt(x + y, N), v, N / ggt(x + y, N))}` : ''}.`)]
+  const g = /\((\d+)([a-z])([+−])(\d+)\)\/(\d+)/.exec(a.frage)
+  if (g) {
+    const [k, b, d] = [Number(g[1]), Number(g[4]), Number(g[5])], v = g[2], n = einsatz(a.frage)[v], m = k * n, minus = g[3] === '−', summe = minus ? m - b : m + b, q = `${m} ${g[3]} ${b}`
+    return [w('Den Term lesen', `Was teilst du durch ${d}?`, ['den ganzen Zähler', `nur ${k}${v}`, `nur die ${b}`], 'Schau, wie weit der Bruchstrich geht.', `Der ganze Zähler ${k}${v}${g[3]}${b} wird durch ${d} geteilt.`, L(`${g[0]} mit ${v} = ${n}`)),
+      malKarte('Den Zähler rechnen', `Setze ${v} = ${n} ein. Rechne zuerst ${k} ⋅ ${n}.`, k, n),
+      z('Den Zähler fertig rechnen', `Rechne ${q}. Dann ist der ganze Zähler ausgerechnet.`, 'Zähler:', summe, rechenTipp(minus ? '−' : '+', m, b), `${q} = ${summe}`, L([`${q} = ?`, `${q} = ${summe}`])),
+      ende(a, `Teile den Zähler durch ${d}. ${rechenTipp(':', summe, d)}`, L([`${summe} : ${d} = ?`, `${summe} : ${d} = ${summe / d}`]))]
   }
   const e = einsatz(a.frage), v = Object.keys(e)[0], n = e[v]
   if (f.length > 1) return [teilenKarte('Der erste Bruch', n, f[0].n, null, `${f[0].t} heisst ${v} geteilt durch ${f[0].n}. `), teilenKarte('Der zweite Bruch', n, f[1].n, null, `${f[1].t} heisst ${v} geteilt durch ${f[1].n}. `), ende(a, `Zähle beide Ergebnisse zusammen: ${n / f[0].n} und ${n / f[1].n}.`, L([`${n / f[0].n} + ${n / f[1].n} = ?`, `${n / f[0].n} + ${n / f[1].n} = ${n / f[0].n + n / f[1].n}`]))]
