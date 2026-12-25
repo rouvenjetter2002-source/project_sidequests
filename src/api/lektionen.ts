@@ -74,12 +74,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
     schwer: ['tv-5-4-umfang', 'tv-5-4-flaeche', 'tv-5-4-raum', 'tv-6-4-schraeg'],
   }, '2. Sek') },
-  /* In Arbeit: Die Lehrperson sieht sie schon, die Kinder noch nicht. Alle Schritte sind gebaut, es fehlt nur die Freigabe */
   { ...lektion('m6-11-klammern-formeln', 'Klammern und binomische Formeln', 'Du ziehst Zahlen aus einem Term heraus und lernst Klammern geschickt zu nutzen.', {
     leicht: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat'],
     mittel: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat', 'tv-6-2-formeln'],
     schwer: ['tv-6-3', 'tv-6-2-klammern', 'tv-6-2-quadrat', 'tv-6-2-formeln'],
-  }, '2. Sek'), inArbeit: true },
+  }, '2. Sek') },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
