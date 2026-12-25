@@ -31,6 +31,6 @@ Leicht hat je Lektion 3 Schritte (ohne Schritt 4), mittel und schwer 4.
 
 Stand: Lektion 1 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Potenzen teilen»). Die Lektion ist seit dem 25.12.2026 für die Kinder freigegeben.
 Lektion 2 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leicht drei, ohne «Buchstabe im Nenner»). Die Lektion ist seit dem 25.12.2026 für die Kinder freigegeben.
-Lektion 3 (`m6-14-formeln-umstellen`) ist gebaut, alle vier Schritte (leicht drei, ohne «In mehreren Schritten»). Sie wartet auf die Freigabe.
+Lektion 3 (`m6-14-formeln-umstellen`) ist gebaut, alle vier Schritte (leicht drei, ohne «In mehreren Schritten»). Am 26.12.2026 von der Lehrperson für die Kinder freigegeben.
 
 Hinweis: Alle Titel in eigenen Worten (Copyright des Lehrmittels). Keine magischen Quadrate.
