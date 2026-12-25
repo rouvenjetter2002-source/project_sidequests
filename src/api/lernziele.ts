@@ -168,6 +168,8 @@ export const LERNZIELE_TEILER: Lernziel[] = [
   { id: 'tp4-zerlegen', stufe: 4, name: 'Zahlen in Primfaktoren zerlegen', vorlagen: ['teiler4-baum', 'teiler4-steine'] },
   { id: 'tp5-ggt', stufe: 5, name: 'Den grössten gemeinsamen Teiler (ggT) finden und anwenden', vorlagen: ['teiler5-saeckli', 'teiler5-boden'] },
   { id: 'tp5-kgv', stufe: 5, name: 'Das kleinste gemeinsame Vielfache (kgV) finden und anwenden', vorlagen: ['teiler5-busse', 'teiler5-raeder'] },
+  { id: 'tp6-primfaktoren', stufe: 6, name: 'Mit Primfaktoren Teiler, ggT und kgV bestimmen', vorlagen: ['teiler6-kreise', 'teiler6-bausteine'] },
+  { id: 'tp6-reste', stufe: 6, name: 'Mit Resten rechnen', vorlagen: ['teiler6-runden', 'teiler6-rest'] },
 ]
 
 /* Thema «Flächen und Umfang» (Mathe, docs/STUFENPLAN-FLAECHEN.md). Die weiteren Level kommen einzeln dazu */

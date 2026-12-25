@@ -53,6 +53,7 @@ const treffen = computed(() => props.lauf === 1 || (props.frei && reihen.value.e
 .th5-0 { --th5-farbe: var(--aufg-bild-blau); }
 .th5-1 { --th5-farbe: var(--aufg-bild-orange); }
 .th5-2 { --th5-farbe: var(--aufg-bild-gruen); }
+.th5-3 { --th5-farbe: var(--aufg-bild-violett); }
 .th5-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-5); }
 .th5-wahl { display: flex; align-items: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); }
 .th5-wahl span { min-width: 4em; text-align: center; }

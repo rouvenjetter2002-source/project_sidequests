@@ -3,17 +3,20 @@
    Die Regeln stehen in teilerSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
-import { kgv, nurZiffern, paareAus, PAARE_MAX } from '../../api/teilerSpiel'
+import { ggt, kgv, kreisPrim, nurZiffern, paareAus, PAARE_MAX, primfaktoren, WOCHENTAGE } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
 import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerHuepfen from './TeilerHuepfen.vue'
 import TeilerKisten from './TeilerKisten.vue'
+import TeilerKreise from './TeilerKreise.vue'
 import TeilerLegen from './TeilerLegen.vue'
 import TeilerLicht from './TeilerLicht.vue'
 import TeilerPlaettchen from './TeilerPlaettchen.vue'
 import TeilerRaeder from './TeilerRaeder.vue'
 import TeilerSaeckli from './TeilerSaeckli.vue'
+import TeilerRunde from './TeilerRunde.vue'
+import TeilerSchachteln from './TeilerSchachteln.vue'
 import TeilerSchere from './TeilerSchere.vue'
 import TeilerSteine from './TeilerSteine.vue'
 import TeilerTafel from './TeilerTafel.vue'
@@ -49,6 +52,8 @@ const eigene = computed(() => {
   const werte = [...new Set(voll.flat())].sort((a, b) => a - b), da = [...new Set(voll.map((p) => p.join('|')))]
   return { werte: werte.map(String), boegen: da.map((p) => p.split('|').map((z) => werte.indexOf(Number(z))) as [number, number]) }
 })
+/** Primfaktoren, die in beiden Zahlen stecken: pro Primzahl die Anzahl */
+const gemeinsam = (k: { a: number; b: number }) => kreisPrim(k).map((p) => primfaktoren(ggt(k.a, k.b)).filter((x) => x === p).length)
 const mehr = () => emit('aendern', [...props.ein, '', ''])
 /* ---------- Rechtecke: Reihen einstellen, volle Rechtecke sammeln ---------- */
 const REIHEN_MAX = 10
@@ -90,6 +95,15 @@ const lage = computed(() => {
       <div v-if="s.uhr === undefined" class="ts-antwort"><label for="ts-feld-0">{{ s.sache === 'bus' ? 'Minuten' : 'Zähne' }}:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
       <div v-else class="ts-antwort ts-uhr" role="group" aria-label="Uhrzeit"><input type="text" inputmode="numeric" autocomplete="off" aria-label="Stunden" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /><span>:</span><input type="text" inputmode="numeric" autocomplete="off" aria-label="Minuten" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="zahl($event, 1)" /><span>Uhr</span></div>
     </template>
+    <template v-else-if="s.art === 'tKreise'">
+      <TeilerKreise :a="s.a" :b="s.b" :mitte="ein.map((x) => Number(x || 0))" :namen="[String(s.a), String(s.b)]" :marken="marken" :gesperrt="gesperrt" frei @setze="setze" />
+      <p class="ts-klein" :class="{ 'ts-unsichtbar': gesperrt }">Tippe einen Primfaktor an. Er rutscht in die Mitte. Tippst du ihn dort an, geht er zurück.</p>
+    </template>
+    <div v-else-if="s.art === 'tTeiler'" class="ts-teiler" role="group" :aria-label="`Teiler von ${s.n}`">
+      <input v-for="(_, i) in ein" :key="i" type="text" inputmode="numeric" autocomplete="off" :aria-label="`${i + 1}. Teiler`" :value="ein[i]" :disabled="gesperrt" :class="marke(i)" @input="zahl($event, i)" />
+    </div>
+    <TeilerRunde v-else-if="s.art === 'tRunde'" :teile="WOCHENTAGE" :start="s.start" :bis="s.n" ding="Tage" :gewaehlt="ein[0]" :marke="marken[0]" :gesperrt="gesperrt" frei @waehle="(i) => setze(0, String(i))" />
+    <div v-else-if="s.art === 'tRest'" class="ts-antwort"><label for="ts-feld-0">Zahl:</label><input id="ts-feld-0" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="zahl($event, 0)" /></div>
     <TeilerSchere v-else-if="s.art === 'tSchere'" :zahl="s.zahl" :ein="ein" :marken="marken" :gesperrt="gesperrt" @setze="setze" />
 
     <template v-else-if="s.art === 'tWaehlen'">
@@ -137,6 +151,8 @@ const lage = computed(() => {
       <TeilerBaum v-if="bild" :baum="bild" />
       <TeilerSaeckli v-if="s.saeckli" v-bind="s.saeckli" :voll="gesperrt" frei />
       <TeilerBoden v-if="s.boden" v-bind="s.boden" :seite="s.felder[0].wert" einheit="Kästchen" kaestchen frei :fest="gesperrt" />
+      <TeilerKreise v-if="s.kreise" v-bind="s.kreise" :mitte="gemeinsam(s.kreise)" :namen="gesperrt ? [String(s.kreise.a), String(s.kreise.b)] : ['links', 'rechts']" />
+      <TeilerSchachteln v-if="s.schachteln" v-bind="s.schachteln" frei :gesperrt="gesperrt" />
       <TeilerSteine v-if="s.steine" :steine="s.steine" />
       <TeilerBogen v-if="luecken" :werte="luecken.werte" :boegen="luecken.boegen" :neu="luecken.neu" />
       <div class="ts-zahlen">
@@ -188,6 +204,8 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .ts-richtig { border-color: var(--aufg-richtig); }
 .ts-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .ts-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
+.ts-teiler { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); max-width: 420px; }
+.ts-teiler input { width: 3.4em; }
 .ts-uhr input { width: 3.2em; }
 @media (max-width: 600px) { .ts-feld--viel { grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; } .ts-feld--viel .ts-karte { height: 48px; } .ts-paare { flex-direction: column; } }
 </style>
