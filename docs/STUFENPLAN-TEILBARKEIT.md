@@ -1,10 +1,10 @@
 # Stufenplan «Teilbarkeit und Primzahlen»
 
 7 Level mit 2 Lernzielen und je 2 Aufgabentypen pro Lernziel, aufgebaut wie «Negative Zahlen», orientiert am Lehrplan 21 des Kantons Luzern.
-Freigegeben am 24.12.2026. **Gebaut sind Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen», Level 3 «Die Quersumme hilft», Level 4 «Primzahlen», Level 5 «Gemeinsame Teiler und Vielfache» und Level 6 «Primfaktoren und Reste nutzen».** Es fehlt noch Level 7 «Knobeln und begründen».
+Freigegeben am 24.12.2026. **Gebaut sind alle 7 Level: Level 1 «Vielfache und Teiler», Level 2 «Auf die letzten Ziffern schauen», Level 3 «Die Quersumme hilft», Level 4 «Primzahlen», Level 5 «Gemeinsame Teiler und Vielfache», Level 6 «Primfaktoren und Reste nutzen» und Level 7 «Knobeln und begründen».**
 
-Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe6.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
-Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern), `TeilerBaum.vue` (Zahlenbaum, als Bild oder zum Ausfüllen), `TeilerSteine.vue` (Primbausteine), `TeilerSaeckli.vue` (in Säckli verteilen), `TeilerBoden.vue` (Boden mit Platten), `TeilerHuepfen.vue` (Sprünge pro Takt bis zum Treffpunkt), `TeilerRaeder.vue` (Zahnräder zum Drehen), `TeilerKreise.vue` (Primfaktoren in zwei Kreisen), `TeilerRunde.vue` (Wochentage oder Bilder im Kreis), `TeilerSchachteln.vue` (Schachteln füllen, der Rest bleibt liegen).
+Dateien (alle in `src/api`): Spielregeln `teilerSpiel.ts`, Karten der Erklärungen `teilerBau.ts`, Aufgaben `teilerStufe1.ts` bis `teilerStufe7.ts`, Zusammenbau `teilerAufgaben.ts`, Prüfung `teiler.test.ts`.
+Bausteine (in `src/components/schueler`): `TeilerSpiel.vue` (Aufgabe), `TeilerBild.vue` (Erklärung), `TeilerPlaettchen.vue` (Plättchen in Reihen), `TeilerBogen.vue` (Teiler-Regenbogen), `TeilerLicht.vue` (Lampen bei den Vielfachen), `TeilerKisten.vue` (Sortiermaschine), `TeilerZiffern.vue` (Ziffernkarten legen), `TeilerSchere.vue` (Zahl abschneiden), `TeilerLegen.vue` (Plättchen in die Stellentafel legen), `TeilerTafel.vue` (Stellentafel als Bild, Plättchen wandern), `TeilerBaum.vue` (Zahlenbaum, als Bild oder zum Ausfüllen), `TeilerSteine.vue` (Primbausteine), `TeilerSaeckli.vue` (in Säckli verteilen), `TeilerBoden.vue` (Boden mit Platten), `TeilerHuepfen.vue` (Sprünge pro Takt bis zum Treffpunkt), `TeilerRaeder.vue` (Zahnräder zum Drehen), `TeilerKreise.vue` (Primfaktoren in zwei Kreisen), `TeilerRunde.vue` (Wochentage oder Bilder im Kreis), `TeilerSchachteln.vue` (Schachteln füllen, der Rest bleibt liegen), `TeilerSchraenke.vue` mit `TeilerTuer.vue` (Schränke öffnen und schliessen), `TeilerTausch.vue` (Ziffern tauschen), `TeilerBild7.vue` (Bilder der Erklärungen zu Level 7).
 Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie ändern.
 
 | Level | Aufgabentyp | leicht | mittel | schwer |
@@ -33,6 +33,10 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 | 6 | Teiler aus Bausteinen | welche Zahl ist kein Teiler | alle Teiler finden | Teiler erkennen, ohne das Produkt auszurechnen |
 | 6 | Was wiederholt sich? | Wochentag in 8 bis 20 Tagen, mit Tageskreis | Wochentag in 30 bis 200 Tagen | Reihe aus 4 bis 6 Bildern, weit entfernte Stelle |
 | 6 | Es bleibt etwas übrig | Schachteln füllen, Rest finden | Zahl mit gleichem Rest bei zwei Teilern | kleinste Zahl mit gleichem Rest bei drei oder vier Teilern |
+| 7 | Die verrückten Schränke | welche Türen sind offen, nicht alle Kinder waren da | wie viele Kinder drehen an einem Schrank, offen oder zu | wie viele Schränke sind am Schluss offen |
+| 7 | Summe aus zwei Primzahlen | ein Paar finden | alle Paare finden | welche ungerade Zahl geht nicht (vier Antworten) |
+| 7 | Immer, manchmal, nie | einfache Behauptungen | Behauptungen zu Summen, Produkten und Teilern | Beispiel und Gegenbeispiel finden |
+| 7 | Ziffern tauschen | Unterschied ausrechnen | wie viel mal 9 ist der Unterschied | Zahl finden und Grund wählen |
 
 ## Regeln, die der Test prüft
 - Alle Lösungen werden aus den Zahlen der Aufgabe neu gerechnet, nicht vom Generator übernommen.
@@ -42,6 +46,8 @@ Die Sterne hängen am Thema `m14` und an der Nummer des Levels. Beides darf nie 
 - Kein Tipp und kein Hinweis nennt die Lösung.
 
 ## Gut zu wissen
+- Level 7: Jedes richtige Paar und jedes passende Beispiel zählt. Die Ziffern beim Tauschen sind verschieden und nie 0. Bei schwer ergeben sie zusammen nie 9, sonst wäre auch ein falscher Grund wahr.
+- Level 7 hat etwas weniger Aufgaben (rund 380), weil jede Behauptung einzeln geschrieben ist.
 - Level 6, Kreise: Links und rechts aussen liegt nie der gleiche Primfaktor, sonst würde er in die Mitte gehören. Die Fragen schreiben «grösster gemeinsamer Teiler» und «kleinstes gemeinsames Vielfaches» aus.
 - Level 6, Reste: Bei mittel passt im genannten Bereich genau eine Zahl. Bei Wochentagen ist morgen Tag 1.
 - Bei «Was wiederholt sich?» gibt es keine Farben als Antworten, weil die Antwort-Knöpfe selbst farbig sind.

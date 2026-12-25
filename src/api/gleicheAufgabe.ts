@@ -54,6 +54,10 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'tTeiler': return `${k}${s.n}`
     case 'tRunde': return `${k}${s.start}|${s.n}`
     case 'tRest': return `${k}${s.teiler.join()}|${s.rest}`
+    case 'tSchraenke': return `${k}${s.n}|${s.k}`
+    case 'tTuer': case 'tSumme': return `${k}${s.n}`
+    case 'tBeispiel': return `${k}${a.frage}`
+    case 'tTausch': return `${k}${s.a}|${s.b}`
     case 'tSchere': return `${k}${s.zahl}`
     case 'tRechtecke': case 'tPaare': return `${k}${s.n}`
     case 'tZahlen': return `${k}${a.frage}|${(s.bogen ?? []).join()}`

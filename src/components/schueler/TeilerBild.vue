@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { TBild } from '../../api/teilerBau'
 import { ggt, kgv, kreisPrim, primfaktoren, produkt, teilerVon } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
+import TeilerBild7 from './TeilerBild7.vue'
 import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
 import TeilerHuepfen from './TeilerHuepfen.vue'
@@ -25,7 +26,7 @@ let uhr = 0
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
-  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : ['huepfen', 'raeder', 'uhr', 'runde'].includes(props.bild.art) ? 2600 : 900
+  const dauer = props.bild.art === 'sprung' ? Math.min(3200, Math.max(1000, (props.bild.klein ?? 2) * 400)) : ['huepfen', 'raeder', 'uhr', 'runde', 'tuer', 'drehen'].includes(props.bild.art) ? 2600 : 900
   let t0 = 0
   const schritt = (t: number) => { t0 ||= t; lauf.value = Math.min(1, (t - t0) / dauer); if (lauf.value < 1) uhr = requestAnimationFrame(schritt) }
   uhr = requestAnimationFrame(schritt)
@@ -164,6 +165,7 @@ const bogen = computed(() => {
       <circle cx="100" cy="100" r="92" class="tb-ziffer" /><path v-for="i in 12" :key="i" d="M100 14V26" class="tb-linie" :transform="`rotate(${i * 30} 100 100)`" />
       <path d="M100 100V56" class="tb-zeiger" :transform="`rotate(${zeiger.std} 100 100)`" /><path d="M100 100V32" class="tb-zeiger tb-zeiger--min" :transform="`rotate(${zeiger.min} 100 100)`" /><circle cx="100" cy="100" r="6" class="tb-lampe" />
     </svg>
+    <TeilerBild7 v-else-if="bild.art === 'tuer' || bild.art === 'drehen' || bild.art === 'schraenke' || bild.art === 'summe' || bild.art === 'einzeln' || bild.art === 'spalten' || bild.art === 'tausch' || bild.art === 'abstand'" :bild="bild" :lauf="lauf" />
     <TeilerTafel v-else-if="bild.art === 'tafel'" :stellen="bild.stellen" :sammeln="bild.sammeln" :wandern="bild.wandern" :los="fertig" />
     <svg v-else-if="bild.art === 'eins'" viewBox="0 0 480 176" class="tb-strahl" role="img" aria-label="100 Plättchen">
       <circle v-for="(p, i) in hundert" :key="i" r="7.5" :cx="p.x + (i === 99 ? lauf * 14 : 0)" :cy="p.y + (i === 99 ? lauf * 36 : 0)" class="tb-stein" :class="{ 'tb-stein--eins': i === 99 && lauf > 0 }" />

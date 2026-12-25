@@ -50,6 +50,22 @@ export type TBild =
   | { art: 'runde'; teile: string[]; start: number; von: number; bis: number; ding: string }
   /** n Stück in Schachteln zu k. «vorher»: So viele Schachteln sind schon voll, danach sind es alle */
   | { art: 'schachteln'; name: string; n: number; k: number; vorher: number }
+  /** Eine Schranktür, die Kinder 1 bis k gehen vorbei. Danach leuchten die, die drehen, und die Tür geht auf und zu */
+  | { art: 'tuer'; nr: number; k: number }
+  /** Danach zeigt sich die Tür nach jedem Drehen */
+  | { art: 'drehen'; mal: number }
+  /** Schränke 1 bis n. Danach geht Schrank «neu» auf */
+  | { art: 'schraenke'; n: number; offen: number[]; neu: number }
+  /** Ein Balken der Länge n, davon p. Danach steht der Rest da */
+  | { art: 'summe'; n: number; p: number }
+  /** Zwei ungerade Zahlen als Zweierreihen. Danach finden die einzelnen Plättchen zusammen */
+  | { art: 'einzeln'; a: number; b: number }
+  /** Spalten «stimmt» und «stimmt nicht». Danach rutscht Beispiel «neu» in seine Spalte */
+  | { art: 'spalten'; l: { t: string; ok: boolean }[]; neu: number }
+  /** Zahl mit den Ziffern a und b (null ist noch unbekannt). Danach wandert eine davon in die andere Spalte */
+  | { art: 'tausch'; a: number; b: number | null; wer: 'a' | 'b' }
+  /** Zahlenstrahl von 0 bis 9 mit der Ziffer a. Danach geht es zurück bis b */
+  | { art: 'abstand'; a: number; b: number }
 
 /** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
 export interface TWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
