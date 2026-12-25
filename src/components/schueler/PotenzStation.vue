@@ -2,15 +2,18 @@
 /* Stationen der 3. Sek, Lektion «Potenzen in Termen». Schritt 1 (Hochzahlen verstehen): Runden einstellen, Ketten legen, Karten auf zwei Felder verteilen,
    Potenzen ausrechnen und der Grösse nach antippen.
    Schritt 2 (Potenzen malnehmen): ganze Ketten aneinanderhängen, eine Tabelle ausfüllen, Paare antippen, die falsche Zeile finden.
-   Schritt 3 (Potenz einer Potenz): gleiche Päckchen hinlegen, eine Hochzahl einstellen, eigene Terme zu einem Ergebnis finden. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
+   Schritt 3 (Potenz einer Potenz): gleiche Päckchen hinlegen, eine Hochzahl einstellen, eigene Terme zu einem Ergebnis finden.
+   Schritt 4 (Potenzen teilen): Paare aus Zähler und Nenner wegnehmen, mit Zahlen prüfen, einen Rechenweg ausfüllen, die fehlende Karte legen. Auf schwer schreibt das Kind auch einen eigenen Satz (keine Note). */
 import { computed, ref } from 'vue'
 import { bauenTipp, HOCHZAHL_TIPPEN, kettenLoesung, nachricht, pot, potenzTipp, potText, reiheTipp, type KettenTeil, type PotenzBilder, type PotenzStation, type Zeichen } from '../../api/lernenSek3L1'
 import { ergebnis, kartenVon, malTipp, paareLoesung, paareTipp } from '../../api/lernenSek3L1Mal'
 import { FELDER, hochTipp, packTipp, packWert, stellBild, stellTipp, wegeLoesung, wegeTipp, type Weg } from '../../api/lernenSek3L1Hoch'
+import { bruch, kuerzTipp, lueckenTipp, teil, teilErgebnis, teilTipp, wegTeilTipp } from '../../api/lernenSek3L1Teilen'
 import { standMelden, type StandDaten } from '../../composables/stationStand'
 import { bereinigeTermFeld } from '../../api/termEingabe'
 import { useAufgabenFolge } from './aufgabenFolge'
 import { useEinstieg } from './einstieg'
+import KuerzFeld from './KuerzFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import { handStil, useZiehen } from './ziehen'
 import StationFortschritt from './StationFortschritt.vue'
@@ -49,8 +52,11 @@ const paare = ref<[number, number][]>(f.z('paare', []))
 const gepackt = ref<KettenTeil[]>(f.z('gepackt', []))
 /** Eigene Terme: die gewählte Form und ihre Hochzahlen */
 const wege = ref<Weg[]>(f.z('wege', []))
+/** Weggenommene Karten aus dem Zähler und dem Nenner */
+const wegZ = ref<number[]>(f.z('wegZ', []))
+const wegN = ref<number[]>(f.z('wegN', []))
 const BUCHSTABEN = 'abcdef'
-function leeren() { gepackt.value = []; wege.value = []; gelegt.value = []; paare.value = []; eingabe.value = ''; runde.value = 1; kette.value = []; zeichen.value = null; faecher.value = {}; gewaehlt.value = null; werte.value = []; folge.value = [] }
+function leeren() { wegZ.value = []; wegN.value = []; gepackt.value = []; wege.value = []; gelegt.value = []; paare.value = []; eingabe.value = ''; runde.value = 1; kette.value = []; zeichen.value = null; faecher.value = {}; gewaehlt.value = null; werte.value = []; folge.value = [] }
 function anders() { tipp.value = '' }
 const bild = computed((): PotenzBilder => {
   const a = jetzt.value
@@ -62,7 +68,10 @@ const bild = computed((): PotenzBilder => {
 /* ---------- Karten ziehen oder antippen. Aus dem Vorrat: «v0», «v1» …, aus der Kette: «k0», «k1» …, Feldkarten: «f0», «f1» … ---------- */
 const { zug, greif, schieb, lassLos, getippt } = useZiehen<string>({ darf: () => spielt.value, fallen: (t, ziel) => {
   const i = Number(t.slice(1)), a = jetzt.value
-  if (t[0] === 'f') lege(i, ziel === null ? null : Number(ziel))
+  if (t[0] === 'z' || t[0] === 'n') { if (ziel === 'weg') nimmWeg(t[0], i) }
+  else if (t[0] === 'w') { if (ziel !== 'weg') legZurueck(t[1] === 'z' ? 'z' : 'n') }
+  else if (t[0] === 'l') { if (ziel === null) lege(i, null); else inLuecke(i, Number(ziel)) }
+  else if (t[0] === 'f') lege(i, ziel === null ? null : Number(ziel))
   else if (t[0] === 'h') haenge(i, ziel === 'kette')
   else if (t[0] === 'p') { if (ziel === 'kette' && a.art === 'packen') packe(a.vorrat[i]) }
   else if (t[0] === 'q') { if (ziel !== 'kette') packWeg(i) }
@@ -76,6 +85,8 @@ function packWeg(i: number) { if (spielt.value) { gepackt.value = gepackt.value.
 function neuerWeg(form: Weg['form']) { if (spielt.value && wege.value.length < 3) { wege.value = [...wege.value, { form, z: Array.from({ length: FELDER[form] }, () => '') }]; anders() } }
 function wegWeg(i: number) { if (spielt.value) { wege.value = wege.value.filter((_, k) => k !== i); anders() } }
 function wegEingeben(i: number, k: number, e: Event) { const z = nurZahl(e).slice(0, 2); (e.target as HTMLInputElement).value = z; wege.value = wege.value.map((w, j) => (j === i ? { ...w, z: w.z.map((x, m) => (m === k ? z : x)) } : w)); anders() }
+function nimmWeg(seite: 'z' | 'n', i: number) { const l = seite === 'z' ? wegZ : wegN; if (spielt.value && !l.value.includes(i)) { l.value = [...l.value, i]; anders() } }
+function legZurueck(seite: 'z' | 'n') { const l = seite === 'z' ? wegZ : wegN; if (spielt.value) { l.value = l.value.slice(0, -1); anders() } }
 const paarVon = (k: number) => paare.value.findIndex((p) => p.includes(k))
 function tippePaar(k: number) {
   if (!spielt.value) return
@@ -91,11 +102,18 @@ function lege(k: number, ziel: number | null) {
   if (ziel === null) delete p[k]; else p[k] = ziel
   faecher.value = p; gewaehlt.value = null; anders()
 }
+/** In jeder Lücke liegt höchstens eine Karte. Liegt dort schon eine, geht sie zurück */
+function inLuecke(k: number, zeile: number) {
+  faecher.value = { ...Object.fromEntries(Object.entries(faecher.value).filter(([x, z]) => Number(x) !== k && z !== zeile)), [k]: zeile }
+  gewaehlt.value = null; anders()
+}
+const karteIn = (zeile: number) => { const a = jetzt.value; if (a.art !== 'luecken') return null; if (gemacht.value) return a.zeilen[zeile].karte; const k = Object.keys(faecher.value).find((x) => faecher.value[Number(x)] === zeile); return k === undefined ? null : Number(k) }
+function tippeLuecke(zeile: number) { const k = karteIn(zeile); if (!spielt.value) return; if (gewaehlt.value !== null) inLuecke(gewaehlt.value, zeile); else if (k !== null) lege(k, null) }
 const inHand = (t: string) => !!zug.value?.aktiv && zug.value.teil === t
 const imFach = (i: number) => { const a = jetzt.value; return a.art === 'felder' ? a.karten.map((x, k) => ({ ...x, k })).filter((x) => (gemacht.value ? x.fach : faecher.value[x.k]) === i) : [] }
 function tippeFach(i: number) { if (spielt.value && gewaehlt.value !== null) lege(gewaehlt.value, i) }
 function tippeKarte(k: number) { if (!spielt.value) return; if (gewaehlt.value !== null && gewaehlt.value !== k) lege(gewaehlt.value, faecher.value[k]); else lege(k, null) }
-const handText = computed(() => { const t = zug.value?.teil, a = jetzt.value; if (!t) return ''; const i = Number(t.slice(1)); if (t[0] === 'p' || t[0] === 'q') return a.art === 'packen' ? kartenVon(a.b, t[0] === 'p' ? a.vorrat[i] : gepackt.value[i]).join(' ⋅ ') : ''; if (t[0] === 'h') return a.art === 'haengen' ? kartenVon(a.b, a.teile[i]).join(' ⋅ ') : ''; return t[0] === 'k' ? kette.value[i] : a.art === 'bauen' ? a.vorrat[i] : a.art === 'felder' ? a.karten[i].text : '' })
+const handText = computed(() => { const t = zug.value?.teil, a = jetzt.value; if (!t) return ''; if (a.art === 'kuerzen') return a.b; if (a.art === 'luecken') return teil(a.b, a.karten[Number(t.slice(1))]); const i = Number(t.slice(1)); if (t[0] === 'p' || t[0] === 'q') return a.art === 'packen' ? kartenVon(a.b, t[0] === 'p' ? a.vorrat[i] : gepackt.value[i]).join(' ⋅ ') : ''; if (t[0] === 'h') return a.art === 'haengen' ? kartenVon(a.b, a.teile[i]).join(' ⋅ ') : ''; return t[0] === 'k' ? kette.value[i] : a.art === 'bauen' ? a.vorrat[i] : a.art === 'felder' ? a.karten[i].text : '' })
 function tippeReihe(k: number) { if (spielt.value) { folge.value = folge.value.includes(k) ? folge.value.slice(0, folge.value.indexOf(k)) : [...folge.value, k]; anders() } }
 
 /* ---------- Prüfen ---------- */
@@ -107,6 +125,10 @@ const kannPruefen = computed(() => {
   if (!spielt.value) return false
   if (a.art === 'runde' || a.art === 'stellen') return true
   if (a.art === 'wege') return wege.value.length === 3 && wege.value.every((w) => w.z.every((x) => x !== ''))
+  if (a.art === 'probe') return a.zeilen.every((x, i) => x.gegeben.every((g, k) => g || !!werte.value[i * a.spalten.length + k]))
+  if (a.art === 'weg') return a.teile.every((x, k) => !x.offen || !!werte.value[k])
+  if (a.art === 'luecken') return a.zeilen.every((_, i) => karteIn(i) !== null)
+  if (a.art === 'kuerzen' && !wegZ.value.length && !wegN.value.length) return false
   if (a.art === 'packen' && !gepackt.value.length) return false
   if (a.art === 'bauen') return kette.value.length > 1 && zeichen.value !== null
   if (a.art === 'felder') return Object.keys(faecher.value).length === a.karten.length
@@ -124,7 +146,11 @@ function loesen() {
   else if (a.art === 'stellen') runde.value = a.stellen.richtig
   else if (a.art === 'wege') wege.value = wegeLoesung(a.ziel)
   else if (a.art === 'packen') { gepackt.value = Array.from({ length: a.pack.n }, () => a.pack.teil); eingabe.value = potText(packWert(a.b, a.pack)) }
-  else if (a.art === 'potenz') eingabe.value = potText(a.p)
+  else if (a.art === 'kuerzen') { const n = Math.min(a.teilung.z.e, a.teilung.n.e), l = Array.from({ length: n }, (_, k) => k); wegZ.value = l; wegN.value = l; eingabe.value = teilErgebnis(a.b, a.teilung) }
+  else if (a.art === 'probe') werte.value = a.zeilen.flatMap((x) => x.werte.map(String))
+  else if (a.art === 'weg') werte.value = a.teile.map((x) => String(x.e))
+  else if (a.art === 'luecken') faecher.value = Object.fromEntries(a.zeilen.map((x, i) => [x.karte, i]))
+  else if (a.art === 'potenz') eingabe.value = a.teilung ? teilErgebnis(a.p.b, a.teilung) : potText(a.p)
   else if (a.art === 'haengen') { gelegt.value = a.teile.map((_, k) => k); eingabe.value = potText(ergebnis(a.b, a.teile)) }
   else if (a.art === 'tabelle') werte.value = a.zeilen.map((x) => String(x.e))
   else if (a.art === 'paare') paare.value = paareLoesung(a.karten)
@@ -139,9 +165,13 @@ function pruefen() {
   if (!kannPruefen.value) return
   const a = jetzt.value
   if (a.art === 'runde') melde(runde.value === a.ziel ? null : runde.value < a.ziel ? 'So viele Kinder sind es in dieser Runde noch nicht. Rechne die Kette aus.' : 'In dieser Runde sind es schon mehr Kinder. Rechne die Kette aus.')
-  else if (a.art === 'potenz') { const t = a.pack ? hochTipp(eingabe.value, a.p.b, a.pack) : a.teile ? malTipp(eingabe.value, a.p.b, a.teile) : potenzTipp(eingabe.value, a.p); if (t?.kurz) tipp.value = t.text; else melde(t?.text ?? null) }
+  else if (a.art === 'potenz') { const t = a.teilung ? teilTipp(eingabe.value, a.p.b, a.teilung) : a.pack ? hochTipp(eingabe.value, a.p.b, a.pack) : a.teile ? malTipp(eingabe.value, a.p.b, a.teile) : potenzTipp(eingabe.value, a.p); if (t?.kurz) tipp.value = t.text; else melde(t?.text ?? null) }
   else if (a.art === 'haengen') { const t = malTipp(eingabe.value, a.b, a.teile); if (t?.kurz) tipp.value = t.text; else melde(t?.text ?? null) }
   else if (a.art === 'packen') { const p = packTipp(gepackt.value, a.b, a.pack), t = p ? { text: p, kurz: false } : hochTipp(eingabe.value, a.b, a.pack); if (t?.kurz) tipp.value = t.text; else melde(t?.text ?? null) }
+  else if (a.art === 'kuerzen') { const p = kuerzTipp(wegZ.value.length, wegN.value.length, a.b, a.teilung), t = p ? { text: p, kurz: false } : teilTipp(eingabe.value, a.b, a.teilung); if (t?.kurz) tipp.value = t.text; else melde(t?.text ?? null) }
+  else if (a.art === 'probe') melde(probeTipp())
+  else if (a.art === 'weg') melde(wegTeilTipp(werte.value, a.b, a.teile))
+  else if (a.art === 'luecken') melde(lueckenTipp(faecher.value, a.b, a.zeilen, a.karten))
   else if (a.art === 'stellen') melde(stellTipp(a.stellen, runde.value))
   else if (a.art === 'wege') melde(wegeTipp(wege.value, a.b, a.ziel))
   else if (a.art === 'wahl') { const w = Number(eingabe.value); melde(w === a.richtig ? null : a.antworten[w].tipp) }
@@ -153,7 +183,17 @@ function pruefen() {
   else if (a.art === 'werte') { const k = a.karten.findIndex((x, i) => Number(werte.value[i]) !== x.richtig); melde(k < 0 ? null : `${a.karten[k].text} stimmt noch nicht. ${a.karten[k].fallen[Number(werte.value[k])] ?? 'Schreibe zuerst die Kette auf.'}`) }
   else if (a.art === 'reihe') melde(reiheTipp(folge.value, a.karten))
 }
-standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, runde: runde.value, kette: kette.value, zeichen: zeichen.value, faecher: faecher.value, werte: werte.value, folge: folge.value, gelegt: gelegt.value, paare: paare.value, gepackt: gepackt.value, wege: wege.value }), (s) => emit('stand', s))
+/** Das erste falsche Feld der Tabelle */
+function probeTipp(): string | null {
+  const a = jetzt.value
+  if (a.art !== 'probe') return null
+  for (const [i, x] of a.zeilen.entries()) for (const [k, zahl] of a.spalten.entries()) {
+    const w = Number(werte.value[i * a.spalten.length + k])
+    if (!x.gegeben[k] && w !== x.werte[k]) return `${x.text} stimmt für ${a.b} = ${zahl} noch nicht. ${x.fallen[k][w] ?? x.sonst?.[k] ?? 'Schreibe die Potenz zuerst als Kette.'}`
+  }
+  return null
+}
+standMelden(() => ({ ...f.stand(), eingabe: eingabe.value, satz: satz.value, muster: muster.value, runde: runde.value, kette: kette.value, zeichen: zeichen.value, faecher: faecher.value, werte: werte.value, folge: folge.value, gelegt: gelegt.value, paare: paare.value, gepackt: gepackt.value, wege: wege.value, wegZ: wegZ.value, wegN: wegN.value }), (s) => emit('stand', s))
 /** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) rede.value = 2
@@ -223,6 +263,33 @@ defineExpose({ richtigEinsetzen })
       <div v-else-if="jetzt.art === 'paare'" class="ps__paare" :class="{ 'st-wackel': wackeln }">
         <button v-for="(x, k) in jetzt.karten" :key="k" type="button" class="ps__paar" :class="[paarVon(k) >= 0 ? `ps__paar--${paarVon(k)}` : '', { 'ps__karte--an': gewaehlt === k }]" :disabled="!spielt" :aria-pressed="gewaehlt === k || paarVon(k) >= 0" @click="tippePaar(k)"><b>{{ x.text }}</b><small>{{ gemacht && paarVon(k) >= 0 ? `= ${pot(jetzt.b, x.e)}` : paarVon(k) >= 0 ? `Paar ${paarVon(k) + 1}` : gemacht ? 'übrig' : '' }}</small></button>
       </div>
+      <div v-else-if="jetzt.art === 'kuerzen' && !gemacht" class="ps__kuerzen" :class="{ 'st-wackel': wackeln }">
+        <KuerzFeld :bild="bruch(jetzt.b, jetzt.teilung.z, jetzt.teilung.n, { wegZ, wegN, titel: jetzt.danach.split(' = ')[0] })" greifbar :gesperrt="!spielt" :hand="zug?.aktiv ? zug.teil : ''" @greif="greif" @tippe="(s, i) => getippt(() => nimmWeg(s, i))" />
+        <div class="ps__weggelegt" :class="{ 'ps__kette--ueber': zug?.aktiv && zug.ueber === 'weg' }" data-ziel="weg">
+          <span v-if="!wegZ.length && !wegN.length" class="ps__leer">Hier kommen die Paare hin.</span>
+          <span v-for="i in Math.max(wegZ.length, wegN.length)" :key="i" class="ps__zweier" :class="{ 'ps__zweier--ganz': i <= wegZ.length && i <= wegN.length }">
+            <button v-if="i <= wegZ.length" type="button" :disabled="!spielt" aria-label="In den Zähler zurücklegen" @pointerdown="greif($event, `wz${i}`)" @click="getippt(() => legZurueck('z'))">{{ jetzt.b }}</button><span v-else />
+            <i />
+            <button v-if="i <= wegN.length" type="button" :disabled="!spielt" aria-label="In den Nenner zurücklegen" @pointerdown="greif($event, `wn${i}`)" @click="getippt(() => legZurueck('n'))">{{ jetzt.b }}</button><span v-else />
+          </span>
+        </div>
+      </div>
+      <div v-else-if="jetzt.art === 'probe'" class="ps__probe" :class="{ 'st-wackel': wackeln }" :style="{ '--spalten': jetzt.spalten.length }">
+        <div class="ps__pkopf"><span>Term</span><b v-for="x in jetzt.spalten" :key="x">{{ jetzt.b }} = {{ x }}</b></div>
+        <div v-for="(x, i) in jetzt.zeilen" :key="i" class="ps__preihe"><b>{{ x.text }}</b>
+          <template v-for="(zahl, k) in jetzt.spalten" :key="zahl"><b v-if="x.gegeben[k]" class="ps__pfest">{{ x.werte[k] }}</b><input v-else class="st-eingabe" type="text" inputmode="numeric" autocomplete="off" :aria-label="`${x.text} für ${jetzt.b} = ${zahl}`" :disabled="!spielt" :value="gemacht ? x.werte[k] : werte[i * jetzt.spalten.length + k] ?? ''" @input="wertEingeben(i * jetzt!.spalten.length + k, $event)" @keydown.enter.prevent="pruefen" /></template></div>
+      </div>
+      <div v-else-if="jetzt.art === 'weg'" class="ps__rechenweg" :class="{ 'st-wackel': wackeln }">
+        <div v-for="(x, k) in jetzt.teile" :key="k" :class="x.z ? 'ps__schritt' : 'ps__stand'"><span v-if="x.z" class="ps__pfeil" aria-hidden="true">↓</span><i v-if="x.z">{{ x.z }}</i><b>{{ x.offen ? jetzt.b : pot(jetzt.b, x.e) }}</b><input v-if="x.offen" class="st-eingabe" type="text" inputmode="numeric" autocomplete="off" :aria-label="x.z ? `Hochzahl beim Schritt mit ${x.z}` : 'Hochzahl vom Zwischenstand'" :disabled="!spielt" :value="gemacht ? x.e : werte[k] ?? ''" @input="wertEingeben(k, $event)" @keydown.enter.prevent="pruefen" /></div>
+      </div>
+      <div v-else-if="jetzt.art === 'luecken'" class="ps__luecken" :class="{ 'st-wackel': wackeln }">
+        <div v-for="(x, i) in jetzt.zeilen" :key="i" class="ps__lzeile">
+          <template v-for="(t, k) in [x.vorn, x.hinten]" :key="k"><i v-if="k">{{ x.z }}</i>
+            <b v-if="t">{{ k && x.z === ':' && (t.k ?? 1) > 1 ? `(${teil(jetzt.b, t)})` : teil(jetzt.b, t) }}</b>
+            <button v-else type="button" class="ps__luecke" :class="{ 'ps__luecke--voll': karteIn(i) !== null, 'ps__luecke--bereit': spielt && gewaehlt !== null, 'ps__kette--ueber': zug?.aktiv && zug.ueber === String(i), 'ps__karte--fort': karteIn(i) !== null && inHand(`l${karteIn(i)}`) }" :data-ziel="i" :disabled="!spielt" :aria-label="karteIn(i) === null ? `Lücke ${i + 1}` : `Karte ${teil(jetzt.b, jetzt.karten[karteIn(i)!])} in Lücke ${i + 1}`" @pointerdown="karteIn(i) !== null && greif($event, `l${karteIn(i)}`)" @click="getippt(() => tippeLuecke(i))">{{ karteIn(i) === null ? '' : teil(jetzt.b, jetzt.karten[karteIn(i)!]) }}</button></template>
+          <i>=</i><b>{{ teil(jetzt.b, x.erg) }}</b>
+        </div>
+      </div>
       <PotenzBild v-else :bild="bild" :class="{ 'st-wackel': wackeln && jetzt.art === 'runde' }" />
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
@@ -261,12 +328,13 @@ defineExpose({ richtigEinsetzen })
             <p class="ps__klein">Wähle für jeden Term eine Form und schreibe die Hochzahlen hinein.</p>
             <div class="ps__vorrat" role="group" aria-label="Formen"><button v-for="x in a.formen" :key="x" type="button" class="ps__karte ps__form" :disabled="wege.length >= 3" :aria-label="['Zwei Potenzen mit ⋅', 'Potenz in der Klammer', 'Drei Potenzen mit ⋅'][x]" @click="neuerWeg(x)"><span v-if="x === 1">({{ a.b }}<sup>□</sup>)<sup>□</sup></span><span v-else>{{ a.b }}<sup>□</sup> ⋅ {{ a.b }}<sup>□</sup><template v-if="x === 2"> ⋅ {{ a.b }}<sup>□</sup></template></span></button></div>
           </template>
+          <div v-if="a.art === 'luecken'" class="ps__vorrat" role="group" aria-label="Karten"><button v-for="(t, k) in a.karten" :key="k" type="button" class="ps__karte" :class="{ 'ps__glied--weg': faecher[k] !== undefined, 'ps__karte--fort': inHand(`l${k}`), 'ps__karte--an': gewaehlt === k }" :disabled="faecher[k] !== undefined" @pointerdown="greif($event, `l${k}`)" @click="getippt(() => { gewaehlt = gewaehlt === k ? null : k })">{{ teil(a.b, t) }}</button></div>
           <div v-if="a.art === 'packen'" class="ps__vorrat" role="group" aria-label="Päckchen"><button v-for="(t, k) in a.vorrat" :key="k" type="button" class="ps__glied ps__glied--pack" :disabled="gepackt.length >= 6" @pointerdown="greif($event, `p${k}`)" @click="getippt(() => packe(t))"><template v-for="(x, m) in kartenVon(a.b, t)" :key="m"><span v-if="m">⋅</span><b>{{ x }}</b></template></button></div>
           <p v-if="a.art === 'zahl'" class="st-satz">{{ a.vor }}<input class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Zahl" :value="eingabe" @input="eingabe = nurZahl($event); anders()" @keydown.enter.prevent="pruefen" />{{ a.nach }}</p>
           <div v-if="a.art === 'haengen'" class="ps__vorrat" role="group" aria-label="Ketten"><button v-for="(t, k) in a.teile" :key="k" type="button" class="ps__glied" :class="[`ps__glied--${k % 3}`, { 'ps__glied--weg': gelegt.includes(k), 'ps__karte--fort': inHand(`h${k}`) }]" :disabled="gelegt.includes(k)" @pointerdown="greif($event, `h${k}`)" @click="getippt(() => haenge(k, true))"><template v-for="(x, m) in kartenVon(a.b, t)" :key="m"><span v-if="m">⋅</span><b>{{ x }}</b></template></button></div>
           <div v-if="a.art === 'wahl'" class="ps__waehlen wahlgruppe" role="radiogroup" :aria-label="a.text"><button v-for="(x, k) in a.antworten" :key="k" type="button" class="wahlknopf wahlknopf--feld ps__antwort" :class="[`wahlknopf--${BUCHSTABEN[k]}`, { 'wahlknopf--an': eingabe === String(k) }]" role="radio" :aria-checked="eingabe === String(k)" @click="eingabe = String(k); anders()"><small class="wahlknopf__nr">{{ a.nummern ? k + 1 : BUCHSTABEN[k].toUpperCase() }}</small><span>{{ x.text }}</span></button></div>
-          <template v-if="a.art === 'potenz' || a.art === 'haengen' || a.art === 'packen'">
-            <p class="st-satz">Kurz: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Deine Potenz" :disabled="(a.art === 'haengen' && gelegt.length < a.teile.length) || (a.art === 'packen' && !gepackt.length)" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
+          <template v-if="a.art === 'potenz' || a.art === 'haengen' || a.art === 'packen' || a.art === 'kuerzen'">
+            <p class="st-satz">Kurz: <input class="st-eingabe st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Deine Potenz" :disabled="(a.art === 'haengen' && gelegt.length < a.teile.length) || (a.art === 'packen' && !gepackt.length) || (a.art === 'kuerzen' && !wegZ.length && !wegN.length)" :value="eingabe" @input="eingabe = termFeld($event); anders()" @keydown.enter.prevent="pruefen" /></p>
             <p class="ps__klein">{{ HOCHZAHL_TIPPEN }}</p>
           </template>
           <template v-if="a.art === 'bauen'">
@@ -347,6 +415,35 @@ defineExpose({ richtigEinsetzen })
 .ps__paar--0 { border-color: var(--aufg-antwort-a-1); }
 .ps__paar--1 { border-color: var(--aufg-antwort-b-1); }
 .ps__paar--2 { border-color: var(--aufg-antwort-d-1); }
+.ps__kuerzen { display: grid; gap: 14px; width: 100%; }
+.ps__weggelegt { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 112px; padding: 6px; border: 2px dashed var(--aufg-gold-rand); border-radius: 12px; }
+.ps__zweier { display: grid; grid-template-rows: 38px 3px 38px; justify-items: center; align-items: center; gap: 4px; width: 40px; }
+.ps__zweier i { width: 100%; height: 3px; border-radius: 2px; background: var(--aufg-gold-rand); }
+.ps__zweier--ganz i { background: var(--aufg-gold-1); }
+.ps__zweier button { width: 36px; height: 38px; padding: 0; border: 2px solid var(--aufg-antwort-a-1); border-radius: 8px; background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; font-size: 21px; font-weight: 800; cursor: grab; touch-action: none; }
+.ps__zweier button:last-child { border-color: var(--aufg-antwort-b-1); }
+.ps__probe { display: grid; gap: 8px; justify-content: center; }
+.ps__pkopf, .ps__preihe { display: grid; grid-template-columns: 124px repeat(var(--spalten), 116px); align-items: center; gap: 10px; }
+.ps__pkopf { font-size: 18px; text-align: center; color: var(--aufg-gold-text); }
+.ps__pkopf span { text-align: left; color: var(--aufg-text-klein); }
+.ps__preihe { padding-top: 8px; border-top: 2px solid var(--aufg-gold-rand); font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
+.ps__preihe .st-eingabe { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; }
+.ps__pfest { text-align: center; }
+.ps__rechenweg { display: grid; justify-items: center; gap: 5px; }
+.ps__stand, .ps__schritt { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--aufg-frage-text); }
+.ps__stand { width: 168px; height: 58px; border: 2px solid var(--aufg-antwort-a-1); border-radius: 12px; background: var(--st-tafel); font-size: 30px; }
+.ps__schritt { position: relative; gap: 7px; width: 168px; height: 42px; font-size: 24px; color: var(--aufg-gold-text); }
+.ps__schritt i { font-style: normal; }
+.ps__pfeil { position: absolute; left: 18px; }
+.ps__stand .st-eingabe, .ps__schritt .st-eingabe { position: relative; top: -6px; width: 54px; min-width: 0; height: 40px; margin: 0 0 0 3px; padding: 0 4px; font-size: 20px; }
+.ps__schritt .st-eingabe { top: -2px; height: 36px; margin-left: -4px; }
+.ps__luecken { display: grid; gap: 14px; justify-content: center; }
+.ps__lzeile { display: grid; grid-template-columns: 104px 18px 104px 18px 72px; align-items: center; justify-items: center; gap: 8px; min-height: 72px; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); }
+.ps__lzeile i { font-style: normal; color: var(--aufg-gold-text); }
+.ps__lzeile b { white-space: nowrap; }
+.ps__luecke { box-sizing: border-box; width: 100%; height: 62px; padding: 0; border: 2px dashed var(--aufg-gold-1); border-radius: 10px; background: none; color: var(--aufg-frage-text); font: inherit; font-size: 27px; cursor: pointer; touch-action: none; }
+.ps__luecke--voll { border-style: solid; background: var(--st-tafel); }
+.ps__luecke--bereit { background: var(--aufg-gold-hinter); }
 .ps__satzkarten { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .ps__hand { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; border-color: var(--aufg-gold-1); }
 .ps__faecher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
@@ -399,6 +496,23 @@ defineExpose({ richtigEinsetzen })
   .ps__tabelle--kurz .ps__tfeld { grid-row: 1; }
   .ps__tfeld .st-eingabe { width: 52px; height: 38px; }
   .ps__paare { gap: 6px; }
+  .ps__kuerzen { gap: 6px; }
+  .ps__weggelegt { height: 74px; gap: 6px; padding: 3px; }
+  .ps__zweier { grid-template-rows: 28px 2px 28px; gap: 2px; width: 32px; }
+  .ps__zweier button { width: 32px; height: 28px; font-size: 17px; }
+  .ps__probe { gap: 4px; }
+  .ps__pkopf, .ps__preihe { grid-template-columns: 74px repeat(var(--spalten), 78px); gap: 6px; }
+  .ps__preihe { padding-top: 4px; font-size: 21px; }
+  .ps__preihe .st-eingabe { height: 38px; font-size: 19px; }
+  .ps__rechenweg { gap: 2px; }
+  .ps__stand { width: 130px; height: 42px; font-size: 23px; }
+  .ps__schritt { width: 130px; height: 32px; font-size: 19px; }
+  .ps__pfeil { left: 6px; }
+  .ps__stand .st-eingabe, .ps__schritt .st-eingabe { top: -3px; width: 42px; height: 32px; font-size: 17px; }
+  .ps__schritt .st-eingabe { top: 0; height: 28px; }
+  .ps__luecken { gap: 4px; }
+  .ps__lzeile { grid-template-columns: 80px 12px 80px 12px 56px; gap: 4px; min-height: 50px; font-size: 21px; }
+  .ps__luecke { height: 46px; font-size: 21px; }
   .ps__paar { width: 104px; height: 58px; padding: 0; grid-template-rows: 15px auto 15px; border-width: 2px; }
   .ps__paar b { font-size: 18px; }
   .ps__paar small { font-size: 12px; line-height: 15px; }

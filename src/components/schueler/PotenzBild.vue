@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/* Bilder zu «Potenzen in Termen» (3. Sek): eine Nachricht, die sich Runde für Runde verbreitet, eine Kette aus Karten oder nur ein Term.
+/* Bilder zu «Potenzen in Termen» (3. Sek): eine Nachricht, die sich Runde für Runde verbreitet, eine Kette aus Karten, ein Bruch aus Karten oder nur ein Term.
    Bei der Nachricht ist jeder Punkt ein Kind. Die Punkte stehen genau unter dem Kind, von dem sie die Nachricht haben. */
 import { computed } from 'vue'
 import type { PotenzBilder } from '../../api/lernenSek3L1'
 import { kartenVon } from '../../api/lernenSek3L1Mal'
+import KuerzFeld from './KuerzFeld.vue'
 
 const props = defineProps<{ bild: PotenzBilder; still?: boolean }>()
 const LINKS = 116, BREIT = 330, OBEN = 40
@@ -63,6 +64,7 @@ const hoehe = computed(() => { const u = runden.value.at(-1); return u ? u.y + u
     </div>
     <b class="pb__kurz">{{ bild.kurz ?? '' }}</b>
   </div>
+  <KuerzFeld v-else-if="bild.art === 'bruch'" :bild="bild" :still="still" />
   <div v-else-if="bild.art === 'nachricht'" class="pb pb--nachricht" :class="{ 'pb--still': still }">
     <b v-if="bild.term" class="pb__titel">{{ bild.term }}</b>
     <svg class="pb__svg" :viewBox="`0 0 530 ${hoehe}`" :style="{ '--vh': hoehe }">

@@ -16,6 +16,7 @@ import { flaechenTerm, langeSumme, malText, seite, type FelderBild } from './fel
 import { faktorBild, MERKSATZ_FAKTOR, produkt, summe, type FaktorBild, type Paar } from './lernenSek2L5'
 import { ketten, MERKSATZ_MAL } from './lernenSek3L1Mal'
 import { klammer as packTerm, MERKSATZ_HOCH, packBild } from './lernenSek3L1Hoch'
+import { bruch, merksatzTeilen, teilText, type BruchBild } from './lernenSek3L1Teilen'
 import { kette, MERKSATZ_HOCHZAHL, nachricht, pot, type KettenBild, type KettenPaarBild, type NachrichtBild } from './lernenSek3L1'
 import { MERKSATZ_RAUM, quader, type KoerperBild } from './lernenSek2L4Raum'
 import { dreieck as schraegDreieck, MERKSATZ_SCHRAEG, para, trapez, type SchraegBild } from './lernenSek2L4Schraeg'
@@ -67,7 +68,7 @@ export type TheorieBild =
   /** Zwei gleich breite Rechtecke */
   | FaktorBild
   /** Eine Nachricht verbreitet sich, eine Kette aus Karten */
-  | NachrichtBild | KettenBild | KettenPaarBild
+  | NachrichtBild | KettenBild | KettenPaarBild | BruchBild
   /** Rechteck aus vier Feldern */
   | FelderBild
   /** Formeln mit Minus: Streifen umlegen, Ecke fehlt */
@@ -1091,6 +1092,38 @@ function gleicheFassen(wild: Stab[], niveau: string): Theorie {
   }
 }
 
+/** a⁵ : a² als Bruch: Paare aus Zähler und Nenner fallen weg */
+function paareWegnehmen(b: string, p: number, q: number): Theorie {
+  const T = { z: { e: p }, n: { e: q } }, R = teilText(b, T), r = p - q, wort = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben']
+  const bild = (mehr: Partial<BruchBild> = {}) => bruch(b, T.z, T.n, mehr), rest = (kurz: string) => bild({ weg: q, kurz })
+  const regel = `${R} = ${pot(b, r)}, denn ${p} − ${q} = ${r}`
+  return {
+    bildText: 'Ein Bruch aus Karten, auf jeder Karte steht derselbe Buchstabe.',
+    schritte: [
+      { text: `${R} steht hier als Bruch. Im Zähler liegen ${wort[p]} ${b}, im Nenner ${wort[q]}.`, bild: bild() },
+      { text: `${b} : ${b} ist immer 1. Darum darfst du ein ${b} im Zähler und ein ${b} im Nenner zusammen wegnehmen.`, bild: bild({ hell: 1 }) },
+      { text: 'Immer zwei Karten, die untereinander liegen, sind ein Paar.', bild: bild(), frage: zahl('Du kannst ', q, ' Paare wegnehmen.', `Im Nenner liegen weniger ${b} als im Zähler. Wie viele finden einen Partner?`, 'Genau, danach ist der Nenner leer.'), geloest: { bild: rest('') } },
+      { text: 'Die Paare sind weg. Schau, was im Zähler noch liegt.', bild: rest('?'), frage: zahl('Im Zähler bleiben ', r, ` ${b}.`, `Am Anfang waren es ${p} ${b}. Zähle nur die Karten ohne Strich.`, `Ja, ${p} − ${q} = ${r}.`), geloest: { bild: rest(pot(b, r)), tafel: [regel] } },
+      { text: `Also ist ${R} = ${pot(b, r)}. Für ${b} setzen wir nie 0 ein, denn durch 0 kann man nicht teilen.`, bild: rest(pot(b, r)), tafel: [regel] },
+      { text: `Zur Probe setzen wir ${b} = 2 ein. ${pot(b, p)} ist dann ${2 ** p}, und ${pot(b, q)} ist ${2 ** q}. Beide Wege geben gleich viel.`, bild: rest(pot(b, r)), tafel: [regel, `${2 ** p} : ${2 ** q} = ${2 ** r}`, `${pot(2, r)} = ${2 ** r}`] },
+    ],
+    merke: merksatzTeilen(b),
+    plakat: {
+      bilder: [{ bild: rest(pot(b, r)) }],
+      schritte: [
+        { text: 'Prüfe zuerst: Ist es derselbe Buchstabe, und wird geteilt?', rechnung: R },
+        { text: `Jedes ${b} im Nenner nimmt ein ${b} im Zähler weg. Zieh die Hochzahlen voneinander ab.`, rechnung: `${p} − ${q} = ${r}` },
+        { text: 'Schreibe den Buchstaben mit der neuen Hochzahl.', rechnung: `${R} = ${pot(b, r)}` },
+        { text: 'Bist du unsicher, setze eine Zahl ein.', rechnung: `${b} = 2: ${2 ** p} : ${2 ** q} = ${2 ** r}` },
+      ],
+      spaeter: [{ text: 'Stehen Zahlen davor, teilst du sie.', rechnung: `12${pot(b, 5)} : (3${pot(b, 2)}) = 4${pot(b, 3)}` }],
+      fehler: [
+        { nein: `Bei ${pot(b, 6)} : ${pot(b, 2)} die Hochzahlen teilen: 6 : 2.`, ja: `Nimm Paare weg: ${pot(b, 6)} : ${pot(b, 2)} = ${pot(b, 4)}.` },
+        { nein: `${pot(b, 4)} : ${pot(b, 4)} = 0 schreiben, weil nichts mehr da ist.`, ja: `Gleich viel geteilt durch gleich viel ist 1: ${pot(b, 4)} : ${pot(b, 4)} = 1.` },
+      ],
+    },
+  }
+}
 /** Potenzen malnehmen: Zwei Ketten hängen zusammen. einzel: Hochzahl für das Beispiel mit einem einzelnen Buchstaben */
 /** (a²)³ sind drei gleiche Päckchen. Zum Vergleich: a² ⋅ a³ sind zwei verschiedene Ketten */
 function gleichePaeckchen(b: string, p: number, n: number): Theorie {
@@ -1633,6 +1666,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-1': { titel: 'Wie schnell verbreitet sich eine Nachricht?', erarbeiten: 2, bauen: (s) => nachrichtWeiter(s.potenz!.nachricht!.wer, s.potenz!.nachricht!.b) },
     'schritt-2': { titel: 'Wie lang ist die ganze Kette?', erarbeiten: 2, bauen: (s) => { const k = s.potenz!.ketten!; return kettenZusammen(k.b, k.p, k.q, k.einzel) } },
     'schritt-3': { titel: (s) => { const k = s.potenz!.pack!; return `Was bedeutet ${packTerm(k.b, { teil: { e: k.p }, n: k.n })}?` }, erarbeiten: 2, bauen: (s) => { const k = s.potenz!.pack!; return gleichePaeckchen(k.b, k.p, k.n) } },
+    'schritt-4': { titel: 'Was bleibt übrig?', erarbeiten: 2, bauen: (s) => { const k = s.potenz!.teilen!; return paareWegnehmen(k.b, k.p, k.q) } },
   },
   'm6-10-flaechen-volumen': {
     'schritt-1': { titel: 'Was gehört zum Rand?', erarbeiten: 2, bauen: (s) => { const b = s.figur!.aufgaben[0].bild; return umfangGarten(b.art === 'figur' ? Math.max(...b.ecken.map((e) => e[2])) : 2) } },

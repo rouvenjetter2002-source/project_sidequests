@@ -4,6 +4,8 @@ import type { ErkKarte } from './erklaerungKarte'
 import { langeSumme, malText, stueck, vierTeile, flaechenTerm, type FelderBild } from './felder'
 import { tausenderImText } from './zahlAnzeige'
 import { ggt, heft, kgv, type HeftBild } from './erklaerungHeft'
+import { bruch, type BruchBild } from './lernenSek3L1Teilen'
+import { pot } from './lernenSek3L1'
 import { kgvKarte } from './erklaerungBruch2'
 import { B, L, abstand, ohneDoppelte, einsetzWeg, ende, fasseKarte, gruppenKarten, idZahlen, istFertig, klammerKarte, klammern, ohneKlammern, person, rechenTipp, teileDerId, und, w, wertKarte, z, zusammenKarten, type Weg } from './erklaerungTermBasis'
 import { bausteine, buchstaben, fasseZusammen, hoch, schreibeTerm, wertVon, type Werte } from './termRechner'
@@ -529,6 +531,29 @@ const potenzPruefen: Weg = (a) => {
   return [...k, ende(a, `Deine Anzahl ist die Hochzahl. Vergleiche mit ${person(a)}.`, null, `Richtig ist ${v}${hoch(p + q)}, denn ${p} + ${q} = ${p + q}.`)]
 }
 
+/** Potenzen teilen: Zähler und Nenner ausschreiben, Paare wegnehmen, schauen, was bleibt */
+const potenzTeilen: Weg = (a) => {
+  const id = teileDerId(a), s = a.schwierigkeit, L1 = id[2], n = id.slice(3).map(Number), [p, q] = n.slice(-2), v = a.vorlage
+  const reihe = v === 'potenz-ergaenzen' && s === 3, fehlt = v === 'potenz-ergaenzen' && s === 2, mitZahl = v === 'potenz-teilen' && s === 3
+  const [P, Q] = reihe ? [n[0] + n[1], n[2]] : [p, q], [k, l] = mitZahl ? n : [1, 1], r = P - Q
+  const bild = (mehr: Partial<BruchBild>, dann: Partial<BruchBild> = {}): HeftBild => ({ bruch: { ...bruch(L1, { k, e: P }, { k: l, e: Q }, mehr), dann } })
+  /* Das Bild der Aufgabe wird durch den Bruch ersetzt, der mitwächst */
+  const schluss = (tipp: string, h: HeftBild, weg?: string) => ende(a, tipp, { svg: undefined, alt: undefined, ...h }, weg)
+  const zaehler = reihe
+    ? z('Der Zähler', `Schreibe ${pot(L1, n[0])} ⋅ ${pot(L1, n[1])} in Gedanken aus. Wie oft steht ${L1} im Zähler?`, 'So oft:', P, `Zähle beide Teile zusammen: ${n[0]} und ${n[1]}.`, `${n[0]} + ${n[1]} = ${P}`, bild({ ohne: ['z', 'n'] }, { ohne: ['n'] }))
+    : z('Der Zähler', `Schreibe ${pot(L1, P)} in Gedanken aus. Wie oft steht ${L1} im Zähler?`, 'So oft:', P, 'Die Hochzahl sagt es dir.', `Im Zähler steht ${L1} ${P}-mal.`, bild({ ohne: ['z', 'n'] }, { ohne: ['n'] }))
+  if (fehlt) return [zaehler, z('Das Ergebnis', `Am Schluss steht ${pot(L1, r)} da. Wie viele ${L1} bleiben also im Zähler?`, 'So viele:', r, `Schau auf die Hochzahl von ${pot(L1, r)}.`, `${r} ${L1} bleiben.`, bild({ ohne: ['n'] }, { ohne: ['n'], wegZ: Array.from({ length: Q }, (_, i) => i) })), schluss(`Von ${P} ${L1} sind noch ${r} da. So viele, wie verschwunden sind, stehen im Nenner.`, bild({ ohne: ['n'], wegZ: Array.from({ length: Q }, (_, i) => i) }, { ohne: [], weg: Q }), `${P} − ${Q} = ${r}, also fehlt die Hochzahl ${Q}.`)]
+  const nenner = z('Der Nenner', `Jetzt der Nenner ${mitZahl ? `${l}` : ''}${pot(L1, Q)}. Wie oft steht ${L1} dort?`, 'So oft:', Q, 'Die Hochzahl sagt es dir.', `Im Nenner steht ${L1} ${Q}-mal.`, bild({ ohne: ['n'] }, { ohne: [] }))
+  const paare = z('Paare wegnehmen', `${L1} : ${L1} ist 1. Darum fallen immer ein ${L1} im Zähler und ein ${L1} im Nenner zusammen weg. Wie viele Paare sind es?`, 'Paare:', Q, `Jedes ${L1} im Nenner findet einen Partner. Zähle den Nenner.`, `${Q} Paare fallen weg.`, bild({}, { weg: Q }))
+  const bleibt = z('Was bleibt?', `Wie viele ${L1} bleiben im Zähler?`, 'So viele:', r, `Es waren ${P}, und ${Q} sind weg.`, `${P} − ${Q} = ${r}`, bild({ weg: Q }, { kurz: mitZahl ? '' : pot(L1, r) }))
+  const da = bild({ weg: Q })
+  if (v === 'potenz-kuerzen' && s === 3) { const x = n[0]; return [zaehler, paare, bleibt, schluss(`Übrig ist ${pot(L1, r)}. Setze jetzt ${x} ein und rechne ${kette(String(x), r)}.`, bild({ weg: Q, kurz: pot(L1, r) }), `${pot(x, r)} = ${x ** r}`)] }
+  if (mitZahl) return [z('Die Zahlen', `Teile zuerst die Zahlen vor den Buchstaben: ${k} : ${l}.`, 'Ergebnis:', k / l, rechenTipp(':', k, l), `${k} : ${l} = ${k / l}`, bild({})), paare, bleibt, schluss(`Schreibe zuerst die ${k / l}, dann ${L1} mit der Hochzahl.`, da, `${k / l} und ${pot(L1, r)}, zusammen ${k / l}${pot(L1, r)}`)]
+  if (v === 'potenz-ergaenzen' && s === 1) return [zaehler, nenner, paare, schluss(`Zähle, was im Zähler bleibt, und vergleiche mit ${person(a)}.`, da, `Es bleiben ${r} ${L1}, also ${pot(L1, r)}.`)]
+  if (v === 'potenz-kuerzen') return [zaehler, nenner, paare, schluss(`Es waren ${P}, und ${Q} sind weg.`, da, `${P} − ${Q} = ${r}`)]
+  return [zaehler, nenner, paare, schluss(`Es waren ${P} ${L1}, und ${Q} sind weg. Was bleibt, schreibst du mit einer Hochzahl.`, da, `${P} − ${Q} = ${r}, also ${pot(L1, r)}`)]
+}
+
 /* ═══════ Zwei Buchstaben ═══════ */
 
 const zweiZusammen: Weg = (a) => { const t = /(?:heisst |Vereinfache: )([\dab+−]+)/.exec(a.frage)![1]; return [...zusammenKarten(t), ende(a, 'Schreibe zuerst die a, dann die b, dann die Zahl. Verschiedene Buchstaben bleiben getrennt.', L(abstand(t)), `${t} = ${fasseZusammen(t)}`)] }
@@ -677,6 +702,7 @@ export const TERM5_WEGE: Record<string, Weg> = ohneDoppelte({
   'beweis-uebersetzen': uebersetzen, 'beweis-ergebnis': beweisErgebnis, 'beweis-teilbar': beweisTeilbar, 'beweis-pruefen': beweisPruefen,
   'wuerfel-folge': wuerfel, 'hochzahl-einsetzen': hochEinsetzen, 'hochzahl-term': hochTerm, 'hochzahl-vergleich': hochVergleich,
   'potenz-ausschreiben': ausschreiben, 'potenz-mal': potenzMal, 'potenz-potenz': potenzPotenz, 'potenz-pruefen': potenzPruefen,
+  'potenz-kuerzen': potenzTeilen, 'potenz-teilen': potenzTeilen, 'potenz-ergaenzen': potenzTeilen,
   'mehr-buchstaben-zusammen': zweiZusammen, 'mehr-buchstaben-klammer': zweiKlammer, 'mehr-buchstaben-einsetzen': zweiEinsetzen, 'mehr-buchstaben-situation': situation,
   'umstellen-produkt': umstellen, 'umstellen-plusminus': umstellen, 'umstellen-einsetzen': umstellenEinsetzen, 'umstellen-pruefen': umstellenPruefen,
   'bruch-term-gleichnamig': gleichnamig, 'bruch-term-kuerzen': kuerzen, 'bruch-term-einsetzen': bruchEinsetzen, 'bruch-term-alltag': bruchAlltag,

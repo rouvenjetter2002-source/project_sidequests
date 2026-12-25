@@ -9,6 +9,7 @@ import { folgenFibonacciAufgaben, folgenTreppeAufgaben, folgenUnterscheidenAufga
 import { beweisUebersetzenAufgaben, beweisErgebnisAufgaben, beweisTeilbarAufgaben, beweisPruefenAufgaben } from './vorlagenBeweis7'
 import { wuerfelFolgeAufgaben, hochzahlEinsetzenAufgaben, hochzahlTermAufgaben, hochzahlVergleichAufgaben } from './vorlagenHochzahl7'
 import { potenzAusschreibenAufgaben, potenzMalAufgaben, potenzPotenzAufgaben, potenzPruefenAufgaben } from './vorlagenPotenz7'
+import { potenzErgaenzenAufgaben, potenzKuerzenAufgaben, potenzTeilenAufgaben } from './vorlagenPotenzTeilen7'
 import { buchstabenZusammenAufgaben, buchstabenKlammerAufgaben, buchstabenEinsetzenAufgaben, buchstabenSituationAufgaben } from './vorlagenBuchstaben7'
 import { bruchTermGleichnamigAufgaben, bruchTermKuerzenAufgaben, bruchTermEinsetzenAufgaben, bruchTermAlltagAufgaben } from './vorlagenBruchTerm7'
 import { umstellenProduktAufgaben, umstellenPlusMinusAufgaben, umstellenEinsetzenAufgaben, umstellenPruefenAufgaben } from './vorlagenUmstellen7'
@@ -143,6 +144,9 @@ const pools: [string, Aufgabe[]][] = [
   ['potenz-mal', potenzMalAufgaben('m6', 7)],
   ['potenz-potenz', potenzPotenzAufgaben('m6', 7)],
   ['potenz-pruefen', potenzPruefenAufgaben('m6', 7)],
+  ['potenz-kuerzen', potenzKuerzenAufgaben('m6', 7)],
+  ['potenz-teilen', potenzTeilenAufgaben('m6', 7)],
+  ['potenz-ergaenzen', potenzErgaenzenAufgaben('m6', 7)],
   ['mehr-buchstaben-zusammen', buchstabenZusammenAufgaben('m6', 7)],
   ['mehr-buchstaben-klammer', buchstabenKlammerAufgaben('m6', 7)],
   ['mehr-buchstaben-einsetzen', buchstabenEinsetzenAufgaben('m6', 7)],
