@@ -12,6 +12,8 @@ export interface PruefungFrage extends Pick<AufgabeTeil, 'frage' | 'antworten' |
   punkte: number
   /** Bei «mehrfach»: So viele Aussagen stimmen */
   stimmen?: number
+  /** Zum Ergebnis gehört ein Rechenweg auf dem Papier, sonst gibt es nur den halben Punkt */
+  rechenweg?: boolean
   /** Beispiel für die Eingabe */
   beispiel?: string
   /** Bild: Figur 1 bis «bis» aus Hölzchen */
@@ -21,8 +23,8 @@ export interface PruefungFrage extends Pick<AufgabeTeil, 'frage' | 'antworten' |
   /** Besondere Eingabefelder: Bruch (auch mit Buchstabe im Nenner) oder Formel mit mehreren Buchstaben */
   feld?: 'bruch' | 'bruch-buchstabe' | 'formel'
 }
-/** Lösung und Lösungsweg: für die Lehrperson, für das Kind erst nach der Rückgabe */
-export type PruefungLoesung = Omit<AufgabeTeil, 'art'> & { art: PruefungArt; weg?: string }
+/** Die Lösung: für die Lehrperson, für das Kind erst nach der Rückgabe */
+export type PruefungLoesung = Omit<AufgabeTeil, 'art'> & { art: PruefungArt; rechenweg?: boolean }
 /** Antworten, Punkte und Kommentare stehen unter der Nummer der Aufgabe (ab 0). Bei «wahl» ist die Antwort die Nummer der Auswahl, bei «mehrfach» alle Nummern mit Komma («0,2»). */
 export type ProFrage<T> = Record<string, T>
 

@@ -70,8 +70,8 @@ const RECHNUNG: Record<number, (f: F, niveau: Niveau) => void> = {
     else if (niveau === 'mittel') {
       const [a, b] = terme(frage.frage).filter((t) => t !== 'n'), n = Number(/braucht (\d+)/.exec(frage.frage)![1])
       expect(wert(a, n)).not.toBe(wert(b, n))
-      expect(loesung.richtig).toContain(`Firma ${wert(a, n) < wert(b, n) ? 'A' : 'B'} ist günstiger`)
-    } else expect(loesung.richtig.startsWith(`Ab ${suche(1, 300, (n) => z[1] + z[2] * n < z[0] * n)[0]} Besuchen`), frage.frage).toBe(true)
+      expect(Number(loesung.richtig)).toBe(Math.min(wert(a, n), wert(b, n)))
+    } else expect(suche(1, 300, (n) => z[1] + z[2] * n < z[0] * n)[0]).toBe(Number(loesung.richtig))
   },
   7: ({ frage, loesung }) => {
     const m = /\n(?:(\d+)\((\d*)n\+(\d+)\)|(\d+)n\+(\d+))([+−])(\d+)n([+−])(\d+)$/.exec(frage.frage)!, [k, a, b, a0, b0, , c, , d] = m.slice(1).map((x) => (x === '' ? 1 : Number(x)))
@@ -94,7 +94,8 @@ for (const p of PRUEFUNGEN) for (const niveau of NIVEAUS) {
         expect(blatt).toHaveLength(10)
         expect(new Set(blatt.map((f) => f.frage.titel)).size).toBe(10)
         const z = zaehle(blatt.map((f) => f.frage.art))
-        expect(z).toEqual(niveau === 'leicht' ? { mehrfach: 4, term: 2, text: 1, zahl: 3 } : { mehrfach: 4, term: 2, text: 2, zahl: 2 })
+        expect(z).toEqual({ mehrfach: 4, term: 2, text: 1, zahl: 3 })
+        expect(blatt.flatMap((f, i) => (f.frage.rechenweg ? [i + 1] : []))).toEqual([4, 6, 10])
       }
     })
     it('ist richtig gelöst (aus Text und Bild neu nachgerechnet)', () => {
@@ -111,27 +112,27 @@ for (const p of PRUEFUNGEN) for (const niveau of NIVEAUS) {
         for (const [i, x] of frage.antworten!.entries()) for (const y of frage.antworten!.slice(i + 1)) if (x.startsWith('Das Beet') && y.startsWith('Das Beet') && gleichN(terme(x)[0] ?? '', terme(y)[0] ?? '')) expect([x, y].some((t) => t.includes('('))).toBe(true)
       }
     })
-    it('hat Zahlen als Lösung, die positiv und ganz sind, und im Lösungsweg steht das Ergebnis', () => {
-      for (const { frage, loesung } of alle) {
+    it('hat Zahlen als Lösung, die positiv und ganz sind, und nirgends einen Lösungsweg', () => {
+      for (const { loesung } of alle) {
         if (loesung.art === 'zahl') expect(loesung.richtig).toMatch(/^[1-9]\d*$/)
-        if (loesung.art === 'zahl' || loesung.art === 'term') expect(loesung.weg, frage.frage).toContain(loesung.richtig)
+        expect(loesung).not.toHaveProperty('weg')
       }
     })
     it('zeigt dem Kind keine Lösung', () => {
-      const erlaubt = ['titel', 'frage', 'art', 'punkte', 'antworten', 'etikett', 'feld', 'quadrate', 'beet', 'graph', 'folge', 'tabelle', 'stimmen', 'hoelzchen', 'strecke', 'beispiel']
+      const erlaubt = ['titel', 'frage', 'art', 'punkte', 'antworten', 'etikett', 'feld', 'quadrate', 'beet', 'graph', 'folge', 'tabelle', 'stimmen', 'hoelzchen', 'strecke', 'beispiel', 'rechenweg']
       for (const f of alle) {
         expect(Object.keys(f.frage).filter((k) => !erlaubt.includes(k))).toEqual([])
         if (f.loesung.art === 'term') expect(f.frage.frage).not.toContain(` ${f.loesung.richtig} `)
       }
     })
-    it('gibt richtigen Antworten die vollen Punkte, falschen und leeren keine', () => {
+    it('gibt richtigen Antworten den Punkt (mit Rechenweg entscheidet die Lehrperson), falschen und leeren keinen', () => {
       for (const f of alle) {
         const { richtig, art } = f.loesung
-        expect(vorschlag(f.loesung, 2, '').punkte).toBe(0)
-        if (art === 'text') { expect(vorschlag(f.loesung, 2, 'Ja, weil').punkte).toBe(null); continue }
-        expect(vorschlag(f.loesung, 2, richtig), `${f.frage.frage} ${richtig}`).toEqual({ punkte: 2, grund: 'Richtig' })
-        if (art === 'mehrfach') { expect(vorschlag(f.loesung, 2, f.frage.antworten!.map((_, i) => i).join(',')).punkte).toBe(0); continue }
-        expect(vorschlag(f.loesung, 2, art === 'zahl' ? String(Number(richtig) + 1) : `${richtig}+1`).punkte).toBe(0)
+        expect(vorschlag(f.loesung, 1, '').punkte).toBe(0)
+        if (art === 'text') { expect(vorschlag(f.loesung, 1, 'Ja, weil').punkte).toBe(null); continue }
+        expect(vorschlag(f.loesung, 1, richtig), `${f.frage.frage} ${richtig}`).toEqual(f.frage.rechenweg ? { punkte: null, grund: 'Ergebnis richtig, Rechenweg auf dem Papier anschauen' } : { punkte: 1, grund: 'Richtig' })
+        if (art === 'mehrfach') { expect(vorschlag(f.loesung, 1, f.frage.antworten!.map((_, i) => i).join(',')).punkte).toBe(0); continue }
+        expect(vorschlag(f.loesung, 1, art === 'zahl' ? String(Number(richtig) + 1) : `${richtig}+1`).punkte).toBe(0)
       }
     })
     it('gibt 30 Kindern lauter verschiedene Aufgaben', () => {
@@ -142,7 +143,7 @@ for (const p of PRUEFUNGEN) for (const niveau of NIVEAUS) {
       for (let k = 0; k < 30; k++) expect(JSON.stringify(klasse[0][k])).not.toBe(JSON.stringify(klasse[1][k]))
     })
     it('schreibt sauberes Deutsch und Terme ohne Malzeichen', () => {
-      for (const f of alle) for (const t of [...f.frage.frage.split('\n').filter((x) => /[a-z]{3}/.test(x) && !/^Firma|:$/.test(x)), f.loesung.weg, ...(f.frage.antworten ?? [])]) {
+      for (const f of alle) for (const t of [...f.frage.frage.split('\n').filter((x) => /[a-z]{3}/.test(x) && !/^Firma|:$/.test(x)), ...(f.loesung.art === 'text' ? [f.loesung.richtig] : []), ...(f.frage.antworten ?? [])]) {
         expect(t).not.toMatch(/ß|undefined|NaN| {2}|\s[.,?!]|(?<!\d)1n|\d ?⋅ ?n|n[+−]0|[+−][+−]/)
         expect(t).toMatch(/[.?]»?$/)
       }
@@ -151,19 +152,16 @@ for (const p of PRUEFUNGEN) for (const niveau of NIVEAUS) {
 }
 
 describe('Vorschlag der Korrektur', () => {
-  it('gibt die halben Punkte, wenn der Term stimmt, aber nicht zusammengefasst ist', () => {
+  it('sagt, wenn der Term stimmt, aber nicht zusammengefasst ist', () => {
     const t = { frage: '', art: 'term', richtig: '7n+12', kurz: true } as const
-    expect(vorschlag(t, 2, '6n+5+n+7').punkte).toBe(1)
-    expect(vorschlag(t, 2, '12+7n').punkte).toBe(2)
-    expect(vorschlag(t, 2, '7n+11').punkte).toBe(0)
+    expect(vorschlag(t, 1, '6n+5+n+7')).toEqual({ punkte: 0, grund: 'Gleich viel, aber nicht fertig geschrieben' })
+    expect(vorschlag(t, 1, '12+7n').punkte).toBe(1)
+    expect(vorschlag(t, 1, '7n+11')).toEqual({ punkte: 0, grund: 'Falsch' })
   })
-  it('gibt beim Ankreuzen die halben Punkte, wenn genau eine richtige Aussage fehlt', () => {
+  it('gibt beim Ankreuzen nur den Punkt, wenn alles stimmt', () => {
     const t = { frage: '', art: 'mehrfach', richtig: '0,2,3' } as const
-    expect(vorschlag(t, 2, '0,2,3').punkte).toBe(2)
-    expect(vorschlag(t, 2, '0,3').punkte).toBe(1)
-    expect(vorschlag(t, 2, '0,1,3').punkte).toBe(1)
-    expect(vorschlag(t, 2, '0,1,2,3').punkte).toBe(0)
-    expect(vorschlag(t, 2, '1,3').punkte).toBe(0)
+    expect(vorschlag(t, 1, '0,2,3').punkte).toBe(1)
+    for (const x of ['0,3', '0,1,3', '0,1,2,3']) expect(vorschlag(t, 1, x).punkte).toBe(0)
   })
   it('nimmt Punkt und Komma', () => {
     expect(vorschlag({ frage: '', art: 'zahl', richtig: '0.75' }, 1, '0,75').punkte).toBe(1)

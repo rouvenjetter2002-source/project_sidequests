@@ -79,6 +79,7 @@ function eintippen(e: Event) {
       <input v-else :id="id" class="st-eingabe st-eingabe--breit pt__feld" :class="{ 'pt__feld--term': aufgabe.art === 'term' }" type="text" :inputmode="aufgabe.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" :aria-describedby="`${id}-f`" :value="antwort" @input="eintippen" />
     </div>
     <p v-if="aufgabe.beispiel && !nurLesen" class="pt__klein pt__klein--mitte">Beispiel für die Eingabe: {{ aufgabe.beispiel }}</p>
+    <p v-if="aufgabe.rechenweg && !nurLesen" class="pt__rechenweg"><b>Mit Rechenweg:</b> Schreibe ihn auf dein Prüfungsblatt. Ohne Rechenweg gibt es nur ½ Punkt.</p>
     <slot />
   </div>
 </template>
@@ -101,6 +102,7 @@ function eintippen(e: Event) {
 .pt__klein { margin: 0; font-size: 16px; font-weight: 600; color: var(--aufg-text-leise); }
 .pt__klein--mitte { text-align: center; }
 .pt__klein--achtung { color: var(--aufg-gold-text); }
+.pt__rechenweg { margin: 0; padding: 10px 14px; border: var(--st-rand) solid var(--st-hinweis-rand); border-radius: 10px; background: var(--st-hinweis-flaeche); color: var(--st-hinweis-text); font-size: 17px; line-height: 1.35; }
 .pt__aussagen { display: grid; gap: 8px; }
 .pt__aussage { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 48px; padding: 8px 14px; border: var(--st-rand) solid var(--aufg-chip-rand); border-radius: 10px; background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; line-height: 1.3; cursor: pointer; }
 .pt__aussage--fest { cursor: default; min-height: 0; }

@@ -69,13 +69,12 @@ onBeforeUnmount(() => { window.clearTimeout(uhr); void speichern() })
     <ul class="ziele" aria-label="Lernziele">
       <li v-for="(f, i) in blatt.fragen" :key="i" :class="`ziel--${gilt(i) === null ? 'offen' : zielStand(gilt(i)!, f.punkte)}`"><span data-thema="schueler" aria-hidden="true">{{ gilt(i) === null ? '?' : ZIEL_ZEICHEN[zielStand(gilt(i)!, f.punkte)] }}</span>{{ i + 1 }}. {{ f.titel }}</li>
     </ul>
-    <p v-if="offeneNr.length" class="offen">Bitte selbst bewerten: {{ offeneNr.map((i) => `Aufgabe ${i + 1}`).join(' und ') }}. Alles andere ist schon korrigiert.</p>
+    <p v-if="offeneNr.length" class="offen">Bitte selbst bewerten: {{ offeneNr.length === 1 ? 'Aufgabe' : 'Aufgaben' }} {{ offeneNr.map((i) => i + 1).join(', ') }}. Alles andere ist schon korrigiert.</p>
 
     <article v-for="(f, i) in blatt.fragen" :key="i" class="frage" :class="{ 'frage--offen': gilt(i) === null }" data-thema="schueler">
-      <h3>{{ i + 1 }}. {{ f.titel }}</h3>
+      <h3>{{ i + 1 }}. {{ f.titel }} <small v-if="f.rechenweg">Mit Rechenweg auf Papier</small></h3>
       <PruefungAufgabe :aufgabe="f" :model-value="blatt.antworten[i] ?? ''" nur-lesen :richtig="f.art === 'mehrfach' ? blatt.loesungen[i].richtig : undefined">
         <p v-if="f.art !== 'mehrfach'" class="loesung"><span class="leise-s">Lösung:</span> <TermText :text="loesungText(blatt.loesungen[i])" /></p>
-        <p v-if="blatt.loesungen[i].weg" class="loesung"><span class="leise-s">{{ f.art === 'text' ? 'Punkte:' : 'Lösungsweg:' }}</span> <TermText :text="blatt.loesungen[i].weg!" /></p>
       </PruefungAufgabe>
       <div class="bewertung">
         <div class="punkte" role="group" :aria-label="`Punkte für Aufgabe ${i + 1}`">
@@ -105,6 +104,7 @@ h2 { font-size: var(--text-gross); }
 .summe b { font-size: var(--text-gross); }
 .leise { color: var(--farbe-text-leise); }
 .frage { display: grid; gap: var(--abstand-4); min-width: 0; padding: var(--abstand-5); border-radius: var(--radius-flaeche); background: var(--aufg-karte); color: var(--aufg-frage-text); }
+.frage h3 small { margin-left: 8px; font-size: 15px; font-weight: 600; color: var(--aufg-text-leise); }
 .ziele { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--abstand-2) var(--abstand-4); margin: 0; padding: 0; list-style: none; }
 .ziele li { display: flex; align-items: center; gap: var(--abstand-2); }
 .ziele span { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-falsch); }

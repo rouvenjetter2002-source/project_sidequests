@@ -58,7 +58,7 @@ function standKind(b: HubPruefungBlatt): string {
   if (fertig(b) || offene.value?.beendet) return 'Abgegeben'
   return `Schreibt, ${beantwortet(b)} von ${b.fragen.length} Aufgaben, noch ${min(b.restSekunden)}`
 }
-/** Punkte der Lehrperson, sonst der Vorschlag der Seite. «null»: noch nicht bewertet (Begründungen) */
+/** Punkte der Lehrperson, sonst der Vorschlag der Seite. «null»: noch nicht bewertet (Begründung oder Rechenweg) */
 const punkteVon = (b: HubPruefungBlatt, i: number) => b.punkte[i] ?? vorschlag(b.loesungen[i], b.fragen[i].punkte, b.antworten[i] ?? '').punkte
 const endPunkte = (b: HubPruefungBlatt): ProFrage<number> => Object.fromEntries(b.fragen.map((_, i) => [i, punkteVon(b, i) ?? 0]))
 const offeneVon = (b: HubPruefungBlatt) => b.fragen.filter((_, i) => punkteVon(b, i) === null).length
@@ -173,7 +173,7 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
             </tbody>
           </table>
         </div>
-        <p class="leise">✓ erreicht (alle Punkte), ½ teilweise, ✗ noch nicht<template v-if="nochOffen">, ? noch nicht bewertet</template></p>
+        <p class="leise">✓ erreicht, ½ teilweise, ✗ noch nicht<template v-if="nochOffen">, ? noch nicht bewertet</template></p>
         <ol class="zielnamen"><li v-for="(f, i) in zumKorrigieren[0].fragen" :key="i">{{ f.titel }}: <b>{{ zumKorrigieren.filter((b) => zielVon(b, i) === 'ganz').length }} von {{ zumKorrigieren.length }}</b> erreicht</li></ol>
       </section>
     </template>
@@ -194,7 +194,7 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
     <AppModal eingebettet v-model:offen="fragtOffen" :titel="fragt ? TEXTE[fragt].titel : ''">
       <template v-if="fragt">
         <p>{{ TEXTE[fragt].text }}</p>
-        <p v-if="fragt === 'zurueck' && nochOffen" class="achtung">{{ nochOffen === 1 ? 'Eine Begründung ist' : `${nochOffen} Begründungen sind` }} noch nicht bewertet und {{ nochOffen === 1 ? 'zählt' : 'zählen' }} dann 0 Punkte.</p>
+        <p v-if="fragt === 'zurueck' && nochOffen" class="achtung">{{ nochOffen === 1 ? 'Eine Antwort ist' : `${nochOffen} Antworten sind` }} noch nicht bewertet (Begründung oder Rechenweg) und {{ nochOffen === 1 ? 'zählt' : 'zählen' }} dann 0 Punkte.</p>
         <div class="knoepfe knoepfe--fenster">
           <AppButton text="Abbrechen" variante="sekundaer" @click="fragt = null" />
           <AppButton :text="TEXTE[fragt].knopf" :variante="fragt === 'loeschen' ? 'gefahr' : 'primaer'" :gesperrt="beschaeftigt" @click="aktion(fragt)" />

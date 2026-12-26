@@ -144,7 +144,7 @@ async function abgeben() {
       const { vorschlag } = await import('../api/pruefungFragen')
       const b = blatt.value
       const punkte: ProFrage<number> = {}
-      b.fragen.forEach((f, i) => { punkte[i] = vorschlag(b.loesungen[i], f.punkte, antworten.value[i] ?? '').punkte ?? 0 })
+      b.fragen.forEach((f, i) => { punkte[i] = vorschlag(b.loesungen[i], f.punkte, antworten.value[i] ?? '').punkte ?? (f.art === 'text' ? 0 : f.punkte) })
       blatt.value = { ...b, stand: 'zurueck', antworten: { ...antworten.value }, punkte, kommentare: Object.fromEntries(b.fragen.flatMap((f, i) => (f.art === 'text' ? [[i, 'Probe: Begründungen bewertest du selbst. Hier zählen sie 0 Punkte.']] : []))) }
     } else {
       await sichertGerade
@@ -216,7 +216,8 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
       <ul>
         <li><b>{{ blatt.anzahl }} Aufgaben</b>, <b>{{ blatt.minuten }} Minuten</b>. Die Zeit läuft, sobald du startest.</li>
         <li>Alle Aufgaben stehen auf einem Blatt. Du kannst sie in beliebiger Reihenfolge lösen.</li>
-        <li>Du darfst auf Papier rechnen. Zu jeder Aufgabe gibt es nur eine Antwort.</li>
+        <li>Notizen und Rechnungen schreibst du auf dein Prüfungsblatt aus Papier. Schreibe deinen Namen darauf.</li>
+        <li>Jede richtige Aufgabe gibt 1 Punkt. Steht «Mit Rechenweg», gehört auch der Rechenweg aufs Papier.</li>
         <li>Es gibt keine Tipps. Du kannst alle Antworten ändern, bis du abgibst.</li>
         <li>Deine Antworten werden laufend gespeichert.</li>
         <li v-if="blatt.tabHinweis">Bleib auf dieser Seite. Deine Lehrperson sieht, wie oft und wie lange du sie verlässt. Was du dort machst, sieht sie nicht.</li>
