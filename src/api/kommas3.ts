@@ -8,14 +8,16 @@ import { wahlKarte, zeilen } from './faelle2'
 import type { ReihenWort } from './kommaSatz'
 
 type Art = 'Anrede' | 'Antwort' | 'Ausruf'
-interface Stelle { art: Art; t: string; von: number; bis: number }
-interface Rufsatz { w: ReihenWort[]; ende: string; stellen: Stelle[]; /** Nach diesen Wörtern steht ein Komma */ kommas: number[]; text: string }
+interface Stelle<A = Art> { art: A; t: string; von: number; bis: number }
+/** Ein Satz mit markierten Stellen, auch für Level 4 */
+export interface Rufsatz<A = Art> { w: ReihenWort[]; ende: string; stellen: Stelle<A>[]; /** Nach diesen Wörtern steht ein Komma */ kommas: number[]; text: string }
 const KLAMMER: Record<string, Art> = { '[': 'Anrede', '{': 'Antwort', '<': 'Ausruf' }
-function liesRuf(t: string): Rufsatz {
-  const text = t.replace(/[[\]{}<>]/g, ''), ende = text.at(-1)!, w: ReihenWort[] = [], stellen: Stelle[] = [], kommas: number[] = []
-  let offen: Art | '' = ''
+export const liesRuf = (t: string) => liesStellen(t, KLAMMER)
+export function liesStellen<A extends string>(t: string, klammer: Record<string, A>): Rufsatz<A> {
+  const text = t.replace(/[[\]{}<>]/g, ''), ende = text.at(-1)!, w: ReihenWort[] = [], stellen: Stelle<A>[] = [], kommas: number[] = []
+  let offen: A | '' = ''
   t.slice(0, -1).split(' ').forEach((x, i) => {
-    if (KLAMMER[x[0]]) { offen = KLAMMER[x[0]]; stellen.push({ art: offen, t: '', von: i, bis: i }) }
+    if (klammer[x[0]]) { offen = klammer[x[0]]; stellen.push({ art: offen, t: '', von: i, bis: i }) }
     if (x.includes(',')) kommas.push(i)
     const wort = x.replace(/[[\]{}<>,]/g, ''), s = stellen.at(-1)
     if (offen && s) { s.t = `${s.t} ${wort}`.trim(); s.bis = i }
@@ -24,7 +26,7 @@ function liesRuf(t: string): Rufsatz {
   })
   return { w, ende, stellen, kommas, text }
 }
-const setze = (s: Rufsatz, kommas: number[]) => `${s.w.map((x, i) => `${x.t}${kommas.includes(i) ? ',' : ''}`).join(' ')}${s.ende}`
+export const setze = (s: Rufsatz<string>, kommas: number[]) => `${s.w.map((x, i) => `${x.t}${kommas.includes(i) ? ',' : ''}`).join(' ')}${s.ende}`
 const FRAGE: Record<Art, string> = { Anrede: 'Wer wird angesprochen?', Antwort: 'Was ist die kurze Antwort?', Ausruf: 'Was wird ausgerufen?' }
 /** Tipp, wenn nach diesem Wort kein Komma hingehört */
 function rufTipp(s: Rufsatz, k: number): string {
@@ -34,12 +36,14 @@ function rufTipp(s: Rufsatz, k: number): string {
   if (!s.stellen.length) return `Lies den Satz «${setze(s, [])}» nochmals. Wird darin jemand angesprochen?`
   return `Nach «${x.t}» braucht es kein Komma. Überlege: ${FRAGE[s.stellen[0].art]}`
 }
-function rufSpiel(l: Rufsatz[]): SpracheSpiel {
+const rufSpiel = (l: Rufsatz[]) => stellenSpiel(l, rufTipp)
+/** Alle Sätze untereinander ohne Kommas. vorgabe: Diese Kommas hat Mia schon gesetzt */
+export function stellenSpiel<A>(l: Rufsatz<A>[], tipp: (s: Rufsatz<A>, k: number) => string, vorgabe?: number[][]): SpracheSpiel {
   let ab = 0
   const start = l.map((s) => { const a = ab; ab += s.w.length; return a })
   return {
     art: 'sStriche', verb: '', woerter: l.flatMap((s) => s.w.map((x, i) => (i === s.w.length - 1 ? `${x.t}${s.ende}` : x.t))), richtig: l.flatMap((s, k) => s.kommas.map((i) => i + start[k])),
-    komma: { fallen: l.flatMap((s) => s.w.map((_, i) => rufTipp(s, i))) }, ...(l.length > 1 ? { neu: start.slice(1) } : {}),
+    komma: { fallen: l.flatMap((s) => s.w.map((_, i) => tipp(s, i))), ...(vorgabe ? { vorgabe: vorgabe.flatMap((v, k) => v.map((i) => i + start[k])) } : {}) }, ...(l.length > 1 ? { neu: start.slice(1) } : {}),
   }
 }
 const ABGETRENNT: Record<Art, string> = { Anrede: 'Die Anrede', Antwort: 'Die Antwort', Ausruf: 'Der Ausruf' }
