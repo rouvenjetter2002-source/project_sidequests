@@ -1,6 +1,6 @@
 # Stufenplan «Kommasetzung»
 
-Stand: 26.12.2026. Gebaut: Level 1 (`docs/KOMMASETZUNG-STUFE-1.md`), Level 2 (`docs/KOMMASETZUNG-STUFE-2.md`), Level 3 (`docs/KOMMASETZUNG-STUFE-3.md`), Level 4 (`docs/KOMMASETZUNG-STUFE-4.md`), Level 5 (`docs/KOMMASETZUNG-STUFE-5.md`) und Level 6 (`docs/KOMMASETZUNG-STUFE-6.md`).
+Stand: 26.12.2026. Alle 7 Level sind gebaut: Level 1 (`docs/KOMMASETZUNG-STUFE-1.md`), Level 2 (`docs/KOMMASETZUNG-STUFE-2.md`), Level 3 (`docs/KOMMASETZUNG-STUFE-3.md`), Level 4 (`docs/KOMMASETZUNG-STUFE-4.md`), Level 5 (`docs/KOMMASETZUNG-STUFE-5.md`), Level 6 (`docs/KOMMASETZUNG-STUFE-6.md`) und Level 7 (`docs/KOMMASETZUNG-STUFE-7.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/H6B9aRfxNpXcRwCJ78B9Zu
 
 | Level | Lernziele |
