@@ -1,6 +1,6 @@
 /*
   Thema «Potenzen und Wurzeln»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in wurzelStufe1.ts, die Regeln in wurzelSpiel.ts.
+  Die Aufgaben stehen in wurzelStufe1.ts und wurzelStufe2.ts, die Regeln in wurzelSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import { spielLoesungT, spielTextT, type TeilerSpiel } from './teilerSpiel'
@@ -8,11 +8,13 @@ import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import type { PErzeuger, PRoh } from './wurzelBau'
 import { spielLoesungP, spielTextP, type WurzelSpiel } from './wurzelSpiel'
 import { WURZEL1 } from './wurzelStufe1'
+import { WURZEL2 } from './wurzelStufe2'
 
-const ERZEUGER: Record<string, PErzeuger> = { ...WURZEL1 }
+const ERZEUGER: Record<string, PErzeuger> = { ...WURZEL1, ...WURZEL2 }
 export const WURZEL_VORLAGEN = Object.keys(ERZEUGER)
 export const WURZEL_NAMEN: Record<string, string> = {
   'wurzel1-legen': 'Quadrat legen', 'wurzel1-karten': 'Quadrat-Karten', 'wurzel1-winkel': 'Winkel anlegen', 'wurzel1-umlegen': 'Reihe umlegen',
+  'wurzel2-schachteln': 'Schachtel in Schachtel', 'wurzel2-kette': 'Lange Kette, kurze Form', 'wurzel2-waage': 'Gleich viel oder nicht?', 'wurzel2-reis': 'Reis auf dem Schachbrett',
 }
 const rohe = new Map<string, PRoh>()
 const eigen = (s: WurzelSpiel | TeilerSpiel): s is WurzelSpiel => /^p[A-Z]/.test(s.art)

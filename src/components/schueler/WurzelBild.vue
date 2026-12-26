@@ -1,26 +1,17 @@
 <script setup lang="ts">
 /* Bilder der Mitmach-Erklärungen zu «Potenzen und Wurzeln» (Daten: PBild in wurzelBau.ts).
    «fertig»: Die Karte ist gelöst. Erst dann bewegt sich etwas. */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed } from 'vue'
 import type { PBild } from '../../api/wurzelBau'
 import { tausender } from '../../api/zahlAnzeige'
+import WurzelBrett from './WurzelBrett.vue'
+import WurzelKisten from './WurzelKisten.vue'
 import WurzelPunkte from './WurzelPunkte.vue'
 import { quadrat, breiteVon, reihenBild, restBild, schichtenBild, umlegenBild, winkelBild } from './wurzelPunkte'
+import { sanft, wurzelUhr } from './wurzelUhr'
 
 const props = defineProps<{ bild: PBild; fertig: boolean }>()
-/* ---------- Eine Uhr von 0 bis 1, sobald die Karte gelöst ist ---------- */
-const lauf = ref(props.fertig ? 1 : 0)
-const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-let uhr = 0
-watch(() => props.fertig, (f) => {
-  cancelAnimationFrame(uhr)
-  if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
-  let t0 = 0
-  const schritt = (t: number) => { t0 ||= t; lauf.value = Math.min(1, (t - t0) / 1100); if (lauf.value < 1) uhr = requestAnimationFrame(schritt) }
-  uhr = requestAnimationFrame(schritt)
-})
-onBeforeUnmount(() => cancelAnimationFrame(uhr))
-const weich = computed(() => lauf.value * lauf.value * (3 - 2 * lauf.value))
+const { weich } = wurzelUhr(() => props.fertig)
 
 const punkte = computed(() => {
   const b = props.bild, f = props.fertig
@@ -37,6 +28,15 @@ const punkte = computed(() => {
 /** Unter den Schichten steht die Summe */
 const summe = computed(() => (props.bild.art === 'schichten' ? Array.from({ length: props.bild.n }, (_, i) => 2 * i + 1) : []))
 const balken = computed(() => { const b = props.bild; if (b.art !== 'balken') return []; const m = Math.max(b.a.wert, b.b.wert); return [b.a, b.b].map((x, i) => ({ ...x, y: 20 + i * 80, l: (x.wert / m) * 330 * weich.value })) })
+
+/* ---------- Kette und Potenz: gleiche Zahlen rücken zusammen, die Anzahl wird zur Hochzahl ---------- */
+const kette = computed(() => {
+  const b = props.bild
+  if (b.art !== 'kette') return null
+  /* w = 0: lange Kette, w = 1: Potenz */
+  const w = b.auf ? 1 - weich.value : weich.value, ab = Math.min(64, 400 / b.h), gross = Math.min(40, ab * 0.62 * (b.b.length > 1 ? 0.8 : 1)), x = (i: number) => (i - (b.h - 1) / 2) * ab
+  return { zahlen: Array.from({ length: b.h }, (_, i) => ({ x: 220 + x(i) * (1 - w), o: i ? 1 - sanft((w - 0.7) / 0.3) : 1 })), male: Array.from({ length: b.h - 1 }, (_, i) => ({ x: 220 + (x(i) + ab / 2) * (1 - w) })), mal: 1 - sanft(w * 2.5), gross: gross + (60 - gross) * w, hoch: sanft((w - 0.6) / 0.4), hochX: 220 + (b.b === '□' ? 27 : 19 * b.b.length) }
+})
 
 /* ---------- Flächen ohne einzelne Plättchen ---------- */
 const S = 150, X = 130, Y = 26, D = 22
@@ -75,6 +75,19 @@ const spalten = computed(() => {
     <svg v-else-if="bild.art === 'balken'" viewBox="0 0 440 170" class="wb-svg" role="img" :aria-label="`Zwei Balken: ${bild.a.text} und ${bild.b.text}`">
       <g v-for="(b, i) in balken" :key="i"><text x="20" :y="b.y + 4" class="wb-text wb-text--links">{{ b.text }}</text><rect x="20" :y="b.y + 14" width="330" height="30" rx="4" class="wb-spur" /><rect x="20" :y="b.y + 14" :width="b.l" height="30" rx="4" :class="i ? 'wb-orange' : 'wb-blau'" /><text x="362" :y="b.y + 36" class="wb-text wb-text--links" :style="{ opacity: weich }">{{ tausender(b.wert) }}</text></g>
     </svg>
+    <WurzelKisten v-else-if="bild.art === 'kisten'" :n="bild.n" :ding="bild.ding" :offen="fertig ? bild.offen ?? bild.n : 0" />
+    <WurzelBrett v-else-if="bild.art === 'brett'" :form="bild.form" :werte="bild.werte" :namen="bild.namen" :da="bild.da" :fertig="fertig" />
+    <svg v-else-if="kette && bild.art === 'kette'" viewBox="0 0 440 110" class="wb-svg" role="img" :aria-label="bild.auf ? `Potenz mit der Grundzahl ${bild.b}` : `Kette: ${bild.h}-mal die ${bild.b}`">
+      <text v-for="(z, i) in kette.zahlen" :key="i" :x="z.x" y="80" class="wb-kette" :style="{ fontSize: `${kette.gross}px`, opacity: z.o }">{{ bild.b }}</text>
+      <text v-for="(z, i) in kette.male" :key="`m${i}`" :x="z.x" y="80" class="wb-kette" :style="{ fontSize: `${kette.gross}px`, opacity: kette.mal }">⋅</text>
+      <text :x="kette.hochX" y="46" class="wb-hoch" :style="{ opacity: kette.hoch }">{{ bild.h }}</text>
+    </svg>
+    <div v-else-if="bild.art === 'schritte'" class="wb-schritte">
+      <template v-for="(k, i) in bild.karten" :key="i">
+        <span v-if="i" class="wb-pfeil"><small>{{ bild.op }}</small>→</span>
+        <span class="wb-karte" :class="{ 'wb-karte--neu': i === bild.karten.length - 1 }"><b :style="{ minWidth: `${k.length * 0.62}em` }"><template v-if="i < bild.karten.length - 1">{{ k }}</template><span v-else-if="!fertig">?</span><span v-else :style="{ opacity: weich }">{{ k }}</span></b><small v-if="bild.namen">{{ bild.namen[i] }}</small></span>
+      </template>
+    </div>
     <svg v-else-if="bild.art === 'leer'" viewBox="0 0 440 220" class="wb-svg" role="img" :aria-label="`Quadrat mit ${bild.n} Plättchen`">
       <rect x="135" y="36" width="170" height="170" rx="6" class="wb-rahmen" /><text x="220" y="118" class="wb-text">{{ bild.n }}</text><text x="220" y="144" class="wb-text">Plättchen</text>
       <g :style="{ opacity: weich }"><text x="220" y="26" class="wb-text wb-text--neu">□</text><text x="112" y="129" class="wb-text wb-text--neu">□</text></g>
@@ -111,6 +124,15 @@ const spalten = computed(() => {
 .wb-text--links { text-anchor: start; }
 .wb-text--rechts { text-anchor: end; }
 .wb-text--neu { fill: var(--aufg-bild-orange); }
+.wb-kette { fill: var(--aufg-frage-text); font-weight: 700; text-anchor: middle; }
+.wb-hoch { fill: var(--aufg-bild-orange); font-size: 34px; font-weight: 700; }
+.wb-schritte { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--abstand-3) var(--abstand-2); font-size: 22px; }
+.wb-schritte small { font-size: var(--text-klein); font-weight: var(--gewicht-fett); }
+.wb-karte { display: inline-flex; flex-direction: column; align-items: center; padding: var(--abstand-2) var(--abstand-3); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-bild-blau); border-radius: var(--radius-klein); }
+.wb-karte b { text-align: center; }
+.wb-karte--neu { border-color: var(--aufg-bild-orange); }
+.wb-karte--neu b { color: var(--aufg-bild-orange); }
+.wb-pfeil { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; white-space: nowrap; }
 .wb-spur { fill: var(--aufg-zweit-flaeche); }
 .wb-rahmen { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-bild-blau); stroke-width: 4; }
 .wb-linie { fill: none; stroke: var(--aufg-frage-text); stroke-width: 3; stroke-linecap: round; }

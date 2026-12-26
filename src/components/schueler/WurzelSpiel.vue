@@ -1,12 +1,16 @@
 <script setup lang="ts">
-/* Handlungen zu «Potenzen und Wurzeln»: Quadrat aufziehen, Karten verbinden und ordnen, Zahl zu einem Bild aus Plättchen.
+/* Handlungen zu «Potenzen und Wurzeln»: Quadrat aufziehen, Karten verbinden und ordnen, Zahl zu einem Bild,
+   Potenz schreiben, Waage.
    Die Regeln stehen in wurzelSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { SpielMarke, WurzelSpiel } from '../../api'
 import NegativKarten from './NegativKarten.vue'
 import NegativVerbinden from './NegativVerbinden.vue'
+import WurzelBrett from './WurzelBrett.vue'
+import WurzelKisten from './WurzelKisten.vue'
 import WurzelPunkte from './WurzelPunkte.vue'
 import WurzelQuadrat from './WurzelQuadrat.vue'
+import WurzelWaage from './WurzelWaage.vue'
 import { umlegenBild, wegBild, winkelBild } from './wurzelPunkte'
 
 const props = defineProps<{ spiel: WurzelSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -15,14 +19,21 @@ const s = computed(() => props.spiel)
 const marke = (i: number, vor = 'pw') => (props.marken[i] ? `${vor}-${props.marken[i]}` : '')
 const kartenMarken = computed(() => props.ein.map((_, i) => marke(i, 'ns')))
 /** In diesem Feld steht die Zahl */
-const feld = computed(() => (s.value.art === 'pQuadrat' ? 2 : s.value.art === 'pZahl' ? 0 : -1))
-function zahl(e: Event) {
+const feld = computed(() => (s.value.art === 'pQuadrat' ? 2 : s.value.art === 'pZahl' || (s.value.art === 'pPotenz' && s.value.zahl) ? 0 : -1))
+/** Name des Feldes, in dem die Zahl steht */
+const feldName = computed(() => { const x = s.value; return x.art === 'pQuadrat' ? (x.plaettchen ? 'In einer Reihe' : 'Plättchen') : x.art === 'pZahl' ? x.feld.name : x.art === 'pPotenz' ? x.zahl?.name : '' })
+function zahl(e: Event, platz = feld.value) {
   const el = e.target as HTMLInputElement
-  el.value = el.value.replace(/\D/g, '').slice(0, 6)
-  if (!props.gesperrt) emit('aendern', props.ein.map((x, i) => (i === feld.value ? el.value : x)))
+  el.value = el.value.replace(/\D/g, '').slice(0, platz === feld.value ? 6 : 3)
+  if (!props.gesperrt) emit('aendern', props.ein.map((x, i) => (i === platz ? el.value : x)))
 }
 function legen(b: number, h: number) { if (!props.gesperrt) emit('aendern', [String(b), String(h), props.ein[2]]) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
+/** Hier stehen Grundzahl und Hochzahl */
+const unten = computed(() => (s.value.art === 'pPotenz' && s.value.zahl ? 1 : 0))
+const seiten = computed(() => (s.value.art === 'pWaage' ? [{ id: 'a', text: s.value.a.text }, { id: 'gleich', text: 'beide gleich viel' }, { id: 'b', text: s.value.b.text }] : []))
+const figur = computed(() => (s.value.art === 'pZahl' ? s.value.figur : null))
+const TIPPE: Record<string, string> = { Kiste: 'eine Kiste, dann geht sie auf', Haus: 'ein Haus, dann siehst du hinein', Baum: 'einen Baum, dann siehst du die Äste' }
 const breite = computed(() => Number(props.ein[0] || 0)), hoehe = computed(() => Number(props.ein[1] || 0))
 
 /* Das Bild zeigt den Winkel erst, wenn die Antwort feststeht */
@@ -31,11 +42,12 @@ const umgelegt = ref(false)
 const bild = computed(() => {
   if (s.value.art !== 'pZahl') return null
   const f = s.value.figur
+  if (f.art === 'kisten' || f.art === 'brett') return null
   if (f.art === 'umlegen') return umlegenBild(f.n, umgelegt.value || fertig.value, f.quer)
   return f.weg ? wegBild(f.n, fertig.value) : winkelBild(f.n, fertig.value, fertig.value)
 })
 const teil = computed(() => (s.value.art === 'pZahl' && s.value.figur.art === 'umlegen' ? (s.value.figur.quer ? 'Reihe' : 'Spalte') : ''))
-const bildName = computed(() => (s.value.art !== 'pZahl' ? '' : `Quadrat mit ${s.value.figur.n} Plättchen in jeder Reihe${umgelegt.value ? `, die orange ${teil.value} ist umgelegt` : ''}`))
+const bildName = computed(() => (figur.value?.art !== 'winkel' && figur.value?.art !== 'umlegen' ? '' : `Quadrat mit ${figur.value.n} Plättchen in jeder Reihe${umgelegt.value ? `, die orange ${teil.value} ist umgelegt` : ''}`))
 /* ---------- Umlegen: ziehen oder antippen ---------- */
 let von: { id: number; x: number; y: number } | null = null
 function greif(e: PointerEvent) { if (teil.value && !props.gesperrt && (e.target as Element).classList.contains('wpu-greif')) { von = { id: e.pointerId, x: e.clientX, y: e.clientY }; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId) } }
@@ -64,9 +76,25 @@ function lass(e: PointerEvent) {
       <button v-if="teil" type="button" class="pw-knopf" :class="{ 'pw-weg': gesperrt }" :disabled="gesperrt" @click="umgelegt = !umgelegt">{{ umgelegt ? 'Zurücklegen' : `${teil} umlegen` }}</button>
       <p v-if="teil" class="pw-klein" :class="{ 'pw-weg': gesperrt }">Ziehe die orange {{ teil }} nach {{ teil === 'Reihe' ? 'rechts' : 'unten' }} oder tippe sie an.</p>
     </div>
+    <template v-else-if="figur?.art === 'kisten'">
+      <WurzelKisten :n="figur.n" :ding="figur.ding" :offen="fertig ? figur.n : undefined" :greifbar="!gesperrt" />
+      <p class="pw-klein" :class="{ 'pw-weg': gesperrt }">Tippe auf {{ TIPPE[figur.ding] }}.</p>
+    </template>
+    <WurzelBrett v-else-if="figur?.art === 'brett'" :form="figur.form" :werte="figur.werte" :namen="figur.namen" :da="figur.da" :fertig="fertig" />
+    <template v-else-if="s.art === 'pWaage'">
+      <WurzelWaage :a="s.a.text" :b="s.b.text" :seite="Math.sign(s.b.wert - s.a.wert)" :fertig="fertig" />
+      <div class="pw-wahl wahlgruppe" role="group" aria-label="Was ist mehr?">
+        <button v-for="(w, i) in seiten" :key="w.id" type="button" class="wahlknopf" :class="[['', 'wahlknopf--b', 'wahlknopf--c'][i], ein[0] === w.id ? `wahlknopf--an ${marke(0)}` : '']" :aria-pressed="ein[0] === w.id" :disabled="gesperrt" @click="emit('aendern', [w.id])">{{ w.text }}</button>
+      </div>
+    </template>
     <div v-if="feld >= 0" class="pw-antwort">
-      <label for="pw-zahl">{{ s.art === 'pQuadrat' ? (s.plaettchen ? 'In einer Reihe:' : 'Plättchen:') : s.art === 'pZahl' ? `${s.feld.name}:` : '' }}</label>
-      <input id="pw-zahl" type="text" inputmode="numeric" autocomplete="off" :value="ein[feld]" :disabled="gesperrt" :class="marke(feld)" @input="zahl" />
+      <label for="pw-zahl">{{ feldName }}:</label>
+      <input id="pw-zahl" type="text" inputmode="numeric" autocomplete="off" :value="ein[feld]" :disabled="gesperrt" :class="marke(feld)" @input="(e) => zahl(e)" />
+    </div>
+    <div v-if="s.art === 'pPotenz'" class="pw-antwort pw-potenz">
+      <span>Als Potenz:</span>
+      <input type="text" inputmode="numeric" autocomplete="off" aria-label="Grundzahl, unten" :value="ein[unten]" :disabled="gesperrt" :class="marke(unten)" @input="(e) => zahl(e, unten)" />
+      <input type="text" inputmode="numeric" autocomplete="off" aria-label="Hochzahl, oben" class="pw-oben" :value="ein[unten + 1]" :disabled="gesperrt" :class="marke(unten + 1)" @input="(e) => zahl(e, unten + 1)" />
     </div>
   </div>
 </template>
@@ -81,6 +109,11 @@ function lass(e: PointerEvent) {
 .pw-knopf { min-height: 48px; padding: 0 var(--abstand-5); font: inherit; font-size: var(--text-normal); font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .pw-antwort { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); }
 input { box-sizing: border-box; width: 5em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.pw-potenz { padding-top: var(--abstand-4); }
+.pw-potenz input { width: 2.6em; font-size: 1.3em; }
+.pw-potenz .pw-oben { width: 2.6em; height: 2.2em; margin-bottom: 2.4em; margin-left: calc(-1 * var(--abstand-1)); font-size: 0.95em; }
+.pw-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-3); width: min(100%, 480px); }
+.pw-wahl button { min-height: 56px; padding: var(--abstand-2); font: inherit; font-weight: var(--gewicht-fett); }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 input.pw-richtig { border-color: var(--aufg-richtig); }
