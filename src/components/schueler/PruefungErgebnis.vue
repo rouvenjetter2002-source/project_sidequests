@@ -1,34 +1,36 @@
 <script setup lang="ts">
 /* Die korrigierte Prüfung: Punkte, eigene Antworten, Lösungen und Kommentare der Lehrperson. Keine Note. */
 import { computed } from 'vue'
-import { loesungText, punkteMax, punkteSumme, punkteText, teilKennung, type PruefungBlatt } from '../../api'
-import PruefungTeilFeld from './PruefungTeilFeld.vue'
+import { loesungText, punkteMax, punkteSumme, type PruefungBlatt } from '../../api'
+import PruefungAufgabe from './PruefungAufgabe.vue'
 import TermText from './TermText.vue'
 
 const props = defineProps<{ blatt: PruefungBlatt }>()
 const summe = computed(() => punkteSumme(props.blatt.punkte))
 const max = computed(() => punkteMax(props.blatt.fragen))
 const stand = (punkte: number, von: number) => (punkte >= von ? 'ganz' : punkte > 0 ? 'halb' : 'null')
-const gleichesBild = (i: number, j: number) => j > 0 && JSON.stringify(props.blatt.fragen[i].teile[j].quadrate) === JSON.stringify(props.blatt.fragen[i].teile[j - 1].quadrate)
 </script>
 
 <template>
   <div class="pe">
     <header class="pe__kopf">
       <h1>{{ blatt.titel }}</h1>
-      <p class="pe__summe"><b>{{ summe }}</b> von {{ punkteText(max) }}</p>
+      <p class="pe__summe"><b>{{ summe }}</b> von {{ max }} Punkten</p>
     </header>
     <p v-if="blatt.kommentare.gesamt" class="pe__kommentar pe__kommentar--gesamt"><b>Deine Lehrperson:</b> {{ blatt.kommentare.gesamt }}</p>
     <article v-for="(f, i) in blatt.fragen" :key="i" class="pe__frage">
       <h2>{{ i + 1 }}. {{ f.titel }}</h2>
-      <PruefungTeilFeld v-for="(t, j) in f.teile" :key="j" :teil="t" :buchstabe="'abc'[j]" :model-value="blatt.antworten[teilKennung(i, j)] ?? ''" :ohne-bild="gleichesBild(i, j)" nur-lesen>
-        <p class="pe__urteil" :class="`pe__urteil--${stand(blatt.punkte[teilKennung(i, j)] ?? 0, t.punkte)}`">
-          <span aria-hidden="true">{{ { ganz: '✓', halb: '½', null: '✗' }[stand(blatt.punkte[teilKennung(i, j)] ?? 0, t.punkte)] }}</span>
-          {{ blatt.punkte[teilKennung(i, j)] ?? 0 }} von {{ punkteText(t.punkte) }}
+      <PruefungAufgabe :aufgabe="f" :model-value="blatt.antworten[i] ?? ''" nur-lesen>
+        <p class="pe__urteil" :class="`pe__urteil--${stand(blatt.punkte[i] ?? 0, f.punkte)}`">
+          <span aria-hidden="true">{{ { ganz: '✓', halb: '½', null: '✗' }[stand(blatt.punkte[i] ?? 0, f.punkte)] }}</span>
+          {{ blatt.punkte[i] ?? 0 }} von {{ f.punkte }} {{ f.punkte === 1 ? 'Punkt' : 'Punkten' }}
         </p>
-        <p v-if="stand(blatt.punkte[teilKennung(i, j)] ?? 0, t.punkte) !== 'ganz'" class="pe__loesung">Lösung: <b><TermText :text="loesungText(blatt.loesungen[i][j])" /></b></p>
-        <p v-if="blatt.kommentare[teilKennung(i, j)]" class="pe__kommentar"><b>Deine Lehrperson:</b> {{ blatt.kommentare[teilKennung(i, j)] }}</p>
-      </PruefungTeilFeld>
+        <template v-if="stand(blatt.punkte[i] ?? 0, f.punkte) !== 'ganz'">
+          <p class="pe__loesung">Lösung: <b><TermText :text="loesungText(blatt.loesungen[i])" /></b></p>
+          <p v-if="blatt.loesungen[i].weg" class="pe__loesung">So geht es: <TermText :text="blatt.loesungen[i].weg!" /></p>
+        </template>
+        <p v-if="blatt.kommentare[i]" class="pe__kommentar"><b>Deine Lehrperson:</b> {{ blatt.kommentare[i] }}</p>
+      </PruefungAufgabe>
     </article>
   </div>
 </template>

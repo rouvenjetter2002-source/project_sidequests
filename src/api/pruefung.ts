@@ -2,18 +2,18 @@
 import { supabase } from './supabase'
 import type { AufgabeTeil } from './types'
 
-export interface PruefungTeil extends Pick<AufgabeTeil, 'frage' | 'antworten' | 'etikett' | 'quadrate' | 'beet' | 'graph' | 'folge' | 'tabelle'> {
+/** Eine Aufgabe mit genau einer Antwort */
+export interface PruefungFrage extends Pick<AufgabeTeil, 'frage' | 'antworten' | 'etikett' | 'quadrate' | 'beet' | 'graph' | 'folge' | 'tabelle'> {
+  titel: string
   art: 'zahl' | 'term' | 'wahl'
   punkte: number
   /** Besondere Eingabefelder: Bruch (auch mit Buchstabe im Nenner) oder Formel mit mehreren Buchstaben */
   feld?: 'bruch' | 'bruch-buchstabe' | 'formel'
-  /** Plättchen-Reihe: Figur 1 bis «bis», mit s festen Plättchen und je k pro Gruppe */
-  figuren?: { s: number; k: number; bis: number }
 }
-export interface PruefungFrage { titel: string; teile: PruefungTeil[] }
-/** Antworten, Punkte und Kommentare stehen unter «Frage-Teil», zum Beispiel «0-1» = Frage 1, Teil b. Bei «wahl» ist die Antwort die Nummer. */
-export type ProTeil<T> = Record<string, T>
-export const teilKennung = (frage: number, teil: number) => `${frage}-${teil}`
+/** Lösung und Lösungsweg: für die Lehrperson, für das Kind erst nach der Rückgabe */
+export type PruefungLoesung = AufgabeTeil & { weg?: string }
+/** Antworten, Punkte und Kommentare stehen unter der Nummer der Aufgabe (ab 0). Bei «wahl» ist die Antwort die Nummer der Auswahl. */
+export type ProFrage<T> = Record<string, T>
 
 /** neu = noch nicht begonnen, offen = am Schreiben, abgegeben = wartet auf die Rückgabe, zurueck = korrigiert */
 export type PruefungStand = 'neu' | 'offen' | 'abgegeben' | 'zurueck'
@@ -26,13 +26,13 @@ export interface PruefungBlatt {
   stand: PruefungStand
   anzahl: number
   fragen: PruefungFrage[]
-  antworten: ProTeil<string>
+  antworten: ProFrage<string>
   restSekunden: number
   wegAnzahl: number
   wegSekunden: number
-  loesungen: AufgabeTeil[][]
-  punkte: ProTeil<number>
-  kommentare: ProTeil<string>
+  loesungen: PruefungLoesung[]
+  punkte: ProFrage<number>
+  kommentare: ProFrage<string>
 }
 
 export async function meinePruefungen(): Promise<MeinePruefung[]> {
@@ -59,14 +59,14 @@ export async function pruefungBeginnen(id: string): Promise<void> {
 }
 
 /** false = die Zeit ist um oder die Lehrperson hat beendet, es wurde nichts mehr gespeichert */
-export async function pruefungSichern(id: string, antworten: ProTeil<string>, weg: { anzahl: number; sekunden: number }, abgeben = false): Promise<boolean> {
+export async function pruefungSichern(id: string, antworten: ProFrage<string>, weg: { anzahl: number; sekunden: number }, abgeben = false): Promise<boolean> {
   const { data, error } = await supabase().rpc('pruefung_sichern', { p_pruefung: id, p_antworten: antworten, p_weg_anzahl: weg.anzahl, p_weg_sekunden: weg.sekunden, p_abgeben: abgeben })
   if (error) throw new Error('Nicht gespeichert. Prüfe das Internet.')
   return data === true
 }
 
-export const punkteMax = (fragen: PruefungFrage[]) => fragen.reduce((s, f) => s + f.teile.reduce((x, t) => x + t.punkte, 0), 0)
-export const punkteSumme = (punkte: ProTeil<number>) => Object.values(punkte).reduce((s, p) => s + p, 0)
+export const punkteMax = (fragen: PruefungFrage[]) => fragen.reduce((s, f) => s + f.punkte, 0)
+export const punkteSumme = (punkte: ProFrage<number>) => Object.values(punkte).reduce((s, p) => s + p, 0)
 export const punkteText = (n: number) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`
 /** Die gezeigte Lösung. Gibt es viele richtige Antworten, ist es nur ein Beispiel. */
 export function loesungText(t: AufgabeTeil): string {
@@ -74,4 +74,4 @@ export function loesungText(t: AufgabeTeil): string {
   return t.gegenbeispiel || t.nichtTeilbar || t.anders ? `zum Beispiel ${text}` : text
 }
 /** Die Antwort des Kindes als Text */
-export const antwortText = (t: PruefungTeil, antwort: string | undefined) => (antwort === undefined || antwort === '' ? '' : t.art === 'wahl' ? (t.antworten ?? [])[Number(antwort)] ?? '' : antwort.replace(/\^([2-9])/g, (_, z: string) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(z)]))
+export const antwortText = (t: PruefungFrage, antwort: string | undefined) => (antwort === undefined || antwort === '' ? '' : t.art === 'wahl' ? (t.antworten ?? [])[Number(antwort)] ?? '' : antwort.replace(/\^([2-9])/g, (_, z: string) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(z)]))

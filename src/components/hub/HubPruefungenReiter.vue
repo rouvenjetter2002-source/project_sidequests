@@ -9,7 +9,7 @@ import AppModal from '../ui/AppModal.vue'
 import HubLaden from './HubLaden.vue'
 import HubPruefungKorrektur from './HubPruefungKorrektur.vue'
 import HubPruefungStarten from './HubPruefungStarten.vue'
-import { anzeigename, hubPruefungAktion, hubPruefungBlaetterLaden, hubPruefungenLaden, hubPruefungKorrigieren, hubPruefungOeffnen, punkteMax, teilKennung, type HubKlasse, type HubPruefung, type HubPruefungBlatt, type ProTeil, type PruefungAktion } from '../../api'
+import { anzeigename, hubPruefungAktion, hubPruefungBlaetterLaden, hubPruefungenLaden, hubPruefungKorrigieren, hubPruefungOeffnen, punkteMax, type HubKlasse, type HubPruefung, type HubPruefungBlatt, type ProFrage, type PruefungAktion } from '../../api'
 import { vorschlag } from '../../api/pruefungFragen'
 
 const props = defineProps<{ klasse: HubKlasse }>()
@@ -51,16 +51,16 @@ const standListe = (p: HubPruefung) => (p.zurueck ? 'Zurückgegeben' : p.beendet
 
 /* ---------- Ein Schüler in der Tabelle ---------- */
 const fertig = (b: HubPruefungBlatt) => !!b.abgegeben || (!!b.angefangen && b.restSekunden === 0)
-const beantwortet = (b: HubPruefungBlatt) => b.fragen.filter((f, i) => f.teile.every((_, j) => (b.antworten[teilKennung(i, j)] ?? '').trim())).length
+const beantwortet = (b: HubPruefungBlatt) => b.fragen.filter((_, i) => (b.antworten[i] ?? '').trim()).length
 const min = (sekunden: number) => (sekunden < 60 ? `${sekunden} Sek.` : `${Math.round(sekunden / 60)} Min.`)
 function standKind(b: HubPruefungBlatt): string {
   if (!b.angefangen) return offene.value?.beendet ? 'Nicht geschrieben' : 'Noch nicht gestartet'
   if (fertig(b) || offene.value?.beendet) return 'Abgegeben'
-  return `Schreibt, ${beantwortet(b)} von ${b.fragen.length} Fragen, noch ${min(b.restSekunden)}`
+  return `Schreibt, ${beantwortet(b)} von ${b.fragen.length} Aufgaben, noch ${min(b.restSekunden)}`
 }
 /** Punkte der Lehrperson, sonst der Vorschlag der Seite */
-const endPunkte = (b: HubPruefungBlatt): ProTeil<number> =>
-  Object.fromEntries(b.fragen.flatMap((f, i) => f.teile.map((t, j) => { const k = teilKennung(i, j); return [k, b.punkte[k] ?? vorschlag(b.loesungen[i][j], t.punkte, b.antworten[k] ?? '').punkte] })))
+const endPunkte = (b: HubPruefungBlatt): ProFrage<number> =>
+  Object.fromEntries(b.fragen.map((f, i) => [i, b.punkte[i] ?? vorschlag(b.loesungen[i], f.punkte, b.antworten[i] ?? '').punkte]))
 const summe = (b: HubPruefungBlatt) => Object.values(endPunkte(b)).reduce((s, n) => s + n, 0)
 const NIVEAU = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' }
 const zumKorrigieren = computed(() => (blaetter.value ?? []).filter((b) => b.angefangen && (fertig(b) || offene.value?.beendet)))
@@ -71,7 +71,7 @@ function schritt(r: 1 | -1) {
   else kindId.value = l[i].schuelerId
 }
 function korrekturZu() { kindId.value = null }
-function gespeichert(id: string, punkte: ProTeil<number>, kommentare: ProTeil<string>) {
+function gespeichert(id: string, punkte: ProFrage<number>, kommentare: ProFrage<string>) {
   blaetter.value = (blaetter.value ?? []).map((b) => (b.schuelerId === id ? { ...b, punkte, kommentare } : b))
 }
 

@@ -1,7 +1,7 @@
 /* Prüfungen im Lehrer-Hub: starten, zuschauen, korrigieren, zurückgeben, löschen. Die Fragen selbst stehen in pruefungFragen.ts. */
 import { supabase } from './supabase'
-import type { AufgabeTeil, Niveau } from './types'
-import type { ProTeil, PruefungFrage } from './pruefung'
+import type { Niveau } from './types'
+import type { ProFrage, PruefungFrage, PruefungLoesung } from './pruefung'
 
 export interface HubPruefung {
   id: string
@@ -22,17 +22,17 @@ export interface HubPruefungBlatt {
   initial: string
   niveau: Niveau
   fragen: PruefungFrage[]
-  loesungen: AufgabeTeil[][]
-  antworten: ProTeil<string>
+  loesungen: PruefungLoesung[]
+  antworten: ProFrage<string>
   angefangen: string | null
   abgegeben: string | null
   restSekunden: number
   wegAnzahl: number
   wegSekunden: number
-  punkte: ProTeil<number>
-  kommentare: ProTeil<string>
+  punkte: ProFrage<number>
+  kommentare: ProFrage<string>
 }
-export interface NeuesBlatt { schuelerId: string; niveau: Niveau; fragen: PruefungFrage[]; loesungen: AufgabeTeil[][] }
+export interface NeuesBlatt { schuelerId: string; niveau: Niveau; fragen: PruefungFrage[]; loesungen: PruefungLoesung[] }
 export type PruefungAktion = 'beenden' | 'mehrzeit' | 'zurueck' | 'verstecken' | 'loeschen'
 
 export async function hubPruefungenLaden(klasseId: string): Promise<HubPruefung[]> {
@@ -62,7 +62,7 @@ export async function hubPruefungStarten(klasseId: string, p: { vorlage: string;
   return data as string
 }
 
-export async function hubPruefungKorrigieren(pruefungId: string, schuelerId: string, punkte: ProTeil<number>, kommentare: ProTeil<string>): Promise<void> {
+export async function hubPruefungKorrigieren(pruefungId: string, schuelerId: string, punkte: ProFrage<number>, kommentare: ProFrage<string>): Promise<void> {
   const { error } = await supabase().rpc('hub_pruefung_korrigieren', { p_pruefung: pruefungId, p_kind: schuelerId, p_punkte: punkte, p_kommentare: kommentare })
   if (error) throw new Error('Die Korrektur konnte nicht gespeichert werden. Prüfe das Internet.')
 }

@@ -80,7 +80,7 @@ async function starten() {
         <h3>Thema</h3>
         <AppPillGroup v-if="PRUEFUNGEN.length > 1" v-model="vorlageId" :optionen="PRUEFUNGEN.map((p) => ({ id: p.id, label: `${p.name}, ${p.klasse}` }))" label="Thema" />
         <p v-else>{{ vorlage.name }}, {{ vorlage.klasse }}</p>
-        <p class="leise">10 Fragen, zu jeder Lektion zwei. Jeder Schüler bekommt andere Zahlen.</p>
+        <p class="leise">10 Aufgaben mit je einer Antwort, zu jeder Lektion zwei. Jeder Schüler bekommt andere Zahlen.</p>
         <p class="ansehen">Selbst ausprobieren:
           <a v-for="n in NIVEAUS" :key="n.id" :href="`/schueler/pruefung/probe?vorlage=${vorlageId}&niveau=${n.id}`" target="_blank" rel="noopener">{{ n.label }}</a>
         </p>

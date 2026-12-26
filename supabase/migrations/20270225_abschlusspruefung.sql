@@ -1,4 +1,4 @@
--- Abschlussprüfung am Gerät: Die Lehrperson startet sie für eine Klasse, jedes Kind löst seine eigenen 10 Fragen.
+-- Abschlussprüfung am Gerät: Die Lehrperson startet sie für eine Klasse, jedes Kind löst seine eigenen 10 Aufgaben.
 -- Das Kind sieht vor dem Start nichts, nie die Lösungen, und Punkte und Kommentare erst, wenn die Lehrperson die Prüfung zurückgibt.
 -- Es werden keine Noten gespeichert. Jede Prüfung löscht sich mit allen Antworten nach 90 Tagen von selbst.
 -- Beide Tabellen sind nur über die Funktionen unten erreichbar.
@@ -103,7 +103,7 @@ begin
 end;
 $$;
 
--- Korrektur eines Kindes speichern. Punkte und Kommentare pro Teil, Schlüssel «Frage-Teil», zum Beispiel {"0-1": 1.5}
+-- Korrektur eines Kindes speichern. Punkte und Kommentare pro Aufgabe, Schlüssel ist ihre Nummer ab 0, zum Beispiel {"3": 1.5}
 create function public.hub_pruefung_korrigieren(p_pruefung uuid, p_kind uuid, p_punkte jsonb, p_kommentare jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin

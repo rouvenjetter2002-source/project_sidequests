@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /*
-  Prüfung am Gerät: Startseite mit den Regeln, 10 Fragen (frei hin und her), Übersicht, Abgeben. Nach der Rückgabe das Ergebnis.
+  Prüfung am Gerät: Startseite mit den Regeln, 10 Aufgaben mit je einer Antwort (frei hin und her), Übersicht, Abgeben. Nach der Rückgabe das Ergebnis.
   Jede Antwort wird gleich gespeichert, ein Neuladen verliert nichts. Während der Prüfung gibt es keine Tipps und kein Richtig oder Falsch.
   «/schueler/pruefung/probe» ist nur für Lehrpersonen: dieselbe Prüfung zum Ausprobieren, ohne Speichern.
 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { aktuelleLehrperson, pruefungBeginnen, pruefungBlattLaden, pruefungSichern, punkteText, teilKennung, type Niveau, type ProTeil, type PruefungBlatt } from '../api'
+import { aktuelleLehrperson, pruefungBeginnen, pruefungBlattLaden, pruefungSichern, punkteText, type Niveau, type ProFrage, type PruefungBlatt } from '../api'
 import AppModal from '../components/ui/AppModal.vue'
 import PruefungErgebnis from '../components/schueler/PruefungErgebnis.vue'
-import PruefungTeilFeld from '../components/schueler/PruefungTeilFeld.vue'
+import PruefungAufgabe from '../components/schueler/PruefungAufgabe.vue'
 import { liveStand } from '../composables/liveStand'
 import { pruefungGelesenMerken } from '../composables/pruefungGelesen'
 import { usePruefungWeg } from '../composables/pruefungWeg'
@@ -23,7 +23,7 @@ const SPEICHER = `sidequests-pruefung-${id}`
 const blatt = ref<PruefungBlatt | null>(null)
 const laedt = ref(true)
 const fehler = ref('')
-const antworten = ref<ProTeil<string>>({})
+const antworten = ref<ProFrage<string>>({})
 /** 0 bis 9 = Frage, 10 = Übersicht vor dem Abgeben */
 const nr = ref(0)
 const beschaeftigt = ref(false)
@@ -68,8 +68,8 @@ async function laden() {
 }
 
 /* ---------- Speichern ---------- */
-function lokalLesen(): ProTeil<string> {
-  try { return JSON.parse(localStorage.getItem(SPEICHER) ?? '{}') as ProTeil<string> } catch { return {} }
+function lokalLesen(): ProFrage<string> {
+  try { return JSON.parse(localStorage.getItem(SPEICHER) ?? '{}') as ProFrage<string> } catch { return {} }
 }
 function lokalMerken(offen: boolean) {
   if (probe) return
@@ -106,7 +106,7 @@ async function sichern() {
   sichertGerade = null
   if (geaendert && gespeichert.value !== 'nein') bald(300)
 }
-function antworte(kennung: string, wert: string) {
+function antworte(kennung: number, wert: string) {
   antworten.value = { ...antworten.value, [kennung]: wert }
   lokalMerken(true)
   bald()
@@ -145,8 +145,8 @@ async function abgeben() {
     if (probe) {
       const { vorschlag } = await import('../api/pruefungFragen')
       const b = blatt.value
-      const punkte: ProTeil<number> = {}
-      b.fragen.forEach((f, i) => f.teile.forEach((t, j) => { const k = teilKennung(i, j); punkte[k] = vorschlag(b.loesungen[i][j], t.punkte, antworten.value[k] ?? '').punkte }))
+      const punkte: ProFrage<number> = {}
+      b.fragen.forEach((f, i) => { punkte[i] = vorschlag(b.loesungen[i], f.punkte, antworten.value[i] ?? '').punkte })
       blatt.value = { ...b, stand: 'zurueck', antworten: { ...antworten.value }, punkte }
     } else {
       await sichertGerade
@@ -166,7 +166,7 @@ async function abgeben() {
 }
 
 const offen = computed(() => blatt.value?.stand === 'offen')
-const rest = computed(() => Math.max(0, Math.ceil((ende.value - jetzt.value) / 1000)))
+const rest = computed(() => Math.max(0, Math.floor((ende.value - jetzt.value) / 1000)))
 const restText = computed(() => (rest.value > 60 ? `Noch ${Math.ceil(rest.value / 60)} Min.` : `Noch ${rest.value} Sek.`))
 const wegZaehler = usePruefungWeg(id, () => offen.value && blatt.value?.tabHinweis === true, (sekunden) => {
   weg.anzahl += 1
@@ -176,11 +176,8 @@ const wegZaehler = usePruefungWeg(id, () => offen.value && blatt.value?.tabHinwe
 
 const fragen = computed(() => blatt.value?.fragen ?? [])
 const frage = computed(() => fragen.value[nr.value])
-const istBeantwortet = (i: number) => fragen.value[i].teile.filter((_, j) => (antworten.value[teilKennung(i, j)] ?? '').trim() !== '').length
-const standVon = (i: number) => (istBeantwortet(i) === fragen.value[i].teile.length ? 'fertig' : istBeantwortet(i) ? 'halb' : 'leer')
-const unfertig = computed(() => fragen.value.map((_, i) => i).filter((i) => standVon(i) !== 'fertig'))
-const hatHochzahl = computed(() => frage.value?.teile.some((t) => t.art === 'term'))
-const gleichesBild = (j: number) => j > 0 && JSON.stringify(frage.value.teile[j].quadrate) === JSON.stringify(frage.value.teile[j - 1].quadrate)
+const beantwortet = (i: number) => (antworten.value[i] ?? '').trim() !== ''
+const unfertig = computed(() => fragen.value.map((_, i) => i).filter((i) => !beantwortet(i)))
 /* Am Computer scrollt der äussere Rahmen, am Handy das Fenster */
 watch(nr, () => { document.querySelector('.aussen')?.scrollTo({ top: 0 }); window.scrollTo({ top: 0 }) }, { flush: 'post' })
 watch(offen, (an) => { liveStand.value = an ? 'Prüfung' : null })
@@ -218,7 +215,8 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
       <p class="pr__klein">Prüfung</p>
       <h1>{{ blatt.titel }}</h1>
       <ul>
-        <li><b>{{ blatt.anzahl }} Fragen</b>, <b>{{ blatt.minuten }} Minuten</b>. Die Zeit läuft, sobald du startest.</li>
+        <li><b>{{ blatt.anzahl }} Aufgaben</b>, <b>{{ blatt.minuten }} Minuten</b>. Die Zeit läuft, sobald du startest.</li>
+        <li>Jede Aufgabe braucht mehrere Schritte. Rechne auf Papier und gib nur das Ergebnis ein.</li>
         <li>Es gibt keine Tipps. Du kannst zurückgehen und Antworten ändern, bis du abgibst.</li>
         <li>Deine Antworten werden laufend gespeichert.</li>
         <li v-if="blatt.tabHinweis">Bleib auf dieser Seite. Deine Lehrperson sieht, wie oft und wie lange du sie verlässt. Was du dort machst, sieht sie nicht.</li>
@@ -233,22 +231,21 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
         <span class="pr__gespeichert" :class="{ 'pr__gespeichert--nein': gespeichert === 'nein' }" role="status">{{ probe ? 'Probe, nichts wird gespeichert' : { ja: 'Gespeichert', laeuft: 'Speichert …', nein: 'Nicht gespeichert, prüfe das Internet' }[gespeichert] }}</span>
         <span class="pr__zeit" :class="{ 'pr__zeit--knapp': rest <= 300 }">{{ restText }}</span>
       </header>
-      <nav class="pr__nummern" aria-label="Fragen">
-        <button v-for="(_, i) in fragen" :key="i" type="button" class="pr__nr" :class="[`pr__nr--${standVon(i)}`, { 'pr__nr--jetzt': i === nr }]" :aria-current="i === nr ? 'step' : undefined" :aria-label="`Frage ${i + 1}, ${{ fertig: 'beantwortet', halb: 'angefangen', leer: 'offen' }[standVon(i)]}`" @click="nr = i">{{ i + 1 }}</button>
+      <nav class="pr__nummern" aria-label="Aufgaben">
+        <button v-for="(_, i) in fragen" :key="i" type="button" class="pr__nr" :class="{ 'pr__nr--fertig': beantwortet(i), 'pr__nr--jetzt': i === nr }" :aria-current="i === nr ? 'step' : undefined" :aria-label="`Aufgabe ${i + 1}, ${beantwortet(i) ? 'beantwortet' : 'offen'}`" @click="nr = i">{{ i + 1 }}</button>
         <button type="button" class="pr__nr pr__nr--ende" :class="{ 'pr__nr--jetzt': nr === fragen.length }" @click="nr = fragen.length">Abgeben</button>
       </nav>
 
       <section v-if="frage" :key="nr" class="pr__karte">
-        <h1 class="pr__fragetitel">{{ nr + 1 }}. {{ frage.titel }} <small>{{ punkteText(frage.teile.reduce((s, t) => s + t.punkte, 0)) }}</small></h1>
-        <PruefungTeilFeld v-for="(t, j) in frage.teile" :key="j" :teil="t" :buchstabe="'abc'[j]" :ohne-bild="gleichesBild(j)" :model-value="antworten[teilKennung(nr, j)] ?? ''" @update:model-value="antworte(teilKennung(nr, j), $event)" />
-        <p v-if="hatHochzahl" class="pr__klein">Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².</p>
+        <h1 class="pr__fragetitel">{{ nr + 1 }}. {{ frage.titel }} <small>{{ punkteText(frage.punkte) }}</small></h1>
+        <PruefungAufgabe :aufgabe="frage" :model-value="antworten[nr] ?? ''" @update:model-value="antworte(nr, $event)" />
       </section>
       <section v-else class="pr__karte">
         <h1>Bist du fertig?</h1>
-        <p v-if="!unfertig.length">Du hast alle Fragen beantwortet.</p>
+        <p v-if="!unfertig.length">Du hast alle Aufgaben gelöst.</p>
         <template v-else>
           <p>Hier fehlt noch etwas:</p>
-          <div class="pr__fehlt"><button v-for="i in unfertig" :key="i" type="button" class="st-knopf st-knopf--zweit" @click="nr = i">Frage {{ i + 1 }}</button></div>
+          <div class="pr__fehlt"><button v-for="i in unfertig" :key="i" type="button" class="st-knopf st-knopf--zweit" @click="nr = i">Aufgabe {{ i + 1 }}</button></div>
         </template>
         <p v-if="fehler" class="st-meldung st-meldung--tipp" role="alert">{{ fehler }}</p>
       </section>
@@ -260,7 +257,7 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
       </footer>
       <AppModal v-model:offen="fragtAbgeben" titel="Prüfung abgeben?">
         <p>Danach kannst du nichts mehr ändern.</p>
-        <p v-if="unfertig.length">{{ unfertig.length === 1 ? 'Eine Frage ist' : `${unfertig.length} Fragen sind` }} noch nicht fertig.</p>
+        <p v-if="unfertig.length">{{ unfertig.length === 1 ? 'Eine Aufgabe ist' : `${unfertig.length} Aufgaben sind` }} noch leer.</p>
         <div class="st-knoepfe pr__fragt">
           <button type="button" class="st-knopf" :disabled="beschaeftigt" @click="abgeben">Ja, abgeben</button>
           <button type="button" class="st-knopf st-knopf--zweit" @click="fragtAbgeben = false">Nochmals anschauen</button>
@@ -301,7 +298,6 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
 .pr__nummern { display: flex; flex-wrap: wrap; gap: 8px; }
 .pr__nr { min-width: 48px; height: 48px; padding: 0 10px; border: var(--st-rand) solid var(--aufg-chip-rand); border-radius: 12px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; }
 .pr__nr--fertig { background: var(--st-jedes); }
-.pr__nr--halb { border-style: dashed; border-color: var(--aufg-gold-1); }
 .pr__nr--jetzt { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .pr__nr--ende { margin-left: auto; padding: 0 18px; }
 .pr__fragetitel { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 24px; color: var(--aufg-gold-text); }

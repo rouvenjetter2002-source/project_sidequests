@@ -3,24 +3,23 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
-import PruefungTeilFeld from '../schueler/PruefungTeilFeld.vue'
+import PruefungAufgabe from '../schueler/PruefungAufgabe.vue'
 import TermText from '../schueler/TermText.vue'
-import { anzeigename, hubPruefungKorrigieren, loesungText, punkteMax, teilKennung, type HubPruefungBlatt, type ProTeil } from '../../api'
+import { anzeigename, hubPruefungKorrigieren, loesungText, punkteMax, type HubPruefungBlatt, type ProFrage } from '../../api'
 import { vorschlag } from '../../api/pruefungFragen'
 
 const props = defineProps<{ pruefungId: string; blatt: HubPruefungBlatt; /** Schon zurückgegeben: Änderungen sieht der Schüler sofort */ zurueck: boolean }>()
-const emit = defineEmits<{ gespeichert: [punkte: ProTeil<number>, kommentare: ProTeil<string>]; schliessen: []; schritt: [richtung: 1 | -1] }>()
+const emit = defineEmits<{ gespeichert: [punkte: ProFrage<number>, kommentare: ProFrage<string>]; schliessen: []; schritt: [richtung: 1 | -1] }>()
 
-const punkte = ref<ProTeil<number>>({ ...props.blatt.punkte })
-const kommentare = ref<ProTeil<string>>({ ...props.blatt.kommentare })
+const punkte = ref<ProFrage<number>>({ ...props.blatt.punkte })
+const kommentare = ref<ProFrage<string>>({ ...props.blatt.kommentare })
 const kommentarOffen = ref<string[]>(Object.keys(props.blatt.kommentare))
-const auto = (i: number, j: number) => vorschlag(props.blatt.loesungen[i][j], props.blatt.fragen[i].teile[j].punkte, props.blatt.antworten[teilKennung(i, j)] ?? '')
-const gilt = (i: number, j: number) => punkte.value[teilKennung(i, j)] ?? auto(i, j).punkte
-const summe = computed(() => props.blatt.fragen.reduce((s, f, i) => s + f.teile.reduce((x, _, j) => x + gilt(i, j), 0), 0))
+const auto = (i: number) => vorschlag(props.blatt.loesungen[i], props.blatt.fragen[i].punkte, props.blatt.antworten[i] ?? '')
+const gilt = (i: number) => punkte.value[i] ?? auto(i).punkte
+const summe = computed(() => props.blatt.fragen.reduce((s, _, i) => s + gilt(i), 0))
 const max = computed(() => punkteMax(props.blatt.fragen))
 const stufen = (max: number) => Array.from({ length: max * 2 + 1 }, (_, i) => i / 2)
 const zahl = (n: number) => (n % 1 ? `${n < 1 ? '' : Math.floor(n)}½` : String(n))
-const gleichesBild = (i: number, j: number) => j > 0 && JSON.stringify(props.blatt.fragen[i].teile[j].quadrate) === JSON.stringify(props.blatt.fragen[i].teile[j - 1].quadrate)
 
 const stand = ref<'ja' | 'laeuft' | 'nein'>('ja')
 let uhr = 0
@@ -47,8 +46,8 @@ async function speichern() {
     uhr = window.setTimeout(() => void speichern(), 5_000)
   }
 }
-function setze(kennung: string, n: number) { punkte.value = { ...punkte.value, [kennung]: n }; bald() }
-function schreibe(kennung: string, text: string) { kommentare.value = { ...kommentare.value, [kennung]: text }; bald() }
+function setze(kennung: number, n: number) { punkte.value = { ...punkte.value, [kennung]: n }; bald() }
+function schreibe(kennung: string | number, text: string) { kommentare.value = { ...kommentare.value, [kennung]: text }; bald() }
 onBeforeUnmount(() => { window.clearTimeout(uhr); void speichern() })
 </script>
 
@@ -68,20 +67,19 @@ onBeforeUnmount(() => { window.clearTimeout(uhr); void speichern() })
 
     <article v-for="(f, i) in blatt.fragen" :key="i" class="frage" data-thema="schueler">
       <h3>{{ i + 1 }}. {{ f.titel }}</h3>
-      <div v-for="(t, j) in f.teile" :key="j" class="teil">
-        <PruefungTeilFeld :teil="t" :buchstabe="'abc'[j]" :model-value="blatt.antworten[teilKennung(i, j)] ?? ''" :ohne-bild="gleichesBild(i, j)" nur-lesen>
-          <p class="loesung"><span class="leise-s">Lösung:</span> <TermText :text="loesungText(blatt.loesungen[i][j])" /></p>
-        </PruefungTeilFeld>
-        <div class="bewertung">
-          <div class="punkte" role="group" :aria-label="`Punkte für Frage ${i + 1}${'abc'[j]}`">
-            <button v-for="n in stufen(t.punkte)" :key="n" type="button" class="punkt" :class="{ 'punkt--an': gilt(i, j) === n, 'punkt--null': gilt(i, j) === n && n === 0, 'punkt--teil': gilt(i, j) === n && n > 0 && n < t.punkte }" :aria-pressed="gilt(i, j) === n" @click="setze(teilKennung(i, j), n)">{{ zahl(n) }}</button>
-            <span class="leise-s">{{ t.punkte === 1 ? 'Punkt' : 'Punkte' }}</span>
-          </div>
-          <span class="leise-s">{{ auto(i, j).grund }}</span>
-          <button v-if="!kommentarOffen.includes(teilKennung(i, j))" type="button" class="kommentar" @click="kommentarOffen.push(teilKennung(i, j))">Kommentar schreiben</button>
+      <PruefungAufgabe :aufgabe="f" :model-value="blatt.antworten[i] ?? ''" nur-lesen>
+        <p class="loesung"><span class="leise-s">Lösung:</span> <TermText :text="loesungText(blatt.loesungen[i])" /></p>
+        <p v-if="blatt.loesungen[i].weg" class="loesung"><span class="leise-s">Lösungsweg:</span> <TermText :text="blatt.loesungen[i].weg!" /></p>
+      </PruefungAufgabe>
+      <div class="bewertung">
+        <div class="punkte" role="group" :aria-label="`Punkte für Aufgabe ${i + 1}`">
+          <button v-for="n in stufen(f.punkte)" :key="n" type="button" class="punkt" :class="{ 'punkt--an': gilt(i) === n, 'punkt--null': gilt(i) === n && n === 0, 'punkt--teil': gilt(i) === n && n > 0 && n < f.punkte }" :aria-pressed="gilt(i) === n" @click="setze(i, n)">{{ zahl(n) }}</button>
+          <span class="leise-s">Punkte</span>
         </div>
-        <AppInput v-if="kommentarOffen.includes(teilKennung(i, j))" :label="`Kommentar zu ${i + 1}${'abc'[j]}`" :model-value="kommentare[teilKennung(i, j)] ?? ''" :zeilen="2" @update:model-value="schreibe(teilKennung(i, j), $event)" />
+        <span class="leise-s">{{ auto(i).grund }}</span>
+        <button v-if="!kommentarOffen.includes(String(i))" type="button" class="kommentar" @click="kommentarOffen.push(String(i))">Kommentar schreiben</button>
       </div>
+      <AppInput v-if="kommentarOffen.includes(String(i))" :label="`Kommentar zu Aufgabe ${i + 1}`" :model-value="kommentare[i] ?? ''" :zeilen="2" @update:model-value="schreibe(i, $event)" />
     </article>
 
     <AppInput label="Kommentar zur ganzen Prüfung" :model-value="kommentare.gesamt ?? ''" :zeilen="3" @update:model-value="schreibe('gesamt', $event)" />
@@ -102,10 +100,8 @@ h2 { font-size: var(--text-gross); }
 .leise { color: var(--farbe-text-leise); }
 .frage { display: grid; gap: var(--abstand-4); min-width: 0; padding: var(--abstand-5); border-radius: var(--radius-flaeche); background: var(--aufg-karte); color: var(--aufg-frage-text); }
 h3 { font-size: 20px; color: var(--aufg-gold-text); }
-.teil { display: grid; gap: var(--abstand-3); }
-.teil + .teil { padding-top: var(--abstand-4); border-top: 1px solid var(--aufg-chip-rand); }
-.teil :deep(.pt__frage), .teil :deep(.pt__antwort), .loesung { font-size: 18px; }
-.teil :deep(.pt) { gap: 8px; }
+.frage :deep(.pt__frage), .frage :deep(.pt__antwort), .loesung { font-size: 18px; }
+.frage :deep(.pt) { gap: 8px; }
 .leise-s { color: var(--aufg-text-leise); }
 .bewertung { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2) var(--abstand-4); }
 .punkte { display: flex; align-items: center; gap: 6px; }
