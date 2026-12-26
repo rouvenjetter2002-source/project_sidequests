@@ -74,7 +74,7 @@ function pruefeMiaKomma(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: stri
   const da = s.komma!.vorgabe!, neu = ein.findIndex((x, i) => x && !da.includes(i) && !s.richtig.includes(i)), fehlt = s.richtig.some((r) => !ein[r] && da.includes(r))
   const zuViel = ein.findIndex((x, i) => x && da.includes(i) && !s.richtig.includes(i)), offen = s.richtig.some((r) => !ein[r])
   if (neu >= 0) return { richtig: false, rueck: `Hier hast du ein Komma dazugesetzt. ${s.komma!.fallen[neu]}`, marken: ein.map((_, i): SpielMarke => (i === neu ? 'fast' : '')) }
-  if (fehlt) return { richtig: false, rueck: 'Ein Komma, das du weggenommen hast, war richtig. Es trennt zwei Teile, zwischen denen kein Bindewort steht.', marken: ein.map((): SpielMarke => '') }
+  if (fehlt) return { richtig: false, rueck: 'Ein Komma, das du weggenommen hast, war richtig. Lies den Satz nochmals und suche ein anderes.', marken: ein.map((): SpielMarke => '') }
   if (zuViel >= 0) return { richtig: false, rueck: 'Ein Komma von Mia ist noch zu viel. Lies jeden Satz einzeln.', marken: ein.map((): SpielMarke => '') }
   if (offen) return { richtig: false, rueck: 'Mias falsches Komma ist weg. Aber es fehlt noch eines an einem anderen Ort.', marken: ein.map((): SpielMarke => '') }
   return { richtig: true, rueck: '', marken: ein.map((x): SpielMarke => (x ? 'richtig' : '')) }
