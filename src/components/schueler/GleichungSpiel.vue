@@ -1,10 +1,13 @@
 <script setup lang="ts">
-/* Handlungen zu «Gleichungen»: Zahl eintippen, Gewichte auf die Waage legen oder verschieben. Die Regeln stehen in gleichungSpiel.ts. */
+/* Handlungen zu «Gleichungen»: Zahl eintippen, Gewichte auf die Waage legen oder verschieben, Schlüssel wählen, Gleichungen ankreuzen, Zahlen ausprobieren. Die Regeln stehen in gleichungSpiel.ts. */
 import { computed } from 'vue'
 import type { GleichungSpiel, SpielMarke } from '../../api'
-import { ANZAHL_G, nurZiffernG, summe, waageStand } from '../../api/gleichungSpiel'
+import { ANZAHL_G, einsetzen, nurZiffernG, summe, waageStand, zeigZahl } from '../../api/gleichungSpiel'
 import GleichungBand from './GleichungBand.vue'
 import GleichungMurmeln from './GleichungMurmeln.vue'
+import GleichungProbe from './GleichungProbe.vue'
+import GleichungSchloss from './GleichungSchloss.vue'
+import GleichungTabelle, { type TabellenZeile } from './GleichungTabelle.vue'
 import GleichungWaage, { type WaageDing } from './GleichungWaage.vue'
 
 const props = defineProps<{ spiel: GleichungSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -13,7 +16,7 @@ const s = computed(() => props.spiel)
 const geprueft = computed(() => props.marken.some(Boolean))
 const marke = computed(() => (props.marken[0] ? `gl-${props.marken[0]}` : ''))
 /** Erst wenn die Aufgabe gelöst ist, steht der Wert auch im Bild */
-const geloest = computed(() => s.value.art === 'gZahl' && (props.marken[0] === 'richtig' || props.marken[0] === 'loesung'))
+const geloest = computed(() => props.marken[0] === 'richtig' || props.marken[0] === 'loesung')
 const teile = computed(() => (s.value.art === 'gZahl' && s.value.rechnung ? s.value.rechnung.split('□') : null))
 function zahl(e: Event) { const el = e.target as HTMLInputElement; el.value = nurZiffernG(el.value); if (!props.gesperrt) emit('aendern', [el.value]) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
@@ -24,21 +27,30 @@ const dinge = computed((): WaageDing[] => {
   const fest = (l: number[], seite: 'l' | 'r') => l.map((g, i): WaageDing => ({ id: `${seite}${i}`, text: String(g), seite }))
   if (x.art === 'gZahl') return x.waage ? [...fest(x.waage.links, 'l'), ...fest(x.waage.rechts, 'r'), { id: 'x', text: ein[0] || '?', seite: 'r', gesucht: true, marke: props.marken[0] }] : []
   if (x.art === 'gLegen') return [...fest(x.links, 'l'), ...fest(x.rechts, 'r'), ...x.auswahl.map((g, i): WaageDing => ({ id: String(i), text: String(g), seite: ein[i] ? 'r' : 'regal', wahl: true, marke: props.marken[i] }))]
+  if (x.art !== 'gSchieben') return []
   return [...fest(x.rechts, 'r'), ...x.links.map((g, i): WaageDing => ({ id: String(i), text: String(g), seite: ein[i] ? 'r' : 'l', wahl: true, marke: props.marken[i] }))]
 })
 const neigung = computed(() => {
   const x = s.value
   if (!geprueft.value) return null
   if (x.art === 'gZahl') return x.waage ? summe(x.waage.links) - summe(x.waage.rechts) - Number(props.ein[0] || 0) : null
+  if (x.art !== 'gLegen' && x.art !== 'gSchieben') return null
   const w = waageStand(x, props.ein)
   return summe(w.links) - summe(w.rechts)
 })
 function tippe(id: string) {
   const x = s.value, i = Number(id)
-  if (props.gesperrt || x.art === 'gZahl') return
+  if (props.gesperrt) return
   if (x.art === 'gSchieben') emit('aendern', props.ein.map((e, k) => (k === i && !e ? 'x' : '')))
-  else if (props.ein[i] || props.ein.filter(Boolean).length < ANZAHL_G.gLegen) emit('aendern', props.ein.map((e, k) => (k === i ? (e ? '' : 'x') : e)))
+  else if (x.art === 'gKreuz' || props.ein[i] || props.ein.filter(Boolean).length < ANZAHL_G.gLegen) emit('aendern', props.ein.map((e, k) => (k === i ? (e ? '' : 'x') : e)))
 }
+/* ---------- Tabelle mit zwei Termen ---------- */
+const zeilen = computed((): TabellenZeile[] => {
+  const t = s.value.art === 'gZahl' ? s.value.tabelle : undefined
+  if (!t) return []
+  const zeile = (x: number): TabellenZeile => ({ x: String(x), l: zeigZahl(einsetzen(t.terme[0], x)), r: zeigZahl(einsetzen(t.terme[1], x)) })
+  return [...t.zeilen.map(zeile), geloest.value ? { ...zeile(Number(props.ein[0])), gut: true } : { x: '?', l: '…', r: '…', neu: true }]
+})
 </script>
 
 <template>
@@ -47,6 +59,7 @@ function tippe(id: string) {
       <GleichungWaage v-if="s.waage" :dinge="dinge" :neigung="neigung" gesperrt />
       <GleichungMurmeln v-else-if="s.murmeln" :reihen="[{ k: s.murmeln.k, lose: 0 }]" :ganz="s.murmeln.ganz" :offen="s.wert" :los="geloest" />
       <GleichungBand v-else-if="s.band" :zeilen="s.band.zeilen" :zusammen="s.band.zusammen" :wert="geloest ? s.wert : undefined" />
+      <GleichungTabelle v-else-if="s.tabelle?.zeilen.length" :terme="s.tabelle.terme" :zeilen="zeilen" />
       <p v-if="teile" class="gl-rechnung"><span>{{ teile[0] }}</span><input type="text" inputmode="numeric" autocomplete="off" :aria-label="s.name" :value="ein[0]" :disabled="gesperrt" :class="marke" @input="zahl" /><span>{{ teile[1] }}</span></p>
       <div v-else class="gl-antwort">
         <label for="gl-zahl">{{ s.name }}:</label>
@@ -54,6 +67,11 @@ function tippe(id: string) {
         <span v-if="s.einheit">{{ s.einheit }}</span>
       </div>
     </template>
+    <GleichungSchloss v-else-if="s.art === 'gSchloss'" :links="s.links" :rechts="s.rechts" :schluessel="s.schluessel" :wahl="ein[0]" :marke="marken[0]" :gesperrt="gesperrt" :offen="geloest" @waehle="emit('aendern', [$event])" />
+    <GleichungProbe v-else-if="s.art === 'gProbe'" :term="s.term" :ziel="s.ziel" :start="s.start" :ein="ein" :marke="marken[0]" :gesperrt="gesperrt" @aendern="emit('aendern', $event)" />
+    <div v-else-if="s.art === 'gKreuz'" class="gl-kreuze">
+      <button v-for="(g, i) in s.gleichungen" :key="g" type="button" role="checkbox" class="gl-kreuz" :class="[{ 'gl-an': ein[i] }, marken[i] ? `gl-${marken[i]}` : '']" :aria-checked="!!ein[i]" :disabled="gesperrt" @click="tippe(String(i))"><span class="gl-kasten" aria-hidden="true">{{ ein[i] ? '✓' : '' }}</span>{{ g }}</button>
+    </div>
     <template v-else>
       <GleichungWaage :dinge="dinge" :neigung="neigung" :regal="s.art === 'gLegen'" :gesperrt="gesperrt" @tippe="tippe" />
       <p class="gl-klein" :class="{ 'gl-weg': gesperrt }">{{ s.art === 'gLegen' ? 'Tippe zwei Gewichte an oder ziehe sie auf die Waage. Nochmals antippen nimmt sie weg.' : 'Tippe links ein Gewicht an oder ziehe es nach rechts. Nochmals antippen legt es zurück.' }}</p>
@@ -70,6 +88,11 @@ function tippe(id: string) {
 .gl-antwort { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); }
 input { box-sizing: border-box; width: 5em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .gl-rechnung input { width: 2.7em; height: 1.8em; }
+.gl-kreuze { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--abstand-3); width: min(100%, 600px); }
+.gl-kreuz { display: flex; align-items: center; gap: var(--abstand-3); min-height: 3em; padding: var(--abstand-2) var(--abstand-3); font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-chip-rand); border-radius: var(--radius-klein); cursor: pointer; }
+.gl-kreuz:disabled { cursor: default; }
+.gl-kasten { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 1.6em; height: 1.6em; line-height: 1; border: var(--linie-aktiv) solid currentColor; border-radius: var(--radius-klein); }
+.gl-an { border-color: var(--aufg-gold-rand); }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gl-richtig { border-color: var(--aufg-richtig); }

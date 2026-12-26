@@ -7,7 +7,7 @@ Jedes Level wird zuerst beschrieben, dann gebaut, auf einer Probeseite geprüft 
 | Level | Titel | Stand |
 |---|---|---|
 | 1 | Gleich schwer, gleich viel | gebaut |
-| 2 | Einsetzen und ausprobieren | geplant |
+| 2 | Einsetzen und ausprobieren | gebaut |
 | 3 | Rückwärts rechnen | geplant |
 | 4 | Auf beiden Seiten das Gleiche tun | geplant |
 | 5 | Unbekannte auf beiden Seiten und Klammern | geplant |
@@ -29,15 +29,28 @@ Jedes Level wird zuerst beschrieben, dann gebaut, auf einer Probeseite geprüft 
 - Bei «Gewicht verschieben» liegt immer auch das Gewicht links, das genau dem Unterschied entspricht (typischer Fehler).
 - Die Erklärungen lassen den letzten Rechenschritt beim Kind.
 
+## Level 2: Einsetzen und ausprobieren (zum ersten Mal mit x)
+
+| Typ | leicht | mittel | schwer |
+|---|---|---|---|
+| Schlüssel und Schloss (`gleichung2-schloss`) | ein Schritt | zwei Schritte | x auf beiden Seiten |
+| Gleichung gesucht (`gleichung2-gesucht`) | eine von vier wählen | alle passenden ankreuzen | fehlende Zahl eintippen |
+| Zu hoch, zu tief (`gleichung2-probe`) | erster Versuch steht schon da | ohne Hilfe | x(x + 3) = 70 |
+| Wo treffen sie sich? (`gleichung2-treffen`) | Tabelle bis x = 3 | Tabelle bis x = 2 | nur die Terme |
+
+- Bei «Zu hoch, zu tief» gibt es 4 Probeversuche. Sie zählen nicht als Fehler.
+- Terme stehen ohne Malzeichen, auch x(x + 3). Das Malzeichen erscheint erst beim Einsetzen.
+- Die Erklärungen setzen nie die gesuchte Zahl ein (`gleichung.test.ts` prüft das).
+
 ## Technik
 
 | Datei | Inhalt |
 |---|---|
-| `src/api/gleichungStufe1.ts` | Aufgaben und Karten der Erklärungen |
+| `src/api/gleichungStufe1.ts`, `gleichungStufe2.ts` | Aufgaben und Karten der Erklärungen |
 | `src/api/gleichungBau.ts` | gemeinsame Helfer, Bilder der Erklärungen (`GlBild`) |
-| `src/api/gleichungSpiel.ts` | Regeln: `gZahl`, `gLegen`, `gSchieben` |
+| `src/api/gleichungSpiel.ts` | Regeln: `gZahl`, `gLegen`, `gSchieben`, `gSchloss`, `gKreuz`, `gProbe`; Terme mit x ausrechnen |
 | `src/api/gleichungAufgaben.ts` | Liste der Vorlagen, Aufgaben, Quizfragen |
 | `src/api/gleichung.test.ts` | rechnet alle Lösungen aus dem Fragetext nach |
-| `src/components/schueler/Gleichung*.vue` | Waage, Murmelschachteln, Streifen, Eingabe |
+| `src/components/schueler/Gleichung*.vue` | Waage, Murmelschachteln, Streifen, Schloss, Tabellen, Strahl, Eingabe |
 
 Ein neues Level: `gleichungStufeN.ts` schreiben, in `ERZEUGER` und `GLEICHUNG_NAMEN` (`gleichungAufgaben.ts`) und in `LERNZIELE_GLEICHUNG` (`lernziele.ts`) eintragen, in `gleicheAufgabe.test.ts` ergänzen.
