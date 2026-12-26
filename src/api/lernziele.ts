@@ -159,6 +159,8 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
 export const LERNZIELE_WURZELN: Lernziel[] = [
   { id: 'pw1-quadratzahlen', stufe: 1, name: 'Quadratzahlen verstehen und kennen', vorlagen: ['wurzel1-legen', 'wurzel1-karten'] },
   { id: 'pw1-muster', stufe: 1, name: 'Muster bei Quadratzahlen nutzen', vorlagen: ['wurzel1-winkel', 'wurzel1-umlegen'] },
+  { id: 'pw2-potenzen', stufe: 2, name: 'Potenzen schreiben und ausrechnen', vorlagen: ['wurzel2-schachteln', 'wurzel2-kette'] },
+  { id: 'pw2-wachstum', stufe: 2, name: 'Potenzen vergleichen und schnelles Wachstum verstehen', vorlagen: ['wurzel2-waage', 'wurzel2-reis'] },
 ]
 
 /* Thema «Gleichungen» (Mathe, docs/STUFENPLAN-GLEICHUNGEN.md). Die weiteren Level kommen einzeln dazu */
@@ -314,6 +316,8 @@ export const LERNZIELE_KOMMA: Lernziel[] = [
   { id: 'ko4-als', stufe: 4, name: 'Bei «als» und «wie» entscheiden: Vergleich oder Nebensatz?', vorlagen: ['komma4-vergleich', 'komma4-umbau'] },
   { id: 'ko5-um', stufe: 5, name: 'Das Komma bei «um … zu», «ohne … zu» und «statt … zu» setzen', vorlagen: ['komma5-um', 'komma5-bauen'] },
   { id: 'ko5-zu', stufe: 5, name: 'Das Komma bei anderen Gruppen mit «zu» setzen', vorlagen: ['komma5-gruppe', 'komma5-oder'] },
+  { id: 'ko6-einschub', stufe: 6, name: 'Einen Einschub finden und mit Kommas abtrennen', vorlagen: ['komma6-finden', 'komma6-trennen'] },
+  { id: 'ko6-zusatz', stufe: 6, name: 'Zusätze mit «vor allem», «zum Beispiel» oder «und zwar» abtrennen', vorlagen: ['komma6-zusatz', 'komma6-schreiben'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
