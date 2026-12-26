@@ -7,11 +7,14 @@ import { tausender } from '../../api/zahlAnzeige'
 import WurzelBrett from './WurzelBrett.vue'
 import WurzelKisten from './WurzelKisten.vue'
 import WurzelPunkte from './WurzelPunkte.vue'
+import WurzelRakete from './WurzelRakete.vue'
+import WurzelTafel from './WurzelTafel.vue'
+import WurzelZoom from './WurzelZoom.vue'
 import { quadrat, breiteVon, reihenBild, restBild, schichtenBild, umlegenBild, winkelBild } from './wurzelPunkte'
 import { sanft, wurzelUhr } from './wurzelUhr'
 
 const props = defineProps<{ bild: PBild; fertig: boolean }>()
-const { weich } = wurzelUhr(() => props.fertig)
+const { lauf, weich } = wurzelUhr(() => props.fertig, () => (props.bild.art === 'punkt' ? 500 + 350 * props.bild.h : 1100))
 
 const punkte = computed(() => {
   const b = props.bild, f = props.fertig
@@ -59,6 +62,20 @@ const spalten = computed(() => {
   const w = weich.value, d = b.k * D, l = S - d, a = { x: X + l + d / 2, y: Y + l / 2 }, z = { x: X + l / 2, y: Y + S + d / 2 }
   return { l, d, m: { x: a.x + (z.x - a.x) * w, y: a.y + (z.y - a.y) * w }, dreh: 90 * w, rest: { x: X + l + w * 14, y: Y + l + w * d }, w }
 })
+
+/* ---------- Der Dezimalpunkt rückt Stelle um Stelle, leere Plätze füllen sich mit Nullen ---------- */
+const punkt = computed(() => {
+  const b = props.bild
+  if (b.art !== 'punkt') return null
+  const vor = b.ziffern.length - b.nach, n = Math.max(b.ziffern.length, vor + b.h), ab = Math.min(40, 400 / n), x = (i: number) => 220 + (i - (n - 1) / 2) * ab
+  /* Jeder Sprung ist ein kleiner Bogen */
+  const weit = lauf.value * b.h, ganz = Math.min(b.h, Math.floor(weit)), rest = sanft(weit - ganz), stelle = vor + ganz + (ganz < b.h ? rest : 0)
+  return {
+    gross: Math.min(40, ab * 1.35), y: 92, px: x(stelle - 0.5), py: 92 - (ganz < b.h ? Math.sin(Math.PI * rest) * 30 : 0),
+    ziffern: Array.from({ length: n }, (_, i) => ({ x: x(i), c: b.ziffern[i] ?? '0', neu: i >= b.ziffern.length, o: i < b.ziffern.length ? 1 : sanft(stelle - i) })),
+    boegen: Array.from({ length: b.h }, (_, i) => ({ d: `M${x(vor + i - 0.5)} 104q${ab / 2} 20 ${ab} 0`, o: sanft(weit - i) })),
+  }
+})
 </script>
 
 <template>
@@ -88,6 +105,19 @@ const spalten = computed(() => {
         <span class="wb-karte" :class="{ 'wb-karte--neu': i === bild.karten.length - 1 }"><b :style="{ minWidth: `${k.length * 0.62}em` }"><template v-if="i < bild.karten.length - 1">{{ k }}</template><span v-else-if="!fertig">?</span><span v-else :style="{ opacity: weich }">{{ k }}</span></b><small v-if="bild.namen">{{ bild.namen[i] }}</small></span>
       </template>
     </div>
+    <WurzelRakete v-else-if="bild.art === 'stufe'" :stufen="bild.von + (fertig ? 1 : 0)" />
+    <WurzelZoom v-else-if="bild.art === 'zoomen'" :nr="bild.von + (fertig ? 1 : 0)" breiten />
+    <WurzelTafel v-else-if="bild.art === 'tafel'" :zeilen="bild.zeilen" :zu="bild.zu" :fertig="fertig" />
+    <div v-else-if="bild.art === 'nullen'" class="wb-nullen">
+      <p class="wb-kettenzeile">{{ Array(bild.h).fill(10).join(' ⋅ ') }}</p>
+      <p class="wb-gross wb-reihe"><span>=&nbsp;</span><template v-for="(z, i) in tausender(10 ** bild.h).split('')" :key="i"><span :class="{ 'wb-hell': fertig && z === '0' }">{{ z }}</span></template></p>
+      <p class="wb-gross">= 10<sup class="wb-hell wb-spring" :style="fertig ? { opacity: weich, transform: `translateY(${(1 - weich) * 40}px)` } : {}">{{ fertig ? bild.h : '□' }}</sup></p>
+    </div>
+    <svg v-else-if="punkt && bild.art === 'punkt'" viewBox="0 0 440 130" class="wb-svg" role="img" aria-label="Der Dezimalpunkt rückt nach rechts">
+      <text v-for="(z, i) in punkt.ziffern" :key="i" :x="z.x" :y="punkt.y" class="wb-kette" :class="{ 'wb-nullneu': z.neu }" :style="{ fontSize: `${punkt.gross}px`, opacity: z.o }">{{ z.c }}</text>
+      <path v-for="(b, i) in punkt.boegen" :key="`b${i}`" :d="b.d" class="wb-bogen" :opacity="b.o" />
+      <circle :cx="punkt.px" :cy="punkt.py - 2" r="5" class="wb-orange" />
+    </svg>
     <svg v-else-if="bild.art === 'leer'" viewBox="0 0 440 220" class="wb-svg" role="img" :aria-label="`Quadrat mit ${bild.n} Plättchen`">
       <rect x="135" y="36" width="170" height="170" rx="6" class="wb-rahmen" /><text x="220" y="118" class="wb-text">{{ bild.n }}</text><text x="220" y="144" class="wb-text">Plättchen</text>
       <g :style="{ opacity: weich }"><text x="220" y="26" class="wb-text wb-text--neu">□</text><text x="112" y="129" class="wb-text wb-text--neu">□</text></g>
@@ -120,6 +150,12 @@ const spalten = computed(() => {
 .wb-hell, .wb-neu { color: var(--aufg-bild-orange); }
 .wb-aus { visibility: hidden; }
 .wb-leer { opacity: 0.45; }
+.wb-nullen { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-1); }
+.wb-kettenzeile { font-size: 20px; font-weight: var(--gewicht-fett); text-align: center; }
+.wb-reihe { display: flex; font-size: 34px; }
+.wb-spring { display: inline-block; font-size: 0.65em; line-height: 1; }
+.wb-nullneu { fill: var(--aufg-bild-blau); }
+.wb-bogen { fill: none; stroke: var(--aufg-bild-orange); stroke-width: 2.5; stroke-linecap: round; }
 .wb-text { fill: var(--aufg-frage-text); font-size: 21px; font-weight: 700; text-anchor: middle; }
 .wb-text--links { text-anchor: start; }
 .wb-text--rechts { text-anchor: end; }

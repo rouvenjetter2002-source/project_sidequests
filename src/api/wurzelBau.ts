@@ -40,7 +40,19 @@ export type PBild =
   | { art: 'schritte'; op: string; karten: string[]; namen?: string[] }
   /** Danach kommt ein weiteres Feld dazu */
   | ({ art: 'brett' } & PBrett)
+  /** Rakete mit «von» gezündeten Stufen. Danach zündet die nächste und hängt eine Null an */
+  | { art: 'stufe'; von: number }
+  /** Bild «von». Danach zoomt es einmal hinaus */
+  | { art: 'zoomen'; von: number }
+  /** Kette aus h Zehnern und die Zahl. Danach leuchten die Nullen, ihre Anzahl springt nach oben */
+  | { art: 'nullen'; h: number }
+  /** «ziffern» mit «nach» Stellen nach dem Dezimalpunkt. Danach rückt der Punkt h Stellen nach rechts */
+  | { art: 'punkt'; ziffern: string; nach: number; h: number }
+  /** Zahlen in der Stellentafel. «zu»: Sie erscheinen erst danach */
+  | { art: 'tafel'; zeilen: PZeile[]; zu?: boolean }
 
+/** Zeile der Stellentafel */
+export interface PZeile { text: string; wert: number }
 export interface PRoh { wahl?: TWahl; /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel?: WurzelSpiel | TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type PErzeuger = (s: Schwierigkeit) => PRoh[]
 

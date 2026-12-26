@@ -161,6 +161,8 @@ export const LERNZIELE_WURZELN: Lernziel[] = [
   { id: 'pw1-muster', stufe: 1, name: 'Muster bei Quadratzahlen nutzen', vorlagen: ['wurzel1-winkel', 'wurzel1-umlegen'] },
   { id: 'pw2-potenzen', stufe: 2, name: 'Potenzen schreiben und ausrechnen', vorlagen: ['wurzel2-schachteln', 'wurzel2-kette'] },
   { id: 'pw2-wachstum', stufe: 2, name: 'Potenzen vergleichen und schnelles Wachstum verstehen', vorlagen: ['wurzel2-waage', 'wurzel2-reis'] },
+  { id: 'pw3-zehnerpotenzen', stufe: 3, name: 'Zehnerpotenzen lesen und schreiben', vorlagen: ['wurzel3-rakete', 'wurzel3-zoom'] },
+  { id: 'pw3-grosse-zahlen', stufe: 3, name: 'Grosse Zahlen kurz schreiben und vergleichen', vorlagen: ['wurzel3-post', 'wurzel3-rekord'] },
 ]
 
 /* Thema «Gleichungen» (Mathe, docs/STUFENPLAN-GLEICHUNGEN.md). Die weiteren Level kommen einzeln dazu */

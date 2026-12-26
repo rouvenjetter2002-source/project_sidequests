@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pruefeSpiel, spielBereit, spielLoesung, spielStart } from './grundSpiel'
+import { nurZiffern, ziffernMax } from './teilerSpiel'
 import type { Aufgabe } from './types'
 import { wurzelAufgaben, wurzelAuswahl, WURZEL_NAMEN, WURZEL_VORLAGEN, wurzelWeg } from './wurzelAufgaben'
 import { pruefeSpielP, type WurzelSpiel } from './wurzelSpiel'
@@ -107,6 +108,9 @@ describe('Potenzen und Wurzeln, Level 2', () => {
         else { expect(k.richtig, `${a.frage} ${k.auftrag}`).toMatch(/^\d+$/); if (k.richtig.length > 1) expect(zahlen(k.tipp).map(String), `${k.auftrag} ${k.tipp}`).not.toContain(k.richtig) }
       }
     }
+  })
+  it.each(alle)('%s: jede Lösung passt ins Zahlenfeld', (_, l) => {
+    for (const a of l) if (a.spiel?.art === 'tZahlen') for (const f of a.spiel.felder) expect(nurZiffern(String(f.wert), ziffernMax(a.spiel)), a.frage).toBe(String(f.wert))
   })
   it('Vier Antworten für das Quiz', () => {
     const l = wurzelAuswahl().filter((a) => a.stufe === 2)
