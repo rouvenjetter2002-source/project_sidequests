@@ -100,11 +100,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-6-4-quadrat', 'tv-6-4-kreis', 'tv-7-5-raum', 'tv-7-5-doppelt'],
     schwer: ['tv-6-4-quadrat', 'tv-6-4-kreis', 'tv-7-5-raum', 'tv-7-5-doppelt'],
   }, '3. Sek'),
-  { ...lektion('m6-16-begruenden', 'Begründen mit Termen', 'Du schreibst Zahlen als Term und zeigst damit, warum etwas bei allen Zahlen stimmt.', {
+  lektion('m6-16-begruenden', 'Begründen mit Termen', 'Du schreibst Zahlen als Term und zeigst damit, warum etwas bei allen Zahlen stimmt.', {
     leicht: ['tv-7-1-zahlen', 'tv-7-1-gerade', 'tv-7-1-ziffern'],
     mittel: ['tv-7-1-zahlen', 'tv-7-1-gerade', 'tv-7-1-ziffern', 'tv-7-1-quadrat'],
     schwer: ['tv-7-1-zahlen', 'tv-7-1-gerade', 'tv-7-1-ziffern', 'tv-7-1-quadrat'],
-  }, '3. Sek'), inArbeit: true },
+  }, '3. Sek'),
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
