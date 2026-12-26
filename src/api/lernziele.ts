@@ -104,7 +104,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-6-1', stufe: 6, name: 'Quadrate aus Plättchen weiterbauen und zählen, wie der Zuwachs wächst', vorlagen: ['quadrat-zuwachs', 'quadrat-fliesen'] },
   { id: 'tv-6-2', stufe: 6, name: 'Binomische Formeln mit Flächen erklären und beim Rechnen nutzen', vorlagen: ['binom-flaeche', 'binom-ausmult', 'binom-pruefen', 'binom-rechnen', 'klammern-felder', 'klammern-ausmult', 'klammern-pruefen'] },
   { id: 'tv-6-3', stufe: 6, name: 'Gemeinsame Faktoren aus einem Term herausziehen', vorlagen: ['faktor-gemeinsam', 'faktor-klammer', 'faktor-pruefen', 'faktor-luecke'] },
-  { id: 'tv-6-4', stufe: 6, name: 'Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen', vorlagen: ['flaeche-zusammen', 'flaeche-loch', 'flaeche-formen', 'flaeche-pruefen'] },
+  { id: 'tv-6-4', stufe: 6, name: 'Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen', vorlagen: ['flaeche-zusammen', 'flaeche-loch', 'flaeche-formen', 'flaeche-pruefen', 'kreis-flaeche', 'kreis-rest'] },
   { id: 'tv-6-5', stufe: 6, name: 'Besondere Folgen untersuchen, zum Beispiel die Fibonacci-Folge und Folgen aus Einheitsquadraten', vorlagen: ['folgen-fibonacci', 'folgen-treppe', 'folgen-unterscheiden', 'folgen-pruefen'] },
   { id: 'tv-6-6', stufe: 6, name: 'Den Term n² für quadratisch wachsende Folgen finden und einsetzen', vorlagen: ['quadrat-term'] },
   /* Übungsaufgaben für die Zusatzreihen kommen noch (Lektion «Quadratische Muster», Schritt 4) */
@@ -115,7 +115,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: ['mehr-buchstaben-zusammen', 'mehr-buchstaben-klammer', 'mehr-buchstaben-einsetzen', 'mehr-buchstaben-situation'] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: ['bruch-term-gleichnamig', 'bruch-term-kuerzen', 'bruch-term-einsetzen', 'bruch-term-alltag', 'bruch-nenner-einsetzen', 'bruch-nenner-kuerzen', 'bruch-nenner-verboten'] },
-  { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen', 'potenz-kuerzen', 'potenz-teilen', 'potenz-ergaenzen'] },
+  { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen', 'potenz-kuerzen', 'potenz-teilen', 'potenz-ergaenzen', 'raum-prisma', 'raum-zylinder', 'doppelt-flaeche', 'doppelt-raum'] },
   { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen', 'umstellen-alltag', 'umstellen-rueckwaerts'] },
 ]
 
@@ -352,6 +352,10 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-5-4-flaeche', eltern: 'tv-5-4', name: 'Die Fläche einer Figur aus mehreren Teilen als Term schreiben', passt: (v) => v === 'figur-flaeche' || v === 'figur-wert' },
   { id: 'tv-5-4-raum', eltern: 'tv-5-4', name: 'Den Rauminhalt von Quadern als Term schreiben', passt: (v) => v === 'figur-raum' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },
+  { id: 'tv-6-4-quadrat', eltern: 'tv-6-4', name: 'Flächen mit n² zusammensetzen und ein Loch abziehen', passt: (v) => v === 'flaeche-zusammen' || v === 'flaeche-loch' || v === 'flaeche-pruefen' },
+  { id: 'tv-6-4-kreis', eltern: 'tv-6-4', name: 'Flächen mit Kreisen und Halbkreisen als Term schreiben', passt: (v) => !!v?.startsWith('kreis-') },
+  { id: 'tv-7-5-raum', eltern: 'tv-7-5', name: 'Den Rauminhalt von Prisma und Zylinder als Term schreiben', passt: (v) => !!v?.startsWith('raum-') },
+  { id: 'tv-7-5-doppelt', eltern: 'tv-7-5', name: 'Mit einem Term erklären, wie Fläche und Rauminhalt wachsen', passt: (v) => !!v?.startsWith('doppelt-') },
   { id: 'tv-6-4-schraeg', eltern: 'tv-6-4', name: 'Die Fläche von Dreieck, Parallelogramm und Trapez als Term schreiben', passt: (v) => v === 'flaeche-formen' },
   { id: 'tv-6-5-fibonacci', eltern: 'tv-6-5', name: 'Die Fibonacci-Folge weiterführen und fehlende Zahlen finden', passt: (v, s) => v === 'folgen-fibonacci' || (v === 'folgen-pruefen' && s === 1) },
   { id: 'tv-6-5-treppen', eltern: 'tv-6-5', name: 'Quadrate und Treppen aus Kästchen zählen', passt: (v, s) => v === 'folgen-treppe' || (v === 'folgen-pruefen' && s !== 1) },

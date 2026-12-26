@@ -21,12 +21,17 @@ import FaktorFeld from './FaktorFeld.vue'
 import PotenzBild from './PotenzBild.vue'
 import BandBildAnsicht from './BandBild.vue'
 import FormelBalken from './FormelBalken.vue'
+import RaumFeld from './RaumFeld.vue'
 import { MERKSATZ_EINSETZEN, type BandBild } from '../../api/lernenSek3L2'
 import { MERKSATZ_NENNER, type FrankenBild } from '../../api/lernenSek3L2Nenner'
 import { MERKSATZ_LESEN, preisBild, type FormelBilderL3 } from '../../api/lernenSek3L3'
 import { malBild, MERKSATZ_PUNKT } from '../../api/lernenSek3L3Punkt'
 import { kettenBild, MERKSATZ_SCHRITTE } from '../../api/lernenSek3L3Schritte'
 import { MERKSATZ_STRICH, plusBild } from '../../api/lernenSek3L3Strich'
+import { figurN, MERKSATZ_QUADRAT, type PlanBild } from '../../api/lernenSek3L4'
+import { MERKSATZ_DOPPELT, rasterFlaeche, rasterWuerfel } from '../../api/lernenSek3L4Doppelt'
+import { imQuadrat, kreisBild, MERKSATZ_KREIS } from '../../api/lernenSek3L4Kreis'
+import { koerperBild, MERKSATZ_RAUM_L4 } from '../../api/lernenSek3L4Raum'
 import { MERKSATZ_ZUSAMMEN, type PaarBild } from '../../api/lernenSek3L2Zusammen'
 import { MERKSATZ_KUERZEN } from '../../api/lernenSek3L2Kuerzen'
 import { MERKSATZ_HOCHZAHL, nachricht, type KettenPaarBild, type NachrichtBild } from '../../api/lernenSek3L1'
@@ -60,7 +65,7 @@ interface Fehler { nein: string; ja: string; zusatz?: string }
 interface Kette { name: string; zahlen: number[]; plus: string[] }
 /** Bilder wie in den Erklärungen zu «Terme im Alltag», hier ohne Bewegung */
 type AlltagBild = Extract<ErkBild, { art: 'zettel' | 'turm' | 'maschine' | 'balken' }>
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'umstellen' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild | PaarBild | FrankenBild; umstellen?: FormelBilderL3; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten' | 'alltag' | 'umform' | 'recht' | 'theorie' | 'folge' | 'term' | 'figur' | 'faktor' | 'potenz' | 'band' | 'umstellen' | 'plan' | 'felder' | 'formel' | 'koerper' | 'schraeg'; formel?: FormelBilder; schraeg?: SchraegBild[]; faktor?: FaktorBild; band?: BandBild | PaarBild | FrankenBild; umstellen?: FormelBilderL3; plan?: PlanBild[]; potenz?: NachrichtBild | KettenPaarBild | BruchBild; felder?: FelderBild; figur?: FigurBild; koerper?: KoerperBild; folge?: FolgeBilder; term?: TermBilder; recht?: { name?: string; bild: RechteckBild; /** Zeigt den Anfang, bevor sich etwas verschiebt */ anfang?: boolean }[]; umform?: { name?: string; bild: UmformBild }[]; alltag?: { name?: string; bild: AlltagBild }[]; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const EINZELN = { name: 'Einzeln', preis: 4, grund: 0 }
 const ABO = { name: 'Abo', preis: 3, grund: 7 }
@@ -350,6 +355,73 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'n/2 + n/3 = 2n/5 schreiben.', ja: 'Die Nenner werden nie zusammengezählt. Mach sie zuerst gleich: 5n/6.' },
       { nein: 'Bei n/2 nur den Nenner ändern: n/6.', ja: 'Auch der Zähler ändert sich: n/2 = 3n/6.' },
+    ],
+  },
+  'tv-6-4-quadrat': {
+    titel: 'Flächen mit n²',
+    satz: MERKSATZ_QUADRAT,
+    chips: [],
+    bild: 'plan',
+    plan: [figurN('n', 3, { teile: ['n²', '3n', '4'], loch: 2, titel: 'A = n²+3n−4' })],
+    schritte: [
+      { text: 'Teile die Figur in Quadrate und Rechtecke.', rechnung: 'n lang, n und 3 breit' },
+      { text: 'Rechne jeden Teil einzeln: Länge ⋅ Breite.', rechnung: 'Quadrat n², Rechteck 3n' },
+      { text: 'Zähle die Teile zusammen.', rechnung: 'n²+3n' },
+      { text: 'Ein Loch ziehst du ab.', rechnung: '2 ⋅ 2 = 4, also n²+3n−4' },
+    ],
+    fehler: [
+      { nein: 'Für n ⋅ n schreiben: 2n.', ja: '2n ist n + n. Richtig ist n².' },
+      { nein: 'Von der Figur nur 2 abziehen.', ja: '2 ist die Seite vom Loch. Seine Fläche ist 4.' },
+    ],
+  },
+  'tv-6-4-kreis': {
+    titel: 'Kreis und Halbkreis',
+    satz: MERKSATZ_KREIS,
+    chips: [],
+    bild: 'plan',
+    plan: [kreisBild('r', 'A = πr²'), imQuadrat({ seite: '2r', rest: true, titel: 'A = 4r²−πr²' })],
+    schritte: [
+      { text: 'Rechne den Radius ⋅ den Radius.', rechnung: 'r = 5: 5 ⋅ 5 = 25' },
+      { text: 'Schreibe π dazu und lass es stehen.', rechnung: 'A = 25π' },
+      { text: 'Beim Halbkreis teilst du durch 2.', rechnung: 'A = πr²:2' },
+      { text: 'Fehlt ein Kreis in einem Quadrat, ziehst du ihn ab.', rechnung: 'A = 4r²−πr²' },
+    ],
+    fehler: [
+      { nein: 'Für r = 5 rechnen: 2 ⋅ 5.', ja: 'r² bedeutet 5 ⋅ 5. Die Fläche ist 25π.' },
+      { nein: 'Mit der ganzen Breite vom Kreis rechnen.', ja: 'Der Radius geht nur von der Mitte bis zum Rand. Er ist halb so lang.' },
+    ],
+  },
+  'tv-7-5-raum': {
+    titel: 'Prisma und Zylinder',
+    satz: MERKSATZ_RAUM_L4,
+    chips: [],
+    bild: 'plan',
+    plan: [koerperBild('zylinder', { r: 'r', h: 'h', schichten: 5, titel: 'V = πr²h' })],
+    schritte: [
+      { text: 'Rechne zuerst die Grundfläche.', rechnung: 'Kreis: πr²' },
+      { text: 'Rechne sie dann ⋅ die Höhe.', rechnung: 'V = πr²h' },
+      { text: 'Bei einem Prisma geht es gleich.', rechnung: 'a² ⋅ 5 = 5a²' },
+      { text: 'Hängt die Höhe vom Radius ab, zählst du, wie oft r vorkommt.', rechnung: 'πr² ⋅ 2r = 2πr³' },
+    ],
+    fehler: [
+      { nein: 'Beim Zylinder V = 2πrh rechnen.', ja: '2πr ist der Umfang. Du brauchst die Fläche vom Kreis: πr².' },
+      { nein: 'Die Höhe dazuzählen: πr²+h.', ja: 'Jede Schicht ist gleich gross. Rechne Grundfläche ⋅ Höhe.' },
+    ],
+  },
+  'tv-7-5-doppelt': {
+    titel: 'Alles doppelt so lang',
+    satz: MERKSATZ_DOPPELT,
+    chips: [],
+    bild: 'plan',
+    plan: [rasterFlaeche(2, 'a', '(2a)² = 4a²', 2), rasterWuerfel(2, 'a', '(2a)³ = 8a³', 2)],
+    schritte: [
+      { text: 'Bei der Fläche wachsen zwei Seiten.', rechnung: '2a ⋅ 2a = 4a²' },
+      { text: 'Beim Rauminhalt wachsen drei Seiten.', rechnung: '2a ⋅ 2a ⋅ 2a = 8a³' },
+      { text: 'Das gilt auch beim Kreis.', rechnung: 'Radius 3r: A = 9πr²' },
+    ],
+    fehler: [
+      { nein: '(2a)² = 2a² schreiben.', ja: 'Auch die 2 kommt zweimal vor. Richtig ist 4a².' },
+      { nein: 'Doppelte Seite, also doppelte Fläche.', ja: 'Doppelt wird die Fläche nur, wenn eine einzige Seite wächst.' },
     ],
   },
   'tv-5-5': {
@@ -976,7 +1048,7 @@ const inhalt = computed<Inhalt>(() => {
     <section class="lp__teil" aria-label="So geht es">
       <h4 class="lp__h">So geht es</h4>
       <div class="lp__bild">
-        <div v-if="theorie" class="lp__theorie" :class="{ 'lp__theorie--zwei': theorie.plakat.bilder.length === 2 && theorie.plakat.bilder[0].bild.art === 'latten' }" role="group" :aria-label="theorie.bildText">
+        <div v-if="theorie" class="lp__theorie" :class="{ 'lp__theorie--zwei': theorie.plakat.bilder.length === 2 && ['latten', 'plan'].includes(theorie.plakat.bilder[0].bild.art) }" role="group" :aria-label="theorie.bildText">
           <div v-for="(x, i) in theorie.plakat.bilder" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><TheorieBildAnsicht :bild="x.bild" still /></div>
         </div>
         <HoelzchenReihe v-else-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
@@ -996,6 +1068,7 @@ const inhalt = computed<Inhalt>(() => {
         <div v-else-if="inhalt.formel" class="lp__theorie" role="group" aria-label="Fast ein Quadrat, eine Ecke fehlt"><FormelFeld :bild="inhalt.formel" still /></div>
         <div v-else-if="inhalt.felder" class="lp__theorie" role="group" aria-label="Rechteck aus vier Feldern"><VierFeld :bild="inhalt.felder" still /></div>
         <div v-else-if="inhalt.faktor" class="lp__theorie" role="group" aria-label="Zwei gleich breite Rechtecke"><FaktorFeld :bild="inhalt.faktor" still /></div>
+        <div v-else-if="inhalt.plan" class="lp__theorie lp__plan" :class="{ 'lp__theorie--zwei': inhalt.plan.length === 2 }"><RaumFeld v-for="(b, i) in inhalt.plan" :key="i" :bild="b" still /></div>
         <div v-else-if="inhalt.umstellen" class="lp__theorie"><FormelBalken :bild="inhalt.umstellen" still /></div>
         <div v-else-if="inhalt.band" class="lp__theorie" role="group" :aria-label="inhalt.band.art === 'band' ? 'Ein Band in gleich langen Stücken, einige davon sind gefärbt' : inhalt.band.art === 'paar' ? 'Zwei gleich lange Bänder in gleich grossen Stücken' : 'Franken, gleichmässig auf Kinder verteilt'"><BandBildAnsicht :bild="inhalt.band" still /></div>
         <div v-else-if="inhalt.potenz" class="lp__theorie" role="group" :aria-label="inhalt.potenz.art === 'bruch' ? 'Ein Bruch aus Karten, zwei Paare sind weg' : inhalt.potenz.art === 'ketten' ? (inhalt.potenz.pack ? 'Gleich grosse Päckchen' : 'Ketten, die zusammenhängen') : 'Eine Nachricht verbreitet sich in vier Runden'"><PotenzBild :bild="inhalt.potenz" still /></div>
@@ -1108,6 +1181,7 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
 /* Beete: Felder mit dunklem Rand, damit man sie auch in Schwarzweiss sieht */
 .lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
+.lp__plan { justify-items: center; gap: 14px; --rf-hoch: 200px; --rf-mass: 1.05px; }
 .lp--druck :deep(:is(.fk__stueck--a, .fk__stueck--c):not(.fk__stueck--weg)) { color: #fff; }
 .lp--druck :deep(.bf__n) { stroke: #0d5a6b; stroke-width: 1.5; }
 .lp--druck :deep(.bf__z) { fill: #ececec; stroke: #444; stroke-width: 1.5; }

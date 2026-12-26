@@ -6,6 +6,7 @@ import { dunklesBild } from '../../api/dunkelBild'
 import type { HeftBild, HeftStreifen } from '../../api/erklaerungHeft'
 import BruchText from './BruchText.vue'
 import NennerBild from './NennerBild.vue'
+import RaumFeld from './RaumFeld.vue'
 import KuerzFeld from './KuerzFeld.vue'
 import VierFeld from './VierFeld.vue'
 import WinkelBild from './WinkelBild.vue'
@@ -82,6 +83,7 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
     <WinkelBild v-if="bild.winkel" :figur="bild.winkel" :fertig="fertig" class="hb-winkel" />
     <KuerzFeld v-if="bild.bruch" :bild="fertig ? { ...bild.bruch, ...bild.bruch.dann } : bild.bruch" />
     <NennerBild v-if="bild.nenner" class="hb-nenner" :bild="fertig ? bild.nennerDann ?? bild.nenner : bild.nenner" />
+    <RaumFeld v-if="bild.plan" class="hb-plan" :bild="fertig ? bild.planDann ?? bild.plan : bild.plan" still />
     <VierFeld v-if="bild.felder" class="hb-felder" :bild="bild.felder" :dann="bild.felder.dann" :fertig="fertig" />
     <img v-if="svgBild" class="hb-svg" :src="svgBild" :alt="bild.alt ?? ''" />
 
@@ -217,4 +219,5 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 @keyframes hb-zeichnen { from { stroke-dashoffset: 1; opacity: 0; } }
 @media (max-width: 600px) { .hb-zeile { padding: 4px 10px; font-size: 19px; } .hb-name { min-width: 38px; font-size: 18px; } .hb-reihe { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .hb * { animation: none !important; transition: none !important; } }
+.hb-plan { --rf-hoch: 190px; --rf-mass: 1.2px; --rf-titel: 21px; }
 </style>
