@@ -217,8 +217,8 @@ defineExpose({ richtigEinsetzen })
   .ra__karte { min-width: 66px; min-height: 50px; padding: 4px 8px; font-size: 20px; }
   .ra__karte--klein { min-width: 48px; min-height: 36px; padding: 0 4px; font-size: 17px; }
   .ra__platz { min-width: 50px; min-height: 38px; }
-  .ra__tabelle { grid-template-columns: auto repeat(var(--sp), minmax(0, 60px)); gap: 6px 6px; max-width: 100%; font-size: 16px; }
-  .ra__tabelle .st-eingabe { width: 100%; min-width: 0; padding-inline: 2px; }
+  .ra__tabelle { grid-template-columns: auto repeat(var(--sp), minmax(42px, 60px)); gap: 6px 4px; max-width: 100%; font-size: 14px; }
+  .ra__tabelle .st-eingabe { width: 100%; min-width: 0; padding-inline: 0; font-size: 17px; }
   .ra__wert { font-size: 19px; }
   .ra__stellen { flex-wrap: wrap; gap: 8px; font-size: 19px; }
   .ra__regler { order: 1; flex: 1 0 100%; width: 100%; max-width: none; }
