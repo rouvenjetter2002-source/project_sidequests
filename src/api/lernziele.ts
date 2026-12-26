@@ -316,6 +316,8 @@ export const LERNZIELE_KOMMA: Lernziel[] = [
   { id: 'ko5-zu', stufe: 5, name: 'Das Komma bei anderen Gruppen mit «zu» setzen', vorlagen: ['komma5-gruppe', 'komma5-oder'] },
   { id: 'ko6-einschub', stufe: 6, name: 'Einen Einschub finden und mit Kommas abtrennen', vorlagen: ['komma6-finden', 'komma6-trennen'] },
   { id: 'ko6-zusatz', stufe: 6, name: 'Zusätze mit «vor allem», «zum Beispiel» oder «und zwar» abtrennen', vorlagen: ['komma6-zusatz', 'komma6-schreiben'] },
+  { id: 'ko7-regel', stufe: 7, name: 'Ein Komma mit der passenden Regel begründen', vorlagen: ['komma7-warum', 'komma7-regel'] },
+  { id: 'ko7-texte', stufe: 7, name: 'Fehlende und überflüssige Kommas in Sätzen und Texten finden', vorlagen: ['komma7-zuviel', 'komma7-text'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
