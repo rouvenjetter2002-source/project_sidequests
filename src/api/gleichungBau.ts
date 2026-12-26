@@ -17,6 +17,14 @@ export type GlBild =
   | { art: 'murmeln'; reihen: GReihe[]; ganz?: number; weg?: { k: number; lose: number }; verteilen?: boolean; zaehlen?: boolean; offen?: number }
   /** Streifen. «ohne»: Die Stücke mit fester Länge fallen danach weg. «teilen»: Danach zählen sich die gleichen Stücke. «wert»: Das steht in jedem gleichen Stück */
   | { art: 'band'; zeilen: GBand[]; zusammen?: number; ohne?: boolean; teilen?: boolean; wert?: number }
+  /** Gleichung oder Term mit x. Danach fällt die Zahl auf jedes x, und das Ergebnis steht darunter */
+  | { art: 'einsetzen'; term: string; x: number; gibt: number }
+  /** «4x»: Danach erscheinen vier Karten mit x */
+  | { art: 'mal'; k: number }
+  /** Zahlenstrahl mit Ziel. Der Punkt steht bei «von». «nach»: Danach rückt er dorthin. Sonst zeigt danach ein Pfeil zum Ziel */
+  | { art: 'strahl'; ziel: number; von: number; nach?: number; x: number; x2?: number }
+  /** Tabelle mit zwei Termen. «offen»: Diese Zelle der letzten Zeile steht erst danach da. «unterschied»: mit einer Spalte dafür */
+  | { art: 'tabelle'; terme: [string, string]; zeilen: number[]; offen?: 0 | 1; unterschied?: boolean }
 
 /** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
 export interface GWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
@@ -34,7 +42,11 @@ export const wk = (titel: string, auftrag: string, wahl: string[], richtig: stri
 export type Zufall = Parameters<typeof von>[0]
 const zahlenIn = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
 /** Kein Tipp und kein Hinweis darf die gesuchte Zahl nennen */
-const verraet = (r: GRoh) => r.spiel?.art === 'gZahl' && [r.spiel.tipp, ...r.spiel.fehler.map((f) => f.text), ...r.hinweise].some((t) => zahlenIn(t).includes((r.spiel as { wert: number }).wert))
+function verraet(r: GRoh): boolean {
+  const s = r.spiel
+  if (s?.art !== 'gZahl' && s?.art !== 'gSchloss' && s?.art !== 'gProbe') return false
+  return [s.art === 'gZahl' ? s.tipp : '', ...s.fehler.map((f) => f.text), ...r.hinweise].some((t) => zahlenIn(t).includes(s.wert))
+}
 /** Würfelt Aufgaben, jede nur einmal («schluessel») */
 export function sammle(samen: number, wurf: (z: Zufall, i: number) => (GRoh & { schluessel: string }) | null): GRoh[] {
   const da = new Set<string>()

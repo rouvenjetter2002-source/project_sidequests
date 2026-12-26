@@ -11,10 +11,12 @@ const zahlen = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
 const rechne = (t: string): number => t.replace(/−/g, '+ -').split('+').reduce((a, teil) => a + teil.trim().split(/\s*(?=[⋅÷])/).reduce((p, f, i) => { const n = Number(f.replace(/[⋅÷\s]/g, '')); return i ? (f[0] === '÷' ? p / n : p * n) : n }, 1), 0)
 const wert = (a: Aufgabe) => (a.spiel?.art === 'gZahl' ? a.spiel.wert : NaN)
 
-describe('Gleichungen, Level 1', () => {
+const L1 = GLEICHUNG_VORLAGEN.filter((v) => v.startsWith('gleichung1-'))
+
+describe('Gleichungen', () => {
   it('hat genug verschiedene Aufgaben', () => {
     for (const v of GLEICHUNG_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(von(v, s).map((a) => a.frage + JSON.stringify(a.spiel ?? a.antworten))).size, `${v} ${s}`).toBeGreaterThanOrEqual(30)
-    expect(alle.length).toBeGreaterThanOrEqual(400)
+    for (const n of [1, 2]) expect(alle.filter((a) => a.stufe === n).length).toBeGreaterThanOrEqual(400)
   })
   it('Waage: Lösungen aus dem Fragetext nachgerechnet', () => {
     for (const a of von('gleichung1-waage', 1)) { const [l1, l2, r] = zahlen(a.frage); expect(r + wert(a)).toBe(l1 + l2) }
@@ -57,10 +59,10 @@ describe('Gleichungen, Level 1', () => {
       const s = a.spiel
       if (!s) continue
       expect(pruefeSpiel(s, spielLoesungG(s as never)).richtig, a.id).toBe(true)
-      if (s.art !== 'gZahl') continue
+      if (s.art !== 'gZahl' && s.art !== 'gSchloss' && s.art !== 'gProbe') continue
       expect(new Set(s.fehler.map((f) => f.wert)).size).toBe(s.fehler.length)
       for (const f of s.fehler) { const p = pruefeSpielG(s, [String(f.wert)]); expect(p.richtig).toBe(false); expect(p.rueck).toBe(f.text) }
-      for (const t of [...s.fehler.map((f) => f.text), s.tipp, ...a.hinweise!]) expect(zahlen(t), `${a.id}: ${t}`).not.toContain(s.wert)
+      for (const t of [...s.fehler.map((f) => f.text), ...(s.art === 'gZahl' ? [s.tipp] : []), ...a.hinweise!]) expect(zahlen(t), `${a.id}: ${t}`).not.toContain(s.wert)
     }
   })
   it('die Waage sagt nach einem Fehler, wohin sie kippt', () => {
@@ -72,12 +74,68 @@ describe('Gleichungen, Level 1', () => {
   it('Erklärungen: höchstens vier Karten, am Schluss die eigene Aufgabe', () => {
     for (const a of alle) {
       const k = gleichungWeg(a)
-      expect(k.length, a.id).toBeLessThanOrEqual(4)
+      expect(k.length, a.id).toBeLessThanOrEqual(L1.includes(a.vorlage!) ? 4 : 5)
       expect(k[k.length - 1].auftrag).toBe(a.frage)
-      for (const x of k) { if (x.wahl) { expect(x.wahl).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl.length) } if (x.art === 'zahl' && !/er-Reihe|^Rechne \d+ − /.test(x.tipp)) expect(zahlen(x.tipp), `${a.id}: ${x.tipp}`).not.toContain(Number(x.richtig)) }
+      for (const x of k) { if (x.wahl) { expect(x.wahl).toContain(x.richtig); expect(new Set(x.wahl).size).toBe(x.wahl.length) } if (x.art === 'zahl' && !/er-Reihe|^Rechne \d+ − |^Vergleiche /.test(x.tipp)) expect(zahlen(x.tipp), `${a.id}: ${x.tipp}`).not.toContain(Number(x.richtig)) }
     }
   })
   it('Quizfragen haben vier verschiedene Antworten', () => {
-    for (const a of gleichungAuswahl()) { expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4); expect(a.frage).not.toMatch(/Lücke\?$/) }
+    for (const a of gleichungAuswahl()) { expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(4); if (/Lücke\?$/.test(a.frage)) expect(a.frage).toContain('□') }
+  })
+})
+
+/** Unabhängig vom Programm gerechnet: x einsetzen, Klammer zuerst, dann «rechne» */
+const mit = (term: string, x: number) => rechne(term.replace(/\u00a0/g, ' ').replace(/x\(x ([+−]) (\d+)\)/, (_, z, k) => `${x} ⋅ ${z === '+' ? x + Number(k) : x - Number(k)}`).replace(/(\d)x/g, `$1 ⋅ ${x}`).replace(/x/g, String(x)))
+const loest = (g: string, x: number) => { const [l, r] = g.split(/\s=\s/); return mit(l, x) === mit(r, x) }
+
+describe('Gleichungen, Level 2', () => {
+  it('Schloss: nur ein Schlüssel passt', () => {
+    for (const a of von('gleichung2-schloss')) {
+      const s = a.spiel!
+      if (s.art !== 'gSchloss') throw new Error(a.id)
+      expect(new Set(s.schluessel).size).toBe(4)
+      expect(s.schluessel.filter((n) => loest(a.frage.split('? ')[1], n)), a.frage).toEqual([s.wert])
+      for (const n of s.schluessel) if (n !== s.wert) expect(pruefeSpielG(s, [String(n)]).rueck, a.id).not.toBe('')
+    }
+  })
+  it('Gleichung gesucht: genau die richtigen Gleichungen stimmen', () => {
+    for (const a of von('gleichung2-gesucht', 1)) expect(a.antworten.map((x) => loest(x.text, Number(/x = (\d+)/.exec(a.frage)![1]))), a.id).toEqual([true, false, false, false])
+    for (const a of von('gleichung2-gesucht', 2)) {
+      const s = a.spiel!
+      if (s.art !== 'gKreuz') throw new Error(a.id)
+      const gut = s.gleichungen.map((g) => loest(g, s.wert))
+      expect(spielLoesungG(s).map(Boolean), a.id).toEqual(gut)
+      expect([2, 3]).toContain(gut.filter(Boolean).length)
+      expect(pruefeSpielG(s, gut.map(() => 'x')).rueck).toContain('Mindestens eine')
+      expect(pruefeSpielG(s, gut.map((g, i) => (g && gut.indexOf(true) === i ? 'x' : ''))).rueck).toContain('Es fehlt')
+    }
+    for (const a of von('gleichung2-gesucht', 3)) { const s = a.spiel as { rechnung: string }; expect(loest(s.rechnung.replace('□', String(wert(a))), Number(/Lösung x = (\d+)/.exec(a.frage)![1])), a.id).toBe(true) }
+  })
+  it('Ausprobieren: genau eine Lösung zwischen 1 und 200', () => {
+    for (const a of von('gleichung2-probe')) {
+      const s = a.spiel!, g = a.frage.split('Ausprobieren: ')[1].split('.')[0]
+      if (s.art !== 'gProbe') throw new Error(a.id)
+      expect(Array.from({ length: 200 }, (_, i) => i + 1).filter((n) => loest(g, n)), a.frage).toEqual([s.wert])
+      expect(s.start).not.toBe(s.wert)
+    }
+  })
+  it('Probeversuche zählen nicht als Antwort', () => {
+    const s = { art: 'gProbe' as const, term: '2x + 3', ziel: 17, wert: 7, start: 5, fehler: [] }
+    expect(spielBereitG(s, ['', '7', '', '', ''])).toBe(false)
+    expect(pruefeSpielG(s, ['14', '7', '', '', '']).rueck).toBe('Mit 14 gibt es 2 ⋅ 14 + 3 = 31. Das ist zu hoch.')
+    expect(pruefeSpielG(s, ['7', '5', '9', '', '']).richtig).toBe(true)
+  })
+  it('Treffen: beide Terme sind nur bei der Lösung gleich', () => {
+    for (const a of von('gleichung2-treffen')) {
+      const [, l, r] = /sind (.+) und (.+) gleich gross/.exec(a.frage)!
+      expect(Array.from({ length: 100 }, (_, i) => i + 1).filter((n) => mit(l, n) === mit(r, n)), a.frage).toEqual([wert(a)])
+      expect((a.spiel as { tabelle: { zeilen: number[] } }).tabelle.zeilen).not.toContain(wert(a))
+    }
+  })
+  it('die Erklärungen setzen nie die gesuchte Zahl ein', () => {
+    for (const a of [...von('gleichung2-schloss'), ...von('gleichung2-probe'), ...von('gleichung2-treffen')]) {
+      const w = (a.spiel as { wert: number }).wert
+      for (const k of gleichungWeg(a).slice(0, -1)) { const g = k.bild?.art === 'gleichung' ? k.bild.g : null; if (g?.art === 'einsetzen') expect(g.x, a.id).not.toBe(w); if (g?.art === 'strahl') expect([g.x, g.x2]).not.toContain(w); if (g?.art === 'tabelle') expect(g.zeilen).not.toContain(w) }
+    }
   })
 })

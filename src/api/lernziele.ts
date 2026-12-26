@@ -167,6 +167,8 @@ export const LERNZIELE_WURZELN: Lernziel[] = [
 export const LERNZIELE_GLEICHUNG: Lernziel[] = [
   { id: 'gl1-zeichen', stufe: 1, name: 'Verstehen, was das Gleichheitszeichen bedeutet', vorlagen: ['gleichung1-waage', 'gleichung1-gleich'] },
   { id: 'gl1-unbekannt', stufe: 1, name: 'Den Wert einer unbekannten Grösse herausfinden', vorlagen: ['gleichung1-murmeln', 'gleichung1-streifen'] },
+  { id: 'gl2-einsetzen', stufe: 2, name: 'Durch Einsetzen prüfen, ob eine Zahl die Lösung ist', vorlagen: ['gleichung2-schloss', 'gleichung2-gesucht'] },
+  { id: 'gl2-probieren', stufe: 2, name: 'Gleichungen durch gezieltes Ausprobieren lösen', vorlagen: ['gleichung2-probe', 'gleichung2-treffen'] },
 ]
 
 /* Thema «Dezimalzahlen» (Mathe, docs/STUFENPLAN-DEZIMALZAHLEN.md). Die weiteren Level kommen einzeln dazu */
