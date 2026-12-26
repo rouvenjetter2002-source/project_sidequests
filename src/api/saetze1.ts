@@ -125,9 +125,11 @@ export function planWahl(g: Gefuege): { text: string; feedback: string }[] {
 const bauplan = (s: Schwierigkeit): Roh[] => {
   const l = s === 3 ? reissverschluss(HAUPTSAETZE[2], NEBENSAETZE[2].slice(0, 8)) : reissverschluss(HAUPTSAETZE[s - 1].slice(0, 10), NEBENSAETZE[s - 1].slice(-10))
   return l.map((g): Roh => {
-    const k = planKurz(g) as keyof typeof ZWEI
+    const k = planKurz(g) as keyof typeof ZWEI, ganz = s === 3 ? planText(k) : ZWEI[k], fertig = satzBild(g, geloest(g), geloest(g))
+    /* Der Weg endet bei der Frage der Aufgabe: dem ganzen Bauplan */
+    const planKarte = wahlKarte('Der Bauplan', 'Lies die Namen von vorne nach hinten. Welcher Bauplan ist es?', fertig, s === 3 ? planWahl(g).map((x) => x.text).sort() : Object.values(ZWEI), ganz, 'Nimm die Namen in der Reihenfolge, in der sie im Satz stehen.', `So ist der Satz gebaut: ${ganz}.`)
     return {
-      art: `b${s}${k}`, frage: `«${g.text}» Wie ist dieser Satz gebaut?`, weg: s === 3 ? `Der Bauplan heisst: ${planText(k)}.` : `Es sind ${ZWEI[k]}. ${warum(g.teile[1])}`, hinweise: PLAN_HINWEISE, schritte: () => namenKarten(g),
+      art: `b${s}${k}`, frage: `«${g.text}» Wie ist dieser Satz gebaut?`, weg: s === 3 ? `Der Bauplan heisst: ${planText(k)}.` : `Es sind ${ZWEI[k]}. ${warum(g.teile[1])}`, hinweise: PLAN_HINWEISE, schritte: () => [...namenKarten(g), planKarte],
       wahl: s === 3 ? planWahl(g) : [{ text: ZWEI[k], feedback: '' }, ...(Object.keys(ZWEI) as (keyof typeof ZWEI)[]).filter((x) => x !== k).map((x) => ({ text: ZWEI[x], feedback: x === 'H' ? 'Zähle die Personalformen. Zu jeder gehört ein eigener Teilsatz.' : x === 'HH' ? 'Lies jeden Teilsatz allein vor. Klingen wirklich beide fertig?' : k === 'HH' ? 'Prüfe, ob in einem Teilsatz die Personalform am Schluss steht.' : 'Welcher Teilsatz kann allein stehen, der erste oder der zweite?' }))],
     }
   })

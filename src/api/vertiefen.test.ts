@@ -45,7 +45,7 @@ describe('Vertiefen: Aufgaben nach Niveau', () => {
 })
 
 describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () => {
-  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen', 'm6-13-brueche', 'm6-14-formeln-umstellen', 'm6-15-flaechen-koerper', 'm6-16-begruenden']
+  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen', 'm6-13-brueche', 'm6-14-formeln-umstellen', 'm6-15-flaechen-koerper', 'm6-16-begruenden', 'd15-1-einfach-zusammengesetzt']
   for (const id of FERTIG) {
     for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
       it(`${id} (${niveau}): jedes Lernziel hat Aufgaben, und es kommen keine Lernziele anderer Lektionen vor`, async () => {
@@ -57,7 +57,7 @@ describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () =
           expect(fremde, `${z} gehört auch einer anderen Lektion`).not.toContain(z)
         }
         for (let i = 0; i < 15; i++) {
-          const r = await dummyApi.startRunde('1', 'mathe', 'm6', undefined, undefined, eigene, undefined, niveau)
+          const r = await dummyApi.startRunde('1', lektion.fachId, lektion.themaId, undefined, undefined, eigene, undefined, niveau)
           for (const a of r!.aufgaben) expect(eigene, `${id} ${niveau}: ${a.id}`).toContain(zielVonAufgabe(a, eigene))
         }
       })

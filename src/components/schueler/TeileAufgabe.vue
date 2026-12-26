@@ -7,7 +7,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeFormelFeld, FERTIG_TIPP, formelStimmt } from '../../api/formelUmstellen'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
-import { teilNochNicht, teilStimmt, zahlNorm } from '../../api/teilPruefen'
+import { teilNochNicht, teilStimmt, wortStimmt, zahlNorm } from '../../api/teilPruefen'
 import BeetFigur from './BeetFigur.vue'
 import GraphFeld from './GraphFeld.vue'
 import TreppenFigur from './TreppenFigur.vue'
@@ -51,7 +51,10 @@ if (gueltigerStart && props.kontrolle && nr.value < props.teile.teile.length) {
 }
 /** Farbige Zusatzreihen unter dem Quadrat: die untersten «z» Zeilen jeder Spalte */
 const zusatzPunkte = (m: number, z: number) => Array.from({ length: m * z }, (_, i) => Math.floor(i / z) * (m + z) + (i % z))
-const NEU = ['luecke', 'regler', 'antippen', 'karten']
+const NEU = ['luecke', 'regler', 'antippen', 'karten', 'worte']
+/** Deutsch: Das Kind schreibt ein Wort oder einen ganzen Teilsatz */
+const langesWort = (t: AufgabeTeil) => t.art === 'wort' && t.richtig.includes(' ')
+const worteText = (t: AufgabeTeil, l: string) => l.split(',').filter(Boolean).map((k) => (t.worte ?? [])[Number(k)].replace(/[.,]$/, '')).join(' ')
 const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])
@@ -106,6 +109,7 @@ function anzeigeRichtig(i: number): string {
   if (t.art === 'regler') return `Figur ${t.richtig}`
   if (t.art === 'antippen') return `${t.richtig.split(',').length} Plättchen`
   if (t.art === 'karten') return t.richtig.split(',').map((k) => (t.karten ?? [])[Number(k)]).join(' · ')
+  if (t.art === 'worte') return worteText(t, t.richtig)
   return t.art === 'wahl' ? (t.antworten ?? [])[Number(t.richtig)] ?? '' : t.richtig
 }
 /** Gibt es viele richtige Antworten, ist die gezeigte nur ein Beispiel */
@@ -116,6 +120,7 @@ function geschrieben(): string {
   if (t.art === 'regler') return `Figur ${antwort.value}`
   if (t.art === 'antippen') return `${antwort.value.split(',').filter(Boolean).length} Plättchen`
   if (t.art === 'karten') return antwort.value.split(',').map((k) => (t.karten ?? [])[Number(k)]).join(' · ')
+  if (t.art === 'worte') return worteText(t, antwort.value)
   return t.art === 'wahl' ? (t.antworten ?? [])[wahl.value] ?? '' : eingabe.value.trim()
 }
 function fehlerText(): string {
@@ -124,7 +129,7 @@ function fehlerText(): string {
     && [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))) return 'Dieser Rechenweg steht schon oben. Setze andere Rechenzeichen ein.'
   const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
   if (t.formel && t.fertig && formelStimmt(g, t.richtig)) return FERTIG_TIPP
-  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.formel ? formelStimmt(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : zahlNorm(g) === zahlNorm(x.antwort)))
+  const f = t.fehler?.find((x) => (t.art === 'wort' ? wortStimmt(g, x.antwort) : t.bruch ? gleicherBruch(g, x.antwort) : t.formel ? formelStimmt(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : zahlNorm(g) === zahlNorm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 /** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
@@ -240,8 +245,8 @@ void feldWahl
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
             <BruchEingabe v-if="t.bruch" :buchstabe-im-nenner="/\/\(?\d*[a-z]/.test(t.richtig)" :key="nr" v-model="eingabe" :falsch="wackeln" :gesperrt="gesperrt" @update:model-value="tipp = ''" />
             <input
-              v-else :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz }" type="text"
-              :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'rechnung' ? 40 : 14"
+              v-else :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung', 'teil__feld--lang': t.art === 'term' && t.kurz, 'teil__feld--wort': t.art === 'wort', 'teil__feld--satz': langesWort(t) }" type="text"
+              :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'wort' ? 120 : t.art === 'rechnung' ? 40 : 14"
               :value="eingabe" :disabled="gesperrt" @input="eintippen"
             />
           </template>
@@ -293,6 +298,8 @@ void feldWahl
 .teil__feld--term { width: 170px; }
 /* Platz für Terme wie 4n²+36n+81 */
 .teil__feld--lang { width: 214px; }
+.teil__feld--wort { width: 220px; font-size: 22px; }
+.teil__feld--satz { flex: 1 1 260px; width: 100%; padding: 0 12px; text-align: left; font-size: 20px; }
 .teil__feld:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -335,6 +342,8 @@ void feldWahl
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__feld--lang { width: 178px; }
+  .teil__feld--wort { width: 180px; font-size: 20px; }
+  .teil__feld--satz { width: 100%; font-size: 18px; }
   .teil__option { font-size: 17px; min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .teil--aktiv, .teil__tipp { animation: none; } }

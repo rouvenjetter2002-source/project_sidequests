@@ -105,6 +105,11 @@ export const LEKTIONEN: Lektion[] = [
     mittel: ['tv-7-1-zahlen', 'tv-7-1-gerade', 'tv-7-1-ziffern', 'tv-7-1-quadrat'],
     schwer: ['tv-7-1-zahlen', 'tv-7-1-gerade', 'tv-7-1-ziffern', 'tv-7-1-quadrat'],
   }, '3. Sek'),
+  { ...lektion('d15-1-einfach-zusammengesetzt', 'Einfache und zusammengesetzte Sätze', 'Du findest heraus, aus wie vielen Teilen ein Satz besteht, und erkennst Hauptsätze und Nebensätze.', {
+    leicht: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben'],
+    mittel: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben', 'sa1-bauplan'],
+    schwer: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben', 'sa1-bauplan'],
+  }, '3. Sek'), fachId: 'deutsch', themaId: 'd15', inArbeit: true },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
@@ -130,6 +135,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-14-formeln-umstellen': [3, 4, 4],
   'm6-15-flaechen-koerper': [3, 4, 4],
   'm6-16-begruenden': [3, 4, 4],
+  'd15-1-einfach-zusammengesetzt': [3, 4, 4],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { standLesen, type StandDaten } from '../../composables/stationStand'
 
 export type Ausgang = 'offen' | 'richtig' | 'loesung'
-export function useAufgabenFolge(o: { start?: StandDaten; anzahl: number; versuche: (nr: number) => number; hinweise: (nr: number) => string[]; fertig: (alleRichtig: boolean, hinweise: number) => void; naechste?: () => void }) {
+export function useAufgabenFolge(o: { start?: StandDaten; anzahl: number; versuche: (nr: number) => number; hinweise: (nr: number) => string[]; fertig: (alleRichtig: boolean, hinweise: number) => void; naechste?: () => void; /** Wartezeit in ms nach «richtig» und nach der gezeigten Lösung, wenn das Bild Zeit für seine Bewegung braucht */ pausen?: [number, number] }) {
   const z = <T,>(n: string, v: T) => standLesen(o.start, n, v)
   const rede = ref(z('rede', 1))
   const nr = ref(z('nr', 0))
@@ -27,14 +27,14 @@ export function useAufgabenFolge(o: { start?: StandDaten; anzahl: number; versuc
     if (alleFertig.value) melden()
     else o.naechste?.()
   }
-  function richtig() { if (!offen.value) return; tipp.value = ''; ausgang.value[nr.value] = 'richtig'; spaeter(weiter, 500) }
+  function richtig() { if (!offen.value) return; tipp.value = ''; ausgang.value[nr.value] = 'richtig'; spaeter(weiter, o.pausen?.[0] ?? 500) }
   /** Ein Fehler: Tipp zeigen, nach dem letzten Versuch «loesung» aufrufen */
   function falsch(text: string, loesung: () => void) {
     if (!offen.value) return
     versuch.value += 1; hinweisNr.value = 0
     wackeln.value = false
     void nextTick(() => { wackeln.value = true; spaeter(() => { wackeln.value = false }, 500) })
-    if (versuch.value >= o.versuche(nr.value)) { fehlerJe.value = true; tipp.value = ''; ausgang.value[nr.value] = 'loesung'; loesung(); spaeter(weiter, 1600) } else tipp.value = text
+    if (versuch.value >= o.versuche(nr.value)) { fehlerJe.value = true; tipp.value = ''; ausgang.value[nr.value] = 'loesung'; loesung(); spaeter(weiter, o.pausen?.[1] ?? 1600) } else tipp.value = text
   }
   function hinweis() { if (hinweisNr.value < o.hinweise(nr.value).length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' } }
   const hinweisText = computed(() => o.hinweise(nr.value).slice(0, hinweisNr.value).join(' '))

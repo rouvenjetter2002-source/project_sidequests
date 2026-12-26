@@ -1249,13 +1249,15 @@ export interface AufgabeFreieZahl {
 /** Aufgabe mit mehreren Teilen (Lektionen): Die Teile kommen nacheinander, jeder hat zwei Versuche. */
 export interface AufgabeTeil {
   frage: string
-  art: 'zahl' | 'term' | 'rechnung' | 'wahl' | 'luecke' | 'regler' | 'antippen' | 'karten'
-  /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0); «luecke»: «a|b»; «regler»: Figurnummer; «antippen»: «1,3»; «karten»: Nummer der Karte pro Lücke («2,0») */
+  art: 'zahl' | 'term' | 'rechnung' | 'wahl' | 'luecke' | 'regler' | 'antippen' | 'karten' | 'wort' | 'worte'
+  /** Zahl oder Term als Text; «wort»: ein Wort oder ein Teilsatz (gross und klein egal); «worte»: Nummern der angetippten Wörter («1,6»); bei «wahl» die Nummer der richtigen Antwort (ab 0); «luecke»: «a|b»; «regler»: Figurnummer; «antippen»: «1,3»; «karten»: Nummer der Karte pro Lücke («2,0») */
   richtig: string
   auch?: string[]
   /** Bei mehreren Lösungswegen darf dieser frühere Teil nicht wiederholt werden. */
   andersAls?: number
   antworten?: string[]
+  /** Bei «worte»: der Satz, Wort für Wort */
+  worte?: string[]
   /** Bei «term»: Das Ergebnis muss zusammengefasst sein, ohne Klammer («3n+6», nicht «n+2n+6») */
   kurz?: boolean
   /** Bei «term»: gleich viel wie dieser Term, aber anders geschrieben */
