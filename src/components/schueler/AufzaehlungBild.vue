@@ -68,6 +68,9 @@ const liste = computed<Stueck[]>(() => {
 .ab__name--oben { top: auto; bottom: calc(100% + 1px); }
 /* Das Komma liegt über der Lücke: Es braucht keinen Platz, darum verrät nichts, wo es fehlt */
 .ab__komma { position: absolute; right: -3px; bottom: 0.32em; z-index: 1; color: var(--aufg-gold-1); font-size: 1.7em; line-height: 0.5; transition: transform 0.6s ease, opacity 0.3s ease; }
+/* Neben einem goldenen Wort rücken Komma und Punkt hinaus, sonst sieht man sie nicht */
+.ab__wort--binde .ab__komma { right: -9px; }
+.ab__wort.ab__wort--binde .ab__ende { transform: none; }
 .ab__komma--fehlt { opacity: 0; transform: translateY(-1.4em); }
 .ab-move { transition: transform 0.8s ease-in-out; }
 .ab-enter-active { transition: opacity 0.6s ease 0.3s; }
