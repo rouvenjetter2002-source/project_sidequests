@@ -179,7 +179,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="s.art === 'sStriche'" class="sp-reihe">
-      <p v-if="!gesperrt" class="sp-klein">{{ s.komma ? 'Tippe zwischen zwei Wörter. So setzt du ein Komma oder nimmst es wieder weg.' : 'Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.' }}</p>
+      <p v-if="!gesperrt" class="sp-klein">{{ s.komma?.vorgabe ? 'Tippe ein Komma an. So nimmst du es weg oder setzt es wieder.' : s.komma ? 'Tippe zwischen zwei Wörter. So setzt du ein Komma oder nimmst es wieder weg.' : 'Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.' }}</p>
       <p v-for="(z, k) in strichZeilen" :key="k" class="sp-striche"><span v-for="{ w, i } in z" :key="i" class="sp-strichwort">{{ w }}<button v-if="i < s.woerter.length - 1 && !s.neu?.includes(i + 1)" type="button" class="sp-strich" :class="[{ 'sp-strich--an': ein[i], 'sp-strich--komma': s.komma }, marke(i)]" :aria-pressed="!!ein[i]" :aria-label="`${s.komma ? 'Komma' : 'Strich'} nach «${w}»`" :disabled="gesperrt" @click="setze(i, ein[i] ? '' : '1')" /></span></p>
     </div>
 
@@ -254,7 +254,8 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <label v-for="(u, i) in umstellungen(s)" :key="i" class="sp-reihe sp-umstellen">
         <b v-if="u.vorn">{{ u.vorn }} …</b>
         <textarea class="sp-feld" :class="marke(i)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="u.ganz ? 'Der neue Satz' : u.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
-        <b v-if="u.hinten">…, {{ u.hinten }}{{ u.weiter ? ',' : '.' }}</b>
+        <b v-if="u.hinten && u.aufzaehlung">… {{ u.hinten }}.</b>
+        <b v-else-if="u.hinten">…, {{ u.hinten }}{{ u.weiter ? ',' : '.' }}</b>
       </label>
     </div>
 
