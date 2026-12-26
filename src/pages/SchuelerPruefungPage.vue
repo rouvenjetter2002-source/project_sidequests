@@ -198,7 +198,8 @@ onBeforeUnmount(() => {
   void sichern()
   liveStand.value = null
 })
-const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
+/* Die Probe führt dorthin zurück, wo die Lehrperson sie geöffnet hat (zum Beispiel «Lernen») */
+const verlassen = () => (probe && window.history.state?.back ? router.back() : router.push(probe ? '/lehrperson/testen' : '/schueler'))
 </script>
 
 <template>

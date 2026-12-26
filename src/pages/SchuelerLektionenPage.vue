@@ -2,7 +2,7 @@
 /* Modus «Lernen»: die Lektionen eines Themas, gruppiert nach Klasse (1., 2. und 3. Sek). Keine Level. Wenig Text, grosse Kacheln. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGesehen, NIVEAUS, type LernMaterial, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
+import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGesehen, NIVEAUS, PRUEFUNG_BEI_LERNEN, type LernMaterial, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { anzahlSchritte } from '../api/lektionen'
 import { kachelDauerText, lektionDauerText } from '../api/lernDauer'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
@@ -66,6 +66,10 @@ const starte = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
   offen.value = null
   router.push(`/schueler/lektion/${l.id}/${n}`)
 }
+/* ---------- Abschlussprüfung: nur in der Ansicht der Lehrperson, Kinder sehen sie erst, wenn sie im Hub gestartet wird ---------- */
+const pruefungVon = (klasse: string) => (lehrpersonModus.value ? PRUEFUNG_BEI_LERNEN.find((p) => p.themaId === themaId.value && p.klasse === klasse) : undefined)
+const pruefung = ref<{ vorlageId: string; anker: HTMLElement } | null>(null)
+const pruefungAnsehen = (niveau: string) => router.push({ path: '/schueler/pruefung/probe', query: { vorlage: pruefung.value?.vorlageId, niveau } })
 const gruppen = computed(() => (lektionen.value.length ? KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })) : []))
 
 /* ---------- Material der Lehrperson: nach den Lektionen, vor den Klassen ohne Lektionen ---------- */
@@ -106,6 +110,10 @@ function angesehen(m: LernMaterial) {
             <span v-if="weitester(l) > 0 && weitester(l) < 100" class="lekt__balken" aria-hidden="true"><span :style="{ width: `${weitester(l)}%` }" /></span>
           </span>
         </button>
+        <button v-if="pruefungVon(g.klasse)" type="button" class="stein lekt__kachel lekt__kachel--ruhig" :style="{ '--i': g.lektionen.length }" @click="pruefung = { vorlageId: pruefungVon(g.klasse)!.vorlageId, anker: $event.currentTarget as HTMLElement }">
+          <span class="stein__feld"><span class="stein__oben">10 Aufgaben</span><span class="stein__name">Abschluss&shy;prüfung</span></span>
+          <span class="stein__fuss">Siehst nur du</span>
+        </button>
       </div>
     </section>
     <section v-for="g in materialGruppen" :key="g.titel" class="lekt__gruppe" :aria-label="g.titel || 'Material'">
@@ -134,6 +142,14 @@ function angesehen(m: LernMaterial) {
         <svg v-if="prozent(offen.lektion, n.id) >= 100" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         <template v-else-if="prozent(offen.lektion, n.id) > 0">Angefangen</template>
       </span>
+    </button>
+  </AuswahlPopup>
+  <AuswahlPopup v-if="fach && pruefung" :anker="pruefung.anker" titel="Prüfung ansehen" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="pruefung = null">
+    <button v-for="(n, i) in NIVEAUS" :key="n.id" type="button" class="ap-zeile" @click="pruefungAnsehen(n.id)">
+      <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
+        <span v-for="b in 3" :key="b" :class="{ an: b <= i + 1 }" :style="{ height: `${6 + b * 5}px` }" />
+      </span>
+      <span class="ap-text"><b>{{ n.name }}</b></span>
     </button>
   </AuswahlPopup>
   <div v-if="geladen && !kopf" class="lekt">

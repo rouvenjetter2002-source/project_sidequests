@@ -28,6 +28,9 @@ export type PruefungLoesung = Omit<AufgabeTeil, 'art'> & { art: PruefungArt; rec
 /** Antworten, Punkte und Kommentare stehen unter der Nummer der Aufgabe (ab 0). Bei «wahl» ist die Antwort die Nummer der Auswahl, bei «mehrfach» alle Nummern mit Komma («0,2»). */
 export type ProFrage<T> = Record<string, T>
 
+/** Zu welchem Thema und welcher Klasse es bei «Lernen» eine Prüfung gibt (ohne Aufgaben, die liegen nur in «pruefungFragen.ts») */
+export const PRUEFUNG_BEI_LERNEN: { vorlageId: string; themaId: string; klasse: string }[] = [{ vorlageId: 'm6-1', themaId: 'm6', klasse: '1. Sek' }]
+
 /** neu = noch nicht begonnen, offen = am Schreiben, abgegeben = wartet auf die Rückgabe, zurueck = korrigiert */
 export type PruefungStand = 'neu' | 'offen' | 'abgegeben' | 'zurueck'
 export interface MeinePruefung { id: string; titel: string; stand: PruefungStand }
