@@ -43,6 +43,9 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'gZahl': return `${k}${a.frage}|${s.rechnung ?? ''}`
     case 'gLegen': case 'gSchieben': return `${k}${a.frage}`
     case 'dZahl': return `${k}${a.frage}|${JSON.stringify(s.schoko ?? s.skala ?? '')}`
+    case 'pQuadrat': return `${k}${s.seite}|${s.plaettchen ?? ''}`
+    case 'pPaare': case 'pOrdnen': return `${k}${zahlen(s.karten.map((x) => x.text))}`
+    case 'pZahl': return `${k}${a.frage}`
     case 'dLegen': return `${k}${s.wert}`
     case 'dSchieben': case 'dVerteilen': return `${k}${a.frage}`
     case 'tTippen': return `${k}${s.teiler}|${zahlen(s.zahlen)}`
@@ -104,6 +107,7 @@ export const wirktGleich = gemerkt(grobSpeicher, (a) => {
   if (s?.art === 'wTippen') return `${a.vorlage}|${a.frage}`
   /* Gleiche Figur oder gleiche Zahlen: für ein Kind dieselbe Aufgabe */
   if (s?.art === 'dZahl' && s.skala) return `${a.vorlage}|${s.skala.art}|${s.wert}`
+  if (s && /^p[A-Z]/.test(s.art)) return genauGleich(a)
   if (s && /^g[A-Z]/.test(s.art)) return genauGleich(a)
   if (s && /^d[A-Z]/.test(s.art)) return genauGleich(a)
   if (s?.art === 'fZahl') return `${a.vorlage}|${a.frage}|${s.wert}`

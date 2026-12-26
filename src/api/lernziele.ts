@@ -155,6 +155,12 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz7-begruenden', stufe: 7, name: 'Behauptungen über negative Zahlen prüfen und begründen', vorlagen: ['negativ7-immer', 'negativ7-krimi'] },
 ]
 
+/* Thema «Potenzen und Wurzeln» (Mathe, docs/STUFENPLAN-WURZELN.md). Die weiteren Level kommen einzeln dazu */
+export const LERNZIELE_WURZELN: Lernziel[] = [
+  { id: 'pw1-quadratzahlen', stufe: 1, name: 'Quadratzahlen verstehen und kennen', vorlagen: ['wurzel1-legen', 'wurzel1-karten'] },
+  { id: 'pw1-muster', stufe: 1, name: 'Muster bei Quadratzahlen nutzen', vorlagen: ['wurzel1-winkel', 'wurzel1-umlegen'] },
+]
+
 /* Thema «Gleichungen» (Mathe, docs/STUFENPLAN-GLEICHUNGEN.md). Die weiteren Level kommen einzeln dazu */
 export const LERNZIELE_GLEICHUNG: Lernziel[] = [
   { id: 'gl1-zeichen', stufe: 1, name: 'Verstehen, was das Gleichheitszeichen bedeutet', vorlagen: ['gleichung1-waage', 'gleichung1-gleich'] },
@@ -354,7 +360,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_DEZIMAL.map((z) => ({ ...z, themaId: 'm3' })), ...LERNZIELE_GLEICHUNG.map((z) => ({ ...z, themaId: 'm12' })), ...LERNZIELE_TEILER.map((z) => ({ ...z, themaId: 'm14' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_WORTSCHATZ.map((z) => ({ ...z, themaId: 'd10' })), ...LERNZIELE_SATZGLIEDER.map((z) => ({ ...z, themaId: 'd4' })), ...LERNZIELE_NEBENSATZ.map((z) => ({ ...z, themaId: 'd11' })), ...LERNZIELE_KOMMA.map((z) => ({ ...z, themaId: 'd7' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_WURZELN.map((z) => ({ ...z, themaId: 'm15' })), ...LERNZIELE_DEZIMAL.map((z) => ({ ...z, themaId: 'm3' })), ...LERNZIELE_GLEICHUNG.map((z) => ({ ...z, themaId: 'm12' })), ...LERNZIELE_TEILER.map((z) => ({ ...z, themaId: 'm14' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_WORTSCHATZ.map((z) => ({ ...z, themaId: 'd10' })), ...LERNZIELE_SATZGLIEDER.map((z) => ({ ...z, themaId: 'd4' })), ...LERNZIELE_NEBENSATZ.map((z) => ({ ...z, themaId: 'd11' })), ...LERNZIELE_KOMMA.map((z) => ({ ...z, themaId: 'd7' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
 
 /** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
