@@ -14,7 +14,7 @@ const KAPITEL: { name: string; art?: 'jetzt' | 'tief' | 'tief-jetzt' }[] = [{ na
         <ul><li v-for="k in KAPITEL" :key="k.name" :class="k.art">{{ k.name }}</li></ul>
       </div>
       <div class="word__flaeche">
-        <article class="seite">
+        <article class="papierseite">
           <h2>Arbeitsjournal</h2>
           <div class="datum"><div><strong>Donnerstag, 21. Januar 2027</strong><span>Werkraum, 13.30 bis 16.00 Uhr (2.5 Stunden)</span></div><b class="nr">1</b></div>
           <div class="abschnitt">
@@ -54,10 +54,10 @@ const KAPITEL: { name: string; art?: 'jetzt' | 'tief' | 'tief-jetzt' }[] = [{ na
 .word__leiste .tief, .word__leiste .tief-jetzt { padding-left: 22px; }
 .word__leiste .tief-jetzt { font-weight: 700; }
 .word__flaeche { flex: 1; min-width: 0; padding: 22px; }
-.seite { box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; padding: 34px 44px 22px; background: var(--pu-papier); box-shadow: var(--pu-word-schatten); }
-.seite h2 { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--pu-word-blau); }
-.seite h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 19px; line-height: 1.3; font-weight: 600; color: var(--pu-word-blau); }
-.seite p { font-size: 17px; line-height: 1.5; }
+.papierseite { box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; padding: 34px 44px 22px; background: var(--pu-papier); box-shadow: var(--pu-word-schatten); }
+.papierseite h2 { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--pu-word-blau); }
+.papierseite h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 19px; line-height: 1.3; font-weight: 600; color: var(--pu-word-blau); }
+.papierseite p { font-size: 17px; line-height: 1.5; }
 .datum { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--pu-word-hell); }
 .datum div { display: flex; flex-direction: column; gap: 2px; }
 .datum strong { font-size: 20px; line-height: 1.25; }
@@ -81,7 +81,7 @@ const KAPITEL: { name: string; art?: 'jetzt' | 'tief' | 'tief-jetzt' }[] = [{ na
   .journal { grid-template-columns: minmax(0, 1fr); }
   .word__leiste { display: none; }
   .word__flaeche { padding: 10px; }
-  .seite { padding: 20px 16px; }
+  .papierseite { padding: 20px 16px; }
   .bilder { grid-template-columns: minmax(0, 1fr); }
   .kriterien { position: static; }
 }
