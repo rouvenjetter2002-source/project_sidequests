@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import type { GBand } from '../../api/gleichungSpiel'
 
-const props = defineProps<{ zeilen: GBand[]; zusammen?: number; ohne?: boolean; teilen?: boolean; wert?: number; los?: boolean }>()
+const props = defineProps<{ zeilen: GBand[]; zusammen?: number; ohne?: boolean; teilen?: boolean; wert?: number; zahlen?: boolean; los?: boolean }>()
 const links = computed(() => (props.zeilen.some((z) => z.name) ? 72 : 0))
 const bild = computed(() => {
   const lang = Math.max(...props.zeilen.map((z) => z.stuecke.reduce((a, t) => a + t.w, 0))), f = (476 - links.value) / lang
@@ -12,14 +12,14 @@ const bild = computed(() => {
   return props.zeilen.map((z, r) => {
     let x = links.value + 2
     return { name: z.name, y: 18 + r * 64, stuecke: z.stuecke.map((t, i) => {
-      const s = { x, b: t.w * f, gleich: !!t.x, nr: t.x ? ++nr : 0, weg: !!props.ohne && !t.x && z.stuecke.length > 1 && i === z.stuecke.length - 1, text: t.x ? (props.wert === undefined ? '?' : `${props.wert} cm`) : t.offen && !props.los ? '?' : `${t.w} cm`, w: t.w }
+      const s = { x, b: t.w * f, gleich: !!t.x, nr: t.x ? ++nr : 0, weg: !!props.ohne && !t.x && z.stuecke.length > 1 && i === z.stuecke.length - 1, text: props.zahlen ? (t.x ? 'x' : String(t.w)) : t.x ? (props.wert === undefined ? '?' : `${props.wert} cm`) : t.offen && !props.los ? '?' : `${t.w} cm`, w: t.w }
       x += s.b
       return s
     }) }
   })
 })
 const rest = computed(() => (props.zusammen === undefined ? 0 : props.zusammen - (props.los ? bild.value.flatMap((z) => z.stuecke).filter((t) => t.weg).reduce((a, t) => a + t.w, 0) : 0)))
-const ansage = computed(() => props.zeilen.map((z) => `${z.name ? `${z.name}: ` : ''}${z.stuecke.map((t) => (t.x ? 'gesuchtes Stück' : t.offen && !props.los ? 'Stück' : `${t.w} cm`)).join(', ')}`).join('. '))
+const ansage = computed(() => props.zeilen.map((z) => `${z.name ? `${z.name}: ` : ''}${z.stuecke.map((t) => (t.x ? 'gesuchtes Stück' : props.zahlen ? String(t.w) : t.offen && !props.los ? 'Stück' : `${t.w} cm`)).join(', ')}`).join('. '))
 </script>
 
 <template>

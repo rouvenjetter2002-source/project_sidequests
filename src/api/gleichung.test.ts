@@ -16,7 +16,7 @@ const L1 = GLEICHUNG_VORLAGEN.filter((v) => v.startsWith('gleichung1-'))
 describe('Gleichungen', () => {
   it('hat genug verschiedene Aufgaben', () => {
     for (const v of GLEICHUNG_VORLAGEN) for (const s of [1, 2, 3]) expect(new Set(von(v, s).map((a) => a.frage + JSON.stringify(a.spiel ?? a.antworten))).size, `${v} ${s}`).toBeGreaterThanOrEqual(30)
-    for (const n of [1, 2]) expect(alle.filter((a) => a.stufe === n).length).toBeGreaterThanOrEqual(400)
+    for (const n of [1, 2, 3]) expect(alle.filter((a) => a.stufe === n).length).toBeGreaterThanOrEqual(400)
   })
   it('Waage: Lösungen aus dem Fragetext nachgerechnet', () => {
     for (const a of von('gleichung1-waage', 1)) { const [l1, l2, r] = zahlen(a.frage); expect(r + wert(a)).toBe(l1 + l2) }
@@ -85,7 +85,7 @@ describe('Gleichungen', () => {
 })
 
 /** Unabhängig vom Programm gerechnet: x einsetzen, Klammer zuerst, dann «rechne» */
-const mit = (term: string, x: number) => rechne(term.replace(/\u00a0/g, ' ').replace(/x\(x ([+−]) (\d+)\)/, (_, z, k) => `${x} ⋅ ${z === '+' ? x + Number(k) : x - Number(k)}`).replace(/(\d)x/g, `$1 ⋅ ${x}`).replace(/x/g, String(x)))
+const mit = (term: string, x: number) => rechne(term.replace(/\u00a0/g, ' ').replace(/(\d)\(x ([+−]) (\d+)\)/, (_, a, z, k) => `${a} ⋅ ${z === '+' ? x + Number(k) : x - Number(k)}`).replace(/x\(x ([+−]) (\d+)\)/, (_, z, k) => `${x} ⋅ ${z === '+' ? x + Number(k) : x - Number(k)}`).replace(/(\d)x/g, `$1 ⋅ ${x}`).replace(/x/g, String(x)))
 const loest = (g: string, x: number) => { const [l, r] = g.split(/\s=\s/); return mit(l, x) === mit(r, x) }
 
 describe('Gleichungen, Level 2', () => {
@@ -133,9 +133,64 @@ describe('Gleichungen, Level 2', () => {
     }
   })
   it('die Erklärungen setzen nie die gesuchte Zahl ein', () => {
-    for (const a of [...von('gleichung2-schloss'), ...von('gleichung2-probe'), ...von('gleichung2-treffen')]) {
+    for (const a of [...von('gleichung2-schloss'), ...von('gleichung2-probe'), ...von('gleichung2-treffen'), ...von('gleichung3-taste')]) {
       const w = (a.spiel as { wert: number }).wert
       for (const k of gleichungWeg(a).slice(0, -1)) { const g = k.bild?.art === 'gleichung' ? k.bild.g : null; if (g?.art === 'einsetzen') expect(g.x, a.id).not.toBe(w); if (g?.art === 'strahl') expect([g.x, g.x2]).not.toContain(w); if (g?.art === 'tabelle') expect(g.zeilen).not.toContain(w) }
     }
+  })
+})
+
+/** Alle Lösungen zwischen 1 und 400 */
+const loesungen = (g: string) => Array.from({ length: 400 }, (_, i) => i + 1).filter((n) => loest(g.replace(/\u00a0/g, ' '), n))
+/** Die Gleichung mit x aus dem Fragetext */
+const gleichungIn = (a: Aufgabe) => /((?:\d+ [−÷] x|\d*x|\d+\(x)[^.?]*? = \d+)/.exec(a.frage.replace(/\u00a0/g, ' '))![1]
+const GEGEN: Record<string, string> = { '+': '−', '−': '+', '⋅': '÷', '÷': '⋅' }
+
+describe('Gleichungen, Level 3', () => {
+  it('jede Gleichung aus dem Fragetext hat genau eine Lösung, und die Rechnung im Rückweg stimmt', () => {
+    for (const a of [...von('gleichung3-taste'), ...von('gleichung3-kette'), ...von('gleichung3-socken')]) {
+      expect(loesungen(gleichungIn(a)), a.frage).toEqual([(a.spiel as { wert: number }).wert])
+      for (const r of a.erklaerung!.schritte[0].text.replace(/\u00a0/g, ' ').matchAll(/([\d.]+ [+−⋅÷] [\d.]+) = ([\d.]+)/g)) if (!/÷ \d+ [+−]/.test(r[0])) expect(rechne(r[1]), `${a.id}: ${r[0]}`).toBeCloseTo(Number(r[2]))
+    }
+  })
+  it('Schritte: Die Karten passen zur Gleichung und führen zurück zu x', () => {
+    for (const a of alle.filter((x) => x.spiel?.art === 'gWeg')) {
+      const s = a.spiel!
+      if (s.art !== 'gWeg') continue
+      const rechneMit = (start: number, l: string[]) => l.reduce((n, op) => rechne(`${n} ${op}`), start), ziel = Number(s.gleichung.split(' = ')[1])
+      expect(rechneMit(s.wert, s.hin), a.id).toBe(ziel)
+      expect(new Set(s.karten).size).toBe(s.karten.length)
+      for (const p of s.plaetze) expect(s.karten).toContain(p)
+      if (s.zeig === 'hin') expect(s.plaetze).toEqual(s.hin)
+      else if (s.zeig === 'schuhe') expect(s.plaetze).toEqual([s.hin[1]])
+      else { expect(s.plaetze).toEqual([...s.hin].reverse().map((op) => GEGEN[op[0]] + op.slice(1))); expect(rechneMit(ziel, s.plaetze)).toBe(s.wert) }
+      // Jede falsche Karte hat einen Tipp, auch bei der richtigen Zahl
+      s.plaetze.forEach((_, i) => s.karten.filter((k) => !s.plaetze.slice(0, i + 1).includes(k)).forEach((k) => {
+        const p = pruefeSpielG(s, [...s.plaetze.map((x, j) => (j === i ? k : x)), String(s.wert)])
+        expect(p.richtig).toBe(false); expect(p.rueck, `${a.id} ${i}|${k}`).not.toBe('')
+      }))
+    }
+  })
+  it('Domino: Zu jeder Gleichung passt genau ein Stein', () => {
+    for (const a of von('gleichung3-domino', 1)) {
+      const w = loesungen(gleichungIn(a))[0]
+      expect(a.antworten.map((x) => rechne(x.text.split(' = ')[1]) === w), a.frage).toEqual([true, false, false, false])
+    }
+    for (const a of von('gleichung3-domino', 2)) { const s = a.spiel!; if (s.art !== 'gDomino') throw new Error(a.id); expect(s.gleichungen.map((g) => s.steine.filter((n) => loest(g, n))), a.id).toEqual(s.werte.map((w) => [w])) }
+    for (const a of von('gleichung3-domino', 3)) {
+      const s = a.spiel!
+      if (s.art !== 'gZahlen') throw new Error(a.id)
+      expect(a.frage.replace(/\u00a0/g, ' ')).toBe(`Löse beide Gleichungen: ${s.gleichungen.join(' und ')}`)
+      s.gleichungen.forEach((g, i) => { const [l, r] = g.split(' = '); expect(mit(l, s.werte[i]), g).toBeCloseTo(Number(r)) })
+      expect(pruefeSpielG(s, s.werte.map((w) => String(w).replace('.', ','))).richtig).toBe(true)
+      const falsch = pruefeSpielG(s, ['1', '1'])
+      expect(falsch.marken).toEqual(['fast', 'fast']); expect(falsch.rueck).toContain('Setze ein')
+    }
+  })
+  it('Tipps zu anderen Zahlen setzen die Zahl ein', () => {
+    const s = { art: 'gZahl' as const, name: 'x', wert: 42, einheit: '', tipp: '', gleichung: 'x ÷ 6 = 7', fehler: [] }
+    expect(pruefeSpielG(s, ['36']).rueck).toBe('Setze ein: 36 ÷ 6 = 6, nicht\u00a07.')
+    expect(pruefeSpielG({ ...s, gleichung: '4(x + 3) − 2 = 34', wert: 6 }, ['5']).rueck).toBe('Setze ein: 4 ⋅ (5 + 3) − 2 = 30, nicht\u00a034.')
+    expect(pruefeSpielG({ ...s, gleichung: '50 − x = 18', wert: 32 }, ['60']).rueck).toContain('kleiner als null')
   })
 })

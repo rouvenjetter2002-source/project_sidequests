@@ -1,19 +1,21 @@
 /*
   Thema «Gleichungen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in gleichungStufe1.ts und gleichungStufe2.ts, die Regeln in gleichungSpiel.ts.
+  Die Aufgaben stehen in gleichungStufe1.ts bis gleichungStufe3.ts, die Regeln in gleichungSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import { zusammen, type GErzeuger, type GRoh } from './gleichungBau'
 import { pruefeSpielG, spielLoesungG, spielTextG } from './gleichungSpiel'
 import { GLEICHUNG1 } from './gleichungStufe1'
 import { GLEICHUNG2 } from './gleichungStufe2'
+import { GLEICHUNG3 } from './gleichungStufe3'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, GErzeuger> = { ...GLEICHUNG1, ...GLEICHUNG2 }
+const ERZEUGER: Record<string, GErzeuger> = { ...GLEICHUNG1, ...GLEICHUNG2, ...GLEICHUNG3 }
 export const GLEICHUNG_VORLAGEN = Object.keys(ERZEUGER)
 export const GLEICHUNG_NAMEN: Record<string, string> = {
   'gleichung1-waage': 'Waage ausgleichen', 'gleichung1-gleich': 'Links wie rechts', 'gleichung1-murmeln': 'Murmelschachteln', 'gleichung1-streifen': 'Gleich lange Streifen',
   'gleichung2-schloss': 'Schlüssel und Schloss', 'gleichung2-gesucht': 'Gleichung gesucht', 'gleichung2-probe': 'Zu hoch, zu tief', 'gleichung2-treffen': 'Wo treffen sie sich?',
+  'gleichung3-taste': 'Rückwärtstaste', 'gleichung3-domino': 'Gleichungs-Domino', 'gleichung3-kette': 'Pfeilkette', 'gleichung3-socken': 'Socken und Schuhe',
 }
 const rohe = new Map<string, GRoh>()
 /** Alle Aufgaben einer Vorlage */

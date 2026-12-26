@@ -1,7 +1,7 @@
 /*
   Spielregeln zu «Gleichungen»: Start, Lösung, Text und Prüfung der Handlungen
-  (Zahl eintippen, zwei Gewichte auf die Waage legen, ein Gewicht verschieben, Schlüssel wählen, Gleichungen ankreuzen, Zahlen ausprobieren).
-  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in GleichungSpiel.vue, die Aufgaben stehen in gleichungStufe1.ts und gleichungStufe2.ts.
+  (Zahl eintippen, zwei Gewichte auf die Waage legen, ein Gewicht verschieben, Schlüssel wählen, Gleichungen ankreuzen, Zahlen ausprobieren, Schritte legen, Dominosteine anlegen).
+  Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in GleichungSpiel.vue, die Aufgaben stehen in gleichungStufe1.ts bis gleichungStufe3.ts.
 */
 import type { SpielPruefung } from './grundStufe1'
 import { tausender } from './zahlAnzeige'
@@ -11,8 +11,8 @@ export interface GFehler { wert: number; text: string }
 export interface GStueck { w: number; x?: boolean; offen?: boolean }
 export interface GBand { name?: string; stuecke: GStueck[] }
 export type GleichungSpiel =
-  /** Eine Zahl eintippen. «waage»: Rechts fehlt das gesuchte Gewicht. «rechnung»: Gleichung mit □, das Feld steht in der Lücke. «murmeln»: k Schachteln, zusammen so viele Murmeln. «band»: Streifen. «tabelle»: zwei Terme mit x, die ersten Zeilen sind ausgefüllt */
-  | { art: 'gZahl'; name: string; wert: number; einheit: string; fehler: GFehler[]; tipp: string; waage?: { links: number[]; rechts: number[] }; rechnung?: string; murmeln?: { k: number; ganz: number }; band?: { zeilen: GBand[]; zusammen?: number }; tabelle?: { terme: [string, string]; zeilen: number[] } }
+  /** Eine Zahl eintippen. «waage»: Rechts fehlt das gesuchte Gewicht. «rechnung»: Gleichung mit □, das Feld steht in der Lücke. «murmeln»: k Schachteln, zusammen so viele Murmeln. «band»: Streifen. «tabelle»: zwei Terme mit x, die ersten Zeilen sind ausgefüllt. «gleichung»: Bei einem anderen Fehler wird die Zahl hier eingesetzt */
+  | { art: 'gZahl'; name: string; wert: number; einheit: string; fehler: GFehler[]; tipp: string; waage?: { links: number[]; rechts: number[] }; rechnung?: string; murmeln?: { k: number; ganz: number }; band?: { zeilen: GBand[]; zusammen?: number }; tabelle?: { terme: [string, string]; zeilen: number[] }; gleichung?: string }
   /** Zwei Gewichte aus der Auswahl rechts dazulegen. Eingaben: pro Gewicht «x» oder nichts */
   | { art: 'gLegen'; links: number[]; rechts: number[]; auswahl: number[] }
   /** Ein Gewicht von links nach rechts verschieben. Eingaben: pro Gewicht links «x» oder nichts */
@@ -23,6 +23,13 @@ export type GleichungSpiel =
   | { art: 'gKreuz'; gleichungen: string[]; wert: number }
   /** x durch Ausprobieren finden. Eingaben: zuerst die Antwort, dann die Probeversuche. «start»: Dieser Versuch steht schon da */
   | { art: 'gProbe'; term: string; ziel: number; wert: number; start?: number; fehler: GFehler[] }
+  /** Schritte legen («plaetze» in der richtigen Reihenfolge) und x eintippen. Eingaben: pro Platz die Karte, dann die Zahl. «hin»: die Schritte der Gleichung. «falsch»: Tipp zu «Platz|Karte».
+      «zeig»: Taschenrechner, Pfeilkette (Rückweg oder Hinweg legen), Bild mit Socken und Schuhen, Liste ohne Bild */
+  | { art: 'gWeg'; zeig: 'taste' | 'zurueck' | 'hin' | 'schuhe' | 'liste'; gleichung: string; hin: string[]; karten: string[]; plaetze: string[]; wert: number; fehler: GFehler[]; falsch: Record<string, string> }
+  /** Domino: zu jeder Gleichung den Stein mit der Lösung legen, ein Stein bleibt übrig. Eingaben: pro Gleichung die Zahl auf dem Stein */
+  | { art: 'gDomino'; gleichungen: string[]; werte: number[]; steine: number[] }
+  /** Mehrere Gleichungen lösen, auch mit Dezimalzahlen (Punkt oder Komma). «fehler» gehört zur ersten Gleichung */
+  | { art: 'gZahlen'; gleichungen: string[]; werte: number[]; fehler: GFehler[] }
 /** Aufgaben mit einer Waage zum Antippen */
 export type GWaageSpiel = Extract<GleichungSpiel, { art: 'gLegen' | 'gSchieben' }>
 /** So viele Probeversuche hat das Kind */
@@ -30,7 +37,7 @@ export const VERSUCHE_G = 4
 
 /* ---------- Terme mit x ---------- */
 /** «4x − 3» mit 9 wird «4 ⋅ 9 − 3» */
-export const mitZahl = (term: string, x: number): string => term.replace(/(\d)x/g, `$1 ⋅ ${x}`).replace(/x\(/g, `${x} ⋅ (`).replace(/x/g, String(x))
+export const mitZahl = (term: string, x: number): string => term.replace(/(\d)x/g, `$1 ⋅ ${x}`).replace(/(\d)\(/g, '$1 ⋅ (').replace(/x\(/g, `${x} ⋅ (`).replace(/x/g, String(x))
 function rechne(t: string): number {
   const innen = /\(([^()]+)\)/.exec(t)
   if (innen) return rechne(t.replace(innen[0], String(rechne(innen[1]))))
@@ -45,12 +52,28 @@ function rechne(t: string): number {
   return ganz + vor * stueck
 }
 /** Wert eines Terms, wenn man x einsetzt */
-export const einsetzen = (term: string, x: number): number => rechne(mitZahl(term, x))
+export const einsetzen = (term: string, x: number): number => rund(rechne(mitZahl(term, x)))
+/** Ohne Rundungsfehler des Computers (0.1 + 0.2) */
+const rund = (n: number) => Math.round(n * 1e6) / 1e6
+/** Ein Rechenschritt wie «+ 8» oder «÷ 3» */
+export function schritt(n: number, op: string): number {
+  const z = Number(op.slice(2))
+  return rund(op[0] === '+' ? n + z : op[0] === '−' ? n - z : op[0] === '⋅' ? n * z : n / z)
+}
+/** Die Umkehrung: aus «+ 8» wird «− 8» */
+export const gegen = (op: string): string => ({ '+': '−', '−': '+', '⋅': '÷', '÷': '⋅' })[op[0]] + op.slice(1)
+/** Tipp zu einer falschen Zahl: Das kommt heraus, wenn man sie einsetzt */
+export function einsetzText(gleichung: string, x: number): string {
+  const [l, r] = gleichung.split(' = '), w = einsetzen(l, x), t = mitZahl(l, x)
+  if (!Number.isFinite(w)) return 'Durch 0 kann man nicht teilen.'
+  if (w < 0) return `Setze ein: ${t} ist kleiner als null. Es sollen aber ${r} sein.`
+  return rund(w * 100) % 1 ? `Setze ein: ${t} gibt nicht\u00a0${r}.` : `Setze ein: ${t} = ${zeigZahl(w)}, nicht\u00a0${r}.`
+}
 /** Stimmt die Gleichung mit dieser Zahl? */
 export const stimmt = (gleichung: string, x: number): boolean => { const [l, r] = gleichung.split(' = '); return einsetzen(l, x) === einsetzen(r, x) }
 /** «a, b und c» */
 export const und = (l: string[]): string => (l.length < 2 ? l.join() : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`)
-export const zeigZahl = (n: number): string => `${n < 0 ? '−' : ''}${tausender(Math.abs(n))}`
+export const zeigZahl = (n: number): string => `${n < 0 ? '−' : ''}${Number.isInteger(n) ? tausender(Math.abs(n)) : Math.abs(n)}`
 /** Rückmeldung zu einer ausprobierten Zahl */
 export function probeText(term: string, ziel: number, x: number): string {
   const w = einsetzen(term, x), viel = Math.abs(w - ziel) > Math.max(20, ziel) ? 'viel ' : ''
@@ -60,6 +83,9 @@ const tabellenText = ([l, r]: [string, string], x: number) => { const a = einset
 
 export const summe = (l: number[]): number => l.reduce((a, b) => a + b, 0)
 /** Nur Ziffern, höchstens vier */
+export const nurDezimalG = (t: string): string => t.replace(/[^\d.,]/g, '').slice(0, 6)
+const DEZIMAL = /^\d+([.,]\d+)?$/
+const alsZahl = (t: string | undefined) => (DEZIMAL.test(t ?? '') ? Number(t!.replace(',', '.')) : NaN)
 export const nurZiffernG = (t: string): string => t.replace(/\D/g, '').slice(0, 4)
 /** So viele Gewichte muss das Kind wählen */
 export const ANZAHL_G = { gLegen: 2, gSchieben: 1 } as const
@@ -77,30 +103,48 @@ export function waageLoesungen(s: GWaageSpiel): string[][] {
 
 export function spielStartG(s: GleichungSpiel): string[] {
   if (s.art === 'gZahl' || s.art === 'gSchloss') return ['']
+  if (s.art === 'gWeg') return [...s.plaetze.map(() => ''), '']
+  if (s.art === 'gDomino' || s.art === 'gZahlen') return s.werte.map(() => '')
   if (s.art === 'gProbe') return Array.from({ length: VERSUCHE_G + 1 }, () => '')
   return (s.art === 'gKreuz' ? s.gleichungen : s.art === 'gLegen' ? s.auswahl : s.links).map(() => '')
 }
 export function spielLoesungG(s: GleichungSpiel): string[] {
   if (s.art === 'gLegen' || s.art === 'gSchieben') return waageLoesungen(s)[0]
   if (s.art === 'gKreuz') return s.gleichungen.map((g) => (stimmt(g, s.wert) ? 'x' : ''))
+  if (s.art === 'gWeg') return [...s.plaetze, String(s.wert)]
+  if (s.art === 'gDomino' || s.art === 'gZahlen') return s.werte.map(String)
   return spielStartG(s).map((_, i) => (i ? '' : String(s.wert)))
 }
 export function spielBereitG(s: GleichungSpiel, ein: string[]): boolean {
   if (s.art === 'gLegen' || s.art === 'gSchieben') return ein.filter(Boolean).length === ANZAHL_G[s.art]
+  if (s.art === 'gWeg') return s.plaetze.every((_, i) => ein[i]) && /^\d+$/.test(ein[s.plaetze.length] ?? '')
+  if (s.art === 'gDomino') return ein.every(Boolean)
+  if (s.art === 'gZahlen') return ein.every((x) => DEZIMAL.test(x))
   return s.art === 'gKreuz' ? ein.some(Boolean) : /^\d+$/.test(ein[0] ?? '')
 }
 export function spielTextG(s: GleichungSpiel, ein: string[]): string {
   if (s.art === 'gZahl') return `${ein[0]}${s.einheit ? ` ${s.einheit}` : ''}`
   if (s.art === 'gSchloss' || s.art === 'gProbe') return ein[0]
+  if (s.art === 'gWeg') return `${ein.slice(0, -1).join(', dann ')}, x = ${ein[ein.length - 1]}`
+  if (s.art === 'gDomino' || s.art === 'gZahlen') return und(ein)
   if (s.art === 'gKreuz') return und(s.gleichungen.filter((_, i) => ein[i]))
   return (s.art === 'gLegen' ? s.auswahl : s.links).filter((_, i) => ein[i]).map((g) => `${g} kg`).join(' und ')
 }
 
-const sonst = (s: Extract<GleichungSpiel, { wert: number; fehler: GFehler[] }>, w: number): string => (s.art === 'gProbe' ? probeText(s.term, s.ziel, w) : s.art === 'gSchloss' ? '' : s.tabelle ? tabellenText(s.tabelle.terme, w) : s.tipp)
+const sonst = (s: Extract<GleichungSpiel, { wert: number; fehler: GFehler[] }>, w: number): string => (s.art === 'gProbe' ? probeText(s.term, s.ziel, w) : s.art === 'gSchloss' ? '' : s.art === 'gWeg' ? einsetzText(s.gleichung, w) : s.tabelle ? tabellenText(s.tabelle.terme, w) : s.gleichung ? einsetzText(s.gleichung, w) : s.tipp)
 export function pruefeSpielG(s: GleichungSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'gKreuz') {
     const falsch = s.gleichungen.some((g, i) => ein[i] && !stimmt(g, s.wert)), fehlt = s.gleichungen.some((g, i) => !ein[i] && stimmt(g, s.wert)), gut = !falsch && !fehlt
     return { richtig: gut, rueck: gut ? '' : falsch ? `Mindestens eine Gleichung stimmt nicht. Setze überall ${s.wert} für x ein.` : 'Was du angekreuzt hast, stimmt. Es fehlt aber noch etwas.', marken: ein.map((x) => (x ? (falsch ? 'fast' as const : 'richtig' as const) : '' as const)) }
+  }
+  if (s.art === 'gDomino' || s.art === 'gZahlen') {
+    const stimmen = s.werte.map((w, i) => alsZahl(ein[i]) === w), i = stimmen.indexOf(false), w = alsZahl(ein[i])
+    return { richtig: i < 0, rueck: i < 0 ? '' : (s.art === 'gZahlen' && !i && s.fehler.find((f) => f.wert === w)?.text) || einsetzText(s.gleichungen[i], w), marken: stimmen.map((x) => (x ? 'richtig' as const : 'fast' as const)) }
+  }
+  if (s.art === 'gWeg') {
+    const n = s.plaetze.length, w = alsZahl(ein[n]), karten = s.plaetze.map((p, i) => ein[i] === p), i = karten.indexOf(false), gut = w === s.wert
+    const rueck = i >= 0 ? s.falsch[`${i}|${ein[i]}`] ?? '' : gut ? '' : s.fehler.find((f) => f.wert === w)?.text ?? sonst(s, w)
+    return { richtig: i < 0 && gut, rueck, marken: [...karten, gut].map((x) => (x ? 'richtig' as const : 'fast' as const)) }
   }
   if (s.art === 'gZahl' || s.art === 'gSchloss' || s.art === 'gProbe') {
     const w = /^\d+$/.test(ein[0] ?? '') ? Number(ein[0]) : NaN, gut = w === s.wert
