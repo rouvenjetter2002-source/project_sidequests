@@ -59,7 +59,8 @@ const liste = computed<Stueck[]>(() => {
 .ab__wort--erst.ab__wort--letzt .ab__text { border-radius: var(--radius-klein); box-shadow: inset 2px 0 0 var(--band), inset -2px 0 0 var(--band); }
 .ab__ende { display: inline-block; transition: transform 0.4s ease; }
 .ab__wort:not(.ab__wort--rahmen) .ab__ende { transform: translateX(-6px); }
-.ab__wort--binde .ab__text { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); border-radius: var(--radius-klein); font-weight: var(--gewicht-fett); }
+/* Fett mit einer Kontur: So wird das Wort nicht breiter, und die Zeile bricht nicht plötzlich um */
+.ab__wort--binde .ab__text { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); border-radius: var(--radius-klein); -webkit-text-stroke: 0.5px currentColor; }
 .ab__wort--ganz { color: var(--aufg-richtig); transition: color 0.4s ease; }
 .ab__name { position: absolute; top: calc(100% + 1px); left: 2px; color: var(--band); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.2; animation: ab-da 0.4s ease; }
 /* Ein eigener Name ist länger: Er steht rechtsbündig unter dem letzten Wort, sonst ragt er auf dem Handy hinaus */

@@ -254,7 +254,7 @@ function paarTipp({ vorn, paar }: Umstellung, ein: string): string {
 }
 /** Einen Satz mit Kommas aufschreiben: zuerst die Wörter, dann die Kommas. Das Zeichen am Schluss zählt nicht */
 function abschriftTipp(soll: string, ein: string): string {
-  const rein = (t: string) => wortSchluessel(t.replace(/[«»"„“]/g, '').replace(/[.!?\s]+$/, '')).replace(/\s*,\s*/g, ', ').trim(), ohne = (t: string) => t.replace(/,/g, '').split(' ').filter(Boolean)
+  const rein = (t: string) => wortSchluessel(t.replace(/[«»"„“]/g, '').replace(/[.!?\s]+$/, '')).replace(/\s*,\s*/g, ', ').replace(/\banstatt\b/g, 'statt').trim(), ohne = (t: string) => t.replace(/,/g, '').split(' ').filter(Boolean)
   const a = rein(soll), e = rein(ein)
   if (a === e) return ''
   const da = ohne(e), alle = ohne(a), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })

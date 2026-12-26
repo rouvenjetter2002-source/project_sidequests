@@ -1,6 +1,6 @@
 # Stufenplan «Kommasetzung»
 
-Stand: 26.12.2026. Gebaut: Level 1 (`docs/KOMMASETZUNG-STUFE-1.md`), Level 2 (`docs/KOMMASETZUNG-STUFE-2.md`), Level 3 (`docs/KOMMASETZUNG-STUFE-3.md`) und Level 4 (`docs/KOMMASETZUNG-STUFE-4.md`).
+Stand: 26.12.2026. Gebaut: Level 1 (`docs/KOMMASETZUNG-STUFE-1.md`), Level 2 (`docs/KOMMASETZUNG-STUFE-2.md`), Level 3 (`docs/KOMMASETZUNG-STUFE-3.md`), Level 4 (`docs/KOMMASETZUNG-STUFE-4.md`) und Level 5 (`docs/KOMMASETZUNG-STUFE-5.md`).
 Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. Beispiele zu allen Leveln: https://claude.ai/artifact/H6B9aRfxNpXcRwCJ78B9Zu
 
 | Level | Lernziele |
@@ -16,6 +16,6 @@ Pro Level 2 Lernziele mit je 2 Aufgabentypen, jeder leicht, mittel und schwer. B
 ## Festlegungen für das ganze Thema
 - Ein Komma folgt einer Regel, nicht der Sprechpause.
 - Darf ein Komma stehen oder fehlen, zählt beides, oder der Satz kommt nicht vor.
-- Gruppen mit «zu»: Das Komma gilt als Pflicht (Regel seit Juli 2024; vor Level 5 im amtlichen Text nachschauen). Ein blosses «zu» kommt nicht vor.
+- Gruppen mit «zu»: Das Komma gilt als Pflicht (Regel seit Juli 2024; geprüft in Zusammenfassungen, der amtliche Text selbst wurde noch nicht gelesen). Ein blosses «zu» kommt nicht vor.
 - Nicht im Thema: direkte Rede und andere Satzzeichen (eigenes Thema), Anrede und Gruss im Brief.
 - Aufzählung, Zusatz und Nebensatz haben je eine eigene Farbe, der Name steht immer dabei.
