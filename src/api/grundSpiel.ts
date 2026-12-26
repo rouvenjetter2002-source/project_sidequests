@@ -12,6 +12,8 @@ import { winkelAuswahl } from './winkelAufgaben'
 import { pruefeSpielF, spielBereitF, spielLoesungF, spielStartF, spielTextF, type FlaechenSpiel } from './flaechenSpiel'
 import { flaechenAuswahl } from './flaechenAufgaben'
 import { pruefeSpielD, spielBereitD, spielLoesungD, spielStartD, spielTextD, type DezimalSpiel } from './dezimalSpiel'
+import { pruefeSpielP, spielBereitP, spielLoesungP, spielStartP, spielTextP, type WurzelSpiel } from './wurzelSpiel'
+import { wurzelAuswahl } from './wurzelAufgaben'
 import { dezimalAuswahl } from './dezimalAufgaben'
 import { pruefeSpielT, spielBereitT, spielLoesungT, spielStartT, spielTextT, type TeilerSpiel } from './teilerSpiel'
 import { teilerAuswahl } from './teilerAufgaben'
@@ -44,6 +46,8 @@ export const istWinkel = (s: GrundSpiel): s is WinkelSpiel => /^w[A-Z]/.test(s.a
 export const istFlaechen = (s: GrundSpiel): s is FlaechenSpiel => /^f[A-Z]/.test(s.art)
 /** «Teilbarkeit und Primzahlen»: Ihre Arten beginnen mit einem kleinen t und einem Grossbuchstaben */
 export const istTeiler = (s: GrundSpiel): s is TeilerSpiel => /^t[A-Z]/.test(s.art)
+/** «Potenzen und Wurzeln»: Ihre Arten beginnen mit einem kleinen p und einem Grossbuchstaben */
+export const istWurzel = (s: GrundSpiel): s is WurzelSpiel => /^p[A-Z]/.test(s.art)
 /** «Dezimalzahlen»: Ihre Arten beginnen mit einem kleinen d und einem Grossbuchstaben */
 export const istDezimal = (s: GrundSpiel): s is DezimalSpiel => /^d[A-Z]/.test(s.art)
 /** «Negative Zahlen»: Ihre Arten beginnen mit einem kleinen n und einem Grossbuchstaben */
@@ -71,6 +75,7 @@ const RR: Regeln<RechteckSpiel> = { start: spielStartR, loesung: spielLoesungR, 
 const RW: Regeln<WinkelSpiel> = { start: spielStartW, loesung: spielLoesungW, bereit: spielBereitW, text: spielTextW, pruefe: pruefeSpielW }
 const RF: Regeln<FlaechenSpiel> = { start: spielStartF, loesung: spielLoesungF, bereit: spielBereitF, text: spielTextF, pruefe: pruefeSpielF }
 const RT: Regeln<TeilerSpiel> = { start: spielStartT, loesung: spielLoesungT, bereit: spielBereitT, text: spielTextT, pruefe: pruefeSpielT }
+const RP: Regeln<WurzelSpiel> = { start: spielStartP, loesung: spielLoesungP, bereit: spielBereitP, text: spielTextP, pruefe: pruefeSpielP }
 const RD: Regeln<DezimalSpiel> = { start: spielStartD, loesung: spielLoesungD, bereit: spielBereitD, text: spielTextD, pruefe: pruefeSpielD }
 const RN: Regeln<NegativSpiel> = { start: spielStartN, loesung: spielLoesungN, bereit: spielBereitN, text: spielTextN, pruefe: pruefeSpielN }
 const RS: Regeln<SpracheSpiel> = { start: spielStartS, loesung: spielLoesungS, bereit: spielBereitS, text: spielTextS, pruefe: pruefeSpielS }
@@ -78,7 +83,7 @@ const R5: Regeln<GrundSpiel5> = { start: spielStart5, loesung: spielLoesung5, be
 const R6: Regeln<GrundSpiel6> = { start: spielStart6, loesung: spielLoesung6, bereit: spielBereit6, text: spielText6, pruefe: pruefeSpiel6 }
 const R7: Regeln<GrundSpiel7> = { start: spielStart7, loesung: spielLoesung7, bereit: spielBereit7, text: spielText7, pruefe: pruefeSpiel7 }
 /** Die Regeln der passenden Stufe */
-const regeln = (s: GrundSpiel) => (istSprache(s) ? RS : istFlaechen(s) ? RF : istNegativ(s) ? RN : istTeiler(s) ? RT : istDezimal(s) ? RD : istWinkel(s) ? RW : istRechteck(s) ? RR : istUmform(s) ? RU : istAlltag(s) ? RA : istStufe1(s) ? R1 : istStufe3(s) ? R3 : istStufe4(s) ? R4 : istStufe5(s) ? R5 : istStufe6(s) ? R6 : istStufe7(s) ? R7 : R2) as Regeln<GrundSpiel>
+const regeln = (s: GrundSpiel) => (istSprache(s) ? RS : istFlaechen(s) ? RF : istNegativ(s) ? RN : istTeiler(s) ? RT : istDezimal(s) ? RD : istWurzel(s) ? RP : istWinkel(s) ? RW : istRechteck(s) ? RR : istUmform(s) ? RU : istAlltag(s) ? RA : istStufe1(s) ? R1 : istStufe3(s) ? R3 : istStufe4(s) ? R4 : istStufe5(s) ? R5 : istStufe6(s) ? R6 : istStufe7(s) ? R7 : R2) as Regeln<GrundSpiel>
 
 /** Am Anfang steht nur, was gegeben ist */
 export const spielStart = (s: GrundSpiel): string[] => regeln(s).start(s)
@@ -93,4 +98,4 @@ export const pruefeSpiel = (s: GrundSpiel, ein: string[]): eins.SpielPruefung =>
 
 let bereit: Aufgabe[] | null = null
 /** Alle Spiel-Aufgaben als Fragen mit vier Antworten (Live-Quiz und Wandtafel). Einmal berechnet und dann behalten. */
-export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl(), ...grundStufe4Auswahl(), ...grundStufe5Auswahl(), ...grundStufe6Auswahl(), ...grundStufe7Auswahl(), ...winkelAuswahl(), ...flaechenAuswahl(), ...negativAuswahl(), ...teilerAuswahl(), ...dezimalAuswahl()])
+export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl(), ...grundStufe4Auswahl(), ...grundStufe5Auswahl(), ...grundStufe6Auswahl(), ...grundStufe7Auswahl(), ...winkelAuswahl(), ...flaechenAuswahl(), ...negativAuswahl(), ...teilerAuswahl(), ...dezimalAuswahl(), ...wurzelAuswahl()])
