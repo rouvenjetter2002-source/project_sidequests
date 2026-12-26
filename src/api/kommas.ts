@@ -1,6 +1,7 @@
 /* Deutsch, Thema «Kommasetzung» (d7). Level 1: Kommas in Aufzählungen setzen, und wissen, wo keines steht (vor «und», «oder», «sowie»).
    Wie die Sätze geschrieben sind: siehe kommaSatz.ts. */
 import { ERZEUGER2, NAMEN2 } from './kommas2'
+import { ERZEUGER3, NAMEN3 } from './kommas3'
 import type { Aufgabe, Schwierigkeit } from './types'
 import type { ErkKarte } from './erklaerungKarte'
 import { wortSchluessel, type SpracheSpiel } from './spracheSpiel'
@@ -396,8 +397,8 @@ function schreiben(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'komma1-setzen': setzen, 'komma1-anzahl': anzahl, 'komma1-und': vorUnd, 'komma1-schreiben': schreiben, ...ERZEUGER2 }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'komma1-setzen': setzen, 'komma1-anzahl': anzahl, 'komma1-und': vorUnd, 'komma1-schreiben': schreiben, ...ERZEUGER2, ...ERZEUGER3 }
 export const KOMMA_VORLAGEN = Object.keys(ERZEUGER)
-export const KOMMA_NAMEN: Record<string, string> = { 'komma1-setzen': 'Kommas in Aufzählungen setzen', 'komma1-anzahl': 'Wie viele Kommas fehlen?', 'komma1-und': 'Komma vor «und»?', 'komma1-schreiben': 'Eine Aufzählung schreiben', ...NAMEN2 }
+export const KOMMA_NAMEN: Record<string, string> = { 'komma1-setzen': 'Kommas in Aufzählungen setzen', 'komma1-anzahl': 'Wie viele Kommas fehlen?', 'komma1-und': 'Komma vor «und»?', 'komma1-schreiben': 'Eine Aufzählung schreiben', ...NAMEN2, ...NAMEN3 }
 /** Alle Aufgaben einer Vorlage */
 export const kommaAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd7', Number(vorlage[5]) as Aufgabe['stufe'], ERZEUGER[vorlage])
