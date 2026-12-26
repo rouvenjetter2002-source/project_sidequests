@@ -114,6 +114,7 @@ export const router = createRouter({
           meta: { titel: 'Thema', menu: 'kurse' },
         },
         /* Alte Adresse */
+        { path: 'kurse/:kursId/schlussprojekt/:ansicht(standort|beurteilung|material)?', component: () => import('../pages/HubSchlussprojektPage.vue'), meta: { titel: 'Schlussprojekt', menu: 'kurse' } },
         { path: 'kurse/:fachId/material/:themaId', component: () => import('../pages/HubMaterialPage.vue'), meta: { titel: 'Material', menu: 'kurse' } },
         { path: 'themen', redirect: '/lehrperson/kurse' },
       ],
@@ -165,6 +166,7 @@ export const router = createRouter({
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'lernen/:lektionId/:niveau?', component: () => import('../pages/SchuelerLernenPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true } },
         { path: 'soundcheck/:kursId/:ansicht(song)?', component: () => import('../pages/SchuelerSoundcheckPage.vue'), meta: { titel: 'Soundcheck', menu: 'kurse', scrollt: true, schlicht: true } },
+        { path: 'schlussprojekt/:kursId/:seite?', component: () => import('../pages/SchuelerSchlussprojektPage.vue'), meta: { titel: 'Schlussprojekt', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },
         { path: 'fortschritt', redirect: '/schueler/kurse' },
         { path: 'fortschritt/:fachId/:themaId', component: () => import('../pages/SchuelerThemaFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'kurse', scrollt: true } },

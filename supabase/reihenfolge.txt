@@ -112,3 +112,4 @@
 20270223_chat_whiteboard.sql
 20270224_truhen_nur_gewoehnlich.sql
 20270225_abschlusspruefung.sql
+20270226_schlussprojekt.sql

@@ -49,13 +49,16 @@ const fehler = ref('')
 const ordnenFehler = ref('')
 /** Hat dieser Kurs den Bereich «Soundcheck»? */
 const soundcheck = ref(false)
+/** Hat dieser Kurs den Bereich «Schlussprojekt»? */
+const schlussprojekt = ref(false)
 
 async function laden() {
   fehler.value = ''
   try {
-    /* Klappt die Abfrage für den Soundcheck nicht, geht der Kurs trotzdem auf */
-    const [k, t, sc] = await Promise.all([hubKursLaden(kursId.value), hubThemenLaden(kursId.value), kursMitBereich(kursId.value, 'soundcheck').catch(() => null)])
+    /* Klappt die Abfrage für die besonderen Bereiche nicht, geht der Kurs trotzdem auf */
+    const [k, t, sc, sp] = await Promise.all([hubKursLaden(kursId.value), hubThemenLaden(kursId.value), kursMitBereich(kursId.value, 'soundcheck').catch(() => null), kursMitBereich(kursId.value, 'schlussprojekt').catch(() => null)])
     soundcheck.value = sc !== null
+    schlussprojekt.value = sp !== null
     kurs.value = k
     themen.value = t
     await klassenLaden()
@@ -288,6 +291,14 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
           <p class="leise">Jede Woche ein Song. Deine Schüler sehen ihn noch nicht.</p>
         </div>
         <AppButton text="Ansehen" icon="auge" @click="alsSchuelerAnsehen(`/schueler/soundcheck/${kurs.id}`)" />
+      </div>
+
+      <div v-if="schlussprojekt" class="klassen bereich">
+        <div>
+          <h2>Schlussprojekt</h2>
+          <p class="leise">Unterlagen für deine Schüler, Anmeldungen prüfen und beurteilen.</p>
+        </div>
+        <AppButton text="Öffnen" icon="stift" @click="router.push(`/lehrperson/kurse/${kurs.id}/schlussprojekt`)" />
       </div>
 
       <AppLeer v-if="themen.length === 0" icon="stift" titel="Noch keine Themen" text="Ein Kurs besteht aus Themen, zum Beispiel «Flüsse». In jedes Thema kommen die Aufgaben.">
