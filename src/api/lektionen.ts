@@ -109,7 +109,7 @@ export const LEKTIONEN: Lektion[] = [
     leicht: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben'],
     mittel: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben', 'sa1-bauplan'],
     schwer: ['sa1-personalform', 'sa1-einfach', 'sa1-hauptneben', 'sa1-bauplan'],
-  }, '3. Sek'), fachId: 'deutsch', themaId: 'd15', inArbeit: true },
+  }, '3. Sek'), fachId: 'deutsch', themaId: 'd15' },
   /* Alte Lektion mit Check-In: ersetzt durch «Rechtecke und Zahlentricks», darum für alle ausgeblendet. */
   { ...lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],

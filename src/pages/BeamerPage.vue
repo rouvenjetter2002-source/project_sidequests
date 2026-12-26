@@ -106,7 +106,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', messen); window.rem
 
       <footer class="bm__fuss">
         <button type="button" class="bm__knopf bm__knopf--leise" @click="schliessen">Schliessen</button>
-        <button type="button" class="bm__knopf bm__knopf--leise" @click="andereZahlen">Andere Zahlen</button>
+        <button type="button" class="bm__knopf bm__knopf--leise" @click="andereZahlen">{{ lektion?.fachId === 'mathe' ? 'Andere Zahlen' : 'Andere Sätze' }}</button>
         <button type="button" class="bm__knopf bm__knopf--leise" @click="farbeWechseln">{{ hell ? 'Dunkel' : 'Hell' }}</button>
         <span class="bm__punkte" :aria-label="`Seite ${nr + 1} von ${saetze.length + 1}`"><i v-for="i in saetze.length + 1" :key="i" :class="{ an: i <= nr + 1 }" /></span>
         <button v-if="frageOffen && !tippDa" type="button" class="bm__knopf" @click="tippDa = true">Tipp</button>
