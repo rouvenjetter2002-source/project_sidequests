@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string; /** Die Wörter stehen in der Aufgabe, das Verb in dieser Grundform */ grundform?: string; /** Nach hinten geht der Satz im zweiten Feld weiter: Komma statt Punkt */ weiter?: boolean; /** Aufzählung: Diese Teile in beliebiger Reihenfolge, das letzte mit diesem Bindewort. Auch die Kommas zählen */ aufzaehlung?: { teile: string[]; binde: string } }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string; /** Die Wörter stehen in der Aufgabe, das Verb in dieser Grundform */ grundform?: string; /** Nach hinten geht der Satz im zweiten Feld weiter: Komma statt Punkt */ weiter?: boolean; /** Aufzählung: Diese Teile in beliebiger Reihenfolge, das letzte mit diesem Bindewort. Auch die Kommas zählen */ aufzaehlung?: { teile: string[]; binde: string }; /** Genau zwei Teile, verbunden mit «aber», «sondern» oder «sowohl … als auch». vor: Wörter vor dem ersten Teil. fest: Die Reihenfolge zählt */ paar?: { teile: [string, string]; binde: string; vor?: string; komma: boolean; fest?: boolean } }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -119,7 +119,7 @@ export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStr
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
   if (s.art === 'sStriche') return s.komma ? s.woerter.map((w, i) => (ein[i] ? `${w},` : w)).join(' ') : stuecke(s.woerter, ein).join(' | ')
-  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); if (u.aufzaehlung) return `${u.vorn} ${ein[i].trim().replace(/\.$/, '') || '–'}${u.hinten ? ` ${u.hinten}` : ''}.`; const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}${u.hinten ? `, ${u.hinten}` : ''}${u.weiter ? ',' : '.'}` : `${t || '–'}?` }).join(' ')
+  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); if (u.aufzaehlung || u.paar) return `${u.vorn} ${ein[i].trim().replace(/\.$/, '') || '–'}${u.hinten ? ` ${u.hinten}` : ''}.`; const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}${u.hinten ? `, ${u.hinten}` : ''}${u.weiter ? ',' : '.'}` : `${t || '–'}?` }).join(' ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
@@ -231,10 +231,29 @@ function aufzaehlungTipp({ vorn, hinten, aufzaehlung }: Umstellung, ein: string)
   if (letzt.includes(',')) return `Bei «${binde}» steht ein Komma zu viel.`
   return zwischen.some((x) => !x.includes(',')) ? 'Zwischen zwei Wörtern steht noch gar nichts. Was trennt sie?' : ''
 }
+/** Zwei Teile verbinden: zuerst die Wörter, dann ihre Reihenfolge, zuletzt das Komma */
+function paarTipp({ vorn, paar }: Umstellung, ein: string): string {
+  const { teile, binde, vor, komma, fest } = paar!, v = wortSchluessel(vorn)
+  let k = wortSchluessel(ein.replace(/[.!]\s*$/, '')).replace(/\s*,\s*/g, ', ').trim()
+  /* Wer den ganzen Satz schreibt, darf das */
+  if (k.startsWith(`${v} `)) k = k.slice(v.length + 1)
+  const folge = (a: string, b: string, mit: boolean) => `${vor ? `${vor} ` : ''}${wortSchluessel(a)}${mit ? ',' : ''} ${binde} ${wortSchluessel(b)}`, [a, b] = teile
+  const alle = (mit: boolean) => [folge(a, b, mit), ...(fest ? [] : [folge(b, a, mit)])]
+  if (alle(komma).includes(k)) return ''
+  const ohne = k.replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+  if (alle(false).includes(ohne)) return !komma ? `Die Wörter stimmen. Aber braucht es bei «${vor} … ${binde}» ein Komma?` : k.includes(',') ? 'Die Wörter stimmen. Aber das Komma steht noch nicht richtig. Was gehört zusammen?' : 'Die Wörter stimmen. Aber es fehlt noch ein Satzzeichen.'
+  const da = ohne.split(' '), rest = [...da], fehlt = alle(false)[0].split(' ').filter((w) => { const i = rest.indexOf(w); if (i >= 0) rest.splice(i, 1); return i < 0 })
+  if (rest.length) return `«${rest[0]}» braucht es hier nicht. Prüfe, ob du nur die Wörter aus der Aufgabe geschrieben hast.`
+  const [binde1] = binde.split(' ')
+  if (fehlt.includes(binde1)) return vor && vor !== 'nicht' ? `Brauche beide Stücke von «${vor} … ${binde}».` : `Verbinde die zwei Teile mit «${binde}».`
+  if (fehlt.length) return `Es fehlt noch «${fehlt[0]}».`.replace(/«(.*)»/, (_, w: string) => (teile.some((x) => wortSchluessel(x).split(' ').includes(w)) ? 'ein Wort aus der Aufgabe' : `«${w}»`))
+  return 'Alle Wörter sind da. Aber die Reihenfolge stimmt noch nicht. Lies deinen Satz laut.'
+}
 /** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
   if (umstellungen(s)[nr].ganz) return ganzTipp(s, nr, ein)
   if (umstellungen(s)[nr].aufzaehlung) return aufzaehlungTipp(umstellungen(s)[nr], ein)
+  if (umstellungen(s)[nr].paar) return paarTipp(umstellungen(s)[nr], ein)
   if (umstellungen(s)[nr].relativ) return relativTipp(s, nr, ein)
   const { vorn, verb, schluss, neben, haupt, hinten, grundform } = umstellungen(s)[nr], h = wortSchluessel(hinten ?? ''), roh = wortSchluessel(ohneZeichen(ein)), k = h && roh.endsWith(` ${h}`) ? roh.slice(0, -h.length - 1) : roh, v = wortSchluessel(ohneZeichen(vorn)), konj = neben || haupt ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */

@@ -285,6 +285,8 @@ export const LERNZIELE_NEBENSATZ: Lernziel[] = [
 export const LERNZIELE_KOMMA: Lernziel[] = [
   { id: 'ko1-aufzaehlung', stufe: 1, name: 'Kommas in Aufzählungen setzen', vorlagen: ['komma1-setzen', 'komma1-anzahl'] },
   { id: 'ko1-und', stufe: 1, name: 'Wissen, wo in Aufzählungen kein Komma steht', vorlagen: ['komma1-und', 'komma1-schreiben'] },
+  { id: 'ko2-gruppen', stufe: 2, name: 'Kommas zwischen Wortgruppen und Adjektiven setzen', vorlagen: ['komma2-gruppen', 'komma2-probe'] },
+  { id: 'ko2-aber', stufe: 2, name: 'Das Komma vor «aber» und «sondern» setzen', vorlagen: ['komma2-gegensatz', 'komma2-welche'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */

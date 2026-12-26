@@ -12,7 +12,7 @@ const wort = (i: number, key: string, einzeln: boolean): Stueck => {
   const w = p.bild.woerter, x = w[i], s = stand.value, erst = w[i - 1]?.g !== x.g, letzt = w[i + 1]?.g !== x.g, rahmen = x.g >= 0 && s.reihen.includes(x.r)
   const reihe = x.binde ? (w.slice(i).find((y) => y.r >= 0)?.r ?? -1) : -1
   return {
-    key, t: x.t, ende: einzeln || i === w.length - 1 ? '.' : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: rahmen && w.findIndex((y) => y.r === x.r) === i,
+    key, t: x.t, ende: einzeln || i === w.length - 1 ? '.' : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: p.bild.name !== '' && rahmen && (p.bild.name ? w.map((y) => y.r).lastIndexOf(x.r) : w.findIndex((y) => y.r === x.r)) === i,
     klassen: { ab__wort: true, 'ab__wort--rahmen': rahmen, [`ab__wort--reihe${x.r}`]: x.r >= 0, 'ab__wort--erst': rahmen && erst, 'ab__wort--letzt': rahmen && letzt, 'ab__wort--binde': x.binde && s.binde.includes(reihe), 'ab__wort--ganz': s.ganz },
   }
 }
@@ -21,7 +21,8 @@ const liste = computed<Stueck[]>(() => {
   if (!stand.value.einzeln) return w.map((_, i) => wort(i, i > letzte && letzte < w.length ? `h${w[letzte]?.g}-${i}` : i < erste ? `v0-${i}` : `m${i}`, false))
   const zahl = w[letzte].g + 1
   return Array.from({ length: zahl }, (_, g) => {
-    const davor = w.slice(0, erste).map((_, i) => ({ ...wort(i, `v${g}-${i}`, true), ende: '' }))
+    /* «sowohl» kommt erst im einen Satz dazu, «nicht» gilt nur für den ersten Teil */
+    const davor = w.slice(0, erste).flatMap((x, i) => (x.binde || (g > 0 && x.t === 'nicht') ? [] : [{ ...wort(i, `v${g}-${i}`, true), ende: '' }]))
     const teil = w.flatMap((x, i) => (x.g === g ? [{ ...wort(i, `m${i}`, true), ende: '' }] : [])), danach = w.slice(letzte + 1).map((_, i) => ({ ...wort(letzte + 1 + i, `h${g}-${letzte + 1 + i}`, true), ende: '' }))
     const satz = [...davor, ...teil, ...danach]
     satz[satz.length - 1].ende = '.'
@@ -32,7 +33,7 @@ const liste = computed<Stueck[]>(() => {
 
 <template>
   <TransitionGroup tag="p" name="ab" class="ab" :class="{ 'ab--hoch': bild.vor.einzeln }">
-    <span v-for="x in liste" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="ab__text">{{ x.t }}</span><b v-if="x.komma && !x.ende" class="ab__komma" :class="{ 'ab__komma--fehlt': x.komma === 'fehlt' }">,</b><span v-if="x.ende" class="ab__ende">{{ x.ende }}</span><small v-if="x.name" class="ab__name">Aufzählung</small></template></span>
+    <span v-for="x in liste" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="ab__text">{{ x.t }}</span><b v-if="x.komma && !x.ende" class="ab__komma" :class="{ 'ab__komma--fehlt': x.komma === 'fehlt' }">,</b><span v-if="x.ende" class="ab__ende">{{ x.ende }}</span><small v-if="x.name" class="ab__name" :class="{ 'ab__name--rechts': bild.name }">{{ bild.name ?? 'Aufzählung' }}</small></template></span>
   </TransitionGroup>
 </template>
 
@@ -55,6 +56,8 @@ const liste = computed<Stueck[]>(() => {
 .ab__wort--binde .ab__text { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); border-radius: var(--radius-klein); font-weight: var(--gewicht-fett); }
 .ab__wort--ganz { color: var(--aufg-richtig); transition: color 0.4s ease; }
 .ab__name { position: absolute; top: calc(100% + 1px); left: 2px; color: var(--band); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.2; animation: ab-da 0.4s ease; }
+/* Ein eigener Name ist länger: Er steht rechtsbündig unter dem letzten Wort, sonst ragt er auf dem Handy hinaus */
+.ab__name--rechts { left: auto; right: 2px; }
 /* Das Komma liegt über der Lücke: Es braucht keinen Platz, darum verrät nichts, wo es fehlt */
 .ab__komma { position: absolute; right: -3px; bottom: 0.32em; z-index: 1; color: var(--aufg-gold-1); font-size: 1.7em; line-height: 0.5; transition: transform 0.6s ease, opacity 0.3s ease; }
 .ab__komma--fehlt { opacity: 0; transform: translateY(-1.4em); }
