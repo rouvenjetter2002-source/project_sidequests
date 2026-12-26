@@ -316,7 +316,7 @@ const stuecke = (t: string) => liesTeilsatz(t).stellen
 export const subjektVorne = ([v, wer, ...rest]: string[]) => [wer, v, ...rest]
 export const verbZuletzt = ([v, wer, ...rest]: string[]) => [wer, ...rest, v]
 /** Der Nebensatz bekommt die Nummer 1, dann kommt die Personalform an die zweite Stelle */
-function stellenKarten(neben: string, h: string[], alt = false): ErkKarte[] {
+export function stellenKarten(neben: string, h: string[], alt = false): ErkKarte[] {
   const [v, wer, ...rest] = h, bild = (vor: GliederStand, nach: GliederStand): ErkBild => ({ art: 'glieder', teile: [neben, ...h], verb: [1], nebensatz: 0, vor, nach, schluss: '.' }), folge = [neben, ...h].map((_, i) => i), eins = { rahmen: [0], zahlen: [0] }
   /* alt: zuerst der gewohnte Satz mit dem Nebensatz am Schluss */
   const anfang: GliederStand = alt ? { folge: [2, 1, ...folge.slice(3), 0], verb: true } : { folge, bis: 1 }, dann: GliederStand = alt ? { folge: [0, 2, 1, ...folge.slice(3)], bis: 1, ...eins } : { folge, bis: 1, ...eins }
