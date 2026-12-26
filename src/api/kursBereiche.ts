@@ -1,8 +1,8 @@
-/* Besondere Bereiche in einem eigenen Kurs (zum Beispiel «Soundcheck»). Die Datenbank gibt sie nur der Lehrperson, der der Kurs gehört. */
+/* Besondere Bereiche in einem eigenen Kurs (zum Beispiel «Soundcheck» oder «Schlussprojekt»). Die Datenbank gibt sie nur der Lehrperson, der der Kurs gehört. */
 import { supabase } from './supabase'
 import type { KursFarbWert } from './hubKurse'
 
-export type KursBereich = 'soundcheck'
+export type KursBereich = 'soundcheck' | 'schlussprojekt'
 
 /** Der Kurs, wenn er diesen Bereich hat und mir gehört. Sonst null. */
 export async function kursMitBereich(kursId: string, bereich: KursBereich): Promise<{ id: string; name: string; farbe: KursFarbWert } | null> {

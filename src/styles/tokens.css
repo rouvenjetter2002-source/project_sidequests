@@ -1011,3 +1011,55 @@
 @media (max-width: 760px) {
   :root { --st-bild-hoehe: 130px; }
 }
+
+/* ---------- «Schlussprojekt» (src/styles/schlussprojekt.css) ---------- */
+:root {
+  --pu-flaeche: #1c2946;
+  --pu-flaeche-kante: #0d1528;
+  --pu-innen: #16213a;
+  --pu-linie: #3b4b78;
+  --pu-linie-sanft: rgba(255, 255, 255, 0.1);
+  --pu-chip: #33436f;
+  --pu-chip-rand: #4a5f96;
+  --pu-chip-kante: #0f182e;
+  --pu-feld: #0b1322;
+  --pu-feld-rand: #4a5d88;
+  --pu-text: #d5def0;
+  --pu-kreis-rand: #6d80b3;
+  --pu-an: #8af3dc;
+  --pu-auf-an: #05241c;
+  --pu-stand-ruhig: #3f5080;
+  --pu-stand-ok: #1f5c4d;
+  --pu-stand-nein: #4a2a3c;
+  --pu-stand-nein-text: #ff9aa3;
+  --pu-warnkasten: #5a3a12;
+  --pu-warnkasten-kante: #33200a;
+  --pu-ruhig-1: #2c3b66;
+  --pu-ruhig-2: #243156;
+  --pu-ruhig-kante: #111a31;
+  --pu-minus-1: #f16c5a;
+  --pu-minus-2: #e5533f;
+  --pu-minus-kante: #5c1a11;
+  --pu-minus-fuss: #8d281a;
+  --pu-papier: #ffffff;
+  --pu-papier-text: #141c2b;
+  --pu-papier-leise: #4a5668;
+  --pu-papier-linie: #c9d0dc;
+  --pu-word-grund: #dfe3e8;
+  --pu-word-leiste: #f8f9fa;
+  --pu-word-linie: #cfd4db;
+  --pu-word-blau: #1f4e8c;
+  --pu-word-hell: #e9eff8;
+  --pu-word-an: #dbe6f5;
+  --pu-word-schatten: 0 1px 6px rgba(20, 28, 43, 0.28);
+  --pu-word-schrift: Calibri, Carlito, 'IBM Plex Sans', sans-serif;
+  --pu-bild-wand: #e9eef5;
+  --pu-bild-boden: #cfd8e4;
+  --pu-bild-rand: #9aa6b8;
+  --pu-bild-strich: #8a93a3;
+  --pu-bild-foto: #dfe6ef;
+  --pu-bild-blau: #7fa3c7;
+  --pu-bild-holz-1: #d4a878;
+  --pu-bild-holz-2: #a87243;
+  --pu-bild-holz-3: #8a5a33;
+}

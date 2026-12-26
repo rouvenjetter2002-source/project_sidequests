@@ -1,0 +1,144 @@
+/* «Schlussprojekt»: gemeinsames Aussehen der Kinderseiten, der Blätter zum Drucken und der Seite im Lehrer-Hub.
+   Die Kursfarbe kommt aus --k1/--k2/--k3 (kursfarben.css), alles andere aus tokens.css (--pu-…). */
+.pu-tafel { box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; min-width: 0; padding: 32px; border-radius: var(--stein-radius); background: var(--pu-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--pu-flaeche-kante); }
+.pu-tafel--formular { gap: 0; padding: 28px 32px 4px; }
+.pu h1, .pu h2, .pu h3, .pu h4, .pu p, .pu ul, .pu ol { margin: 0; }
+.pu ul, .pu ol { padding: 0; list-style: none; }
+.pu h2 { font-size: 26px; line-height: 1.2; font-weight: 700; }
+.pu h3 { font-size: 21px; line-height: 1.3; font-weight: 700; }
+.pu-kopf { display: flex; flex-direction: column; gap: 6px; }
+.pu-hilfe { font-size: 17px; line-height: 1.45; color: var(--farbe-text-leise); }
+.pu-lauftext { font-size: 18px; line-height: 1.45; color: var(--pu-text); }
+.pu-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; align-items: start; }
+.pu-drei { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; }
+.pu-blatt-neben { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.pu-stapel { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+
+/* Formular: links die Frage, rechts das Feld */
+.pu-reihe { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px 36px; align-items: start; padding: 28px 0; border-top: 1px solid var(--pu-linie-sanft); }
+.pu-reihe__kopf { display: flex; flex-direction: column; gap: 6px; }
+.pu-reihe__kopf label, .pu-reihe__kopf h3 { font-size: 21px; line-height: 1.25; font-weight: 700; }
+.pu-reihe__feld { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pu-formkopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding-bottom: 20px; }
+.pu-formkopf h2 { font-size: 28px; }
+.pu-feld { width: 100%; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border: 2px solid var(--pu-feld-rand); border-radius: var(--stein-radius); background: var(--pu-feld); color: var(--farbe-text-hell); font-family: inherit; font-size: 18px; line-height: 1.4; }
+textarea.pu-feld { resize: vertical; }
+.pu-feld:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 2px; }
+.pu-marke { display: flex; flex-direction: column; gap: 6px; font-size: 18px; font-weight: 600; }
+
+/* Auswahl zum Antippen */
+.pu-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pu-chip { min-height: 44px; padding: 6px 14px; border: 0; border-radius: 9px; background: var(--pu-chip); color: var(--farbe-text-hell); font-family: inherit; font-size: 16px; line-height: 1.25; font-weight: 700; text-align: left; cursor: pointer; }
+.pu-chip[aria-pressed='true'] { background: var(--pu-an); color: var(--pu-auf-an); }
+.pu-chip--satz { border: 1.5px solid var(--pu-chip-rand); background: transparent; color: var(--pu-text); font-weight: 600; }
+.pu-chip:focus-visible, .pu-haken:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
+.pu-haken { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--farbe-text-hell); font-family: inherit; font-size: 19px; line-height: 1.35; font-weight: 600; text-align: left; cursor: pointer; }
+.pu-haken span:first-child { flex: none; display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; border: 2px solid var(--pu-kreis-rand); border-radius: 7px; background: var(--pu-feld); font-size: 21px; color: var(--pu-an); }
+.pu-senden { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.pu-senden .stein-knopf { cursor: pointer; }
+.pu-tafel--formular .pu-senden { padding: 24px 0 28px; border-top: 1px solid var(--pu-linie-sanft); }
+.pu-fehlt { flex-basis: 100%; font-size: 19px; line-height: 1.4; font-weight: 700; color: var(--farbe-warn); }
+.pu-warnung { display: flex; flex-direction: column; gap: 6px; padding: 18px 22px; border-radius: var(--stein-radius); background: var(--pu-warnkasten); box-shadow: 0 var(--stein-kante) 0 var(--pu-warnkasten-kante); font-size: 19px; line-height: 1.4; font-weight: 600; white-space: pre-line; }
+.pu-warnung strong { font-size: 21px; }
+
+/* Nummerierte Schritte */
+.pu-schritt { display: flex; align-items: flex-start; gap: 18px; padding: 18px 0; }
+.pu-schritt + .pu-schritt { border-top: 1px solid var(--pu-linie-sanft); }
+.pu-schritt__nr { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--stein-radius); background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%); box-shadow: 0 4px 0 color-mix(in srgb, var(--k3) 55%, #000); font-size: 20px; font-weight: 700; }
+.pu-schritt__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 5px; }
+
+/* Regeln in drei Spalten */
+.pu-regeln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
+.pu-regel { display: flex; flex-direction: column; gap: 12px; }
+.pu-regel h3 { padding-bottom: 10px; border-bottom: 4px solid var(--k2); font-size: 22px; line-height: 1.2; }
+.pu-regel p { font-size: 18px; line-height: 1.4; font-weight: 600; }
+
+/* Papier: das Blatt am Bildschirm und im Druck */
+.pu-papier { box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 34px 38px; border-radius: 4px; background: var(--pu-papier); color: var(--pu-papier-text); box-shadow: 0 var(--stein-kante) 0 var(--pu-flaeche-kante); }
+.pu-papier__kopf { display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 3px solid var(--k2); }
+.pu-papier__kopf h2 { font-size: 30px; line-height: 1.15; overflow-wrap: anywhere; }
+.pu-papier__art { font-size: 14px; font-weight: 700; color: var(--pu-papier-leise); }
+.pu-papier__wer { font-size: 16px; color: var(--pu-papier-leise); }
+.pu-papier__teil { display: flex; flex-direction: column; gap: 4px; }
+.pu-papier__teil h3 { font-size: 17px; }
+.pu-papier__teil p { min-height: 25px; font-size: 17px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.pu-papier__zeile { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-bottom: 1px solid var(--pu-papier-linie); }
+.pu-papier__zeile span { font-size: 13px; color: var(--pu-papier-leise); }
+.pu-papier__zeile b { min-height: 22px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.pu-unter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 26px; padding-top: 52px; }
+.pu-unter span { padding-top: 7px; border-top: 1.5px solid var(--pu-papier-text); font-size: 15px; line-height: 1.35; }
+
+/* Kriterienraster */
+.pu-raster { overflow: hidden; border-radius: var(--stein-radius); background: var(--pu-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--pu-flaeche-kante); }
+.pu-raster__zeile { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 74px); align-items: stretch; }
+.pu-raster__zeile--kopf { background: var(--k2); font-size: 21px; font-weight: 700; }
+.pu-raster__zeile--kopf h2 { padding: 14px 24px; font-size: 21px; line-height: 1.25; }
+.pu-raster__zeile--kopf span { display: grid; place-items: center; }
+.pu-raster__zeile + .pu-raster__zeile:not(.pu-raster__zeile--kopf) { border-top: 1px solid var(--pu-linie); }
+.pu-raster__zeile--kopf + .pu-raster__zeile:not(.pu-raster__zeile--kopf) { border-top: 0; }
+.pu-raster__zeile > p { padding: 18px 24px; font-size: 18px; line-height: 1.45; color: var(--pu-text); overflow-wrap: anywhere; }
+.pu-raster__zeile > p strong { color: var(--farbe-text-hell); }
+.pu-raster__zeile > p strong span { color: var(--k1); }
+.pu-raster__punkt { display: grid; place-items: center; min-height: 48px; padding: 0; border: 0; border-left: 1px solid var(--pu-linie); background: var(--pu-innen); font: inherit; }
+button.pu-raster__punkt { cursor: pointer; }
+button.pu-raster__punkt:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: -3px; }
+.pu-raster__punkt i { box-sizing: border-box; width: 26px; height: 26px; border: 2px solid var(--pu-kreis-rand); border-radius: 50%; }
+.pu-raster__punkt--an i { border-color: var(--farbe-text-hell); background: var(--k1); }
+.pu-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 18px; padding: 18px 24px; border-radius: var(--stein-radius); background: color-mix(in srgb, var(--k3) 84%, #000); font-size: 21px; font-weight: 700; }
+
+/* Stand-Schild auf Kacheln und in Listen */
+.pu-stand { justify-self: start; display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 7px; background: var(--pu-stand-ruhig); color: var(--farbe-text-hell); font-size: 15px; line-height: 1.2; font-weight: 700; white-space: nowrap; }
+.pu-stand--ok { background: var(--pu-an); color: var(--pu-auf-an); }
+.pu-stand--warn { background: var(--farbe-warn); color: var(--farbe-auf-signal); }
+
+@media (max-width: 760px) {
+  .pu-tafel { padding: 18px 14px 22px; }
+  .pu-tafel--formular { padding: 22px 14px 0; }
+  .pu h2 { font-size: 24px; }
+  .pu-zwei, .pu-drei, .pu-blatt-neben, .pu-regeln { grid-template-columns: minmax(0, 1fr); }
+  .pu-regeln { gap: 26px; }
+  .pu-reihe { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+  .pu-chip { padding: 6px 10px; font-size: 15px; }
+  .pu-papier { padding: 22px 18px; }
+  .pu-papier__kopf h2 { font-size: 23px; }
+  .pu-blatt-neben .pu-unter { grid-template-columns: minmax(0, 1fr); }
+  .pu-raster__zeile { grid-template-columns: minmax(0, 1fr) repeat(5, 25px); }
+  .pu-raster--tippen .pu-raster__zeile { grid-template-columns: minmax(0, 1fr) repeat(5, 34px); }
+  .pu-raster__zeile--kopf, .pu-raster__zeile--kopf h2 { font-size: 17px; }
+  .pu-raster__zeile--kopf h2 { padding: 11px 8px 11px 12px; }
+  .pu-raster__zeile > p { padding: 13px 8px 14px 12px; font-size: 16px; }
+  .pu-raster__punkt i { width: 13px; height: 13px; }
+  .pu-raster--tippen .pu-raster__punkt i { width: 20px; height: 20px; }
+}
+
+/* Drucken: Das Blatt liegt direkt im body und ist beim Drucken das Einzige, was man sieht. Weisser Grund, dunkle Schrift, lesbar auch in Schwarzweiss. */
+.pu-druck { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body:has(> .pu-druck) { width: 210mm !important; min-width: 0 !important; margin: 0 !important; overflow: visible !important; background: var(--pu-papier) !important; }
+  body:has(> .pu-druck) > *:not(.pu-druck) { display: none !important; }
+  /* Doppelte Klasse: gewinnt gegen «body > *:not(.zb-druck)» der Zusammenfassungen.
+     Rand über eine Tabelle: Der Kopf und der Fuss wiederholen sich auf jeder Seite */
+  body > .pu-druck.pu-druck { display: table !important; width: 210mm !important; background: var(--pu-papier); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pu-druck > thead td, .pu-druck > tfoot td { height: 14mm; }
+  .pu-druck > tbody > tr > td { padding: 0 16mm; }
+  .pu-druck .pu-papier { gap: 14px; padding: 0; box-shadow: none; }
+  .pu-druck .pu-papier__teil h3, .pu-druck .pu-papier__teil p { font-size: 15px; }
+  .pu-druck .pu-papier__teil--punkte p { font-size: 13px; line-height: 1.4; }
+  .pu-druck .pu-papier__teil h3 { break-after: avoid; }
+  .pu-druck .pu-unter, .pu-druck .pu-raster__zeile, .pu-druck .pu-total { break-inside: avoid; }
+  .pu-druck .pu-raster { box-shadow: none; border: 1px solid var(--pu-papier-text); border-radius: 0; background: var(--pu-papier); }
+  .pu-druck .pu-raster__zeile { grid-template-columns: minmax(0, 1fr) repeat(5, 11mm); }
+  .pu-druck .pu-raster__zeile--kopf { background: var(--pu-word-grund); color: var(--pu-papier-text); font-size: 15px; }
+  .pu-druck .pu-raster__zeile--kopf h2 { padding: 6px 10px; font-size: 15px; }
+  .pu-druck .pu-raster__zeile > p { padding: 7px 10px; font-size: 13px; line-height: 1.4; }
+  .pu-druck .pu-raster__zeile > p, .pu-druck .pu-raster__zeile > p strong, .pu-druck .pu-raster__zeile > p strong span { color: var(--pu-papier-text); }
+  .pu-druck .pu-raster__zeile + .pu-raster__zeile:not(.pu-raster__zeile--kopf) { border-top: 1px solid var(--pu-bild-rand); }
+  .pu-druck .pu-raster__punkt { min-height: 0; border-left: 1px solid var(--pu-bild-rand); background: var(--pu-papier); }
+  .pu-druck .pu-raster__punkt i { width: 15px; height: 15px; border-color: var(--pu-papier-leise); }
+  .pu-druck .pu-raster__punkt--an i { border-color: var(--pu-papier-text); background: var(--pu-papier-text); }
+  .pu-druck .pu-total { padding: 8px 10px; border: 1px solid var(--pu-papier-text); border-radius: 0; background: var(--pu-papier); color: var(--pu-papier-text); font-size: 17px; }
+  .pu-druck .pu-schild .pu-papier__kopf h2 { font-size: 46px; }
+  .pu-druck .pu-schild .pu-papier__wer { font-size: 22px; }
+  .pu-druck .pu-schild .pu-papier__teil h3, .pu-druck .pu-schild .pu-papier__teil p { font-size: 23px; }
+}

@@ -5,13 +5,13 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen, mitFachfarbe } from '../api'
+import { api, projektKurse, type ProjektKurs, lernMaterialienLaden, materialienText, type LernMaterial, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen, mitFachfarbe } from '../api'
 import FarbKnopf from '../components/schueler/FarbKnopf.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { useAuffrischen } from '../composables/auffrischen'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
-interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number; materialien: number }
+interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number; materialien: number; /** Eigene Seite statt Lektionen */ pfad?: string }
 interface FachMitThemen { fachId: string; name: string; farbe: KursFarbe; themen: ThemaMitLektionen[] }
 
 const start = inject(startKey)
@@ -29,14 +29,14 @@ async function laden(kind: string, leise = false) {
   fehler.value = false
   try {
     /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
-    const [laeufe, materialien] = await Promise.all([api.getLektionLaeufe(kind), lernMaterialienLaden().catch((): LernMaterial[] => [])])
+    const [laeufe, materialien, projekte] = await Promise.all([api.getLektionLaeufe(kind), lernMaterialienLaden().catch((): LernMaterial[] => []), projektKurse().catch((): ProjektKurs[] => [])])
     /* Eine Lektion zeigt den weitesten Stand über alle Niveaus */
     const stand = (lektionId: string) => Math.max(0, ...NIVEAUS.map((n) => laeufe.find((x) => x.lektionId === lektionId && x.niveau === n.id)?.prozent ?? 0))
     const ergebnis = await Promise.all(
       kurse.value.map(async (k) => {
         const fach = await api.getSchuelerFach(kind, k.fachId, 'lernen')
         const themen = await Promise.all(
-          (fach?.themen ?? []).map(async (t) => {
+          (fach?.themen ?? []).map(async (t): Promise<ThemaMitLektionen> => {
             const lektionen = (await api.getLektionen(k.fachId, t.themaId)).filter((l) => !l.ersetzt && (!l.inArbeit || lehrpersonModus.value))
             const staende = lektionen.map((l) => stand(l.id))
             const summe = staende.reduce((a, b) => a + b, 0)
@@ -61,7 +61,13 @@ async function laden(kind: string, leise = false) {
       if (f && !t && m.themaName) f.themen.push((t = { themaId: m.themaId, name: m.themaName, anzahl: 0, angefangen: 0, prozent: 0, materialien: 0 }))
       if (t) t.materialien++
     }
-    faecher.value = ergebnis.map((f) => ({ ...f, themen: f.themen.filter((t) => t.anzahl || t.materialien) })).filter((f) => f.themen.length)
+    /* «Schlussprojekt»: nur in dem Kurs, in dem es eingeschaltet ist, als erste Kachel */
+    for (const p of projekte) {
+      let f = ergebnis.find((x) => x.fachId === p.id)
+      if (!f) ergebnis.push((f = { fachId: p.id, name: p.name, farbe: p.farbe, themen: [] }))
+      f.themen.unshift({ themaId: 'schlussprojekt', name: 'Schlussprojekt', anzahl: 0, angefangen: 0, prozent: 0, materialien: 0, pfad: `/schueler/schlussprojekt/${p.id}` })
+    }
+    faecher.value = ergebnis.map((f) => ({ ...f, themen: f.themen.filter((t) => t.anzahl || t.materialien || t.pfad) })).filter((f) => f.themen.length)
     weiter.value = (await api.getZuletzt(kind).catch(() => [])).find(istLernen) ?? null
   } catch {
     if (leise && faecher.value.length) return
@@ -127,7 +133,7 @@ useAuffrischen(() => (farbeFach.value ? undefined : laden(testSchuelerId.value, 
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
 /** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
-const standText = (t: ThemaMitLektionen) => (!t.anzahl ? materialienText(t.materialien) : t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
+const standText = (t: ThemaMitLektionen) => (t.pfad ? '9 Unterlagen' : !t.anzahl ? materialienText(t.materialien) : t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
 const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefangen, 0))
 </script>
 
@@ -159,7 +165,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
         <FarbKnopf :fach-name="f.name" @click="farbeOeffnen(f)" />
       </div>
       <div class="kacheln">
-        <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
+        <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(t.pfad ?? `/schueler/lektionen/${f.fachId}/${t.themaId}`)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
           <span class="stein__fuss"><span class="thema__stand">{{ standText(t) }}</span><span v-if="t.prozent > 0" class="thema__balken" aria-hidden="true"><span :style="{ width: `${t.prozent}%` }" /></span></span>
         </button>

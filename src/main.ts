@@ -7,6 +7,7 @@ import './styles/stein.css'
 import './styles/rahmen.css'
 import './styles/station.css'
 import './styles/auswahl.css'
+import './styles/schlussprojekt.css'
 import App from './App.vue'
 import { router } from './router'
 
