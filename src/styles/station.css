@@ -28,6 +28,7 @@
 .st-eingabe { width: 84px; height: var(--st-eingabe-hoehe); box-sizing: border-box; margin: 0 4px; padding: 0; vertical-align: middle; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: var(--st-rand) solid var(--aufg-gold-rand); border-radius: 12px; outline: none; user-select: text; }
 .st-eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .st-eingabe--breit { width: 150px; }
+.st-eingabe--gross { width: 200px; }
 .st-eingabe--falsch { border-color: var(--aufg-falsch); animation: st-wackeln 0.45s ease-in-out; }
 .st-textfeld { width: 100%; box-sizing: border-box; padding: 12px 14px; font: inherit; font-size: 20px; line-height: 1.4; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: var(--st-rand) solid var(--aufg-gold-rand); border-radius: 12px; outline: none; resize: vertical; user-select: text; }
 .st-textfeld:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
@@ -60,6 +61,7 @@
   .st-bild { padding: 10px; }
   .st-eingabe { width: 72px; font-size: 22px; }
   .st-eingabe--breit { width: 124px; }
+  .st-eingabe--gross { width: 176px; }
   .st-knopf { flex: 1 1 110px; min-width: 0; padding: 0 12px; }
   /* Ein Knopf, der allein in der Spalte steht, bleibt flach und geht über die ganze Breite */
   .st > .st-knopf { flex: 0 0 auto; align-self: stretch; }

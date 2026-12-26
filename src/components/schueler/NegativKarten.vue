@@ -26,7 +26,7 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 <template>
   <div class="nk2" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <div class="nk2-vorrat" role="group" aria-label="Karten">
-      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
+      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit, 'nk2-karte--lang': klein && karten.some((x) => x.length > 7) }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
     </div>
     <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': klein, 'nk2-plaetze--op': op }" :style="{ '--n': plaetze.length }">
       <li v-for="(p, i) in plaetze" :key="i" :data-ziel="i" class="nk2-platz" :class="{ 'nk2-platz--ueber': zug?.aktiv && zug.ueber === String(i) && passt(zug.teil, i) }">
@@ -76,5 +76,6 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
   .nk2-plaetze--op { grid-template-columns: repeat(var(--n), minmax(0, 84px)); gap: var(--abstand-5); }
   .nk2-plaetze--op .nk2-karte { font-size: 20px; }
   .nk2-plaetze--reihe .nk2-name { font-size: var(--text-klein); }
+  .nk2-vorrat .nk2-karte--lang { font-size: 16px; }
 }
 </style>
