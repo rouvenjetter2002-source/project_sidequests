@@ -159,7 +159,7 @@ export const router = createRouter({
         { path: 'aufgabe/:fachId/:themaId', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Aufgabe', menu: 'kurse', fokus: true } },
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse', scrollt: true } },
         { path: 'thema/:fachId/:themaId', redirect: (to) => `/schueler/kurse/${to.params.fachId}` },
-        { path: 'lektionen/:fachId/:themaId', component: () => import('../pages/SchuelerLektionenPage.vue'), meta: { titel: 'Lektionen', menu: 'kurse', schlicht: true } },
+        { path: 'lektionen/:fachId/:themaId', component: () => import('../pages/SchuelerLektionenPage.vue'), meta: { titel: 'Lektionen', menu: 'kurse', scrollt: true, schlicht: true } },
         /* Aufträge und «Zuletzt» verlinken auf diese kurze Adresse. Ohne Niveau geht es zur Übersicht der Lektionen. */
         { path: 'lektion/:lektionId/:niveau?', redirect: (to) => `/schueler/lernen/${[to.params.lektionId, to.params.niveau].filter(Boolean).join('/')}` },
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },

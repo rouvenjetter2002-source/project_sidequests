@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { hoelzchenPlaetze } from './hoelzchen'
 import { PRUEFUNGEN, pruefungenBauen, vorschlag, type PruefungFrageMitLoesung } from './pruefungFragen'
 import { termWert } from './termPruefen'
+import { PRUEFUNG_BEI_LERNEN } from './pruefung'
 import type { Niveau } from './types'
 
 const NIVEAUS: Niveau[] = ['leicht', 'mittel', 'schwer']
@@ -165,5 +166,11 @@ describe('Vorschlag der Korrektur', () => {
   })
   it('nimmt Punkt und Komma', () => {
     expect(vorschlag({ frage: '', art: 'zahl', richtig: '0.75' }, 1, '0,75').punkte).toBe(1)
+  })
+})
+
+describe('Kachel bei «Lernen»', () => {
+  it('zeigt jede Prüfung bei ihrer Klasse', () => {
+    expect(PRUEFUNG_BEI_LERNEN.map((p) => [p.vorlageId, p.klasse])).toEqual(PRUEFUNGEN.map((p) => [p.id, p.klasse]))
   })
 })
