@@ -6,7 +6,7 @@ describe('Rang nur aus Themen mit Aufgaben', async () => {
   const fach = (await api.getSchuelerFach('8', 'mathe'))!
   const voll = fach.themen.filter((t) => !t.leer).map((t) => ({ thema: t.themaId, sterne: 1 }))
   it('kennt leere und volle Themen', () => {
-    expect(voll.map((x) => x.thema)).toEqual(expect.arrayContaining(['m1', 'm2', 'm3', 'm6', 'm7', 'm9', 'm13', 'm14']))
+    expect(voll.map((x) => x.thema)).toEqual(expect.arrayContaining(['m1', 'm2', 'm3', 'm6', 'm7', 'm9', 'm12', 'm13', 'm14']))
     expect(fach.themen.some((t) => t.leer)).toBe(true)
     expect(fach.sterneMax).toBe(voll.length * 7)
   })

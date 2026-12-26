@@ -42,6 +42,7 @@ import { kommaAufgaben, KOMMA_VORLAGEN } from './kommas'
 import { nebensatzAufgaben, NEBENSATZ_VORLAGEN } from './nebensaetze'
 import { wortschatzAufgaben, WORTSCHATZ_VORLAGEN } from './wortschatz'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
+import { gleichungAufgaben, GLEICHUNG_VORLAGEN } from './gleichungAufgaben'
 import { dezimalAufgaben, DEZIMAL_VORLAGEN } from './dezimalAufgaben'
 import { teilerAufgaben, TEILER_VORLAGEN } from './teilerAufgaben'
 import { negativAufgaben, NEGATIV_VORLAGEN } from './negativAufgaben'
@@ -60,6 +61,7 @@ const pools: [string, Aufgabe[]][] = [
   ...NEBENSATZ_VORLAGEN.map((v): [string, Aufgabe[]] => [v, nebensatzAufgaben(v)]),
   ...WORTARTEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortartenAufgaben(v)]),
   ...WINKEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, winkelAufgaben(v)]),
+  ...GLEICHUNG_VORLAGEN.map((v): [string, Aufgabe[]] => [v, gleichungAufgaben(v)]),
   ...DEZIMAL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, dezimalAufgaben(v)]),
   ...TEILER_VORLAGEN.map((v): [string, Aufgabe[]] => [v, teilerAufgaben(v)]),
   ...NEGATIV_VORLAGEN.map((v): [string, Aufgabe[]] => [v, negativAufgaben(v)]),

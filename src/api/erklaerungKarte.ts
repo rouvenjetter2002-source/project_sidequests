@@ -13,6 +13,7 @@ import type { UmformBild } from './erklaerungUmform'
 import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
 import type { FBild } from './flaechenBau'
+import type { GlBild } from './gleichungBau'
 import type { DBild } from './dezimalBau'
 import type { TBild } from './teilerBau'
 import type { NBild } from './negativBau'
@@ -59,6 +60,8 @@ export type ErkBild =
   | { art: 'teiler'; t: TBild }
   /** Dezimalzahlen: Schokolade, Stellentafel, Lupe auf einer Skala */
   | { art: 'dezimal'; d: DBild }
+  /** Gleichungen: Waage, Murmelschachteln, Streifen */
+  | { art: 'gleichung'; g: GlBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
