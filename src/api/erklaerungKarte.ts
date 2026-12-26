@@ -13,6 +13,7 @@ import type { UmformBild } from './erklaerungUmform'
 import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
 import type { FBild } from './flaechenBau'
+import type { DBild } from './dezimalBau'
 import type { TBild } from './teilerBau'
 import type { NBild } from './negativBau'
 import type { HoelzchenForm } from './hoelzchen'
@@ -56,6 +57,8 @@ export type ErkBild =
   | { art: 'negativ'; n: NBild }
   /** Teilbarkeit: Lampen bei den Vielfachen, Sprünge, Plättchen in Reihen, Teiler-Regenbogen */
   | { art: 'teiler'; t: TBild }
+  /** Dezimalzahlen: Schokolade, Stellentafel, Lupe auf einer Skala */
+  | { art: 'dezimal'; d: DBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */
@@ -86,7 +89,7 @@ export type ErkBild =
   /** Haupt- und Nebensätze: der Satz Wort für Wort (TeilsatzBild.vue). teile: Wörter und Nummer der Personalform. allein: ein einzelner Teilsatz, klein und ohne Punkt */
   | { art: 'teilsaetze'; /** «deshalb» ist keine Konjunktion: Der Name fehlt darüber */ ohneName?: boolean; /** Relativsätze: das Nomen zu jedem Relativpronomen, [Teilsatz, Wort]. Das erste Wort heisst «Relativpronomen», der Nebensatz «Relativsatz» */ relativ?: [number, number][]; teile: { w: string[]; v: number }[]; allein: boolean; vor: TeilsatzStand; nach: TeilsatzStand }
   /** Kommasetzung: ein Satz mit einer Aufzählung (AufzaehlungBild.vue). g: Nummer des Teils, r: Nummer der Aufzählung, sonst -1 */
-  | { art: 'aufzaehlung'; /** Steht statt «Aufzählung» am Rahmen, leer: kein Schild */ name?: string; woerter: { t: string; g: number; r: number; binde: boolean }[]; vor: ReihenStand; nach: ReihenStand }
+  | { art: 'aufzaehlung'; /** Steht statt «Aufzählung» am Rahmen, leer: kein Schild. Liste: ein Name pro Farbe (r) */ name?: string | string[]; /** Satzzeichen am Schluss, sonst ein Punkt */ ende?: string; woerter: { t: string; g: number; r: number; binde: boolean }[]; vor: ReihenStand; nach: ReihenStand }
   /** Wortarten im Satz: der Satz auf Wortkarten. Nach der Antwort bekommen die Karten die Farben von «nachher» */
   | { art: 'satz'; spiel: Extract<SpracheSpiel, { art: 'sSatz' }>; vorher: string[]; nachher: string[] }
   /** Ein trennbares Verb teilt sich: aufstehen wird zu auf und stehen. Ohne teile bleibt es ganz */

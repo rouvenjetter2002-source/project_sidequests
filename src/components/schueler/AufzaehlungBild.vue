@@ -7,12 +7,17 @@ import type { ErkBild } from '../../api/erklaerungKarte'
 const p = defineProps<{ bild: Extract<ErkBild, { art: 'aufzaehlung' }>; fertig: boolean }>()
 const stand = computed(() => (p.fertig ? p.bild.nach : p.bild.vor))
 /** Hier kommt irgendwann ein Komma: Der Platz bleibt gleich, die Lücke verrät nichts */
-interface Stueck { key: string; t: string; ende: string; komma: '' | 'da' | 'fehlt'; klassen: Record<string, unknown>; name: boolean }
+interface Stueck { key: string; t: string; ende: string; komma: '' | 'da' | 'fehlt'; klassen: Record<string, unknown>; name: string; rechts: boolean; oben: boolean }
+const namen = (r: number) => (Array.isArray(p.bild.name) ? p.bild.name[r] : p.bild.name) ?? 'Aufzählung'
+/** Ein eigener Name steht unter dem letzten Wort, ausser am Anfang des Satzes: Dort ragt er links hinaus */
+const rechts = (r: number) => !!p.bild.name && p.bild.woerter.findIndex((x) => x.r === r) > 1
+/** Folgt ein Rahmen direkt auf einen anderen, steht sein Name darüber: Nebeneinander haben zwei Namen keinen Platz */
+const oben = (r: number) => { const w = p.bild.woerter, i = w.findIndex((x) => x.r === r); return Array.isArray(p.bild.name) && i > 0 && w[i - 1].r >= 0 }
 const wort = (i: number, key: string, einzeln: boolean): Stueck => {
   const w = p.bild.woerter, x = w[i], s = stand.value, erst = w[i - 1]?.g !== x.g, letzt = w[i + 1]?.g !== x.g, rahmen = x.g >= 0 && s.reihen.includes(x.r)
   const reihe = x.binde ? (w.slice(i).find((y) => y.r >= 0)?.r ?? -1) : -1
   return {
-    key, t: x.t, ende: einzeln || i === w.length - 1 ? '.' : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: p.bild.name !== '' && rahmen && (p.bild.name ? w.map((y) => y.r).lastIndexOf(x.r) : w.findIndex((y) => y.r === x.r)) === i,
+    key, t: x.t, ende: einzeln || i === w.length - 1 ? (p.bild.ende ?? '.') : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: p.bild.name !== '' && rahmen && (rechts(x.r) ? w.map((y) => y.r).lastIndexOf(x.r) : w.findIndex((y) => y.r === x.r)) === i ? namen(x.r) : '', rechts: rechts(x.r), oben: oben(x.r),
     klassen: { ab__wort: true, 'ab__wort--rahmen': rahmen, [`ab__wort--reihe${x.r}`]: x.r >= 0, 'ab__wort--erst': rahmen && erst, 'ab__wort--letzt': rahmen && letzt, 'ab__wort--binde': x.binde && s.binde.includes(reihe), 'ab__wort--ganz': s.ganz },
   }
 }
@@ -26,14 +31,14 @@ const liste = computed<Stueck[]>(() => {
     const teil = w.flatMap((x, i) => (x.g === g ? [{ ...wort(i, `m${i}`, true), ende: '' }] : [])), danach = w.slice(letzte + 1).map((_, i) => ({ ...wort(letzte + 1 + i, `h${g}-${letzte + 1 + i}`, true), ende: '' }))
     const satz = [...davor, ...teil, ...danach]
     satz[satz.length - 1].ende = '.'
-    return [...satz, { key: `neu${g}`, t: '', ende: '', komma: '' as const, name: false, klassen: { ab__umbruch: true } }]
+    return [...satz, { key: `neu${g}`, t: '', ende: '', komma: '' as const, name: '', rechts: false, oben: false, klassen: { ab__umbruch: true } }]
   }).flat()
 })
 </script>
 
 <template>
   <TransitionGroup tag="p" name="ab" class="ab" :class="{ 'ab--hoch': bild.vor.einzeln }">
-    <span v-for="x in liste" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="ab__text">{{ x.t }}</span><b v-if="x.komma && !x.ende" class="ab__komma" :class="{ 'ab__komma--fehlt': x.komma === 'fehlt' }">,</b><span v-if="x.ende" class="ab__ende">{{ x.ende }}</span><small v-if="x.name" class="ab__name" :class="{ 'ab__name--rechts': bild.name }">{{ bild.name ?? 'Aufzählung' }}</small></template></span>
+    <span v-for="x in liste" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="ab__text">{{ x.t }}</span><b v-if="x.komma && !x.ende" class="ab__komma" :class="{ 'ab__komma--fehlt': x.komma === 'fehlt' }">,</b><span v-if="x.ende" class="ab__ende">{{ x.ende }}</span><small v-if="x.name" class="ab__name" :class="{ 'ab__name--rechts': x.rechts, 'ab__name--oben': x.oben }">{{ x.name }}</small></template></span>
   </TransitionGroup>
 </template>
 
@@ -58,6 +63,7 @@ const liste = computed<Stueck[]>(() => {
 .ab__name { position: absolute; top: calc(100% + 1px); left: 2px; color: var(--band); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.2; animation: ab-da 0.4s ease; }
 /* Ein eigener Name ist länger: Er steht rechtsbündig unter dem letzten Wort, sonst ragt er auf dem Handy hinaus */
 .ab__name--rechts { left: auto; right: 2px; }
+.ab__name--oben { top: auto; bottom: calc(100% + 1px); }
 /* Das Komma liegt über der Lücke: Es braucht keinen Platz, darum verrät nichts, wo es fehlt */
 .ab__komma { position: absolute; right: -3px; bottom: 0.32em; z-index: 1; color: var(--aufg-gold-1); font-size: 1.7em; line-height: 0.5; transition: transform 0.6s ease, opacity 0.3s ease; }
 .ab__komma--fehlt { opacity: 0; transform: translateY(-1.4em); }

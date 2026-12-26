@@ -156,6 +156,12 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
   { id: 'nz7-begruenden', stufe: 7, name: 'Behauptungen über negative Zahlen prüfen und begründen', vorlagen: ['negativ7-immer', 'negativ7-krimi'] },
 ]
 
+/* Thema «Dezimalzahlen» (Mathe, docs/STUFENPLAN-DEZIMALZAHLEN.md). Die weiteren Level kommen einzeln dazu */
+export const LERNZIELE_DEZIMAL: Lernziel[] = [
+  { id: 'dz1-stellen', stufe: 1, name: 'Verstehen, was jede Ziffer einer Dezimalzahl wert ist', vorlagen: ['dezimal1-schokolade', 'dezimal1-plaettchen'] },
+  { id: 'dz1-lesen', stufe: 1, name: 'Dezimalzahlen lesen, schreiben und ablesen', vorlagen: ['dezimal1-zeiger', 'dezimal1-funk'] },
+]
+
 /* Thema «Teilbarkeit und Primzahlen» (Mathe, docs/STUFENPLAN-TEILBARKEIT.md). Die weiteren Level kommen einzeln dazu */
 export const LERNZIELE_TEILER: Lernziel[] = [
   { id: 'tp1-vielfache', stufe: 1, name: 'Vielfache einer Zahl finden', vorlagen: ['teiler1-fangen', 'teiler1-blinken'] },
@@ -287,6 +293,8 @@ export const LERNZIELE_KOMMA: Lernziel[] = [
   { id: 'ko1-und', stufe: 1, name: 'Wissen, wo in Aufzählungen kein Komma steht', vorlagen: ['komma1-und', 'komma1-schreiben'] },
   { id: 'ko2-gruppen', stufe: 2, name: 'Kommas zwischen Wortgruppen und Adjektiven setzen', vorlagen: ['komma2-gruppen', 'komma2-probe'] },
   { id: 'ko2-aber', stufe: 2, name: 'Das Komma vor «aber» und «sondern» setzen', vorlagen: ['komma2-gegensatz', 'komma2-welche'] },
+  { id: 'ko3-anrede', stufe: 3, name: 'Eine Anrede mit Komma abtrennen', vorlagen: ['komma3-anrede', 'komma3-sinn'] },
+  { id: 'ko3-ausruf', stufe: 3, name: 'Einen Ausruf und eine Antwort mit Komma abtrennen', vorlagen: ['komma3-ausruf', 'komma3-nachricht'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
@@ -339,7 +347,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l7-begruenden', themaId: 'm1', stufe: 7, name: 'Ergebnisse mit Grenzen und Gegenbeispielen prüfen', vorlagen: ['grund-abschaetzen', 'grund-gegenbeispiel'] },
   /* Kopfrechnen: pro Aufgabentyp ein Lernziel, zwei in jedem Level */
   ...KOPF_TYPEN.map((x) => ({ id: x.vorlage, themaId: KOPF_THEMA, stufe: x.stufe, name: x.lernziel, vorlagen: [x.vorlage] })),
-  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_TEILER.map((z) => ({ ...z, themaId: 'm14' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_WORTSCHATZ.map((z) => ({ ...z, themaId: 'd10' })), ...LERNZIELE_SATZGLIEDER.map((z) => ({ ...z, themaId: 'd4' })), ...LERNZIELE_NEBENSATZ.map((z) => ({ ...z, themaId: 'd11' })), ...LERNZIELE_KOMMA.map((z) => ({ ...z, themaId: 'd7' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' })), ...LERNZIELE_FLAECHEN.map((z) => ({ ...z, themaId: 'm7' })), ...LERNZIELE_NEGATIV.map((z) => ({ ...z, themaId: 'm13' })), ...LERNZIELE_DEZIMAL.map((z) => ({ ...z, themaId: 'm3' })), ...LERNZIELE_TEILER.map((z) => ({ ...z, themaId: 'm14' })), ...LERNZIELE_WORTARTEN.map((z) => ({ ...z, themaId: 'd1' })), ...LERNZIELE_VERBEN.map((z) => ({ ...z, themaId: 'd5' })), ...LERNZIELE_WORTSCHATZ.map((z) => ({ ...z, themaId: 'd10' })), ...LERNZIELE_SATZGLIEDER.map((z) => ({ ...z, themaId: 'd4' })), ...LERNZIELE_NEBENSATZ.map((z) => ({ ...z, themaId: 'd11' })), ...LERNZIELE_KOMMA.map((z) => ({ ...z, themaId: 'd7' })), ...LERNZIELE_FAELLE.map((z) => ({ ...z, themaId: 'd6' }))]
 
 /** Teilziele gibt es nur in «Lernen»: Ein grosses Lernziel ist dort auf mehrere Schritte verteilt.
     Sidequests kennt nur das ganze Lernziel (eltern), darum bleiben Runden und Sterne gleich. */
