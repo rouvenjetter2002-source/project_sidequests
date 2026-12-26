@@ -1,17 +1,19 @@
 /*
   Thema «Gleichungen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in gleichungStufe1.ts, die Regeln in gleichungSpiel.ts.
+  Die Aufgaben stehen in gleichungStufe1.ts und gleichungStufe2.ts, die Regeln in gleichungSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import { zusammen, type GErzeuger, type GRoh } from './gleichungBau'
-import { spielLoesungG, spielTextG } from './gleichungSpiel'
+import { pruefeSpielG, spielLoesungG, spielTextG } from './gleichungSpiel'
 import { GLEICHUNG1 } from './gleichungStufe1'
+import { GLEICHUNG2 } from './gleichungStufe2'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, GErzeuger> = { ...GLEICHUNG1 }
+const ERZEUGER: Record<string, GErzeuger> = { ...GLEICHUNG1, ...GLEICHUNG2 }
 export const GLEICHUNG_VORLAGEN = Object.keys(ERZEUGER)
 export const GLEICHUNG_NAMEN: Record<string, string> = {
   'gleichung1-waage': 'Waage ausgleichen', 'gleichung1-gleich': 'Links wie rechts', 'gleichung1-murmeln': 'Murmelschachteln', 'gleichung1-streifen': 'Gleich lange Streifen',
+  'gleichung2-schloss': 'Schlüssel und Schloss', 'gleichung2-gesucht': 'Gleichung gesucht', 'gleichung2-probe': 'Zu hoch, zu tief', 'gleichung2-treffen': 'Wo treffen sie sich?',
 }
 const rohe = new Map<string, GRoh>()
 /** Alle Aufgaben einer Vorlage */
@@ -43,11 +45,11 @@ export const gleichungBauart = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|
 export function gleichungAuswahl(): Aufgabe[] {
   return GLEICHUNG_VORLAGEN.flatMap((v) => gleichungAufgaben(v)).flatMap((a): Aufgabe[] => {
     const { spiel: s, ...rest } = a
-    if (s?.art !== 'gZahl') return []
+    if (s?.art !== 'gZahl' && s?.art !== 'gSchloss' && s?.art !== 'gProbe') return []
     const falsch = [...new Set([...s.fehler.map((x) => x.wert), s.wert + 1, s.wert - 1, s.wert + 2])].filter((x) => x > 0 && x !== s.wert).slice(0, 3)
     return [{
-      ...rest, id: `${a.id}-wahl`, richtig: 0, mischen: true, ...(s.rechnung ? { frage: `${a.frage} ${s.rechnung}` } : {}),
-      antworten: [s.wert, ...falsch].map((x, i) => ({ text: `${x}${s.einheit ? ` ${s.einheit}` : ''}`, feedback: i ? s.fehler.find((q) => q.wert === x)?.text ?? s.tipp : a.antworten[0].feedback })),
+      ...rest, id: `${a.id}-wahl`, richtig: 0, mischen: true, ...(s.art === 'gZahl' && s.rechnung && !a.frage.includes('□') ? { frage: `${a.frage} ${s.rechnung}` } : {}),
+      antworten: [s.wert, ...falsch].map((x, i) => ({ text: spielTextG(s, [String(x)]), feedback: i ? pruefeSpielG(s, [String(x)]).rueck : a.antworten[0].feedback })),
     }]
   })
 }
