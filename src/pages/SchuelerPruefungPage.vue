@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /*
-  Prüfung am Gerät: Startseite mit den Regeln, 10 Aufgaben mit je einer Antwort (frei hin und her), Übersicht, Abgeben. Nach der Rückgabe das Ergebnis.
+  Prüfung am Gerät: Startseite mit den Regeln, alle 10 Aufgaben auf einem Blatt, Abgeben. Nach der Rückgabe das Ergebnis.
   Jede Antwort wird gleich gespeichert, ein Neuladen verliert nichts. Während der Prüfung gibt es keine Tipps und kein Richtig oder Falsch.
   «/schueler/pruefung/probe» ist nur für Lehrpersonen: dieselbe Prüfung zum Ausprobieren, ohne Speichern.
 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { aktuelleLehrperson, pruefungBeginnen, pruefungBlattLaden, pruefungSichern, punkteText, type Niveau, type ProFrage, type PruefungBlatt } from '../api'
+import { aktuelleLehrperson, pruefungBeginnen, pruefungBlattLaden, pruefungSichern, istBeantwortet, punkteText, type Niveau, type ProFrage, type PruefungBlatt } from '../api'
 import AppModal from '../components/ui/AppModal.vue'
 import PruefungErgebnis from '../components/schueler/PruefungErgebnis.vue'
 import PruefungAufgabe from '../components/schueler/PruefungAufgabe.vue'
@@ -24,8 +24,6 @@ const blatt = ref<PruefungBlatt | null>(null)
 const laedt = ref(true)
 const fehler = ref('')
 const antworten = ref<ProFrage<string>>({})
-/** 0 bis 9 = Frage, 10 = Übersicht vor dem Abgeben */
-const nr = ref(0)
 const beschaeftigt = ref(false)
 const ende = ref(0)
 const jetzt = ref(Date.now())
@@ -146,8 +144,8 @@ async function abgeben() {
       const { vorschlag } = await import('../api/pruefungFragen')
       const b = blatt.value
       const punkte: ProFrage<number> = {}
-      b.fragen.forEach((f, i) => { punkte[i] = vorschlag(b.loesungen[i], f.punkte, antworten.value[i] ?? '').punkte })
-      blatt.value = { ...b, stand: 'zurueck', antworten: { ...antworten.value }, punkte }
+      b.fragen.forEach((f, i) => { punkte[i] = vorschlag(b.loesungen[i], f.punkte, antworten.value[i] ?? '').punkte ?? 0 })
+      blatt.value = { ...b, stand: 'zurueck', antworten: { ...antworten.value }, punkte, kommentare: Object.fromEntries(b.fragen.flatMap((f, i) => (f.art === 'text' ? [[i, 'Probe: Begründungen bewertest du selbst. Hier zählen sie 0 Punkte.']] : []))) }
     } else {
       await sichertGerade
       await pruefungSichern(id, { ...antworten.value }, weg, true)
@@ -175,11 +173,12 @@ const wegZaehler = usePruefungWeg(id, () => offen.value && blatt.value?.tabHinwe
 })
 
 const fragen = computed(() => blatt.value?.fragen ?? [])
-const frage = computed(() => fragen.value[nr.value])
-const beantwortet = (i: number) => (antworten.value[i] ?? '').trim() !== ''
-const unfertig = computed(() => fragen.value.map((_, i) => i).filter((i) => !beantwortet(i)))
-/* Am Computer scrollt der äussere Rahmen, am Handy das Fenster */
-watch(nr, () => { document.querySelector('.aussen')?.scrollTo({ top: 0 }); window.scrollTo({ top: 0 }) }, { flush: 'post' })
+/** Wie auf einem Blatt: links die erste Hälfte, rechts die zweite */
+const spalten = computed(() => { const l = fragen.value.map((f, i) => ({ f, i })), h = Math.ceil(l.length / 2); return [l.slice(0, h), l.slice(h)] })
+const unfertig = computed(() => fragen.value.map((_, i) => i).filter((i) => !istBeantwortet(fragen.value[i], antworten.value[i])))
+const zeige = (i: number) => document.getElementById(`aufgabe-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+/* Beim Start und nach dem Abgeben oben beginnen. Am Computer scrollt der äussere Rahmen, am Handy das Fenster. */
+watch(() => blatt.value?.stand, () => { document.querySelector('.aussen')?.scrollTo({ top: 0 }); window.scrollTo({ top: 0 }) }, { flush: 'post' })
 watch(offen, (an) => { liveStand.value = an ? 'Prüfung' : null })
 
 let uhr = 0
@@ -203,7 +202,7 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
 </script>
 
 <template>
-  <div class="pr">
+  <div class="pr" :class="{ 'pr--blatt': offen }">
     <p v-if="laedt" class="pr__karte">Die Prüfung wird geladen …</p>
     <section v-else-if="!blatt" class="pr__karte pr__mitte">
       <h1>{{ fehler ? 'Das hat nicht geklappt' : 'Diese Prüfung gibt es nicht' }}</h1>
@@ -216,8 +215,9 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
       <h1>{{ blatt.titel }}</h1>
       <ul>
         <li><b>{{ blatt.anzahl }} Aufgaben</b>, <b>{{ blatt.minuten }} Minuten</b>. Die Zeit läuft, sobald du startest.</li>
-        <li>Jede Aufgabe braucht mehrere Schritte. Rechne auf Papier und gib nur das Ergebnis ein.</li>
-        <li>Es gibt keine Tipps. Du kannst zurückgehen und Antworten ändern, bis du abgibst.</li>
+        <li>Alle Aufgaben stehen auf einem Blatt. Du kannst sie in beliebiger Reihenfolge lösen.</li>
+        <li>Du darfst auf Papier rechnen. Zu jeder Aufgabe gibt es nur eine Antwort.</li>
+        <li>Es gibt keine Tipps. Du kannst alle Antworten ändern, bis du abgibst.</li>
         <li>Deine Antworten werden laufend gespeichert.</li>
         <li v-if="blatt.tabHinweis">Bleib auf dieser Seite. Deine Lehrperson sieht, wie oft und wie lange du sie verlässt. Was du dort machst, sieht sie nicht.</li>
       </ul>
@@ -229,35 +229,29 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
       <header class="pr__kopf">
         <span class="pr__titel">{{ blatt.titel }}</span>
         <span class="pr__gespeichert" :class="{ 'pr__gespeichert--nein': gespeichert === 'nein' }" role="status">{{ probe ? 'Probe, nichts wird gespeichert' : { ja: 'Gespeichert', laeuft: 'Speichert …', nein: 'Nicht gespeichert, prüfe das Internet' }[gespeichert] }}</span>
+        <span class="pr__geloest">{{ fragen.length - unfertig.length }} von {{ fragen.length }} gelöst</span>
         <span class="pr__zeit" :class="{ 'pr__zeit--knapp': rest <= 300 }">{{ restText }}</span>
       </header>
-      <nav class="pr__nummern" aria-label="Aufgaben">
-        <button v-for="(_, i) in fragen" :key="i" type="button" class="pr__nr" :class="{ 'pr__nr--fertig': beantwortet(i), 'pr__nr--jetzt': i === nr }" :aria-current="i === nr ? 'step' : undefined" :aria-label="`Aufgabe ${i + 1}, ${beantwortet(i) ? 'beantwortet' : 'offen'}`" @click="nr = i">{{ i + 1 }}</button>
-        <button type="button" class="pr__nr pr__nr--ende" :class="{ 'pr__nr--jetzt': nr === fragen.length }" @click="nr = fragen.length">Abgeben</button>
-      </nav>
-
-      <section v-if="frage" :key="nr" class="pr__karte">
-        <h1 class="pr__fragetitel">{{ nr + 1 }}. {{ frage.titel }} <small>{{ punkteText(frage.punkte) }}</small></h1>
-        <PruefungAufgabe :aufgabe="frage" :model-value="antworten[nr] ?? ''" @update:model-value="antworte(nr, $event)" />
-      </section>
-      <section v-else class="pr__karte">
-        <h1>Bist du fertig?</h1>
-        <p v-if="!unfertig.length">Du hast alle Aufgaben gelöst.</p>
+      <div class="pr__blatt">
+        <div v-for="(spalte, s) in spalten" :key="s" class="pr__spalte">
+          <section v-for="{ f, i } in spalte" :id="`aufgabe-${i}`" :key="i" class="pr__aufgabe" :aria-label="`Aufgabe ${i + 1}`">
+          <h2 class="pr__fragetitel"><span class="pr__nr" :class="{ 'pr__nr--fertig': istBeantwortet(f, antworten[i]) }">{{ i + 1 }}</span><b>{{ f.titel }}</b><small>{{ punkteText(f.punkte) }}</small></h2>
+          <PruefungAufgabe :aufgabe="f" :model-value="antworten[i] ?? ''" @update:model-value="antworte(i, $event)" />
+          </section>
+        </div>
+      </div>
+      <section class="pr__karte pr__schluss">
+        <p v-if="!unfertig.length">Du hast alle Aufgaben gelöst. Schau nochmals alles durch.</p>
         <template v-else>
           <p>Hier fehlt noch etwas:</p>
-          <div class="pr__fehlt"><button v-for="i in unfertig" :key="i" type="button" class="st-knopf st-knopf--zweit" @click="nr = i">Aufgabe {{ i + 1 }}</button></div>
+          <div class="pr__fehlt"><button v-for="i in unfertig" :key="i" type="button" class="st-knopf st-knopf--zweit" @click="zeige(i)">Aufgabe {{ i + 1 }}</button></div>
         </template>
         <p v-if="fehler" class="st-meldung st-meldung--tipp" role="alert">{{ fehler }}</p>
+        <button type="button" class="st-knopf" :disabled="beschaeftigt" @click="fragtAbgeben = true">Prüfung abgeben</button>
       </section>
-
-      <footer class="pr__fuss">
-        <button type="button" class="st-knopf st-knopf--zweit" :disabled="nr === 0" @click="nr -= 1">Zurück</button>
-        <button v-if="nr < fragen.length" type="button" class="st-knopf" @click="nr += 1">Weiter</button>
-        <button v-else type="button" class="st-knopf" :disabled="beschaeftigt" @click="fragtAbgeben = true">Prüfung abgeben</button>
-      </footer>
       <AppModal v-model:offen="fragtAbgeben" titel="Prüfung abgeben?">
         <p>Danach kannst du nichts mehr ändern.</p>
-        <p v-if="unfertig.length">{{ unfertig.length === 1 ? 'Eine Aufgabe ist' : `${unfertig.length} Aufgaben sind` }} noch leer.</p>
+        <p v-if="unfertig.length">{{ unfertig.length === 1 ? 'Eine Aufgabe ist' : `${unfertig.length} Aufgaben sind` }} noch nicht fertig.</p>
         <div class="st-knoepfe pr__fragt">
           <button type="button" class="st-knopf" :disabled="beschaeftigt" @click="abgeben">Ja, abgeben</button>
           <button type="button" class="st-knopf st-knopf--zweit" @click="fragtAbgeben = false">Nochmals anschauen</button>
@@ -289,31 +283,41 @@ const verlassen = () => router.push(probe ? '/lehrperson/testen' : '/schueler')
 .pr__start ul { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 10px; }
 .pr__klein { font-size: 17px; font-weight: 600; color: var(--aufg-text-leise); }
 .pr__start { gap: 18px; }
-.pr__kopf { display: flex; align-items: center; gap: 16px; font-weight: 700; }
+.pr__kopf { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 10px 0; background: var(--seite-verlauf); font-weight: 700; }
 .pr__titel { flex: 1; min-width: 0; font-size: 20px; }
 .pr__gespeichert { font-size: 16px; font-weight: 600; color: var(--aufg-text-leise); }
 .pr__gespeichert--nein { color: var(--aufg-gold-text); }
 .pr__zeit { padding: 6px 14px; border-radius: 10px; background: var(--aufg-zweit-flaeche); font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr__zeit--knapp { background: var(--aufg-falsch-hinter); }
-.pr__nummern { display: flex; flex-wrap: wrap; gap: 8px; }
-.pr__nr { min-width: 48px; height: 48px; padding: 0 10px; border: var(--st-rand) solid var(--aufg-chip-rand); border-radius: 12px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; }
+.pr--blatt { width: min(1320px, 100%); }
+.pr__geloest { font-size: 17px; white-space: nowrap; }
+/* Ein Blatt mit zwei Spalten, am Handy eine */
+.pr__blatt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
+.pr__aufgabe { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 24px 28px; border-top: 1px solid var(--aufg-chip-rand); scroll-margin-top: 76px; }
+.pr__spalte { min-width: 0; }
+.pr__aufgabe:first-child { border-top: 0; }
+.pr__spalte + .pr__spalte { border-left: 1px solid var(--aufg-chip-rand); }
+.pr__aufgabe :deep(.pt__frage) { font-size: 20px; }
+.pr__fragetitel { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 21px; line-height: 1.25; color: var(--aufg-gold-text); }
+.pr__fragetitel b { flex: 1; min-width: 0; }
+.pr__fragetitel small { font-size: 16px; font-weight: 600; white-space: nowrap; color: var(--aufg-text-leise); }
+.pr__nr { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: var(--st-rand) solid var(--aufg-chip-rand); border-radius: 10px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font-size: 18px; font-weight: 700; }
 .pr__nr--fertig { background: var(--st-jedes); }
-.pr__nr--jetzt { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
-.pr__nr--ende { margin-left: auto; padding: 0 18px; }
-.pr__fragetitel { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 24px; color: var(--aufg-gold-text); }
-.pr__fragetitel small { font-size: 17px; font-weight: 600; color: var(--aufg-text-leise); }
+.pr__schluss { gap: 16px; }
 .pr__fehlt { display: flex; flex-wrap: wrap; gap: 10px; }
 p + .pr__fragt { margin-top: 16px; }
-.pr__fuss { display: flex; justify-content: space-between; gap: 12px; }
 @media (max-width: 760px) {
   .pr { gap: 12px; }
   .pr__karte { padding: 18px 16px; font-size: 18px; gap: 20px; }
   .pr__kopf { flex-wrap: wrap; gap: 4px 12px; }
   .pr__titel { flex: 1 1 100%; font-size: 17px; }
   .pr__gespeichert { flex: 1; font-size: 15px; }
-  .pr__nummern { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-  .pr__nr { min-width: 0; height: 44px; padding: 0; }
-  .pr__nr--ende { grid-column: span 2; margin: 0; }
-  .pr__fuss .st-knopf { flex: 1; }
+  .pr__geloest { font-size: 15px; }
+  .pr__fragt { flex-direction: column; align-items: stretch; }
+  .pr__blatt { grid-template-columns: minmax(0, 1fr); }
+  .pr__aufgabe { padding: 18px 16px; scroll-margin-top: 124px; }
+  .pr__spalte + .pr__spalte { border-left: 0; border-top: 1px solid var(--aufg-chip-rand); }
+  .pr__aufgabe :deep(.pt__frage) { font-size: 18px; }
+  .pr__fragetitel { font-size: 19px; }
 }
 </style>

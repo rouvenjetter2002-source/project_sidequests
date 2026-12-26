@@ -5,7 +5,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import PruefungAufgabe from '../schueler/PruefungAufgabe.vue'
 import TermText from '../schueler/TermText.vue'
-import { anzeigename, hubPruefungKorrigieren, loesungText, punkteMax, type HubPruefungBlatt, type ProFrage } from '../../api'
+import { anzeigename, hubPruefungKorrigieren, loesungText, punkteMax, zielStand, ZIEL_ZEICHEN, type HubPruefungBlatt, type ProFrage } from '../../api'
 import { vorschlag } from '../../api/pruefungFragen'
 
 const props = defineProps<{ pruefungId: string; blatt: HubPruefungBlatt; /** Schon zurückgegeben: Änderungen sieht der Schüler sofort */ zurueck: boolean }>()
@@ -16,7 +16,8 @@ const kommentare = ref<ProFrage<string>>({ ...props.blatt.kommentare })
 const kommentarOffen = ref<string[]>(Object.keys(props.blatt.kommentare))
 const auto = (i: number) => vorschlag(props.blatt.loesungen[i], props.blatt.fragen[i].punkte, props.blatt.antworten[i] ?? '')
 const gilt = (i: number) => punkte.value[i] ?? auto(i).punkte
-const summe = computed(() => props.blatt.fragen.reduce((s, _, i) => s + gilt(i), 0))
+const summe = computed(() => props.blatt.fragen.reduce((s, _, i) => s + (gilt(i) ?? 0), 0))
+const offeneNr = computed(() => props.blatt.fragen.map((_, i) => i).filter((i) => gilt(i) === null))
 const max = computed(() => punkteMax(props.blatt.fragen))
 const stufen = (max: number) => Array.from({ length: max * 2 + 1 }, (_, i) => i / 2)
 const zahl = (n: number) => (n % 1 ? `${n < 1 ? '' : Math.floor(n)}½` : String(n))
@@ -65,11 +66,16 @@ onBeforeUnmount(() => { window.clearTimeout(uhr); void speichern() })
     </div>
     <p v-if="zurueck" class="leise">Die Prüfung ist zurückgegeben. Änderungen sieht der Schüler sofort.</p>
 
-    <article v-for="(f, i) in blatt.fragen" :key="i" class="frage" data-thema="schueler">
+    <ul class="ziele" aria-label="Lernziele">
+      <li v-for="(f, i) in blatt.fragen" :key="i" :class="`ziel--${gilt(i) === null ? 'offen' : zielStand(gilt(i)!, f.punkte)}`"><span data-thema="schueler" aria-hidden="true">{{ gilt(i) === null ? '?' : ZIEL_ZEICHEN[zielStand(gilt(i)!, f.punkte)] }}</span>{{ i + 1 }}. {{ f.titel }}</li>
+    </ul>
+    <p v-if="offeneNr.length" class="offen">Bitte selbst bewerten: {{ offeneNr.map((i) => `Aufgabe ${i + 1}`).join(' und ') }}. Alles andere ist schon korrigiert.</p>
+
+    <article v-for="(f, i) in blatt.fragen" :key="i" class="frage" :class="{ 'frage--offen': gilt(i) === null }" data-thema="schueler">
       <h3>{{ i + 1 }}. {{ f.titel }}</h3>
-      <PruefungAufgabe :aufgabe="f" :model-value="blatt.antworten[i] ?? ''" nur-lesen>
-        <p class="loesung"><span class="leise-s">Lösung:</span> <TermText :text="loesungText(blatt.loesungen[i])" /></p>
-        <p v-if="blatt.loesungen[i].weg" class="loesung"><span class="leise-s">Lösungsweg:</span> <TermText :text="blatt.loesungen[i].weg!" /></p>
+      <PruefungAufgabe :aufgabe="f" :model-value="blatt.antworten[i] ?? ''" nur-lesen :richtig="f.art === 'mehrfach' ? blatt.loesungen[i].richtig : undefined">
+        <p v-if="f.art !== 'mehrfach'" class="loesung"><span class="leise-s">Lösung:</span> <TermText :text="loesungText(blatt.loesungen[i])" /></p>
+        <p v-if="blatt.loesungen[i].weg" class="loesung"><span class="leise-s">{{ f.art === 'text' ? 'Punkte:' : 'Lösungsweg:' }}</span> <TermText :text="blatt.loesungen[i].weg!" /></p>
       </PruefungAufgabe>
       <div class="bewertung">
         <div class="punkte" role="group" :aria-label="`Punkte für Aufgabe ${i + 1}`">
@@ -99,6 +105,14 @@ h2 { font-size: var(--text-gross); }
 .summe b { font-size: var(--text-gross); }
 .leise { color: var(--farbe-text-leise); }
 .frage { display: grid; gap: var(--abstand-4); min-width: 0; padding: var(--abstand-5); border-radius: var(--radius-flaeche); background: var(--aufg-karte); color: var(--aufg-frage-text); }
+.ziele { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--abstand-2) var(--abstand-4); margin: 0; padding: 0; list-style: none; }
+.ziele li { display: flex; align-items: center; gap: var(--abstand-2); }
+.ziele span { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-falsch); }
+.ziele .ziel--ganz span { background: var(--aufg-richtig); }
+.ziele .ziel--halb span { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.ziele .ziel--offen span { background: var(--farbe-text-leise); color: var(--aufg-knopf-text); }
+.offen { font-weight: 700; }
+.frage--offen { outline: 3px solid var(--aufg-gold-1); outline-offset: -3px; }
 h3 { font-size: 20px; color: var(--aufg-gold-text); }
 .frage :deep(.pt__frage), .frage :deep(.pt__antwort), .loesung { font-size: 18px; }
 .frage :deep(.pt) { gap: 8px; }

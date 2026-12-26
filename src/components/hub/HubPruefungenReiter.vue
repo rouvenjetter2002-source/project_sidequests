@@ -9,7 +9,7 @@ import AppModal from '../ui/AppModal.vue'
 import HubLaden from './HubLaden.vue'
 import HubPruefungKorrektur from './HubPruefungKorrektur.vue'
 import HubPruefungStarten from './HubPruefungStarten.vue'
-import { anzeigename, hubPruefungAktion, hubPruefungBlaetterLaden, hubPruefungenLaden, hubPruefungKorrigieren, hubPruefungOeffnen, punkteMax, type HubKlasse, type HubPruefung, type HubPruefungBlatt, type ProFrage, type PruefungAktion } from '../../api'
+import { anzeigename, hubPruefungAktion, hubPruefungBlaetterLaden, hubPruefungenLaden, hubPruefungKorrigieren, hubPruefungOeffnen, istBeantwortet, punkteMax, zielStand, ZIEL_ZEICHEN, type HubKlasse, type HubPruefung, type HubPruefungBlatt, type ProFrage, type PruefungAktion } from '../../api'
 import { vorschlag } from '../../api/pruefungFragen'
 
 const props = defineProps<{ klasse: HubKlasse }>()
@@ -51,16 +51,20 @@ const standListe = (p: HubPruefung) => (p.zurueck ? 'Zurückgegeben' : p.beendet
 
 /* ---------- Ein Schüler in der Tabelle ---------- */
 const fertig = (b: HubPruefungBlatt) => !!b.abgegeben || (!!b.angefangen && b.restSekunden === 0)
-const beantwortet = (b: HubPruefungBlatt) => b.fragen.filter((_, i) => (b.antworten[i] ?? '').trim()).length
+const beantwortet = (b: HubPruefungBlatt) => b.fragen.filter((f, i) => istBeantwortet(f, b.antworten[i])).length
 const min = (sekunden: number) => (sekunden < 60 ? `${sekunden} Sek.` : `${Math.round(sekunden / 60)} Min.`)
 function standKind(b: HubPruefungBlatt): string {
   if (!b.angefangen) return offene.value?.beendet ? 'Nicht geschrieben' : 'Noch nicht gestartet'
   if (fertig(b) || offene.value?.beendet) return 'Abgegeben'
   return `Schreibt, ${beantwortet(b)} von ${b.fragen.length} Aufgaben, noch ${min(b.restSekunden)}`
 }
-/** Punkte der Lehrperson, sonst der Vorschlag der Seite */
-const endPunkte = (b: HubPruefungBlatt): ProFrage<number> =>
-  Object.fromEntries(b.fragen.map((f, i) => [i, b.punkte[i] ?? vorschlag(b.loesungen[i], f.punkte, b.antworten[i] ?? '').punkte]))
+/** Punkte der Lehrperson, sonst der Vorschlag der Seite. «null»: noch nicht bewertet (Begründungen) */
+const punkteVon = (b: HubPruefungBlatt, i: number) => b.punkte[i] ?? vorschlag(b.loesungen[i], b.fragen[i].punkte, b.antworten[i] ?? '').punkte
+const endPunkte = (b: HubPruefungBlatt): ProFrage<number> => Object.fromEntries(b.fragen.map((_, i) => [i, punkteVon(b, i) ?? 0]))
+const offeneVon = (b: HubPruefungBlatt) => b.fragen.filter((_, i) => punkteVon(b, i) === null).length
+const zielVon = (b: HubPruefungBlatt, i: number) => { const p = punkteVon(b, i); return p === null ? 'offen' : zielStand(p, b.fragen[i].punkte) }
+const ZIEL_TEXT = { ganz: 'erreicht', halb: 'teilweise erreicht', null: 'noch nicht erreicht', offen: 'noch nicht bewertet' }
+const nochOffen = computed(() => zumKorrigieren.value.reduce((s, b) => s + offeneVon(b), 0))
 const summe = (b: HubPruefungBlatt) => Object.values(endPunkte(b)).reduce((s, n) => s + n, 0)
 const NIVEAU = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' }
 const zumKorrigieren = computed(() => (blaetter.value ?? []).filter((b) => b.angefangen && (fertig(b) || offene.value?.beendet)))
@@ -147,7 +151,7 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
               <td data-titel="Niveau">{{ NIVEAU[b.niveau] }}</td>
               <td data-titel="Stand">{{ standKind(b) }}</td>
               <td v-if="offene.tabHinweis" data-titel="Seite verlassen">{{ b.wegAnzahl ? `${b.wegAnzahl}-mal, ${min(b.wegSekunden)}` : b.angefangen ? 'Nie' : '' }}</td>
-              <td data-titel="Punkte"><template v-if="zumKorrigieren.includes(b)">{{ summe(b) }} von {{ punkteMax(b.fragen) }}</template></td>
+              <td data-titel="Punkte"><template v-if="zumKorrigieren.includes(b)">{{ summe(b) }} von {{ punkteMax(b.fragen) }}<span v-if="offeneVon(b)" class="leise">&nbsp;({{ offeneVon(b) }} zu bewerten)</span></template></td>
               <td class="tun">
                 <AppButton v-if="zumKorrigieren.includes(b)" :text="offene.zurueck ? 'Ansehen' : 'Korrigieren'" variante="sekundaer" groesse="klein" @click="kindId = b.schuelerId" />
                 <AppButton v-if="b.angefangen && fertig(b) && !offene.beendet" text="Wieder öffnen" variante="sekundaer" groesse="klein" :gesperrt="beschaeftigt" @click="tun(() => hubPruefungOeffnen(offene!.id, b.schuelerId))" />
@@ -156,6 +160,22 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
           </tbody>
         </table>
       </div>
+      <section v-if="zumKorrigieren.length" class="ziele" aria-label="Lernziele der Klasse">
+        <h3>Lernziele</h3>
+        <div class="rahmen">
+          <table class="matrix">
+            <thead><tr><th>Schüler</th><th v-for="(_, i) in zumKorrigieren[0].fragen" :key="i">{{ i + 1 }}</th></tr></thead>
+            <tbody>
+              <tr v-for="b in zumKorrigieren" :key="b.schuelerId">
+                <th scope="row">{{ anzeigename(b) }}</th>
+                <td v-for="(_, i) in b.fragen" :key="i"><span data-thema="schueler" class="ziel" :class="`ziel--${zielVon(b, i)}`" role="img" :aria-label="ZIEL_TEXT[zielVon(b, i)]">{{ zielVon(b, i) === 'offen' ? '?' : ZIEL_ZEICHEN[zielVon(b, i) as 'ganz'] }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="leise">✓ erreicht (alle Punkte), ½ teilweise, ✗ noch nicht<template v-if="nochOffen">, ? noch nicht bewertet</template></p>
+        <ol class="zielnamen"><li v-for="(f, i) in zumKorrigieren[0].fragen" :key="i">{{ f.titel }}: <b>{{ zumKorrigieren.filter((b) => zielVon(b, i) === 'ganz').length }} von {{ zumKorrigieren.length }}</b> erreicht</li></ol>
+      </section>
     </template>
 
     <template v-else>
@@ -174,6 +194,7 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
     <AppModal eingebettet v-model:offen="fragtOffen" :titel="fragt ? TEXTE[fragt].titel : ''">
       <template v-if="fragt">
         <p>{{ TEXTE[fragt].text }}</p>
+        <p v-if="fragt === 'zurueck' && nochOffen" class="achtung">{{ nochOffen === 1 ? 'Eine Begründung ist' : `${nochOffen} Begründungen sind` }} noch nicht bewertet und {{ nochOffen === 1 ? 'zählt' : 'zählen' }} dann 0 Punkte.</p>
         <div class="knoepfe knoepfe--fenster">
           <AppButton text="Abbrechen" variante="sekundaer" @click="fragt = null" />
           <AppButton :text="TEXTE[fragt].knopf" :variante="fragt === 'loeschen' ? 'gefahr' : 'primaer'" :gesperrt="beschaeftigt" @click="aktion(fragt)" />
@@ -202,6 +223,16 @@ thead th { color: var(--farbe-text-leise); font-size: var(--text-klein); }
 tbody tr { border-top: var(--linie-duenn) solid var(--farbe-rand); }
 tbody tr { height: 60px; }
 .tun { text-align: right; }
+.ziele { display: grid; gap: var(--abstand-3); min-width: 0; }
+h3 { margin: 0; font-size: var(--text-gross); }
+.matrix th:not(:first-child), .matrix td { text-align: center; }
+.matrix tbody tr { height: 44px; }
+.ziel { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-falsch); }
+.ziel--ganz { background: var(--aufg-richtig); }
+.ziel--halb { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.ziel--offen { color: var(--aufg-knopf-text); background: var(--farbe-text-leise); }
+.zielnamen { display: grid; gap: var(--abstand-1); margin: 0; padding-inline-start: var(--abstand-6); }
+.achtung { margin-top: var(--abstand-3); font-weight: 700; }
 .tun > * + * { margin-inline-start: var(--abstand-2); }
 @media (max-width: 760px) {
   thead { display: none; }
@@ -211,6 +242,13 @@ tbody tr { height: 60px; }
   tbody th, td { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: 0; text-align: right; }
   td:empty { display: none; }
   td[data-titel]::before { content: attr(data-titel); color: var(--farbe-text-leise); }
+  .matrix thead { display: table-header-group; }
+  .matrix { display: table; table-layout: fixed; }
+  .matrix tbody { display: table-row-group; }
+  .matrix tr, .matrix tbody tr { display: table-row; }
+  .matrix th, .matrix td, .matrix tbody th { display: table-cell; padding: var(--abstand-2) 1px; text-align: center; }
+  .matrix th:first-child { width: 78px; padding-inline-start: var(--abstand-2); text-align: left; overflow-wrap: anywhere; }
+  .ziel { width: 22px; height: 22px; font-size: 13px; }
   .tun { justify-content: flex-start; margin-top: var(--abstand-2); }
 }
 </style>

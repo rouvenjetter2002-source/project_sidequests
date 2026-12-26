@@ -1,18 +1,29 @@
 /* Prüfung am Gerät aus Sicht des Kindes. Lösungen, Punkte und Kommentare kommen erst mit der Rückgabe (das entscheidet die Datenbank). */
 import { supabase } from './supabase'
+import type { HoelzchenForm } from './hoelzchen'
 import type { AufgabeTeil } from './types'
 
-/** Eine Aufgabe mit genau einer Antwort */
+/** mehrfach = Aussagen ankreuzen, text = begründen (korrigiert die Lehrperson) */
+export type PruefungArt = 'zahl' | 'term' | 'wahl' | 'mehrfach' | 'text'
+/** Eine Aufgabe mit genau einer Antwort. Der Titel ist das Lernziel. */
 export interface PruefungFrage extends Pick<AufgabeTeil, 'frage' | 'antworten' | 'etikett' | 'quadrate' | 'beet' | 'graph' | 'folge' | 'tabelle'> {
   titel: string
-  art: 'zahl' | 'term' | 'wahl'
+  art: PruefungArt
   punkte: number
+  /** Bei «mehrfach»: So viele Aussagen stimmen */
+  stimmen?: number
+  /** Beispiel für die Eingabe */
+  beispiel?: string
+  /** Bild: Figur 1 bis «bis» aus Hölzchen */
+  hoelzchen?: { form: HoelzchenForm; bis: number }
+  /** Bild: eine Strecke aus Teilstücken mit Buchstaben */
+  strecke?: string[]
   /** Besondere Eingabefelder: Bruch (auch mit Buchstabe im Nenner) oder Formel mit mehreren Buchstaben */
   feld?: 'bruch' | 'bruch-buchstabe' | 'formel'
 }
 /** Lösung und Lösungsweg: für die Lehrperson, für das Kind erst nach der Rückgabe */
-export type PruefungLoesung = AufgabeTeil & { weg?: string }
-/** Antworten, Punkte und Kommentare stehen unter der Nummer der Aufgabe (ab 0). Bei «wahl» ist die Antwort die Nummer der Auswahl. */
+export type PruefungLoesung = Omit<AufgabeTeil, 'art'> & { art: PruefungArt; weg?: string }
+/** Antworten, Punkte und Kommentare stehen unter der Nummer der Aufgabe (ab 0). Bei «wahl» ist die Antwort die Nummer der Auswahl, bei «mehrfach» alle Nummern mit Komma («0,2»). */
 export type ProFrage<T> = Record<string, T>
 
 /** neu = noch nicht begonnen, offen = am Schreiben, abgegeben = wartet auf die Rückgabe, zurueck = korrigiert */
@@ -69,9 +80,16 @@ export const punkteMax = (fragen: PruefungFrage[]) => fragen.reduce((s, f) => s 
 export const punkteSumme = (punkte: ProFrage<number>) => Object.values(punkte).reduce((s, p) => s + p, 0)
 export const punkteText = (n: number) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`
 /** Die gezeigte Lösung. Gibt es viele richtige Antworten, ist es nur ein Beispiel. */
-export function loesungText(t: AufgabeTeil): string {
+export function loesungText(t: PruefungLoesung): string {
+  if (t.art === 'mehrfach') return t.richtig.split(',').map((i) => (t.antworten ?? [])[Number(i)]).join('\n')
   const text = t.art === 'wahl' ? (t.antworten ?? [])[Number(t.richtig)] ?? '' : t.richtig
   return t.gegenbeispiel || t.nichtTeilbar || t.anders ? `zum Beispiel ${text}` : text
 }
+/** Hat das Kind die Aufgabe fertig gelöst (egal ob richtig)? */
+export const istBeantwortet = (f: PruefungFrage, antwort: string | undefined) => (f.art === 'mehrfach' ? (antwort ?? '').split(',').filter(Boolean).length === f.stimmen : (antwort ?? '').trim() !== '')
+/** Lernziel erreicht (alle Punkte), teilweise oder noch nicht */
+export type ZielStand = 'ganz' | 'halb' | 'null'
+export const zielStand = (punkte: number, von: number): ZielStand => (punkte >= von ? 'ganz' : punkte > 0 ? 'halb' : 'null')
+export const ZIEL_ZEICHEN: Record<ZielStand, string> = { ganz: '✓', halb: '½', null: '✗' }
 /** Die Antwort des Kindes als Text */
 export const antwortText = (t: PruefungFrage, antwort: string | undefined) => (antwort === undefined || antwort === '' ? '' : t.art === 'wahl' ? (t.antworten ?? [])[Number(antwort)] ?? '' : antwort.replace(/\^([2-9])/g, (_, z: string) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(z)]))

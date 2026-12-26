@@ -1,9 +1,11 @@
 /*
   Abschlussprüfung: 10 Aufgaben pro Schuljahr, zu jeder Lektion zwei. Entscheid der Lehrperson: keine Teilfragen, zu jeder Aufgabe genau eine Antwort.
-  Es sind Transferaufgaben: Bis zur Antwort braucht es mehrere Schritte. Jedes Kind bekommt andere Zahlen.
+  Jede Aufgabe prüft ein Lernziel, es steht als Titel darüber. Die Aufgabenarten sind gemischt: Aussagen ankreuzen, begründen, Term, Zahl.
+  Jedes Kind bekommt andere Zahlen.
   NUR FÜR DIE LEHRPERSON: Diese Datei wird nie von einer Kinderseite geladen. Das Kind bekommt nur «PruefungFrage» (ohne Lösung).
 */
 import { teilNochNicht, teilStimmt } from './teilPruefen'
+import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
 import type { AufgabeTeil, Niveau } from './types'
 import type { PruefungFrage, PruefungLoesung } from './pruefung'
 
@@ -26,98 +28,80 @@ const T = (a: number, b: number) => `${a === 1 ? '' : a}n${b > 0 ? `+${b}` : b <
 
 /* ---------- Bauplan ---------- */
 /** Der Lösungsweg ist nur für die Korrektur und für die Rückgabe */
-type Aufgabe = Omit<AufgabeTeil, 'hinweise' | 'tipp' | 'fehler'> & { weg: string }
+type Aufgabe = PruefungLoesung & Pick<PruefungFrage, 'stimmen' | 'hoelzchen' | 'strecke' | 'beispiel'> & { weg: string }
+/** Der Titel nennt das Lernziel, das die Aufgabe prüft. Er ist auf allen Niveaus gleich, damit die Übersicht der Klasse stimmt. */
 interface FrageBauplan { titel: string; bauen: Record<Niveau, (w: Wuerfel) => Aufgabe> }
 interface LektionBauplan { lektion: string; fragen: [FrageBauplan, FrageBauplan] }
+type Mehr = Partial<Aufgabe>
+type Aussage = string
 
-const zahl = (frage: string, richtig: number, etikett: string, weg: string, mehr: Partial<Aufgabe> = {}): Aufgabe => ({ frage, art: 'zahl', richtig: String(richtig), etikett, weg, ...mehr })
-const term = (frage: string, richtig: string, etikett: string, weg: string, mehr: Partial<Aufgabe> = {}): Aufgabe => ({ frage, art: 'term', richtig, etikett, weg, kurz: true, ...mehr })
-const KURZ = 'Schreibe einen möglichst kurzen Term.'
-const GLEICH_VIELE = 'Eine Reihe von Figuren besteht aus Plättchen. Bei jeder neuen Figur kommen gleich viele dazu.'
+const zahl = (frage: string, richtig: number, etikett: string, weg: string, mehr: Mehr = {}): Aufgabe => ({ frage, art: 'zahl', richtig: String(richtig), etikett, weg, beispiel: '7', ...mehr })
+const term = (frage: string, richtig: string, weg: string, mehr: Mehr = {}): Aufgabe => ({ frage, art: 'term', richtig, etikett: 'Term:', weg, kurz: true, beispiel: '2n+1', ...mehr })
+const begruenden = (frage: string, richtig: string, mehr: Mehr = {}): Aufgabe => ({ frage, art: 'text', richtig, weg: '1 Punkt für die richtige Entscheidung, 1 Punkt für die passende Rechnung.', ...mehr })
+/** Aussagen ankreuzen: so viele richtige und falsche ziehen, mischen. Jede falsche Aussage ist ein typischer Fehler. */
+function ankreuzen(w: Wuerfel, niveau: Niveau, frage: string, wahr: Aussage[], falsch: Aussage[], weg: string, mehr: Mehr = {}): Aufgabe {
+  const mischen = <T,>(l: T[]) => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const j = w.zahl(0, i); [r[i], r[j]] = [r[j], r[i]] } return r }
+  const richtige = niveau === 'leicht' ? 2 : w.zahl(2, 3)
+  const alle = mischen([...mischen(wahr).slice(0, richtige).map((t) => ({ t, ja: true })), ...mischen(falsch).slice(0, (niveau === 'leicht' ? 4 : 5) - richtige).map((t) => ({ t, ja: false }))])
+  return { frage: `${frage}\nWelche Aussagen stimmen?`, art: 'mehrfach', antworten: alle.map((x) => x.t), richtig: alle.flatMap((x, i) => (x.ja ? [i] : [])).join(','), stimmen: richtige, weg, ...mehr }
+}
+const jeNiveau = (bauen: (w: Wuerfel, niveau: Niveau) => Aufgabe): FrageBauplan['bauen'] => ({ leicht: (w) => bauen(w, 'leicht'), mittel: (w) => bauen(w, 'mittel'), schwer: (w) => bauen(w, 'schwer') })
 
 /* ---------- Lektion 1: Muster und Terme ---------- */
-const reihe: FrageBauplan = {
-  titel: 'Eine Reihe aus Plättchen',
-  bauen: {
-    leicht: (w) => {
-      const k = w.zahl(3, 7), s = w.zahl(1, 6), N = w.zahl(6, 10), f = (n: number) => k * n + s
-      return zahl(`${GLEICH_VIELE} Figur 1 hat ${f(1)} Plättchen, Figur 3 hat ${f(3)} Plättchen. Wie viele Plättchen hat Figur ${N}?`, f(N), 'Plättchen:',
-        `Von Figur 1 bis Figur 3 kommen ${2 * k} dazu, also ${k} pro Figur. Figur ${N}: ${f(3)} + ${N - 3} ⋅ ${k} = ${f(N)}.`)
-    },
-    mittel: (w) => {
-      const k = w.zahl(4, 9), s = w.zahl(2, 9), N = w.zahl(12, 25), rest = w.zahl(1, k - 1), f = (n: number) => k * n + s, wer = w.aus(NAMEN)
-      return zahl(`${GLEICH_VIELE} Figur 1 hat ${f(1)} Plättchen, Figur 2 hat ${f(2)} Plättchen. ${wer} hat ${f(N) + rest} Plättchen und legt damit eine einzige Figur, so gross wie möglich. Welche Figur ist das?`, N, 'Figur:',
-        `Der Term ist ${T(k, s)}. Figur ${N} braucht ${f(N)} Plättchen, Figur ${N + 1} schon ${f(N + 1)}.`)
-    },
-    schwer: (w) => {
-      const n = w.zahl(9, 24), a = w.zahl(4, 8), d = w.zahl(2, 4), t = w.zahl(2, 9), k = a + d, s = t + d * n
-      return zahl(`Zwei Reihen von Figuren bestehen aus Plättchen. Reihe A hat den Term ${T(a, s)}. Bei Reihe B hat Figur 1 genau ${k + t} Plättchen und Figur 2 genau ${2 * k + t} Plättchen. Auch dort kommen immer gleich viele dazu. Welche Figur hat in beiden Reihen gleich viele Plättchen?`, n, 'Figur:',
-        `Reihe B hat den Term ${T(k, t)}. Pro Figur holt sie ${d} auf, am Anfang fehlen ${s - t}. ${s - t} : ${d} = ${n}.`)
-    },
-  },
+const weiterfuehren: FrageBauplan = {
+  titel: 'Figurenfolgen weiterführen',
+  bauen: jeNiveau((w, niveau) => {
+    const form = w.aus(niveau === 'leicht' ? ['quadrate', 'dreiecke'] as const : ['quadrate', 'dreiecke', 'sechsecke'] as const)
+    const f = (n: number) => hoelzchenAnzahl(form, n), z = hoelzchenZuwachs(form)
+    const [A, B, C] = niveau === 'leicht' ? [w.zahl(4, 6), w.zahl(7, 8), w.zahl(9, 10)] : niveau === 'mittel' ? [w.zahl(6, 9), w.zahl(10, 13), w.zahl(14, 17)] : [w.zahl(11, 19), w.zahl(20, 34), w.zahl(35, 50)]
+    return ankreuzen(w, niveau, 'Die Figuren sind aus Hölzchen. Die Folge geht immer so weiter.',
+      [`Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`, `Figur ${A} hat ${f(A)} Hölzchen.`, `Mit ${f(B)} Hölzchen kann man genau Figur ${B} legen.`],
+      [`Bei jeder neuen Figur kommen ${z + 1} Hölzchen dazu.`, `Figur ${C} hat ${z * C} Hölzchen.`, 'Figur 2 hat doppelt so viele Hölzchen wie Figur 1.'],
+      `Figur 1 hat ${f(1)} Hölzchen, danach kommen immer ${z} dazu. Figur ${A} hat ${f(A)}, Figur ${B} hat ${f(B)} und Figur ${C} hat ${f(C)} Hölzchen.`, { hoelzchen: { form, bis: 3 } })
+  }),
 }
-const reihenTerm: FrageBauplan = {
-  titel: 'Der Term einer Reihe',
-  bauen: {
-    leicht: (w) => {
-      const k = w.zahl(3, 8), s = w.zahl(1, 9), wer = w.aus(NAMEN)
-      return zahl(`Eine Reihe von Figuren aus Plättchen hat den Term ${T(k, s)}. ${wer} legt Figur 1, Figur 2 und Figur 3 nebeneinander. Wie viele Plättchen braucht es für alle drei Figuren zusammen?`, 6 * k + 3 * s, 'Plättchen:',
-        `Einsetzen: ${k + s}, ${2 * k + s} und ${3 * k + s}. Zusammen ${6 * k + 3 * s}.`)
-    },
-    mittel: (w) => {
-      const k = w.zahl(3, 9), s = w.zahl(2, 12), f = (n: number) => k * n + s
-      return term(`${GLEICH_VIELE} Figur 2 hat ${f(2)} Plättchen, Figur 5 hat ${f(5)} Plättchen. Schreibe den Term für Figur n.`, T(k, s), 'Term:',
-        `In 3 Schritten kommen ${3 * k} dazu, also ${k} pro Figur. Startstück: ${f(2)} − 2 ⋅ ${k} = ${s}. Term: ${T(k, s)}.`)
-    },
-    schwer: (w) => {
-      const k = w.zahl(4, 13), s = w.zahl(3, 19), a = w.zahl(4, 7), sprung = w.zahl(5, 9), f = (n: number) => k * n + s
-      return term(`${GLEICH_VIELE} Figur ${a} hat ${f(a)} Plättchen, Figur ${a + sprung} hat ${f(a + sprung)} Plättchen. Du legst Figur n und die Figur direkt danach nebeneinander. Wie viele Plättchen braucht es für beide zusammen? ${KURZ}`, T(2 * k, k + 2 * s), 'Term:',
-        `In ${sprung} Schritten kommen ${sprung * k} dazu, also ${k} pro Figur. Startstück: ${f(a)} − ${a} ⋅ ${k} = ${s}. Figur n: ${T(k, s)}. Die Figur danach: ${T(k, s + k)}. Zusammen ${T(2 * k, k + 2 * s)}.`)
-    },
-  },
+const folgenTerm: FrageBauplan = {
+  titel: 'Figurenfolgen mit einem Term beschreiben',
+  bauen: jeNiveau((w, niveau) => {
+    const [k, s] = niveau === 'leicht' ? [w.zahl(2, 7), w.zahl(1, 6)] : niveau === 'mittel' ? [w.zahl(3, 9), w.zahl(2, 12)] : [w.zahl(4, 13), w.zahl(3, 19)]
+    const f = (n: number) => k * n + s, a = niveau === 'leicht' ? 1 : niveau === 'mittel' ? w.zahl(2, 4) : w.zahl(3, 6), was = w.aus(['Würfel', 'Plättchen'] as const)
+    const start = `Startstück: ${f(a)} − ${a} ⋅ ${k} = ${s}. Term: ${T(k, s)}.`, bitte = `\nSchreibe einen Term für die Anzahl ${was} von Figur n.`
+    if (niveau === 'schwer') {
+      const d = w.zahl(4, 7)
+      return term(`Eine Folge besteht aus ${was === 'Würfel' ? 'Würfeln' : was}. Bei jeder neuen Figur kommen gleich viele dazu.\nFigur ${a} hat ${f(a)} ${was}. Figur ${a + d} hat ${f(a + d)} ${was}.${bitte}`, T(k, s), `In ${d} Schritten kommen ${d * k} dazu, also ${k} pro Figur. ${start}`)
+    }
+    return term(`Die Figuren ${a} bis ${a + 3} einer Folge haben ${f(a)}, ${f(a + 1)}, ${f(a + 2)} und ${f(a + 3)} ${was}. Die Folge geht immer so weiter.${bitte}`, T(k, s), `Es kommen immer ${k} dazu. ${start}`)
+  }),
 }
 
 /* ---------- Lektion 2: Quadratische Muster ---------- */
-const QUADRATE = 'Die Figuren sind Quadrate aus Plättchen.'
-const quadrate: FrageBauplan = {
-  titel: 'Quadrate aus Plättchen',
-  bauen: {
-    leicht: (w) => {
-      const m = w.zahl(4, 9), d = w.zahl(2, 3)
-      return zahl(`${QUADRATE} Du hast Figur ${m} gelegt. Jetzt willst du daraus Figur ${m + d} machen. Wie viele Plättchen musst du noch dazulegen?`, (m + d) ** 2 - m * m, 'Plättchen:',
-        `Figur ${m + d} hat ${(m + d) ** 2}, Figur ${m} hat ${m * m} Plättchen. ${(m + d) ** 2} − ${m * m} = ${(m + d) ** 2 - m * m}.`, { quadrate: { bis: 3 } })
-    },
-    mittel: (w) => {
-      const m = w.zahl(6, 13), d = w.zahl(2, 4)
-      return zahl(`${QUADRATE} Du hast eine Figur mit ${m * m} Plättchen gelegt. Jetzt willst du daraus die Figur machen, die ${d} Figuren weiter kommt. Wie viele Plättchen musst du noch dazulegen?`, (m + d) ** 2 - m * m, 'Plättchen:',
-        `${m * m} = ${m} ⋅ ${m}, das ist Figur ${m}. Figur ${m + d} hat ${(m + d) ** 2} Plättchen. ${(m + d) ** 2} − ${m * m} = ${(m + d) ** 2 - m * m}.`, { quadrate: { bis: 3 } })
-    },
-    schwer: (w) => {
-      const m = w.zahl(8, 20), d = w.zahl(0, 2)
-      const wohin = ['Wie viele Plättchen hat die zweite Figur?', 'Wie viele Plättchen hat die Figur, die danach kommt?', 'Wie viele Plättchen hat die erste Figur?'][d], ziel = [m, m + 1, m - 1][d]
-      return zahl(`${QUADRATE} Zwei Figuren kommen direkt nacheinander. Die zweite Figur hat genau ${2 * m - 1} Plättchen mehr als die erste. ${wohin}`, ziel * ziel, 'Plättchen:',
-        `Der neue Rand hat ${2 * m - 1} Plättchen: (${2 * m - 1} + 1) : 2 = ${m}. Es geht also von Figur ${m - 1} zu Figur ${m}. Gesucht ist Figur ${ziel}: ${ziel} ⋅ ${ziel} = ${ziel * ziel}.`, { quadrate: { bis: 3 } })
-    },
-  },
+const mal = (f: number) => (f === 2 ? 'doppelt' : `${f}-mal`)
+const quadratisch: FrageBauplan = {
+  titel: 'Quadratisch wachsende Figurenfolgen',
+  bauen: jeNiveau((w, niveau) => {
+    const f = niveau === 'schwer' ? w.zahl(2, 5) : w.zahl(2, 3), m = niveau === 'leicht' ? w.zahl(2, f === 2 ? 5 : 4) : niveau === 'mittel' ? w.zahl(3, f === 2 ? 10 : 6) : w.zahl(4, f < 4 ? 12 : 8)
+    const stimmt = w.zahl(1, 3) === 1, gesagt = stimmt ? f * f : f, wer = w.aus(NAMEN), n = f * m
+    return begruenden(`Figur 1 ist ein Plättchen. Figur 2 ist ein Quadrat aus 2 mal 2 Plättchen, Figur 3 aus 3 mal 3 Plättchen und so weiter.\n${wer} sagt: «Figur ${n} hat ${mal(gesagt)} so viele Plättchen wie Figur ${m}.»\nStimmt das? Begründe mit einer Rechnung.`,
+      `${stimmt ? 'Ja' : 'Nein'}. Figur ${m} hat ${m} ⋅ ${m} = ${m * m} Plättchen. Figur ${n} hat ${n} ⋅ ${n} = ${n * n} Plättchen. Das sind ${f * f}-mal so viele.`, { quadrate: { bis: 3 } })
+  }),
 }
-const zusatzText = (z: number) => `Unter jedem Quadrat liegen ${z} Zusatzreihen. Eine Zusatzreihe ist so lang wie das Quadrat.`
-const wachstum: FrageBauplan = {
-  titel: 'Wachsende Muster',
+const quadratzahlen: FrageBauplan = {
+  titel: 'Mit Quadratzahlen rechnen',
   bauen: {
     leicht: (w) => {
-      const k = w.zahl(3, 7), N = w.zahl(k + 2, 12)
-      return zahl(`Zwei Reihen von Figuren bestehen aus Plättchen. Die Figuren der Reihe A haben ${k}, ${2 * k}, ${3 * k}, … Plättchen. Die Figuren der Reihe B haben 1, 4, 9, … Plättchen. Beide Reihen gehen immer so weiter. Bei Figur ${N} hat Reihe B mehr Plättchen als Reihe A. Wie viele Plättchen mehr sind es?`, N * N - k * N, 'Plättchen:',
-        `Reihe B: ${N} ⋅ ${N} = ${N * N}. Reihe A: ${N} ⋅ ${k} = ${N * k}. ${N * N} − ${N * k} = ${N * N - N * k}.`)
+      const m = w.zahl(4, 9), d = w.zahl(1, 3)
+      return zahl(`Die Figuren sind Quadrate aus Plättchen.\nDu hast Figur ${m} gelegt. Jetzt machst du daraus Figur ${m + d}.\nWie viele Plättchen musst du noch dazulegen?`, (m + d) ** 2 - m * m, 'Plättchen:',
+        `Figur ${m + d} hat ${(m + d) ** 2} Plättchen, Figur ${m} hat ${m * m}. ${(m + d) ** 2} − ${m * m} = ${(m + d) ** 2 - m * m}.`, { quadrate: { bis: 3 } })
     },
     mittel: (w) => {
-      const z = w.zahl(2, 5), n = w.zahl(6, 13)
-      return zahl(`Die Figuren sind aus Plättchen. ${zusatzText(z)} Welche Figur hat zusammen genau ${n * n + z * n} Plättchen?`, n, 'Figur:',
-        `Der Term ist n²+${z}n. Ausprobieren: ${n} ⋅ ${n} + ${z} ⋅ ${n} = ${n * n + z * n}.`, { quadrate: { bis: 3, zusatz: z } })
+      const z = w.zahl(1, 4), n = w.zahl(7, 14)
+      return zahl(`Jede Figur besteht aus einem türkisen Quadrat und ${z === 1 ? 'einer gelben Reihe' : `${z} gelben Reihen`} darunter. Die Folge geht immer so weiter.\nWie viele Plättchen hat Figur ${n} im Ganzen?`, n * n + z * n, 'Plättchen:',
+        `Quadrat: ${n} ⋅ ${n} = ${n * n}. Gelbe Reihen: ${z} ⋅ ${n} = ${z * n}. Zusammen ${n * n + z * n}.`, { quadrate: { bis: 3, zusatz: z } })
     },
     schwer: (w) => {
-      const z = w.zahl(2, 5), n = w.zahl(7, 16), k = z + n
-      return zahl(`Zwei Reihen von Figuren bestehen aus Plättchen. Die Bilder zeigen Reihe A. ${zusatzText(z)} Reihe B hat den Term ${k}n. Welche Figur hat in beiden Reihen gleich viele Plättchen?`, n, 'Figur:',
-        `Reihe A hat den Term n²+${z}n. Für n = ${n}: ${n * n} + ${z * n} = ${n * n + z * n}, und ${k} ⋅ ${n} = ${k * n}.`, { quadrate: { bis: 3, zusatz: z } })
+      const z = w.zahl(1, 5), n = w.zahl(7, 16)
+      return zahl(`Jede Figur besteht aus einem türkisen Quadrat und ${z === 1 ? 'einer gelben Reihe' : `${z} gelben Reihen`} darunter. Die Folge geht immer so weiter.\nWelche Figur hat im Ganzen genau ${n * n + z * n} Plättchen?`, n, 'Figur:',
+        `Ausprobieren mit Quadrat und gelben Reihen: ${n} ⋅ ${n} + ${z} ⋅ ${n} = ${n * n + z * n}. Es ist Figur ${n}.`, { quadrate: { bis: 3, zusatz: z } })
     },
   },
 }
@@ -125,150 +109,111 @@ const wachstum: FrageBauplan = {
 /* ---------- Lektion 3: Terme im Alltag ---------- */
 /** Ein Ort mit Grundpreis («einmal») und einem Preis pro Stück */
 const ORTE = [
-  { grund: (g: number, p: number) => `Auf der Rodelbahn kostet der Schlitten einmal ${g} Franken und jede Fahrt ${p} Franken.`, ort: 'Auf der Rodelbahn', einmal: 'den Schlitten', viele: 'Fahrten', eine: 'Fahrt' },
-  { grund: (g: number, p: number) => `Beim Bowling kosten die Schuhe einmal ${g} Franken und jede Runde ${p} Franken.`, ort: 'Beim Bowling', einmal: 'die Schuhe', viele: 'Runden', eine: 'Runde' },
-  { grund: (g: number, p: number) => `Beim Minigolf kosten die Schläger einmal ${g} Franken und jede Runde ${p} Franken.`, ort: 'Beim Minigolf', einmal: 'die Schläger', viele: 'Runden', eine: 'Runde' },
+  { grund: (g: number, p: number) => `Auf der Rodelbahn kostet der Schlitten einmal ${g} Franken. Jede Fahrt kostet ${p} Franken.`, viele: 'Fahrten', eine: 'Fahrt' },
+  { grund: (g: number, p: number) => `Beim Bowling kosten die Schuhe einmal ${g} Franken. Jede Runde kostet ${p} Franken.`, viele: 'Runden', eine: 'Runde' },
+  { grund: (g: number, p: number) => `Beim Minigolf kosten die Schläger einmal ${g} Franken. Jede Runde kostet ${p} Franken.`, viele: 'Runden', eine: 'Runde' },
 ] as const
-const preise: FrageBauplan = {
-  titel: 'Geld ausgeben',
-  bauen: {
-    leicht: (w) => {
-      const o = w.aus(ORTE), g = w.zahl(4, 9), p = w.zahl(3, 6), n = w.zahl(3, 7), kosten = g + p * n, hat = Math.ceil((kosten + w.zahl(2, 9)) / 5) * 5, wer = w.aus(NAMEN)
-      return zahl(`${o.grund(g, p)} ${wer} hat ${hat} Franken dabei und macht ${n} ${o.viele}. Wie viele Franken bleiben übrig?`, hat - kosten, 'Franken:',
-        `${n} ⋅ ${p} + ${g} = ${kosten}. ${hat} − ${kosten} = ${hat - kosten}.`)
-    },
-    mittel: (w) => {
-      const o = w.aus(ORTE), g = w.zahl(4, 14), p = w.zahl(3, 9), a = w.zahl(2, 4), d = w.zahl(2, 4), n = w.zahl(9, 14), f = (x: number) => g + p * x
-      return zahl(`${o.ort} bezahlt man einmal für ${o.einmal} und dann für jede ${o.eine} gleich viel. Mit ${a} ${o.viele} bezahlt man im Ganzen ${f(a)} Franken, mit ${a + d} ${o.viele} im Ganzen ${f(a + d)} Franken. Wie viele Franken bezahlt man im Ganzen für ${n} ${o.viele}?`, f(n), 'Franken:',
-        `${d} ${o.viele} mehr kosten ${d * p} Franken, also ${p} Franken pro ${o.eine}. Einmal bezahlt man ${f(a)} − ${a} ⋅ ${p} = ${g}. Term: ${T(p, g)}, für n = ${n}: ${f(n)}.`)
-    },
-    schwer: (w) => {
-      const o = w.aus(ORTE), g = w.zahl(8, 22), p = w.zahl(4, 12), a = w.zahl(3, 5), d = w.zahl(3, 5), n = w.zahl(11, 19), f = (x: number) => g + p * x, hat = f(n) + w.zahl(1, p - 1), wer = w.aus(NAMEN)
-      return zahl(`${o.ort} bezahlt man einmal für ${o.einmal} und dann für jede ${o.eine} gleich viel. Mit ${a} ${o.viele} bezahlt man im Ganzen ${f(a)} Franken, mit ${a + d} ${o.viele} im Ganzen ${f(a + d)} Franken. ${wer} hat ${hat} Franken. Für wie viele ${o.viele} reicht das Geld höchstens?`, n, `${o.viele}:`,
-        `${d} ${o.viele} mehr kosten ${d * p} Franken, also ${p} Franken pro ${o.eine}. Term: ${T(p, g)}. (${hat} − ${g}) : ${p} gibt ${n} und einen Rest.`)
-    },
-  },
+const WAREN = ['Pullover', 'Tassen', 'Taschen', 'Mützen'] as const
+const preisTerme: FrageBauplan = {
+  titel: 'Preise mit Termen beschreiben',
+  bauen: jeNiveau((w, niveau) => {
+    const o = w.aus(ORTE), p = niveau === 'leicht' ? w.zahl(2, 5) : w.zahl(3, 9), d = w.zahl(1, 5), g = p + d, [a, b, c] = niveau === 'leicht' ? [w.zahl(2, 4), w.zahl(5, 7), w.zahl(8, 10)] : [w.zahl(3, 6), w.zahl(7, 11), w.zahl(12, 15)], f = (n: number) => p * n + g
+    return ankreuzen(w, niveau, o.grund(g, p),
+      [`Für n ${o.viele} bezahlt man ${T(p, g)} Franken.`, `Für ${a} ${o.viele} bezahlt man im Ganzen ${f(a)} Franken.`, `Mit ${f(b)} Franken kann man genau ${b} ${o.viele} machen.`],
+      [`Für n ${o.viele} bezahlt man ${T(g, p)} Franken.`, `Für ${c} ${o.viele} bezahlt man im Ganzen ${p * c} Franken.`, `Für ${2 * a} ${o.viele} bezahlt man doppelt so viel wie für ${a} ${o.viele}.`],
+      `Der Term ist ${T(p, g)}, denn ${g} Franken bezahlt man nur einmal. ${[...new Set([a, 2 * a, b, c])].sort((x, y) => x - y).map((x) => `${x} ${o.viele}: ${f(x)} Franken.`).join(' ')}`)
+  }),
 }
-const WAREN = ['T-Shirts', 'Tassen', 'Taschen', 'Mützen'] as const
-const angebote: FrageBauplan = {
-  titel: 'Bestellen und vergleichen',
+const preisRechnen: FrageBauplan = {
+  titel: 'Preise berechnen und vergleichen',
   bauen: {
     leicht: (w) => {
-      const p = w.zahl(3, 8), g = w.zahl(4, 12), a = w.zahl(2, 4), b = w.zahl(5, 8), was = w.aus(WAREN)
-      return zahl(`Eine Firma bedruckt ${was}. Eine Bestellung mit n ${was} kostet ${T(p, g)} Franken. Eine Klasse bestellt zuerst ${a} ${was}. Eine Woche später macht sie eine zweite Bestellung mit ${b} ${was}. Wie viele Franken kosten die beiden Bestellungen zusammen?`, p * (a + b) + 2 * g, 'Franken:',
-        `Erste Bestellung: ${p * a + g}. Zweite Bestellung: ${p * b + g}. Zusammen ${p * (a + b) + 2 * g}. Den Grundpreis ${g} bezahlt man zweimal.`)
+      const o = w.aus(ORTE), g = w.zahl(3, 9), p = w.zahl(3, 6), n = w.zahl(4, 9), wer = w.aus(NAMEN)
+      return zahl(`${o.grund(g, p)}\n${wer} bezahlt im Ganzen ${p * n + g} Franken. Wie viele ${o.viele} macht ${wer}?`, n, `${o.viele}:`,
+        `Zuerst die ${g} Franken wegnehmen: ${p * n + g} − ${g} = ${p * n}. Dann ${p * n} : ${p} = ${n}.`)
     },
     mittel: (w) => {
-      const pa = w.zahl(3, 6), d = w.zahl(2, 4), gb = w.zahl(4, 12), n = w.zahl(10, 16), vor = w.zahl(5, 9), ga = gb + d * vor, sparen = d * n - (ga - gb), was = w.aus(WAREN)
-      const [A, B] = w.aus([[[pa, ga], [pa + d, gb]], [[pa + d, gb], [pa, ga]]])
-      return zahl(`Zwei Firmen bedrucken ${was}. Bei Firma A kosten n ${was} ${T(A[0], A[1])} Franken, bei Firma B ${T(B[0], B[1])} Franken. Eine Klasse braucht ${n} ${was} und bestellt bei der günstigeren Firma. Wie viele Franken spart sie gegenüber der anderen Firma?`, sparen, 'Franken:',
-        `Firma A: ${A[0] * n + A[1]}. Firma B: ${B[0] * n + B[1]}. Unterschied: ${sparen}.`)
+      const pa = w.zahl(3, 6), d = w.zahl(2, 4), gb = w.zahl(4, 12), wo = w.zahl(6, 12), ga = gb + d * wo, n = wo + w.aus([-3, -2, 2, 3]), was = w.aus(WAREN)
+      const [A, B] = w.aus([[[pa, ga], [pa + d, gb]], [[pa + d, gb], [pa, ga]]]), a = A[0] * n + A[1], b = B[0] * n + B[1]
+      return begruenden(`Zwei Firmen bedrucken ${was}. So viel kosten n ${was}:\nFirma A: ${T(A[0], A[1])} Franken\nFirma B: ${T(B[0], B[1])} Franken\nEine Klasse braucht ${n} ${was}. Welche Firma ist günstiger? Begründe mit einer Rechnung.`,
+        `Firma A: ${A[0]} ⋅ ${n} + ${A[1]} = ${a} Franken. Firma B: ${B[0]} ⋅ ${n} + ${B[1]} = ${b} Franken. Firma ${a < b ? 'A' : 'B'} ist günstiger.`)
     },
     schwer: (w) => {
-      const r = w.zahl(4, 9), d = w.zahl(3, 7), n = w.zahl(9, 18), ziel = w.aus([10, 15, 20, 25, 30]), g = d * n - ziel - w.zahl(0, d - 1), wer = w.aus(NAMEN)
-      if (g < 12) return angebote.bauen.schwer(w)
-      return zahl(`Im Schwimmbad kostet der Einzeleintritt ${r + d} Franken. Mit dem Abo bezahlst du einmal ${g} Franken und dann nur noch ${r} Franken pro Besuch. ${wer} will mit dem Abo mindestens ${ziel} Franken sparen. Wie viele Besuche braucht es dafür mindestens?`, n, 'Besuche:',
-        `Pro Besuch spart man ${d} Franken. Zuerst müssen ${g} Franken fürs Abo zurückkommen, dann nochmals ${ziel}: ${g + ziel}. ${n} ⋅ ${d} = ${n * d} reicht, ${n - 1} ⋅ ${d} = ${(n - 1) * d} noch nicht.`)
+      const r = w.zahl(4, 9), d = w.zahl(3, 7), k = w.zahl(6, 15), g = d * k + w.zahl(1, d - 1), n = k + 1
+      return begruenden(`Im Schwimmbad kostet ein Einzeleintritt ${r + d} Franken.\nMit dem Abo bezahlt man einmal ${g} Franken und dann ${r} Franken pro Besuch.\nAb wie vielen Besuchen ist das Abo günstiger? Begründe mit einer Rechnung.`,
+        `Ab ${n} Besuchen. Ohne Abo: ${n} ⋅ ${r + d} = ${n * (r + d)} Franken. Mit Abo: ${g} + ${n} ⋅ ${r} = ${g + n * r} Franken. Bei ${k} Besuchen sind es ${k * (r + d)} und ${g + k * r} Franken, da ist das Abo noch teurer.`)
     },
   },
 }
 
 /* ---------- Lektion 4: Terme umformen ---------- */
-const laengen: FrageBauplan = {
-  titel: 'Längen',
-  bauen: {
-    leicht: (w) => {
-      const a = w.zahl(2, 6), b = w.zahl(3, 14), k = w.zahl(2, 3), wort = k === 2 ? 'zwei' : 'drei'
-      return term(`Für ein Stück Zaun liegen ${a} lange Bretter und ein kurzes Brett hintereinander. Jedes lange Brett ist n cm lang, das kurze Brett ist ${b} cm lang. Der ganze Zaun besteht aus ${wort} solchen Stücken. Wie viele Zentimeter lang ist der ganze Zaun? ${KURZ}`, T(a * k, b * k), 'Term:',
-        `Ein Stück: ${T(a, b)}. Der ganze Zaun: ${k} ⋅ ${a} lange Bretter und ${k} ⋅ ${b} cm, also ${T(a * k, b * k)}.`)
-    },
-    mittel: (w) => {
-      const h = w.zahl(3, 19), mehr = w.aus([2, 3])
-      return mehr === 2
-        ? term(`Ein Bilderrahmen ist n cm breit. Seine Höhe ist ${h} cm grösser als seine Breite. Wie viele Zentimeter Leiste braucht es rundherum? ${KURZ}`, T(4, 2 * h), 'Term:', `Höhe: ${T(1, h)}. Rundherum: n+n und zweimal ${T(1, h)}, also ${T(4, 2 * h)}.`)
-        : term(`Ein Bilderrahmen ist n cm breit. Seine Höhe ist doppelt so gross wie seine Breite und dazu noch ${h} cm. Wie viele Zentimeter Leiste braucht es rundherum? ${KURZ}`, T(6, 2 * h), 'Term:', `Höhe: ${T(2, h)}. Rundherum: n+n und zweimal ${T(2, h)}, also ${T(6, 2 * h)}.`)
-    },
-    schwer: (w) => {
-      const k = w.zahl(2, 4), b = w.zahl(2, 7), a = w.zahl(1, 2), ra = w.zahl(2, 5), rb = w.zahl(1, 9), wer = w.aus(NAMEN), wort = ['', '', 'zwei', 'drei', 'vier'][k]
-      if (ra === a && rb === b) return laengen.bauen.schwer(w)
-      return term(`Eine Latte ist ${T(k * a + ra, k * b + rb)} cm lang. ${wer} sägt davon ${wort} Stücke ab. Jedes Stück ist ${T(a, b)} cm lang. Wie viele Zentimeter lang ist der Rest? ${KURZ}`, T(ra, rb), 'Term:',
-        `Abgesägt: ${k}(${T(a, b)}) = ${T(k * a, k * b)}. ${T(k * a + ra, k * b + rb)}−(${T(k * a, k * b)}) = ${T(ra, rb)}.`)
-    },
-  },
+const strecken: FrageBauplan = {
+  titel: 'Summen mit Variablen auf Strecken darstellen',
+  bauen: jeNiveau((w, niveau) => {
+    const [x, y] = w.aus([[3, 2], [2, 3], [4, 2], [2, 4], ...(niveau === 'leicht' ? [[3, 1], [1, 3]] : [[4, 3], [3, 4]])]), c = niveau === 'leicht' ? 0 : niveau === 'mittel' ? 1 : w.zahl(1, 2)
+    const summe = (za: number, zb: number, zc: number) => [[za, 'a'], [zb, 'b'], [zc, 'c']].filter(([z]) => z).map(([z, b]) => `${z === 1 ? '' : z}${b}`).join('+')
+    const stuecke: string[] = [...Array<string>(x).fill('a'), ...Array<string>(y).fill('b'), ...Array<string>(c).fill('c')]
+    /* mischen, aber nicht schon sortiert zeigen */
+    for (let i = stuecke.length - 1; i > 0; i--) { const j = w.zahl(0, i); [stuecke[i], stuecke[j]] = [stuecke[j], stuecke[i]] }
+    const [A, B, C] = [w.zahl(4, 6), w.zahl(2, 3), 1], wert = x * A + y * B + c * C, einsetzen = c ? `a = ${A}, b = ${B} und c = ${C}` : `a = ${A} und b = ${B}`
+    const lang = [...Array<string>(c).fill('c'), ...Array<string>(y).fill('b'), ...Array<string>(x).fill('a')].join('+')
+    return ankreuzen(w, niveau, `Die Strecke besteht aus Teilstücken ${c ? 'a, b und c' : 'a und b'}.`,
+      [`Die Strecke hat den Term ${summe(x, y, c)}.`, `Die Strecke ist gleich lang wie ${lang}.`, ...(niveau === 'leicht' ? [`Für ${einsetzen} ist die Strecke ${wert} lang.`] : [`Wird jedes Teilstück doppelt so lang, hat die Strecke den Term ${summe(2 * x, 2 * y, 2 * c)}.`])],
+      [`Die Strecke hat den Term ${x + y + c}${c ? 'abc' : 'ab'}.`, `Die Strecke hat den Term ${summe(y, x, c)}.`, niveau === 'leicht' ? `Die Strecke ist gleich lang wie ${summe(1, 1, 0)}.` : `Für ${einsetzen} ist die Strecke ${wert - A} lang.`],
+      `Gleiche Teilstücke zählt man zusammen: ${summe(x, y, c)}. Für ${einsetzen} ist die Strecke ${wert} lang.`, { strecke: stuecke })
+  }),
 }
-const umformen: FrageBauplan = {
+const zusammenfassen: FrageBauplan = {
   titel: 'Terme umformen',
   bauen: {
     leicht: (w) => {
-      const c = w.zahl(2, 4), a = c + w.zahl(2, 5), b = w.zahl(5, 9), d = w.zahl(1, 4), n = w.zahl(4, 9), k = a - c
-      return zahl(`Der Term ${a}n+${b}−${c === 1 ? '' : c}n−${d} ergibt ${k * n + b - d}. Welche Zahl wurde für n eingesetzt?`, n, 'n =',
-        `Zusammengefasst: ${T(k, b - d)}. ${k * n + b - d} − ${b - d} = ${k * n}, und ${k * n} : ${k} = ${n}.`)
+      const a = w.zahl(3, 9), c = w.zahl(2, 6), b = w.zahl(5, 12), d = w.zahl(1, b - 2)
+      return term(`Schreibe den Term so kurz wie möglich:\n${T(a, b)}+${c}n−${d}`, T(a + c, b - d), `n zusammenzählen: ${a}n+${c}n = ${a + c}n. Zahlen: ${b} − ${d} = ${b - d}. Ergebnis: ${T(a + c, b - d)}.`)
     },
     mittel: (w) => {
-      const [a, b, c] = [w.zahl(1, 5), w.zahl(1, 4), w.zahl(1, 5)], [x, y, z] = [w.zahl(1, 9), w.zahl(1, 9), w.zahl(1, 9)]
-      return term(`In einer Termmauer ist jeder Stein so viel wie die beiden Steine darunter zusammen. Unten liegen von links nach rechts drei Steine: ${T(a, x)}, ${T(b, y)} und ${T(c, z)}. Darüber liegen zwei Steine und ganz oben einer. Welcher Term steht ganz oben? ${KURZ}`, T(a + 2 * b + c, x + 2 * y + z), 'Term:',
-        `In der Mitte: ${T(a + b, x + y)} und ${T(b + c, y + z)}. Ganz oben: ${T(a + 2 * b + c, x + 2 * y + z)}.`)
+      const k = w.zahl(2, 6), b = w.zahl(2, 7), c = w.zahl(2, 6), d = w.zahl(1, 9)
+      return term(`Schreibe den Term ohne Klammer und so kurz wie möglich:\n${k}(${T(1, b)})+${T(c, d)}`, T(k + c, k * b + d), `Klammer auflösen: ${T(k, k * b)}. Zusammenfassen: ${T(k, k * b)}+${T(c, d)} = ${T(k + c, k * b + d)}.`)
     },
     schwer: (w) => {
-      const k = w.zahl(2, 5), a = w.zahl(2, 4), b = w.zahl(2, 6), n = w.zahl(4, 12), d = w.zahl(1, 3), c = k * a - d
-      if (c < 2) return umformen.bauen.schwer(w)
-      return zahl(`Die Terme ${k}(${T(a, b)}) und ${T(c, k * b + d * n)} ergeben nur für eine einzige Zahl n gleich viel. Welche Zahl ist das?`, n, 'n =',
-        `Ohne Klammer: ${T(k * a, k * b)}. Der andere Term hat ${d === 1 ? 'ein n' : `${d}n`} weniger, dafür ${d * n} mehr. ${d * n} : ${d} = ${n}.`)
+      const k = w.zahl(3, 6), a = w.zahl(2, 4), b = w.zahl(3, 7), c = w.zahl(2, k * a - 2), d = w.zahl(2, k * b - 2)
+      return term(`Schreibe den Term ohne Klammer und so kurz wie möglich:\n${k}(${T(a, b)})−${c}n−${d}`, T(k * a - c, k * b - d), `Klammer auflösen: ${T(k * a, k * b)}. Zusammenfassen: ${T(k * a, k * b)}−${c}n−${d} = ${T(k * a - c, k * b - d)}.`)
     },
   },
 }
 
 /* ---------- Lektion 5: Rechtecke und Zahlentricks ---------- */
-const beete: FrageBauplan = {
-  titel: 'Beete',
-  bauen: {
-    leicht: (w) => {
-      const a = w.zahl(3, 8), b = w.zahl(2, 7), c = w.zahl(2, 6)
-      return term(`Ein Beet ist ${a} m breit und ${T(1, b)} m lang. Ein zweites Beet ist ${c} m breit und n m lang. Wie viele Quadratmeter gross sind beide Beete zusammen? ${KURZ}`, T(a + c, a * b), 'Term:',
-        `Erstes Beet: ${a}(${T(1, b)}) = ${T(a, a * b)}. Zweites Beet: ${c}n. Zusammen ${T(a + c, a * b)}.`)
-    },
-    mittel: (w) => {
-      const a = w.zahl(3, 9), b = w.zahl(2, 9)
-      return term(`Ein rechteckiges Beet ist ${T(a, a * b)} Quadratmeter gross und ${a} m breit. Rundherum kommt ein Zaun. Wie viele Meter Zaun braucht es? ${KURZ}`, T(2, 2 * b + 2 * a), 'Term:',
-        `Länge: ${T(a, a * b)} geteilt durch ${a} ist ${T(1, b)}. Zaun: zweimal ${T(1, b)} und zweimal ${a}, also ${T(2, 2 * b + 2 * a)}.`)
-    },
-    schwer: (w) => {
-      const c = w.zahl(2, 4), a = c + w.zahl(2, 5), d = w.zahl(1, 4), b = d + w.zahl(1, 5)
-      return term(`Ein Garten ist ${a} m breit und ${T(1, b)} m lang. Darin liegt ein rechteckiger Platz, ${c} m breit und ${T(1, d)} m lang. Der Rest ist Wiese. Wie viele Quadratmeter Wiese sind es? ${KURZ}`, T(a - c, a * b - c * d), 'Term:',
-        `Garten: ${T(a, a * b)}. Platz: ${T(c, c * d)}. ${T(a, a * b)}−(${T(c, c * d)}) = ${T(a - c, a * b - c * d)}.`)
-    },
-  },
+const flaechen: FrageBauplan = {
+  titel: 'Flächen mit Termen beschreiben',
+  bauen: jeNiveau((w, niveau) => {
+    const B = w.zahl(niveau === 'leicht' ? 2 : 3, 6), k = w.zahl(2, 6), n = niveau === 'leicht' ? w.zahl(4, 6) : w.zahl(5, 9), q = 'Quadratmeter'
+    if (B === k) return flaechen.bauen[niveau](w)
+    return ankreuzen(w, niveau, `Ein Beet ist ${B} m breit und ${T(1, k)} m lang.`,
+      [`Das Beet ist ${B}(${T(1, k)}) ${q} gross.`, `Das Beet ist ${T(B, B * k)} ${q} gross.`, niveau === 'schwer' ? `Der Zaun rundherum ist ${T(2, 2 * k + 2 * B)} m lang.` : `Für n = ${n} ist das Beet ${B * (n + k)} ${q} gross.`],
+      [`Das Beet ist ${T(B, k)} ${q} gross.`, niveau === 'schwer' ? `Der Zaun rundherum ist ${T(1, k + B)} m lang.` : `Das Beet ist ${T(1, B * k)} ${q} gross.`, niveau === 'schwer' ? `Für n = ${n} ist das Beet ${B * n + k} ${q} gross.` : `Das Beet ist ${B * k}n ${q} gross.`],
+      `Breite mal Länge: ${B}(${T(1, k)}) = ${T(B, B * k)}. Für n = ${n} sind das ${B * (n + k)} ${q}.${niveau === 'schwer' ? ` Zaun: zweimal ${T(1, k)} und zweimal ${B}, also ${T(2, 2 * k + 2 * B)}.` : ''}`, { beet: { breit: B, lang: 1, kurz: k } })
+  }),
 }
-const tricks: FrageBauplan = {
-  titel: 'Zahlentricks',
-  bauen: {
-    leicht: (w) => {
-      const a = w.zahl(2, 9), k = w.zahl(2, 5), c = w.zahl(1, 9), n = w.zahl(3, 12), wer = w.aus(NAMEN), e = (n + a) * k - c
-      return zahl(`${wer} denkt sich eine Zahl. Zuerst kommen ${a} dazu. Das Ergebnis wird mal ${k} gerechnet. Dann werden ${c} weggezählt. Am Schluss kommt ${e} heraus. Welche Zahl hat sich ${wer} gedacht?`, n, 'Zahl:',
-        `Rückwärts: ${e} + ${c} = ${e + c}, ${e + c} : ${k} = ${n + a}, ${n + a} − ${a} = ${n}.`)
-    },
-    mittel: (w) => {
-      const k = w.zahl(2, 6), a = w.zahl(4, 12), m = w.zahl(1, a - 2)
-      return term(`Denk dir eine Zahl n. Zähle ${a} dazu. Rechne das Ergebnis mal ${k}. Zähle ${k * m} weg. Teile alles durch ${k}. Welcher Term beschreibt das Ergebnis am Schluss? ${KURZ}`, T(1, a - m), 'Term:',
-        `${k}(${T(1, a)}) = ${T(k, k * a)}. Minus ${k * m}: ${T(k, k * (a - m))}. Geteilt durch ${k}: ${T(1, a - m)}.`)
-    },
-    schwer: (w) => {
-      const d = w.zahl(1, 9), k = w.zahl(2, 6)
-      return term(`Hier sind drei Zahlen: n, ${T(1, d)} und ${T(1, 2 * d)}. Zähle sie zusammen und rechne das Ergebnis mal ${k}. Schreibe am Schluss alles als Zahl mal Klammer. Vor der Klammer soll die grösste mögliche Zahl stehen.`, `${3 * k}(${T(1, d)})`, 'Term:',
-        `Zusammen: ${T(3, 3 * d)}. Mal ${k}: ${T(3 * k, 3 * k * d)}. Beide Teile sind durch ${3 * k} teilbar: ${3 * k}(${T(1, d)}).`, { kurz: undefined, klammer: true })
-    },
-  },
+const maschinen: FrageBauplan = {
+  titel: 'Zahlenmaschinen verstehen',
+  bauen: jeNiveau((w, niveau) => {
+    const k = niveau === 'leicht' ? w.zahl(2, 5) : w.zahl(3, niveau === 'mittel' ? 7 : 9), s = w.zahl(1, 9), n = niveau === 'schwer' ? w.zahl(9, 20) : w.zahl(6, 12), f = (x: number) => k * x + s
+    const rueck = `Rückwärts: ${f(n)} − ${s} = ${k * n}, ${k * n} : ${k} = ${n}.`
+    if (niveau === 'leicht') return zahl(`Eine Maschine rechnet jede Zahl zuerst mal ${k}. Dann zählt sie ${s} dazu.\nAus welcher Zahl wird ${f(n)}?`, n, 'Zahl:', rueck)
+    const a = w.zahl(1, 3), d = niveau === 'mittel' ? 1 : w.zahl(2, 4)
+    return zahl(`Eine Maschine rechnet jede Zahl zuerst mal eine feste Zahl. Dann zählt sie immer gleich viel dazu.\nAus ${a} wird ${f(a)}. Aus ${a + d} wird ${f(a + d)}.\nAus welcher Zahl wird ${f(n)}?`, n, 'Zahl:',
+      `${d === 1 ? `Ist die Zahl um 1 grösser, kommt ${k} mehr heraus` : `Ist die Zahl um ${d} grösser, kommt ${d * k} mehr heraus, also ${k} pro Schritt`}. Die Maschine rechnet mal ${k} und plus ${s}. ${rueck}`)
+  }),
 }
 
 export const PRUEFUNGEN: { id: string; name: string; klasse: string; lektionen: LektionBauplan[] }[] = [
   {
     id: 'm6-1', name: 'Terme und Variablen', klasse: '1. Sek',
     lektionen: [
-      { lektion: 'm6-1-figurenfolgen-terme', fragen: [reihe, reihenTerm] },
-      { lektion: 'm6-2-wachsende-muster', fragen: [quadrate, wachstum] },
-      { lektion: 'm6-5-terme-alltag', fragen: [preise, angebote] },
-      { lektion: 'm6-3-summen-klammern', fragen: [laengen, umformen] },
-      { lektion: 'm6-6-rechtecke-zahlentricks', fragen: [beete, tricks] },
+      { lektion: 'm6-1-figurenfolgen-terme', fragen: [weiterfuehren, folgenTerm] },
+      { lektion: 'm6-2-wachsende-muster', fragen: [quadratisch, quadratzahlen] },
+      { lektion: 'm6-5-terme-alltag', fragen: [preisTerme, preisRechnen] },
+      { lektion: 'm6-3-summen-klammern', fragen: [strecken, zusammenfassen] },
+      { lektion: 'm6-6-rechtecke-zahlentricks', fragen: [flaechen, maschinen] },
     ],
   },
 ]
@@ -282,13 +227,17 @@ export const PUNKTE = 2
 
 /** Alles, was das Kind sehen darf. Neue Felder kommen nur dazu, wenn sie hier ausdrücklich stehen. */
 function fuerKind(titel: string, t: Aufgabe): PruefungFrage {
-  const k: PruefungFrage = { titel, frage: t.frage, art: t.art as PruefungFrage['art'], punkte: PUNKTE }
+  const k: PruefungFrage = { titel, frage: t.frage, art: t.art, punkte: PUNKTE }
   if (t.antworten) k.antworten = t.antworten
   if (t.etikett) k.etikett = t.etikett
   if (t.bruch) k.feld = /\/\(?\d*[a-z]/.test(t.richtig) ? 'bruch-buchstabe' : 'bruch'
   else if (t.formel) k.feld = 'formel'
   if (t.quadrate) k.quadrate = t.quadrate
   if (t.beet) k.beet = t.beet
+  if (t.stimmen) k.stimmen = t.stimmen
+  if (t.hoelzchen) k.hoelzchen = t.hoelzchen
+  if (t.strecke) k.strecke = t.strecke
+  if (t.beispiel) k.beispiel = t.beispiel
   if (t.graph) k.graph = t.graph
   if (t.folge) k.folge = t.folge
   if (t.tabelle) k.tabelle = t.tabelle
@@ -296,6 +245,8 @@ function fuerKind(titel: string, t: Aufgabe): PruefungFrage {
 }
 
 const VERSUCHE = 60
+/** Woran man merkt, dass zwei Kinder dieselbe Aufgabe haben. Die Reihenfolge der Aussagen zählt nicht. */
+const inhalt = (a: Aufgabe) => [a.frage, ...[...(a.antworten ?? [])].sort()].join('|')
 /**
  * Die 10 Aufgaben für jedes Kind, in der Reihenfolge der Liste. «lauf» ist eine Zufallszahl: Ein neuer Lauf gibt neue Zahlen (Nachprüfung).
  * Jede Aufgabe wird neu gewürfelt, solange ein anderes Kind sie schon hat. Gibt es nicht genug verschiedene, bekommt sie,
@@ -313,19 +264,26 @@ export function pruefungenBauen(id: string, niveaus: Niveau[], lauf: number): Pr
       let bester = Infinity
       for (let v = 0; v < VERSUCHE && bester >= 0; v++) {
         const a = f.bauen[niveau](w)
-        const wer = zuletzt.get(a.frage) ?? -1
+        const wer = zuletzt.get(inhalt(a)) ?? -1
         if (wer < bester) { gewaehlt = a; bester = wer }
       }
-      zuletzt.set(gewaehlt!.frage, platz)
+      zuletzt.set(inhalt(gewaehlt!), platz)
       return { frage: fuerKind(f.titel, gewaehlt!), loesung: gewaehlt! }
     }),
   )
 }
 
-/** Vorschlag der Korrektur: volle Punkte, halbe Punkte (stimmt, aber nicht fertig geschrieben) oder keine */
-export function vorschlag(t: AufgabeTeil, punkte: number, antwort: string): { punkte: number; grund: string } {
+/** Vorschlag der Korrektur: volle Punkte, halbe Punkte oder keine. «null»: Das muss die Lehrperson selbst lesen. */
+export function vorschlag(t: PruefungLoesung, punkte: number, antwort: string): { punkte: number | null; grund: string } {
   if (antwort.trim() === '') return { punkte: 0, grund: 'Keine Antwort' }
-  const nochNicht = teilNochNicht(t, antwort)
+  if (t.art === 'text') return { punkte: null, grund: 'Bitte selbst bewerten' }
+  if (t.art === 'mehrfach') {
+    const soll = t.richtig.split(','), ist = antwort.split(','), treffer = ist.filter((x) => soll.includes(x)).length
+    if (treffer === soll.length && ist.length === soll.length) return { punkte, grund: 'Richtig' }
+    return treffer === soll.length - 1 && ist.length <= soll.length ? { punkte: punkte / 2, grund: 'Eine Aussage fehlt' } : { punkte: 0, grund: 'Falsch' }
+  }
+  const teil = t as AufgabeTeil
+  const nochNicht = teilNochNicht(teil, antwort)
   if (nochNicht && !t.anders) return { punkte: punkte / 2, grund: 'Gleich viel, aber nicht fertig geschrieben' }
-  return !nochNicht && teilStimmt(t, antwort) ? { punkte, grund: 'Richtig' } : { punkte: 0, grund: 'Falsch' }
+  return !nochNicht && teilStimmt(teil, antwort) ? { punkte, grund: 'Richtig' } : { punkte: 0, grund: 'Falsch' }
 }
