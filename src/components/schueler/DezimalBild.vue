@@ -4,6 +4,9 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { DBild } from '../../api/dezimalBau'
 import { dez, dezMit, STELLEN } from '../../api/dezimalSpiel'
+import BruchText from './BruchText.vue'
+import DezimalFeld from './DezimalFeld.vue'
+import DezimalHuegel from './DezimalHuegel.vue'
 import DezimalSchoko from './DezimalSchoko.vue'
 import DezimalTafel from './DezimalTafel.vue'
 import DezimalZaehler from './DezimalZaehler.vue'
@@ -17,7 +20,7 @@ let uhr = 0
 watch(() => props.fertig, (f) => {
   cancelAnimationFrame(uhr)
   if (!f || ruhig) { lauf.value = f ? 1 : 0; return }
-  const dauer = props.bild.art === 'lupe' && props.bild.zeig === 'teile' ? props.bild.skala.teile * 160 : props.bild.art === 'zaehler' ? 1500 : 900
+  const dauer = props.bild.art === 'lupe' && props.bild.zeig === 'teile' ? props.bild.skala.teile * 160 : props.bild.art === 'zaehler' || props.bild.art === 'huegel' ? 1500 : 900
   let t0 = 0
   const schritt = (t: number) => { t0 ||= t; lauf.value = Math.min(1, (t - t0) / dauer); if (lauf.value < 1) uhr = requestAnimationFrame(schritt) }
   uhr = requestAnimationFrame(schritt)
@@ -40,9 +43,16 @@ const buendel = computed(() => {
 const auf = computed(() => lauf.value > 0.3)
 const ziffern = computed(() => {
   const b = props.bild
-  if (b.art === 'ziffern') return b.ziffern.map((z, i) => (b.neu.includes(i) && !auf.value ? '?' : z))
+  if (b.art === 'ziffern') return b.ziffern.map((z, i) => (b.neu.includes(i) && !auf.value ? '?' : b.weg && b.hell !== undefined && i > b.hell && auf.value ? '' : z))
   if (b.art === 'einordnen') return [b.schoko.t, b.schoko.r, b.schoko.s].map((z, i) => (auf.value ? String(z) : i === b.hell ? '?' : ''))
   return []
+})
+/* ---------- Was wird auf diese Zahl gerundet? ---------- */
+const bereich = computed(() => {
+  const b = props.bild
+  if (b.art !== 'bereich') return null
+  const { ziel, schritt } = b
+  return { zahlen: [-1, 0, 1].map((i) => ({ x: 240 + i * 180, t: dez(ziel + i * schritt), an: i === 0 })), rand: [-1, 1].map((i) => ({ x: 240 + i * 90, t: dez(ziel + (i * schritt) / 2) })), breit: 180 * lauf.value }
 })
 /* ---------- Lupe ---------- */
 const lupe = computed(() => {
@@ -108,6 +118,17 @@ const naehe = computed(() => {
       </template>
       <text :x="naehe.ziel.x + (naehe.ziel.x >= 240 ? 20 : -20)" y="92" class="db-text db-text--ziel">{{ naehe.ziel.t }}</text>
     </svg>
+    <DezimalHuegel v-else-if="bild.art === 'huegel'" :a="bild.a" :b="bild.b" :x="bild.kugel?.x" :zu="bild.kugel?.zu" :lauf="lauf" mitte />
+    <svg v-else-if="bereich" viewBox="0 0 480 150" class="db-svg" role="img" :aria-label="`Zahlenstrahl mit ${bereich.zahlen.map((z) => z.t).join(', ')}`">
+      <rect :x="150" y="56" :width="bereich.breit" height="22" class="db-weg--kurz" />
+      <path d="M10 78h460" class="db-linie" /><path v-for="z in bereich.zahlen" :key="z.t" :d="`M${z.x} 78v-34`" class="db-linie" /><path v-for="r in bereich.rand" :key="r.t" :d="`M${r.x} 78v16`" class="db-linie" />
+      <text v-for="z in bereich.zahlen" :key="`t${z.t}`" :x="z.x" y="34" class="db-text" :class="{ 'db-text--ziel': z.an }">{{ z.t }}</text>
+      <text v-for="r in bereich.rand" :key="`r${r.t}`" :x="r.x" y="120" class="db-text">{{ r.t }}</text>
+    </svg>
+    <div v-else-if="bild.art === 'feld'" class="db-feldreihe">
+      <DezimalFeld :n="bild.n" :dazu="bild.dazu" :teil="bild.teil" class="db-hundert" />
+      <div class="db-namen" :style="{ opacity: lauf }"><b v-for="n in bild.namen" :key="n" :style="{ transform: `translateX(${(1 - lauf) * -30}px)` }"><BruchText :text="n" /></b></div>
+    </div>
     <DezimalZaehler v-else-if="bild.art === 'zaehler'" :wert="bild.von + (bild.nach - bild.von) * lauf" :stellen="bild.stellen" />
     <svg v-else-if="lupe" viewBox="0 0 480 214" class="db-svg" role="img" :aria-label="`Skala zwischen ${lupe.a} und ${lupe.b}, vergrössert`">
       <path d="M195 46L20 92M285 46L460 92" class="db-strahl" /><rect x="195" y="8" width="90" height="38" class="db-glas" />
@@ -149,5 +170,9 @@ const naehe = computed(() => {
 .db-weg { fill: var(--aufg-chip-rand); }
 .db-weg--kurz { fill: var(--aufg-bild-orange); }
 .db-ziel { stroke: var(--aufg-bild-gelb); }
+.db-feldreihe { display: flex; align-items: center; justify-content: center; gap: var(--abstand-4); width: 100%; }
+.db-hundert { width: 210px; flex: none; }
+.db-namen { display: flex; flex-direction: column; gap: var(--abstand-2); width: 90px; }
+.db-namen b { display: flex; align-items: center; justify-content: center; height: 52px; font-size: 22px; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-bild-blau); border-radius: var(--radius-klein); }
 .db-aus { visibility: hidden; }
 </style>

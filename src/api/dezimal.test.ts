@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dezimalAufgaben, dezimalAuswahl, DEZIMAL_NAMEN, DEZIMAL_VORLAGEN, dezimalWeg } from './dezimalAufgaben'
-import { besteVerteilung, dez, liesT, nurDezimal, pruefeSpielD, spielBereitD, spielLoesungD, spielStartD, verteilungen, type DezimalSpiel } from './dezimalSpiel'
+import { besteVerteilung, dez, gefaerbt, liesT, nurDezimal, pruefeSpielD, spielBereitD, spielLoesungD, spielStartD, verteilungen, type DezimalSpiel } from './dezimalSpiel'
 import { eingabeStimmt } from './erklaerungAufgabe'
 import type { Aufgabe } from './types'
 
@@ -11,10 +11,22 @@ const WERT: Record<string, number> = { Einer: 1000, Einern: 1000, Zehntel: 100, 
 const SCHOKO: Record<string, number> = { Tafel: 1000, Tafeln: 1000, Reihe: 100, Reihen: 100, Stückchen: 10 }
 /** Alle Zahlen eines Textes in Tausendsteln */
 const zahlenIn = (t: string) => [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Math.round(Number(m[0]) * 1000))
+/** Wert einer Karte in Tausendsteln: {5|8}, 58% oder 0.6 */
+const kartenWert = (t: string) => { const b = t.match(/^\{(\d+)\|(\d+)\}$/); return b ? (Number(b[1]) * 1000) / Number(b[2]) : t.endsWith('%') ? Number(t.slice(0, -1)) * 10 : Number(t) * 1000 }
+const SCHRITT: Record<string, number> = { Ganze: 1000, Zehntel: 100, Hundertstel: 10 }
+/** Rundet mit Ziffern statt mit Rechnen: die Ziffer rechts von der gesuchten Stelle entscheidet */
+const gerundet = (t: number, schritt: number) => { const text = String(t).padStart(4, '0'), n = String(schritt).length - 1; return (Number(text.slice(0, -n)) + (Number(text.at(-n)) >= 5 ? 1 : 0)) * schritt }
 /** Rechnet die Lösung unabhängig aus dem Fragetext (oder dem Bild) neu aus, in Tausendsteln */
 function nachgerechnet(a: Aufgabe): number {
   const s = spielVon(a), f = a.frage
   if (f.startsWith('Welche Zahl liegt genau')) { const [x, y] = zahlenIn(f); return (x + y) / 2 }
+  if (f.startsWith('Runde ')) { const [, x, auf] = f.match(/^Runde ([\d.]+) auf (\w+)\.$/)!; return gerundet(Math.round(Number(x) * 1000), SCHRITT[auf]) }
+  if (f.includes('solche Zahl?')) {
+    const stellen = f.includes('hat zwei Ziffern') ? 10 : 1, regeln = [...f.matchAll(/[Aa]uf (\w+) gerundet (?:ergibt sie )?([\d.]+\d)/g)].map((m) => [SCHRITT[m[1]], Math.round(Number(m[2]) * 1000)])
+    expect(regeln.length).toBe(a.schwierigkeit! - 1)
+    const passt = Array.from({ length: 10000 / stellen }, (_, i) => i * stellen).filter((x) => regeln.every(([s, z]) => gerundet(x, s) === z))
+    return f.includes('kleinste') ? passt[0] : passt.at(-1)!
+  }
   if (f.startsWith('Wie viele Zahlen')) { const [x, y] = zahlenIn(f.split('?')[0]); let n = 0; for (let k = x + 1; k < y; k++) if (k.toString().at(-1) !== '0') n++; return n * 1000 }
   if (s.art === 'dZahl' && s.schoko) return s.schoko.t * 1000 + s.schoko.r * 100 + s.schoko.s * 10
   if (s.art === 'dZahl' && s.skala) { const { von, gross, teile, wert } = s.skala, strich = gross / teile; expect((wert - von) % strich).toBe(0); expect(wert).toBeGreaterThan(von); expect(wert).toBeLessThan(von + 2 * gross); return wert }
@@ -40,9 +52,9 @@ describe('Dezimalzahlen', () => {
       expect(DEZIMAL_NAMEN[v]).toBeTruthy()
       for (const g of [1, 2, 3]) { const m = l.filter((a) => a.schwierigkeit === g); expect(m.length, `${v} ${g}`).toBeGreaterThanOrEqual(30); expect(new Set(m.map((a) => a.frage + JSON.stringify(a.spiel ?? a.antworten))).size).toBe(m.length) }
     }
-    for (const s of [1, 2]) { const n = stufe(s).reduce((x, [, l]) => x + l.length, 0); expect(n).toBeGreaterThanOrEqual(400); expect(n).toBeLessThanOrEqual(600) }
+    for (const s of [1, 2, 3]) { const n = stufe(s).reduce((x, [, l]) => x + l.length, 0); expect(n).toBeGreaterThanOrEqual(400); expect(n).toBeLessThanOrEqual(600) }
   })
-  it.each([...stufe(1), ...stufe(2).map(([v, l]): [string, Aufgabe[]] => [v, l.filter((a) => a.spiel && spielVon(a).art === 'dZahl')]).filter(([, l]) => l.length)])('%s: Lösung nachgerechnet, Rückmeldungen stimmen', (_, l) => {
+  it.each([...stufe(1), ...[...stufe(2), ...stufe(3)].map(([v, l]): [string, Aufgabe[]] => [v, l.filter((a) => a.spiel && spielVon(a).art === 'dZahl')]).filter(([, l]) => l.length)])('%s: Lösung nachgerechnet, Rückmeldungen stimmen', (_, l) => {
     for (const a of l) {
       const s = spielVon(a), wert = nachgerechnet(a), start = spielStartD(s)
       expect(erreicht(a), a.frage).toBe(wert)
@@ -104,6 +116,52 @@ describe('Dezimalzahlen', () => {
       if (l.length > 1) expect(pruefeSpielD(s, [l[0], '0']).rueck).toContain('Die erste Zahl stimmt')
     }
   })
+  it('Runden: Die Kugel liegt zwischen den richtigen Zahlen, 8 zählt wie 8.0', () => {
+    for (const a of dezimalAufgaben('dezimal3-kugel')) {
+      const s = spielVon(a) as Extract<DezimalSpiel, { art: 'dZahl' }>
+      expect(!!s.huegel).toBe(a.schwierigkeit === 1)
+      if (s.huegel) { expect(s.huegel.a).toBeLessThan(s.huegel.x); expect(s.huegel.b).toBeGreaterThan(s.huegel.x); expect([s.huegel.a, s.huegel.b]).toContain(s.wert) }
+      expect(spielLoesungD(s)[0].split('.')[1]?.length ?? 0, a.frage).toBe(a.frage.includes('Ganze') ? 0 : a.frage.includes('Zehntel') ? 1 : 2)
+      expect(pruefeSpielD(s, [String(s.wert / 1000)]).richtig).toBe(true)
+    }
+  })
+  it('Karten antippen: genau die passenden, die Tipps stimmen', () => {
+    for (const a of [...dezimalAufgaben('dezimal3-rueckwaerts'), ...dezimalAufgaben('dezimal3-kleider')].filter((x) => spielVon(x).art === 'dWaehle')) {
+      const s = spielVon(a) as Extract<DezimalSpiel, { art: 'dWaehle' }>, ziel = kartenWert(a.frage.match(/(?:gerundet|viel wie) (\{\d+\|\d+\}|[\d.]+%|\d+(?:\.\d+)?)/)![1])
+      const passt = s.karten.map((k) => (a.frage.includes('gerundet') ? gerundet(Math.round(kartenWert(k)), 100) : kartenWert(k))).map((w) => Math.abs(w - ziel) < 1e-6), l = spielLoesungD(s)
+      expect(l.map(Boolean), a.frage).toEqual(passt); expect(new Set(s.karten).size).toBe(s.karten.length); expect(passt.filter(Boolean).length).toBeGreaterThanOrEqual(2)
+      expect(pruefeSpielD(s, l).richtig).toBe(true); expect(spielBereitD(s, spielStartD(s))).toBe(false)
+      const eine = passt.indexOf(true); expect(pruefeSpielD(s, l.map((_, i) => (i === eine ? '1' : '')))).toMatchObject({ richtig: false, rueck: s.fehlt })
+      s.karten.forEach((_, i) => { if (!passt[i]) expect(pruefeSpielD(s, l.map((x, k) => (k === i ? '1' : x)))).toMatchObject({ richtig: false, rueck: s.rueck[i] }) })
+      s.karten.forEach((k, i) => { if (passt[i]) for (const t of s.rueck) expect(t.split(/[\s,]+/).map((w) => w.replace(/\.$/, '')), `${a.frage} ${t}`).not.toContain(k) })
+    }
+  })
+  it('Hunderterfeld: Kästchen, Dezimalzahl und Rest', () => {
+    for (const a of dezimalAufgaben('dezimal3-feld')) {
+      const s = spielVon(a), l = spielLoesungD(s), w = kartenWert(a.frage.match(/Färbe (\S+) des/)?.[1] ?? '0')
+      expect(pruefeSpielD(s, l).richtig).toBe(true); expect(spielBereitD(s, l)).toBe(true); expect(spielBereitD(s, spielStartD(s))).toBe(false)
+      if (s.art === 'dFeld') {
+        expect(gefaerbt(l[0]) * 10).toBeCloseTo(w); if (l.length > 1) expect(liesT(l[1])).toBeCloseTo(w)
+        const andere = l[0].split('').reverse().join(''); expect(pruefeSpielD(s, [andere, ...l.slice(1)]).richtig).toBe(true)
+        const mehr = l[0].replace('0', '1'); expect(pruefeSpielD(s, [mehr, ...l.slice(1)]).richtig).toBe(false)
+        if (l.length > 1) expect(pruefeSpielD(s, [l[0], '0.999']).rueck).toContain('Das Feld stimmt')
+      } else if (s.art === 'dProzent') {
+        const [, blau, gelb] = a.frage.match(/sind ([\d.]+) blau und (\S+) /)!, rest = 1000 - kartenWert(blau) - kartenWert(gelb)
+        expect(liesT(l[0])).toBeCloseTo(rest); expect(Number(l[1])).toBeCloseTo(rest / 10); expect(rest).toBeGreaterThan(0)
+        for (const f of [...s.fehler.map((x) => x.text), s.tipp, ...a.hinweise]) expect(zahlenIn(f), `${a.frage} ${f}`).not.toContain(rest)
+        for (const f of s.fehler) expect(pruefeSpielD(s, [dez(f.wert), l[1] + '1'])).toMatchObject({ richtig: false, rueck: f.text })
+        expect(pruefeSpielD(s, [l[0], '0']).rueck).toContain('Prozent heisst')
+      }
+    }
+  })
+  it('Karten mit Brüchen und Prozent ordnen', () => {
+    for (const a of dezimalAufgaben('dezimal3-kleider').filter((x) => x.schwierigkeit === 3)) {
+      const s = spielVon(a) as Extract<DezimalSpiel, { art: 'dOrdnen' }>, l = spielLoesungD(s), w = l.map(kartenWert)
+      expect(s.texte!.map(kartenWert)).toEqual(s.zahlen); expect([...l].sort()).toEqual([...s.texte!].sort())
+      for (let i = 1; i < w.length; i++) expect(w[i]).toBeGreaterThan(w[i - 1])
+      expect(pruefeSpielD(s, l).richtig).toBe(true); expect(pruefeSpielD(s, s.texte!)).toMatchObject({ richtig: false, rueck: expect.stringContaining('Schreibe beide als Dezimalzahl') })
+    }
+  })
   it('Schokolade: Jede Art, die Zahl zu legen, zählt', () => {
     const s: DezimalSpiel = { art: 'dLegen', wert: 1200 }
     for (const ein of [['1', '2', ''], ['', '12', ''], ['1', '1', '10']]) expect(pruefeSpielD(s, ein).richtig).toBe(true)
@@ -131,6 +189,6 @@ describe('Dezimalzahlen', () => {
   it('Vier Antworten für das Quiz', () => {
     const l = dezimalAuswahl()
     expect(l.length).toBeGreaterThan(100)
-    for (const a of l) { expect(new Set(a.antworten.map((x) => liesT(x.text))).size).toBe(4); expect(a.antworten[0].text).toBe(dez(nachgerechnet({ ...a, spiel: { art: 'dZahl', wert: 0, einheit: '', fehler: [], tipp: '', ...(/Ziffer \d/.test(a.frage) ? { ziffer: { text: a.frage.match(/Ziffer (\d)/)![1], stelle: 0 } } : {}) } }))) }
+    for (const a of l) { expect(new Set(a.antworten.map((x) => liesT(x.text))).size).toBe(4); expect(liesT(a.antworten[0].text), a.frage).toBe(nachgerechnet({ ...a, spiel: { art: 'dZahl', wert: 0, einheit: '', fehler: [], tipp: '', ...(/Ziffer \d/.test(a.frage) ? { ziffer: { text: a.frage.match(/Ziffer (\d)/)![1], stelle: 0 } } : {}) } })) }
   })
 })

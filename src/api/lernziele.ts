@@ -175,6 +175,8 @@ export const LERNZIELE_DEZIMAL: Lernziel[] = [
   { id: 'dz1-lesen', stufe: 1, name: 'Dezimalzahlen lesen, schreiben und ablesen', vorlagen: ['dezimal1-zeiger', 'dezimal1-funk'] },
   { id: 'dz2-ordnen', stufe: 2, name: 'Dezimalzahlen vergleichen und ordnen', vorlagen: ['dezimal2-podest', 'dezimal2-karten'] },
   { id: 'dz2-zwischen', stufe: 2, name: 'Zahlen dazwischen finden und in Schritten zählen', vorlagen: ['dezimal2-zwischen', 'dezimal2-zaehler'] },
+  { id: 'dz3-runden', stufe: 3, name: 'Dezimalzahlen runden', vorlagen: ['dezimal3-kugel', 'dezimal3-rueckwaerts'] },
+  { id: 'dz3-umwandeln', stufe: 3, name: 'Zwischen Dezimalzahl, Bruch und Prozent wechseln', vorlagen: ['dezimal3-feld', 'dezimal3-kleider'] },
 ]
 
 /* Thema «Teilbarkeit und Primzahlen» (Mathe, docs/STUFENPLAN-TEILBARKEIT.md). Die weiteren Level kommen einzeln dazu */
