@@ -5,6 +5,7 @@
    3. «Jetzt du»: dieselbe Art Frage mit neuen Zahlen (eine andere Aufgabe derselben Art). */
 import { formelFertig, formelStimmt } from './formelUmstellen'
 import { hatWortartenErklaerung, wortartenBauart, wortartenKarte, wortartenWeg } from './wortarten'
+import { dezimalBauart, dezimalKarte, dezimalWeg, hatDezimalErklaerung } from './dezimalAufgaben'
 import { hatTeilerErklaerung, teilerBauart, teilerKarte, teilerWeg } from './teilerAufgaben'
 import { hatNegativErklaerung, negativBauart, negativKarte, negativWeg } from './negativAufgaben'
 import { flaechenBauart, flaechenKarte, flaechenWeg, hatFlaechenErklaerung } from './flaechenAufgaben'
@@ -61,7 +62,7 @@ const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGr
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
   const v = a.vorlage ?? ''
-  return hatWortartenErklaerung(a) || hatWinkelErklaerung(a) || hatFlaechenErklaerung(a) || hatNegativErklaerung(a) || hatTeilerErklaerung(a) || hatGrundErklaerung(a) || hatBruch1(a) || hatHeft(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || RECHTECK_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
+  return hatWortartenErklaerung(a) || hatWinkelErklaerung(a) || hatFlaechenErklaerung(a) || hatNegativErklaerung(a) || hatTeilerErklaerung(a) || hatDezimalErklaerung(a) || hatGrundErklaerung(a) || hatBruch1(a) || hatHeft(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || RECHTECK_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
@@ -117,7 +118,7 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
 /* Kopfrechnen: gleiche Form der Rechnung, zum Beispiel «7 ⋅ ? = 56» */
 const heftArt = (a: Aufgabe) => (a.vorlage ?? '') in KOPF_WEGE ? `${a.vorlage}|${kopfArt(a)}` : `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '').replace(/-(quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke|winkel)/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
-const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : hatFlaechenErklaerung(a) ? flaechenBauart(a) : hatNegativErklaerung(a) ? negativBauart(a) : hatTeilerErklaerung(a) ? teilerBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : RECHTECK_ERKLAERT.includes(a.vorlage ?? '') ? rechteckBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
+const artVon = (a: Aufgabe) => (hatWortartenErklaerung(a) ? wortartenBauart(a) : hatWinkelErklaerung(a) ? winkelBauart(a) : hatFlaechenErklaerung(a) ? flaechenBauart(a) : hatNegativErklaerung(a) ? negativBauart(a) : hatTeilerErklaerung(a) ? teilerBauart(a) : hatDezimalErklaerung(a) ? dezimalBauart(a) : UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : RECHTECK_ERKLAERT.includes(a.vorlage ?? '') ? rechteckBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
 let heftNach: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
@@ -305,6 +306,10 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   if (hatFlaechenErklaerung(a)) {
     const andere = geschwister(a)
     return { lernziel: lernzielVon(a.vorlage)?.id ?? '', karten: [...flaechenWeg(a), ...(andere ? [flaechenKarte(andere, 'Neue Aufgabe', true)] : [])] }
+  }
+  if (hatDezimalErklaerung(a)) {
+    const andere = geschwister(a)
+    return { lernziel: lernzielVon(a.vorlage)?.id ?? '', karten: [...dezimalWeg(a), ...(andere ? [dezimalKarte(andere, 'Neue Aufgabe', true)] : [])] }
   }
   if (hatTeilerErklaerung(a)) {
     const andere = geschwister(a)
