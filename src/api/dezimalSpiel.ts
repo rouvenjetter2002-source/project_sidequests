@@ -21,6 +21,16 @@ export type DezimalSpiel =
   | { art: 'dSchieben'; stellen: number[]; von: number; zu: number; k: number; fehler: DFehler[]; tipp: string }
   /** Alle k Plättchen verteilen: die kleinste Zahl über der Grenze oder die grösste darunter. Eingaben: Einer, Zehntel, Hundertstel */
   | { art: 'dVerteilen'; k: number; ziel: 'kleinste' | 'groesste'; grenze: number }
+  /** Zahlen von der kleinsten zur grössten legen */
+  | { art: 'dOrdnen'; zahlen: number[] }
+  /** Resultatblatt: Auf Platz 2 ist die Zehntelziffer verschmiert (vor + □ + nach). Alle möglichen Ziffern antippen. Eingaben: pro Ziffer 0 bis 9 «1» oder leer */
+  | { art: 'dFleck'; oben: number; unten: number; vor: string; nach: string }
+  /** Ziffernkarten auf □.□□ legen: grösste, kleinste oder die Zahl, die am nächsten bei «ziel» liegt */
+  | { art: 'dKarten'; ziffern: number[]; ziel: number | 'groesste' | 'kleinste' }
+  /** Irgendeine Zahl zwischen a und b eintippen */
+  | { art: 'dZwischen'; a: number; b: number }
+  /** Zähler: die nächsten Zahlen eintippen. «fehler»: zur ersten fehlenden Zahl. «rollt»: Der Zähler ist im Bild zu sehen */
+  | { art: 'dFolge'; da: number[]; fehlt: number[]; fehler: DFehler[]; tipp: string; rollt?: true }
 
 export const STELLEN = ['Einer', 'Zehntel', 'Hundertstel', 'Tausendstel']
 /** Wert der Stellen in Tausendsteln */
@@ -44,6 +54,22 @@ export function besteVerteilung(s: { k: number; ziel: 'kleinste' | 'groesste'; g
   const l = verteilungen(s.k).filter((x) => (s.ziel === 'kleinste' ? stellenWert(x) > s.grenze : stellenWert(x) < s.grenze)).sort((a, b) => stellenWert(a) - stellenWert(b))
   return (s.ziel === 'kleinste' ? l[0] : l[l.length - 1]) ?? null
 }
+/** 2.07 mit drei Ziffern nach dem Punkt ist «2.070» */
+export const dezMit = (t: number, stellen: number): string => (t / 1000).toFixed(stellen)
+/** So viele Ziffern stehen nach dem Punkt */
+export const nachPunkt = (t: number): number => (dez(t).split('.')[1] ?? '').length
+/** Wert der gelegten Ziffernkarten in Tausendsteln */
+export const kartenWert = (l: (string | number)[]): number => l.reduce<number>((a, z, i) => a + Number(z) * STELLENWERT[i], 0)
+/** Alle Zahlen aus diesen Karten, die beste zuerst */
+export function kartenZahlen(s: { ziffern: number[]; ziel: number | 'groesste' | 'kleinste' }): number[] {
+  const alle = (l: number[]): number[][] => (l.length ? l.flatMap((x, i) => alle(l.filter((_, k) => k !== i)).map((r) => [x, ...r])) : [[]])
+  const gut = (w: number) => (s.ziel === 'groesste' ? -w : s.ziel === 'kleinste' ? w : Math.abs(w - s.ziel))
+  return alle(s.ziffern).map(kartenWert).sort((a, b) => gut(a) - gut(b))
+}
+export const fleckWert = (s: { vor: string; nach: string }, z: number): number => liesT(`${s.vor}${z}${s.nach}`)
+const fleckPasst = (s: { oben: number; unten: number; vor: string; nach: string }, z: number) => fleckWert(s, z) < s.oben && fleckWert(s, z) > s.unten
+const ZIFFERN = Array.from({ length: 10 }, (_, i) => i)
+export const undListe = (l: (string | number)[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`)
 const schoko = (n: number, ein: string, viele: string) => (n ? [`${n} ${n === 1 ? ein : viele}`] : [])
 export const schokoText = ({ t, r, s }: DSchoko): string => { const l = [...schoko(t, 'Tafel', 'Tafeln'), ...schoko(r, 'Reihe', 'Reihen'), ...schoko(s, 'Stückchen', 'Stückchen')]; return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}` }
 
@@ -52,6 +78,11 @@ export function spielStartD(s: DezimalSpiel): string[] {
     case 'dZahl': return ['']
     case 'dLegen': case 'dVerteilen': return ['', '', '']
     case 'dSchieben': return [...s.stellen.map((n) => String(n || '')), '']
+    case 'dOrdnen': return s.zahlen.map(() => '')
+    case 'dFleck': return ZIFFERN.map(() => '')
+    case 'dKarten': return s.ziffern.map(() => '')
+    case 'dZwischen': return ['']
+    case 'dFolge': return s.fehlt.map(() => '')
   }
 }
 export function spielLoesungD(s: DezimalSpiel): string[] {
@@ -61,11 +92,18 @@ export function spielLoesungD(s: DezimalSpiel): string[] {
     case 'dLegen': return text([Math.floor(s.wert / 1000), Math.floor(s.wert / 100) % 10, Math.floor(s.wert / 10) % 10])
     case 'dSchieben': return [...text(geschoben(s)), dez(stellenWert(geschoben(s)))]
     case 'dVerteilen': return text(besteVerteilung(s) ?? [])
+    case 'dOrdnen': return [...s.zahlen].sort((a, b) => a - b).map(dez)
+    case 'dFleck': return ZIFFERN.map((z) => (fleckPasst(s, z) ? '1' : ''))
+    case 'dKarten': return dezMit(kartenZahlen(s)[0], s.ziffern.length - 1).replace('.', '').split('')
+    case 'dZwischen': return [dez((s.a + s.b) / 2)]
+    case 'dFolge': return s.fehlt.map(dez)
   }
 }
 export function spielBereitD(s: DezimalSpiel, ein: string[]): boolean {
   if (s.art === 'dZahl') return !Number.isNaN(liesT(ein[0]))
   if (s.art === 'dSchieben') return !Number.isNaN(liesT(ein[3]))
+  if (s.art === 'dZwischen' || s.art === 'dFolge') return ein.every((x) => !Number.isNaN(liesT(x)))
+  if (s.art === 'dOrdnen' || s.art === 'dKarten') return ein.every(Boolean)
   return ein.some(Boolean)
 }
 export function spielTextD(s: DezimalSpiel, ein: string[]): string {
@@ -74,6 +112,11 @@ export function spielTextD(s: DezimalSpiel, ein: string[]): string {
     case 'dLegen': { const [t, r, st] = zahlen(ein); return schokoText({ t, r, s: st }) }
     case 'dSchieben': return ein[3]
     case 'dVerteilen': return dez(stellenWert(zahlen(ein)))
+    case 'dOrdnen': return ein.join(', ')
+    case 'dFleck': return undListe(ZIFFERN.filter((z) => ein[z]))
+    case 'dKarten': return `${ein[0]}.${ein.slice(1).join('')}`
+    case 'dZwischen': return ein[0]
+    case 'dFolge': return undListe(ein)
   }
 }
 
@@ -83,6 +126,35 @@ export function pruefeSpielD(s: DezimalSpiel, ein: string[]): SpielPruefung {
   if (s.art === 'dSchieben') {
     const w = liesT(ein[3]), gut = w === stellenWert(geschoben(s))
     return antwort(gut, s.fehler.find((f) => f.wert === w)?.text ?? s.tipp, ['', '', '', gut ? 'richtig' : 'fast'])
+  }
+  if (s.art === 'dOrdnen') {
+    const soll = spielLoesungD(s), w = ein.map(liesT), marken = ein.map((x, i) => (x === soll[i] ? 'richtig' as const : 'fast' as const)), i = w.findIndex((x, k) => k > 0 && w[k - 1] > x)
+    if (i < 0) return antwort(true, '', marken)
+    const [a, b] = [w[i - 1], w[i]], gleich = (n: number) => Math.floor(a / n) === Math.floor(b / n)
+    return antwort(false, `${dez(a)} liegt vor ${dez(b)}, ist aber grösser. ${!gleich(100) ? 'Vergleiche die Zehntel.' : nachPunkt(a) !== nachPunkt(b) ? `Schreibe beide mit ${Math.max(nachPunkt(a), nachPunkt(b)) === 3 ? 'drei' : 'zwei'} Ziffern nach dem Punkt.` : 'Vergleiche die Hundertstel.'}`, marken)
+  }
+  if (s.art === 'dFleck') {
+    const marken = ein.map((x, z) => (x ? (fleckPasst(s, z) ? 'richtig' as const : 'fast' as const) : '' as const)), falsch = marken.indexOf('fast')
+    if (falsch >= 0) return antwort(false, `${dez(fleckWert(s, falsch))} m wäre ${fleckWert(s, falsch) > s.oben ? 'weiter als Platz 1' : 'weniger weit als Platz 3'}.`, marken)
+    return antwort(ZIFFERN.every((z) => !!ein[z] === fleckPasst(s, z)), 'Das stimmt, aber es gibt noch eine andere Ziffer.', marken)
+  }
+  if (s.art === 'dKarten') {
+    const w = kartenWert(ein), [beste, ...rest] = kartenZahlen(s), gut = w === beste, soll = spielLoesungD(s)
+    const marken = ein.map((x, i) => (gut || x === soll[i] ? 'richtig' as const : 'fast' as const))
+    if (typeof s.ziel !== 'number') {
+      const gross = s.ziel === 'groesste'
+      return antwort(gut, w === rest[rest.length - 1] ? `Das ist die ${gross ? 'kleinste' : 'grösste'} Zahl. Gesucht ist die ${gross ? 'grösste' : 'kleinste'}.` : ein[0] === soll[0] ? 'Die Einer stimmen. Vergleiche die Karten für die Zehntel.' : 'Vergleiche zuerst die Karten für die Einer.', marken)
+    }
+    const seite = w > s.ziel && beste < s.ziel ? `Schau auch unter ${dez(s.ziel)}.` : w < s.ziel && beste > s.ziel ? `Schau auch über ${dez(s.ziel)}.` : 'Es geht noch näher.'
+    return antwort(gut, `Deine Zahl ist ${dez(Math.abs(w - s.ziel))} von ${dez(s.ziel)} entfernt. ${seite}`, marken)
+  }
+  if (s.art === 'dZwischen') {
+    const w = liesT(ein[0]), gut = w > s.a && w < s.b
+    return antwort(gut, w === s.a || w === s.b ? 'Das ist die Grenze selbst. Gesucht ist eine Zahl dazwischen.' : w > s.b ? `Deine Zahl ist grösser als ${dez(s.b)}.` : `Deine Zahl ist kleiner als ${dez(s.a)}.`, [gut ? 'richtig' : 'fast'])
+  }
+  if (s.art === 'dFolge') {
+    const w = ein.map(liesT), marken = w.map((x, i) => (x === s.fehlt[i] ? 'richtig' as const : 'fast' as const)), i = marken.indexOf('fast')
+    return antwort(i < 0, i > 0 ? 'Die erste Zahl stimmt. Springe von dort noch einmal gleich weit.' : s.fehler.find((f) => f.wert === w[0])?.text ?? s.tipp, marken)
   }
   const l = zahlen(ein), w = stellenWert(l)
   if (s.art === 'dLegen') {
