@@ -71,8 +71,10 @@ export const GRUENDE = ['Eine Ziffer ist als Zehner 10-mal so viel wert wie als 
 export const teilerVon = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1).filter((t) => n % t === 0)
 /** Teilerpaare, die kleinere Zahl zuerst: 18 → [1, 18], [2, 9], [3, 6] */
 export const paareVon = (n: number): [number, number][] => teilerVon(n).filter((t) => t * t <= n).map((t) => [t, n / t])
-/** Nur Ziffern, höchstens vier */
-export const nurZiffern = (t: string): string => t.replace(/\D/g, '').slice(0, 4)
+/** So viele Ziffern passen in ein Zahlenfeld. Bei «tZahlen» gibt es auch grössere Zahlen, zum Beispiel 10⁴ */
+export const ziffernMax = (s: TeilerSpiel): number => (s.art === 'tZahlen' ? 6 : 4)
+/** Nur Ziffern, höchstens «max» */
+export const nurZiffern = (t: string, max = 4): string => t.replace(/\D/g, '').slice(0, max)
 export const KISTEN = ['durch 2, nicht durch 5', 'durch 5, nicht durch 2', 'durch 2 und durch 5']
 export const kisteVon = (n: number): number => (n % 10 === 0 ? 2 : n % 2 === 0 ? 0 : 1)
 /** Alle dreistelligen Zahlen aus den Karten, jede Karte höchstens einmal */

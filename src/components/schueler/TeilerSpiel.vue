@@ -3,7 +3,7 @@
    Die Regeln stehen in teilerSpiel.ts. */
 import { computed, ref } from 'vue'
 import type { SpielMarke, TeilerSpiel } from '../../api'
-import { ggt, GRUENDE, kgv, kreisPrim, nurZiffern, paareAus, PAARE_MAX, primfaktoren, WOCHENTAGE } from '../../api/teilerSpiel'
+import { ggt, GRUENDE, kgv, kreisPrim, nurZiffern, paareAus, PAARE_MAX, primfaktoren, WOCHENTAGE, ziffernMax } from '../../api/teilerSpiel'
 import TeilerBaum from './TeilerBaum.vue'
 import TeilerBoden from './TeilerBoden.vue'
 import TeilerBogen from './TeilerBogen.vue'
@@ -29,7 +29,7 @@ const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `ts-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => { if (!props.gesperrt) emit('aendern', props.ein.map((x, k) => (k === i ? wert : x))) }
-function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = nurZiffern(el.value); setze(i, el.value) }
+function zahl(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = nurZiffern(el.value, ziffernMax(s.value)); setze(i, el.value) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
 
 /* ---------- Regenbogen mit Lücken: Was eingetippt ist, steht gleich im Bild ---------- */
