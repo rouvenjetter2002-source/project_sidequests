@@ -3,12 +3,15 @@ import { formelFertig, formelStimmt, formelWert } from './formelUmstellen'
 import { klassenKind } from './lernenL1'
 import { begruendenNiveau, kontrolleBegruenden, seedsFuerPlatzBegruenden } from './lernenSek3L5'
 import { legenTipp, reglerTipp, termTipp, type RaumAufgabe, type RaumBilder } from './lernenSek3L4'
+import { gehoertZu, lernzielVon } from './lernziele'
+import type { Aufgabe } from './types'
+import { BEGRUENDEN7 } from './vorlagenBegruenden7'
 import { paareLegen, randUmQuadrat, ziffernTauschen, zweiUngeradeZahlen } from './lernenTheorieBegruenden'
 
 /* Lektion «Begründen mit Termen»: rechnet alles aus Text und Bild neu nach und prüft die Sprache. */
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const KINDER = Array.from({ length: 200 }, (_, i) => `kind${i}`)
-export const VERBOTEN = /undefined|NaN|ß|\*|·|\boben\b|\bunten\b|\blinks\b|\brechts\b|\d{4}|\bmal\b|\bplus\b|\bminus\b|(?<![\d.])[01][a-z]\b|\d\.\d|\+0| {2}/
+const VERBOTEN = /undefined|NaN|ß|\*|·|\boben\b|\bunten\b|\blinks\b|\brechts\b|\d{4}|\bmal\b|\bplus\b|\bminus\b|(?<![\d.])[01][a-z]\b|\d\.\d|\+0| {2}/
 const MIT = Object.fromEntries('abcdefghijklmnopqrstuvwxyz'.split('').map((c, i) => [c, 3 + ((i * 7) % 11)]))
 /** Rechnet einen Term mit Zahlen für die Buchstaben aus. null: kein Term */
 function wert(t: string): number | null {
@@ -123,4 +126,74 @@ describe('3. Sek, Lektion 5 «Begründen mit Termen»', () => {
       }
     })
   }
+})
+
+describe('Neue Übungsaufgaben: Begründen mit Termen', () => {
+  const loesung = (a: Aufgabe) => a.zahl?.term?.richtig ?? (a.zahl ? String(a.zahl.wert) : a.antworten[a.richtig].text)
+  const pools = Object.entries(BEGRUENDEN7).map(([k, bau]) => [k, bau('m6', 7)] as const)
+  it('je mindestens 14 pro Schwierigkeit, alle verschieden, auf mittel und schwer meistens zum Eintippen', () => {
+    for (const [k, l] of pools) {
+      for (const s of [1, 2, 3]) expect(l.filter((a) => a.schwierigkeit === s).length, `${k} ${s}`).toBeGreaterThanOrEqual(14)
+      expect(new Set(l.map((a) => a.id)).size, k).toBe(l.length); expect(new Set(l.map((a) => a.frage)).size, k).toBe(l.length)
+      expect(l.filter((a) => a.zahl).length, k).toBeGreaterThanOrEqual(14)
+    }
+    const alle = pools.flatMap(([, l]) => l)
+    expect(alle.filter((a) => a.zahl).length * 2).toBeGreaterThan(alle.length)
+  })
+  it('gehören zu Lernziel 7.1 und zu genau einem Teilziel, aber nicht zur Lektion der 1. Sek', () => {
+    for (const [, l] of pools) for (const a of l) {
+      expect(lernzielVon(a.vorlage)?.id).toBe('tv-7-1'); expect(gehoertZu(a, 'tv-7-1')).toBe(false)
+      expect(['zahlen', 'gerade', 'ziffern', 'quadrat'].filter((x) => gehoertZu(a, `tv-7-1-${x}`)), a.id).toHaveLength(1)
+    }
+    expect(gehoertZu({ vorlage: 'beweis-koerbe' }, 'tv-7-1')).toBe(true)
+  })
+  it('Lösungen aus dem Text neu gerechnet, falsche Antworten sind wirklich falsch, Sprache stimmt', () => {
+    const immer = (t: string, ok: (x: number) => boolean) => { const L = /[a-z]/.exec(t)![0]; return Array.from({ length: 30 }, (_, i) => formelWert(t, { [L]: i + 1 })!).every(ok) }
+    for (const [, l] of pools) for (const a of l) {
+      const f = a.frage, hat = (re: RegExp) => re.exec(f)?.slice(1)
+      let s: string | undefined, m
+      let pruef: ((x: string) => boolean) | undefined
+      const tauscht = (z: string) => Number(z.split('').reverse().join(''))
+      if ((m = hat(/^Es liegen ([a-z]) Paare und ein/))) s = `2${m[0]}+1`
+      else if ((m = hat(/^Es liegen ([a-z]) Paare da/))) s = `2${m[0]}`
+      else if ((m = hat(/^Die Zahl (\d+) ist ungerade/))) s = String((Number(m[0]) - 1) / 2)
+      else if ((m = hat(/^Teilst du eine Zahl durch (\d+), bekommst du ([a-z]) und den Rest (\d+)/))) s = `${m[0]}${m[1]}+${m[2]}`
+      else if ((m = hat(/^Mit (\d+)[a-z]\+(\d+) .* entsteht die Zahl (\d+)/))) s = String((Number(m[2]) - Number(m[1])) / Number(m[0]))
+      else if ((m = hat(/immer durch (\d+) teilbar\?/))) { const k = Number(m[0]); pruef = (x) => immer(x, (y) => y % k === 0) }
+      else if (/immer eine gerade Zahl/.test(f)) pruef = (x) => immer(x, (y) => y % 2 === 0)
+      else if (/immer eine ungerade Zahl/.test(f)) pruef = (x) => immer(x, (y) => y % 2 === 1)
+      else if ((m = hat(/direkt aufeinander\. Die erste heisst ([a-z])\. Wie heisst die dritte/))) s = `${m[0]}+2`
+      else if ((m = hat(/direkt vor ([a-z]) kommt/))) s = `${m[0]}−1`
+      else if ((m = hat(/^2([a-z])\+(\d+) ist eine (gerade|ungerade) Zahl/))) { expect(m[2]).toBe(Number(m[1]) % 2 ? 'ungerade' : 'gerade'); s = `2${m[0]}+${m[1]}+2` }
+      else if ((m = hat(/Die mittlere heisst (\S+)\. /))) s = `${m[0]}−2`
+      else if ((m = hat(/^(\d+)([a-z]) ist durch \d+ teilbar/))) s = `${m[0]}${m[1]}+${m[0]}`
+      else if ((m = hat(/^Du zählst die Zahlen (\S+) und (\S+) zusammen/))) { const e = m.filter((x) => x.endsWith('+1')).length; pruef = (x) => x === `Sie ist immer ${e % 2 ? 'ungerade' : 'gerade'}.` }
+      else if ((m = hat(/^Eine Summe hat (\S+) Plättchen/))) s = `(${m[0]}):2`
+      else if ((m = hat(/^Du legst (\d+) und (\d+) Plättchen/))) s = String((Number(m[0]) + Number(m[1])) / 2)
+      else if ((m = hat(/^Zähle (?:die Zahlen )?(\S+[a-z]\S*) und (\S+[a-z]\S*) zusammen/))) s = `${m[0]}+${m[1]}`
+      else if ((m = hat(/^Drei Zahlen folgen direkt aufeinander\. Die erste heisst (\S+)\. Schreibe/))) s = `3(${m[0]})+3`
+      else if ((m = hat(/^Drei ungerade Zahlen folgen aufeinander\. Die erste heisst (\S+)\. Schreibe/))) s = `3(${m[0]})+6`
+      else if ((m = hat(/^Eine Zahl hat (\w) Hunderter, (\d) Zehner und (\w) Einer/))) s = `100${m[0]}+10(${m[1]})+${m[2]}`
+      else if ((m = hat(/^Eine Zahl hat (\w) Zehner und (\w) Einer/))) s = `10(${m[0]})+${m[1]}`
+      else if ((m = hat(/^Eine Zahl heisst 10([a-z])\+([a-z])/))) s = `10${m[1]}+${m[0]}`
+      else if ((m = hat(/Zehnerziffer ([a-z])\. Die Einerziffer ist um (\d) grösser/))) s = `10${m[0]}+${m[0]}+${m[1]}`
+      else if ((m = hat(/^Zähle die Zahl (\d+) und/))) s = String(Number(m[0]) + tauscht(m[0]))
+      else if ((m = hat(/^Ziehe von (\d+) die/))) s = String(Number(m[0]) - tauscht(m[0]))
+      else if ((m = hat(/geben zusammen (\d+)\. .* um (\d) grösser/))) { const [S, D] = m.map(Number), z = Array.from({ length: 90 }, (_, i) => String(i + 10)).filter((x) => Number(x) + tauscht(x) === S && Number(x[0]) - Number(x[1]) === D); expect(z, f).toHaveLength(1); s = z[0] }
+      else if ((m = hat(/^Ein Quadrat hat die Seite (\S+)\. Die Seite wird um (\d+) länger/))) s = `(${m[0]}+${m[1]})²−(${m[0]})²`
+      else if ((m = hat(/^Ein Quadrat hat die Seite (\S+)\. Schreibe seine/))) s = `(${m[0]})²`
+      else if ((m = hat(/^Um wie viel ist (\d+)² grösser als (\d+)²/))) s = String(Number(m[0]) ** 2 - Number(m[1]) ** 2)
+      else if ((m = hat(/Wie gross ist (\d+)²\?/))) s = String(Number(m[0]) ** 2)
+      else if ((m = hat(/^Zwei Quadratzahlen.* um (\d+) grösser/))) { const U = Number(m[0]); s = String(Array.from({ length: 99 }, (_, i) => i).find((n) => (n + 1) ** 2 - n ** 2 === U)) }
+      const andere = a.zahl?.term?.fehler.map((y) => y.term) ?? (a.zahl ? [] : a.antworten.filter((_, i) => i !== a.richtig).map((y) => y.text))
+      if (pruef) { expect(pruef(loesung(a)), f).toBe(true); for (const x of andere) expect(pruef(x), `${f} ${x}`).toBe(false) }
+      else {
+        expect(s, f).toBeTruthy()
+        expect(formelStimmt(loesung(a), s!), `${f} ${loesung(a)} ${s}`).toBe(true)
+        for (const x of andere) expect(formelStimmt(x, s!), `${f} ${x}`).toBe(false)
+      }
+      if (a.zahl?.term) { expect(formelFertig(a.zahl.term.richtig, a.zahl.term.richtig), f).toBe(true); expect(a.zahl.term.richtig.length, f).toBeLessThanOrEqual(14) }
+      for (const x of [f, ...a.hinweise, ...a.antworten.map((y) => y.feedback), ...(a.zahl?.term?.fehler ?? []).map((y) => y.text), a.zahl?.weg ?? '']) { expect(x, f).not.toMatch(VERBOTEN); gleichungen(x, a.id) }
+    }
+  })
 })

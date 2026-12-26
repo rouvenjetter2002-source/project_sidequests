@@ -19,9 +19,10 @@ export function planSvg(b: PlanBild, alt: string): { svg: string; alt: string } 
 }
 
 /* ---------- Bau der Aufgaben ---------- */
-interface Kopf { id: string; vorlage: string; s: Schwierigkeit; themaId: string; stufe: Stufe; frage: string; hinweise: string[]; bild?: { svg: string; alt: string } }
-type Paar = [string, string]
+export interface Kopf { id: string; vorlage: string; s: Schwierigkeit; themaId: string; stufe: Stufe; frage: string; hinweise: string[]; bild?: { svg: string; alt: string } }
+export type Paar = [string, string]
 const ERKL: Record<string, Aufgabe['erklaerung']> = {
+  begruenden: textErklaerung('Begründen mit Termen', [{ titel: 'Ein Term für alle Zahlen', text: 'Gerade Zahlen heissen 2n, ungerade 2n+1. Eine Zahl mit den Ziffern a und b heisst 10a+b. Am Term siehst du, was immer gilt.' }], 'Ein Beispiel zeigt eine Zahl, ein Term zeigt alle.'),
   kreis: textErklaerung('Kreis', [{ titel: 'Quadrate im Kreis', text: 'In einen Kreis passen π Quadrate mit der Seite r. Das sind etwas mehr als drei. Die Fläche ist πr².' }], 'Kreisfläche: πr².'),
   raum: textErklaerung('Prisma und Zylinder', [{ titel: 'Schichten', text: 'Ein Prisma besteht aus gleichen Schichten. Jede ist so gross wie die Grundfläche. Rechne Grundfläche ⋅ Höhe.' }], 'Rauminhalt = Grundfläche ⋅ Höhe.'),
   doppelt: textErklaerung('Längere Seiten', [{ titel: 'Zwei oder drei Seiten', text: 'Bei der Fläche wachsen zwei Seiten, beim Rauminhalt drei. Darum kommt die Zahl zweimal oder dreimal vor.' }], '(2a)² = 4a² und (2a)³ = 8a³.'),
@@ -29,21 +30,21 @@ const ERKL: Record<string, Aufgabe['erklaerung']> = {
 const erkl = (v: string) => ERKL[v.split('-')[0]]
 const basis = (k: Kopf) => ({ id: `${k.vorlage}-${k.s}-${k.id}`, vorlage: k.vorlage, schwierigkeit: k.s, themaId: k.themaId, stufe: k.stufe, frage: k.frage, bild: k.bild ?? null, mischen: false, hinweise: k.hinweise, erklaerung: erkl(k.vorlage) })
 /** Auswahl: Die erste Antwort ist richtig. Gleichwertige falsche fallen weg */
-function auswahl(k: Kopf, dreh: number, antworten: Paar[]): Aufgabe {
-  const [r, ...f] = antworten, gut = f.filter(([t], i) => !formelStimmt(t, r[0]) && f.findIndex(([x]) => formelStimmt(t, x)) === i).slice(0, 3)
+export function auswahl(k: Kopf, dreh: number, antworten: Paar[]): Aufgabe {
+  const [r, ...f] = antworten, gut = f.filter(([t], i) => !formelStimmt(t, r[0]) && f.findIndex(([x]) => x === t || formelStimmt(t, x)) === i).slice(0, 3)
   if (gut.length < 3) throw new Error(`Zu wenige Antworten: ${k.vorlage} ${k.id}`)
   const l = [r, ...gut].map(([text, feedback]) => ({ text, feedback })), g = l.map((_, i) => l[(i + dreh) % 4])
   return { ...basis(k), antworten: g, richtig: g.findIndex((x) => x.text === r[0]) }
 }
-function eingabe(k: Kopf, etikett: string, richtig: string, falsch: Paar[], weg: string, tipp: string): Aufgabe {
+export function eingabe(k: Kopf, etikett: string, richtig: string, falsch: Paar[], weg: string, tipp: string): Aufgabe {
   return { ...basis(k), antworten: [{ text: richtig, feedback: weg }], richtig: 0,
     zahl: { wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 14, etikett: `${etikett} =`, weg, rueck: { gesamt: '', nenner: '', rest: '', sonst: '' }, fehler: [], term: { richtig, fehler: falsch.filter(([t]) => !formelStimmt(t, richtig)).map(([t, text]) => ({ term: t, text })), tipp } } }
 }
-function zahl(k: Kopf, etikett: string, wert: number, falsch: [number, string][], weg: string): Aufgabe {
+export function zahl(k: Kopf, etikett: string, wert: number, falsch: [number, string][], weg: string): Aufgabe {
   const a = schwerZahl({ id: `${k.vorlage}-${k.s}-${k.id}`, vorlage: k.vorlage, schw: k.s, themaId: k.themaId, stufe: k.stufe, frage: k.frage, etikett, wert, fehler: falsch.filter(([x], i) => x !== wert && x > 0 && Number.isInteger(x) && falsch.findIndex(([y]) => y === x) === i).map(([x, text]) => ({ wert: x, text })), weg, hinweise: k.hinweise, erklaerung: erkl(k.vorlage)! })
   return { ...a, zahl: { ...a.zahl!, stellen: 4 } }
 }
-type Bau = (themaId: string, stufe: Stufe) => Aufgabe[]
+export type Bau = (themaId: string, stufe: Stufe) => Aufgabe[]
 const LETTERN = ['a', 'x', 's', 'k', 'b', 'm', 'c']
 const PI = 'Lass π stehen.'
 const q = (n: number) => n * n

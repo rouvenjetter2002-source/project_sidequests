@@ -940,9 +940,9 @@ function bruchTippen(e: Event, teil: 'z' | 'n') {
 function formel(): boolean {
   return !!aufgabe.value?.vorlage?.startsWith('umstellen-') || raumTerm()
 }
-/** Terme zu Kreis, Körper und Vergrössern (Lernziele 6.4 und 7.5): mit π und Hochzahlen, fertig ausgerechnet */
+/** Terme zu Kreis, Körper, Vergrössern und Begründen (Lernziele 6.4, 7.1 und 7.5): mit π und Hochzahlen, fertig ausgerechnet */
 function raumTerm(): boolean {
-  return /^(kreis|raum|doppelt)-/.test(aufgabe.value?.vorlage ?? '')
+  return /^(kreis|raum|doppelt|begruenden)-/.test(aufgabe.value?.vorlage ?? '')
 }
 const formelKnoepfe = computed(() => (!raumTerm() ? [':', '(', ')'] : aufgabe.value?.zahl?.term?.richtig.includes('π') ? ['π', ...(aufgabe.value.zahl.term.richtig.includes(':') ? [':'] : [])] : []))
 /** Term aus einer Formel: gleichwertig und, wo nötig, fertig ausgerechnet */
