@@ -89,16 +89,16 @@ dass wir das Spiel ~verloren *haben|*hat uns nicht ~gestört
 Opa *konnte nicht ~schlafen|weil ein Vogel laut ~gesungen *hat`]
 const FORM_HINWEISE: Roh['hinweise'] = ['Suche zuerst alle Verben im Satz.', 'Die Personalform passt zur Person: ich gehe, du gehst. Setze eine andere Person ein. Was sich ändert, ist die Personalform.', 'Ein Beispiel: «Papa kocht, weil Oma kommt.» Die Personalformen sind «kocht» und «kommt».']
 /** Tipp zu einem Wort, das keine Personalform ist */
-const keineForm = (x: Teilsatz, i: number) => (x.starr.includes(i) ? `«${nur(x.w[i])}» gehört zum Verb, aber es bleibt immer gleich. Welches Wort im gleichen Teil ändert sich mit der Person?` : `«${nur(x.w[i])}» ist kein Verb. Welches Wort ändert sich, wenn du «du» statt «ich» einsetzt?`)
+export const keineForm = (x: Teilsatz, i: number) => (x.starr.includes(i) ? `«${nur(x.w[i])}» gehört zum Verb, aber es bleibt immer gleich. Welches Wort im gleichen Teil ändert sich mit der Person?` : `«${nur(x.w[i])}» ist kein Verb. Welches Wort ändert sich, wenn du «du» statt «ich» einsetzt?`)
 /** Das Spiel «Personalformen antippen». gesucht: Nummern der Teilsätze, sonst alle */
-function formSpiel(g: Gefuege, gesucht = g.teile.map((_, i) => i), fallePf = ''): SpracheSpiel {
+export function formSpiel(g: Gefuege, gesucht = g.teile.map((_, i) => i), fallePf = ''): SpracheSpiel {
   const l = alleWoerter(g)
   return {
     art: 'sSatz', woerter: l.map((w) => w.t), farben: [10], richtig: l.map(({ nr, i }) => (gesucht.includes(nr) && g.teile[nr].v === i ? '10' : '')), fallen: l.map(({ nr, i }) => (g.teile[nr].v === i ? fallePf : keineForm(g.teile[nr], i))),
     fehlt: g.teile.length > 2 ? 'Bis hier stimmt es. Schau in jedem Teil zwischen den Kommas.' : 'Bis hier stimmt es. Schau auch auf der anderen Seite des Kommas.',
   }
 }
-const pfListe = (g: Gefuege) => { const l = g.teile.map((x) => `«${x.w[x.v]}»`); return `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` }
+export const pfListe = (g: Gefuege) => { const l = g.teile.map((x) => `«${x.w[x.v]}»`); return `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` }
 const formen = (s: Schwierigkeit): Roh[] => zeilen(PERSONALFORMEN[s - 1]).map(liesGefuege).map((g): Roh => ({
   art: `f${s}`, frage: s === 1 ? 'Tippe die zwei Personalformen an.' : 'Tippe alle Personalformen an.', weg: `Die Personalformen sind ${pfListe(g)}. In jedem Teil des Satzes steht eine.`,
   spiel: formSpiel(g), hinweise: FORM_HINWEISE, schritte: () => pfKarten(g),
@@ -178,10 +178,10 @@ wenn du Mut, Kraft und Geduld *hast|*kannst du den Berg ~besteigen
 obwohl ich müde *war|*blieb ich wach|bis der Film zu Ende *war
 zum Geburtstag *hat Lara ein Buch, einen Ball und zwei Karten fürs Kino ~bekommen
 der Bauer *hat ~gewartet|bis alle Kühe im Stall ~gewesen *sind`]
-const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
+export const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
 const ANZAHL_HINWEISE: Roh['hinweise'] = ['Die Länge des Satzes hilft dir nicht. Achte auf die Verben.', 'Suche jede Personalform. Zu jeder gehört genau ein Teilsatz.', 'Ein Beispiel: «Ben hat geschlafen, bis der Wecker klingelte.» Die Personalformen sind «hat» und «klingelte». Also hat dieser Satz zwei Teilsätze.']
 /** Tipp zu jeder falschen Zahl, auch wenn sie als Wort dasteht */
-function zahlTipps(g: Gefuege): Record<string, string> {
+export function zahlTipps(g: Gefuege): Record<string, string> {
   const n = g.teile.length, kommas = g.text.split(',').length - 1, l: Record<string, string> = {}
   ZAHLWORT.forEach((wort, z) => {
     if (z === n) return
@@ -191,7 +191,7 @@ function zahlTipps(g: Gefuege): Record<string, string> {
   return l
 }
 /** Personalformen zählen: Jede bekommt eine Nummer, und um ihren Teilsatz wächst ein Rahmen */
-function zaehlKarten(g: Gefuege): ErkKarte[] {
+export function zaehlKarten(g: Gefuege): ErkKarte[] {
   const n = g.teile.length, bis = (k: number) => { const l = g.teile.map((_, i) => i).slice(0, k); return { verben: l, auf: k ? g.teile.map((_, i) => i).slice(1, k + 1) : [], rahmen: n > 1 ? l : [], schild: 'zahl' as const } }
   const karten = g.teile.map((x, k) => pfKarte(k ? 'Die nächste Personalform' : 'Die erste Personalform', k ? 'Es gibt noch eine Personalform. Welches Wort ist es?' : `Suche die ${n > 1 ? 'erste ' : ''}Personalform. Welches Wort ist es?`, x, satzBild(g, bis(k), bis(k + 1)), n > 1 ? `Zu «${x.w[x.v]}» gehört der Teilsatz «${k ? x.text : gross(x.text)}».` : `«${x.w[x.v]}» passt zur Person. Es ist die Personalform.`))
   if (n > 1) return karten

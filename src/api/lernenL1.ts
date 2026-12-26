@@ -12,6 +12,7 @@ import type { KlammerStation } from './lernenSek2L5'
 import type { PotenzStation } from './lernenSek3L1'
 import type { BruchStation } from './lernenSek3L2'
 import type { UmstellStation } from './lernenSek3L3'
+import type { SatzStation } from './lernenSaetzeL1'
 import type { RaumStation } from './lernenSek3L4'
 import type { FelderStation } from './lernenSek2L5Klammer'
 import type { Auspacken, EigenTerm, Gegen, Laenge, Latte, Mauer, Paare, Packen, Rahmen, Rechenweg, Saege, Sortieren, Stimmt, Tuch, ZweiLatten } from './lernenL4'
@@ -94,6 +95,7 @@ export interface Station {
   umstellen?: UmstellStation
   /** 3. Sek, «Flächen und Körper» */
   raum?: RaumStation
+  satz?: SatzStation
   /** Dieselbe Lektion, ab Schritt 2: Rechteck aus vier Feldern */
   felder?: FelderStation
   /** 2. Sek, «Flächen und Volumen» */

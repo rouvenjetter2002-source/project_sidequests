@@ -48,7 +48,7 @@ const reihe = computed(() => p.bild.teile.flatMap((x, nr) => {
 .tb__wort--erst::before { left: -6px; border-right: 0; border-radius: var(--radius-klein) 0 0 var(--radius-klein); }
 .tb__wort--letzt::after { right: -6px; border-left: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; }
 .tb__wort--verb .tb__text { color: var(--aufg-knopf-text); background: var(--verb-personalform); font-weight: var(--gewicht-fett); }
-.tb__wort small { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); color: var(--verb-personalform); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.3; white-space: nowrap; animation: tb-da 0.4s ease; }
+.tb__wort small { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); color: var(--verb-personalform-text, var(--verb-personalform)); font-size: var(--text-klein); font-weight: var(--gewicht-fett); line-height: 1.3; white-space: nowrap; animation: tb-da 0.4s ease; }
 .tb__wort small.tb__name { left: 0; transform: none; color: var(--band); }
 .tb--konj { row-gap: 1.8em; padding-top: 1.7em; }
 .tb--konj.tb--2 { min-height: 195px; }

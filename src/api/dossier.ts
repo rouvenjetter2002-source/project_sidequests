@@ -70,6 +70,11 @@ export function fuerPapier(a: Aufgabe): DossierAufgabe | null {
   }
   if (s) {
     const weg = a.erklaerung.kontrolle ?? undefined
+    /* Deutsch: Statt anzutippen wird unterstrichen und aufgeschrieben */
+    if (s.art === 'sSatz' && a.vorlage === 'saetze1-formen') return { ...basis, frage: `Unterstreiche alle Personalformen und schreibe sie auf. «${s.woerter.join(' ')}»`, etikett: 'Personalformen:', loesung: a.antworten[0].text }
+    if (s.art === 'sSatz' && a.vorlage === 'saetze1-teilsatz') { const was = s.farben[0] === 28 ? 'Nebensatz' : 'Hauptsatz'; return { ...basis, frage: `Schreibe den ganzen ${was} auf. «${s.woerter.join(' ')}»`, etikett: `${was}:`, loesung: a.antworten[0].text } }
+    if (s.art === 'sFall' && s.umstellen && a.vorlage === 'saetze1-weil') return { ...basis, etikett: `… ${s.umstellen.vorn.split(' ').at(-1)}`, loesung: s.richtig[0] }
+    if (s.art === 'sFall' && a.vorlage?.startsWith('saetze1-')) { const [satz, ...felder] = s.satz.split('\n'), name = felder[0].split(':')[0]; return { ...basis, frage: `«${satz}» ${a.frage}`, etikett: felder.length > 1 ? `${felder.map((_, i) => i + 1).join(', ')}:` : `${name}:`, loesung: s.richtig.join(', ') } }
     if (s.art === 'aSchild') return { ...basis, etikett: 'Term:', loesung: a.antworten[0].text, weg }
     if (s.art === 'aDetektiv') return {
       ...basis,

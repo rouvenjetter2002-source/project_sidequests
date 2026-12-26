@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Theorie } from '../../api/lernenTheorie'
 import { bereinigeFormelFeld, formelStimmt } from '../../api/formelUmstellen'
+import { wortStimmt } from '../../api/teilPruefen'
 import { termStimmt } from '../../api/termEingabe'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
@@ -46,14 +47,14 @@ function weiter() {
 }
 function eingeben(e: Event) {
   const el = e.target as HTMLInputElement
-  el.value = jetzt.value.frage?.formel ? bereinigeFormelFeld(el.value) : jetzt.value.frage?.art === 'term' ? el.value.replace(/[^0-9nN+\-−()²^\s]/g, '').slice(0, 12) : el.value.replace(/[^0-9]/g, '').slice(0, 4)
+  el.value = jetzt.value.frage?.art === 'wort' ? el.value.slice(0, 24) : jetzt.value.frage?.formel ? bereinigeFormelFeld(el.value) : jetzt.value.frage?.art === 'term' ? el.value.replace(/[^0-9nN+\-−()²^\s]/g, '').slice(0, 12) : el.value.replace(/[^0-9]/g, '').slice(0, 4)
   eingabe.value = el.value
   tipp.value = ''
 }
 function pruefen() {
   const f = jetzt.value.frage
   if (!f || !offen.value || !eingabe.value.trim()) return
-  const ok = f.formel ? formelStimmt(eingabe.value, f.richtig) : f.art === 'term' ? (f.richtig.includes('n') ? termGleich : termStimmt)(eingabe.value, f.richtig) : Number(eingabe.value) === Number(f.richtig)
+  const ok = f.art === 'wort' ? wortStimmt(eingabe.value, f.richtig) : f.formel ? formelStimmt(eingabe.value, f.richtig) : f.art === 'term' ? (f.richtig.includes('n') ? termGleich : termStimmt)(eingabe.value, f.richtig) : Number(eingabe.value) === Number(f.richtig)
   if (ok) { antworten.value[nr.value] = f.richtig; tipp.value = ''; return }
   versuch.value += 1
   wackeln.value = true
@@ -81,7 +82,7 @@ defineExpose({ richtigEinsetzen })
     </section>
     <section v-if="jetzt.frage" :key="`f${nr}`" class="st-aufgabe" :class="offen ? 'st-aufgabe--aktiv' : gezeigt ? 'st-aufgabe--fertig st-aufgabe--loesung' : 'st-aufgabe--fertig'">
       <p v-if="offen" class="st-auftrag st-auftrag--karte">Jetzt du</p>
-      <p class="st-satz"><TermText :text="jetzt.frage.vor" /><input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art === 'term', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'term' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
+      <p class="st-satz"><TermText :text="jetzt.frage.vor" /><input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art !== 'zahl', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'zahl' ? 'numeric' : 'text'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
       <div v-if="offen" class="st-knoepfe"><button type="button" class="st-knopf" :disabled="!eingabe.trim()" @click="pruefen">Prüfen</button></div>
       <p v-if="offen && tipp" class="st-meldung st-meldung--tipp"><TermText :text="tipp" /></p>
       <p v-if="geloest" class="st-meldung st-meldung--lob"><TermText :text="gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach" /></p>
