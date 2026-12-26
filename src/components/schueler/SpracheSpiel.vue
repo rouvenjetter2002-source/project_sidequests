@@ -254,7 +254,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
       <label v-for="(u, i) in umstellungen(s)" :key="i" class="sp-reihe sp-umstellen">
         <b v-if="u.vorn">{{ u.vorn }} …</b>
         <textarea class="sp-feld" :class="marke(i)" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="90" :aria-label="u.ganz ? 'Der neue Satz' : u.vorn ? 'So geht der Satz weiter' : 'Die Frage'" :value="ein[i]" :disabled="gesperrt" @input="setze(i, ($event.target as HTMLTextAreaElement).value)" @keydown.enter.prevent.stop="emit('pruefen')" />
-        <b v-if="u.hinten">…, {{ u.hinten }}.</b>
+        <b v-if="u.hinten">…, {{ u.hinten }}{{ u.weiter ? ',' : '.' }}</b>
       </label>
     </div>
 
