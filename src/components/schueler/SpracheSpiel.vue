@@ -39,6 +39,8 @@ const gross = (t: string, f: number) => (f ? t : `${t[0].toUpperCase()}${t.slice
 const farbe = (j: number) => (s.value.art === 'sKoerbe' && s.value.farbig ? `sp-art--${j}` : s.value.art === 'sKoerbe' && s.value.farbeAb ? `sp-art--${s.value.farbeAb + j}` : '')
 
 /** Striche und Kommas: Jeder Satz steht auf einer eigenen Zeile */
+/** Mia hat Kommas gesetzt, und es fehlt keines: Das Kind nimmt nur eines weg */
+const nurWeg = computed(() => { const x = s.value; return x.art === 'sStriche' && !!x.komma?.vorgabe && x.richtig.every((k) => x.komma!.vorgabe!.includes(k)) })
 const strichZeilen = computed(() => { const x = s.value; if (x.art !== 'sStriche') return []; const ab = [0, ...(x.neu ?? [])]; return ab.map((von, k) => x.woerter.map((w, i) => ({ w, i })).slice(von, ab[k + 1])) })
 
 /* ---------- Eintippen ---------- */
@@ -179,7 +181,7 @@ function tasteWort(e: MouseEvent, i: number) { if (e.detail === 0 && malbar(i)) 
     </div>
 
     <div v-else-if="s.art === 'sStriche'" class="sp-reihe">
-      <p v-if="!gesperrt" class="sp-klein">{{ s.komma?.vorgabe ? 'Tippe ein Komma an. So nimmst du es weg oder setzt es wieder.' : s.komma ? 'Tippe zwischen zwei Wörter. So setzt du ein Komma oder nimmst es wieder weg.' : 'Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.' }}</p>
+      <p v-if="!gesperrt" class="sp-klein">{{ nurWeg ? 'Tippe ein Komma an. So nimmst du es weg oder setzt es wieder.' : s.komma ? 'Tippe zwischen zwei Wörter. So setzt du ein Komma oder nimmst es wieder weg.' : 'Tippe zwischen zwei Wörter. So setzt du einen Strich oder nimmst ihn wieder weg.' }}</p>
       <p v-for="(z, k) in strichZeilen" :key="k" class="sp-striche"><span v-for="{ w, i } in z" :key="i" class="sp-strichwort">{{ w }}<button v-if="i < s.woerter.length - 1 && !s.neu?.includes(i + 1)" type="button" class="sp-strich" :class="[{ 'sp-strich--an': ein[i], 'sp-strich--komma': s.komma }, marke(i)]" :aria-pressed="!!ein[i]" :aria-label="`${s.komma ? 'Komma' : 'Strich'} nach «${w}»`" :disabled="gesperrt" @click="setze(i, ein[i] ? '' : '1')" /></span></p>
     </div>
 
