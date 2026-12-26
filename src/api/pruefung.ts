@@ -95,6 +95,6 @@ export const istBeantwortet = (f: PruefungFrage, antwort: string | undefined) =>
 /** Lernziel erreicht (alle Punkte), teilweise oder noch nicht */
 export type ZielStand = 'ganz' | 'halb' | 'null'
 export const zielStand = (punkte: number, von: number): ZielStand => (punkte >= von ? 'ganz' : punkte > 0 ? 'halb' : 'null')
-export const ZIEL_ZEICHEN: Record<ZielStand, string> = { ganz: '✓', halb: '½', null: '✗' }
+export const ZIEL_ZEICHEN: Record<ZielStand, string> = { ganz: '✓', halb: '0.5', null: '✗' }
 /** Die Antwort des Kindes als Text */
 export const antwortText = (t: PruefungFrage, antwort: string | undefined) => (antwort === undefined || antwort === '' ? '' : t.art === 'wahl' ? (t.antworten ?? [])[Number(antwort)] ?? '' : antwort.replace(/\^([2-9])/g, (_, z: string) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(z)]))

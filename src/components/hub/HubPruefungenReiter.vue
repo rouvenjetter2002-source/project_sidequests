@@ -173,7 +173,7 @@ const menue = (id: string) => (id === 'verstecken' ? aktion('verstecken') : (fra
             </tbody>
           </table>
         </div>
-        <p class="leise">✓ erreicht, ½ teilweise, ✗ noch nicht<template v-if="nochOffen">, ? noch nicht bewertet</template></p>
+        <p class="leise">✓ erreicht, 0.5 teilweise, ✗ noch nicht<template v-if="nochOffen">, ? noch nicht bewertet</template></p>
         <ol class="zielnamen"><li v-for="(f, i) in zumKorrigieren[0].fragen" :key="i">{{ f.titel }}: <b>{{ zumKorrigieren.filter((b) => zielVon(b, i) === 'ganz').length }} von {{ zumKorrigieren.length }}</b> erreicht</li></ol>
       </section>
     </template>
@@ -229,7 +229,7 @@ h3 { margin: 0; font-size: var(--text-gross); }
 .matrix tbody tr { height: 44px; }
 .ziel { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-falsch); }
 .ziel--ganz { background: var(--aufg-richtig); }
-.ziel--halb { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.ziel--halb { font-size: 13px; color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
 .ziel--offen { color: var(--aufg-knopf-text); background: var(--farbe-text-leise); }
 .zielnamen { display: grid; gap: var(--abstand-1); margin: 0; padding-inline-start: var(--abstand-6); }
 .achtung { margin-top: var(--abstand-3); font-weight: 700; }
@@ -249,6 +249,7 @@ h3 { margin: 0; font-size: var(--text-gross); }
   .matrix th, .matrix td, .matrix tbody th { display: table-cell; padding: var(--abstand-2) 1px; text-align: center; }
   .matrix th:first-child { width: 78px; padding-inline-start: var(--abstand-2); text-align: left; overflow-wrap: anywhere; }
   .ziel { width: 22px; height: 22px; font-size: 13px; }
+  .ziel--halb { font-size: 12px; letter-spacing: -0.03em; }
   .tun { justify-content: flex-start; margin-top: var(--abstand-2); }
 }
 </style>

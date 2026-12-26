@@ -20,7 +20,6 @@ const summe = computed(() => props.blatt.fragen.reduce((s, _, i) => s + (gilt(i)
 const offeneNr = computed(() => props.blatt.fragen.map((_, i) => i).filter((i) => gilt(i) === null))
 const max = computed(() => punkteMax(props.blatt.fragen))
 const stufen = (max: number) => Array.from({ length: max * 2 + 1 }, (_, i) => i / 2)
-const zahl = (n: number) => (n % 1 ? `${n < 1 ? '' : Math.floor(n)}½` : String(n))
 
 const stand = ref<'ja' | 'laeuft' | 'nein'>('ja')
 let uhr = 0
@@ -78,7 +77,7 @@ onBeforeUnmount(() => { window.clearTimeout(uhr); void speichern() })
       </PruefungAufgabe>
       <div class="bewertung">
         <div class="punkte" role="group" :aria-label="`Punkte für Aufgabe ${i + 1}`">
-          <button v-for="n in stufen(f.punkte)" :key="n" type="button" class="punkt" :class="{ 'punkt--an': gilt(i) === n, 'punkt--null': gilt(i) === n && n === 0, 'punkt--teil': gilt(i) === n && n > 0 && n < f.punkte }" :aria-pressed="gilt(i) === n" @click="setze(i, n)">{{ zahl(n) }}</button>
+          <button v-for="n in stufen(f.punkte)" :key="n" type="button" class="punkt" :class="{ 'punkt--an': gilt(i) === n, 'punkt--null': gilt(i) === n && n === 0, 'punkt--teil': gilt(i) === n && n > 0 && n < f.punkte }" :aria-pressed="gilt(i) === n" @click="setze(i, n)">{{ n }}</button>
           <span class="leise-s">Punkte</span>
         </div>
         <span class="leise-s">{{ auto(i).grund }}</span>
@@ -109,7 +108,7 @@ h2 { font-size: var(--text-gross); }
 .ziele li { display: flex; align-items: center; gap: var(--abstand-2); }
 .ziele span { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-falsch); }
 .ziele .ziel--ganz span { background: var(--aufg-richtig); }
-.ziele .ziel--halb span { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.ziele .ziel--halb span { font-size: 13px; color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
 .ziele .ziel--offen span { background: var(--farbe-text-leise); color: var(--aufg-knopf-text); }
 .offen { font-weight: 700; }
 .frage--offen { outline: 3px solid var(--aufg-gold-1); outline-offset: -3px; }

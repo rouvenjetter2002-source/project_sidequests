@@ -174,3 +174,11 @@ describe('Kachel bei «Lernen»', () => {
     expect(PRUEFUNG_BEI_LERNEN.map((p) => [p.vorlageId, p.klasse])).toEqual(PRUEFUNGEN.map((p) => [p.id, p.klasse]))
   })
 })
+
+describe('Bruchzeichen', () => {
+  const quellen = import.meta.glob(['../**/*.vue', '../**/*.ts', '!../**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  it('gibt es auf der ganzen Seite nicht: 0.5 oder ein richtiger Bruch', () => {
+    expect(Object.keys(quellen).length).toBeGreaterThan(100)
+    expect(Object.keys(quellen).filter((f) => /[¼-¾⅐-⅞]/.test(quellen[f]))).toEqual([])
+  })
+})
