@@ -14,10 +14,18 @@ export type DBild =
   | { art: 'ziffern'; ziffern: string[]; neu: number[]; hell?: number }
   /** Stellentafel mit Plättchen. Danach wandern k Plättchen, oder die Spalte «hell» leuchtet */
   | { art: 'tafel'; stellen: number[]; wandern?: { von: number; zu: number; k: number }; hell?: number }
-  /** Die Lupe zeigt einen Abschnitt gross. «teile»: Danach zählen sich die Teile. «strich»: Danach steht am ersten Strich seine Zahl */
-  | { art: 'lupe'; skala: DSkala; zeig: 'teile' | 'strich' }
+  /** Zwei Zahlen stehen in der Stellentafel untereinander. Danach leuchtet die Spalte «hell», leere Stellen am Schluss bekommen eine 0 */
+  | { art: 'vergleich'; zahlen: [number, number]; hell?: number; stellen: number }
+  /** Zahlenstrahl mit dem Ziel und zwei Zahlen. Danach wachsen die Abstände, der kürzere leuchtet */
+  | { art: 'naehe'; ziel: number; zahlen: [number, number] }
+  /** Der Zähler rollt danach von einer Zahl zur nächsten */
+  | { art: 'zaehler'; von: number; nach: number; stellen: number }
+  /** Die Lupe zeigt einen Abschnitt gross. «teile»: Danach zählen sich die Teile. «strich»: Danach steht am ersten Strich seine Zahl. Bei «ohne» fehlt die Marke */
+  | { art: 'lupe'; skala: DSkala; zeig: 'teile' | 'strich'; ohne?: true }
 
-export interface DRoh { /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel: DezimalSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
+/** Frage mit fertigen Antworten. Jede falsche hat ihren eigenen Tipp */
+export interface DWahl { antworten: { text: string; feedback: string }[]; richtig: number; tipp: string }
+export interface DRoh { wahl?: DWahl; /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel?: DezimalSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type DErzeuger = (s: Schwierigkeit) => DRoh[]
 
 const bild = (d: DBild): ErkKarte['bild'] => ({ art: 'dezimal', d })
