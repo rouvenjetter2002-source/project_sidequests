@@ -110,7 +110,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   /* Übungsaufgaben für die Zusatzreihen kommen noch (Lektion «Quadratische Muster», Schritt 4) */
   { id: 'tv-6-7', stufe: 6, name: 'Quadrate mit Zusatzreihen mit einem Term beschreiben', vorlagen: ['quadrat-zusatz'] },
   { id: 'tv-6-8', stufe: 6, name: 'Linear und quadratisch wachsende Folgen unterscheiden', vorlagen: ['quadrat-wachstum', 'quadrat-vergleich'] },
-  { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: ['beweis-koerbe', 'beweis-gegen', 'beweis-zeilen', 'beweis-teilbar', ...FRUEHER.beweis] },
+  { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: ['beweis-koerbe', 'beweis-gegen', 'beweis-zeilen', 'beweis-teilbar', ...FRUEHER.beweis, 'begruenden-paare', 'begruenden-nachbar', 'begruenden-gerade', 'begruenden-summe', 'begruenden-ziffern', 'begruenden-tausch', 'begruenden-quadrat', 'begruenden-rand'] },
   { id: 'tv-7-7', stufe: 7, name: 'Mit einem Term erklären, warum ein Zahlentrick klappt', vorlagen: ['trick-terme', 'trick-bauen', 'trick-lesen', ...FRUEHER.trick] },
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: ['mehr-buchstaben-zusammen', 'mehr-buchstaben-klammer', 'mehr-buchstaben-einsetzen', 'mehr-buchstaben-situation'] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
@@ -355,6 +355,12 @@ const TEILZIELE: Teilziel[] = [
   { id: 'tv-5-4-raum', eltern: 'tv-5-4', name: 'Den Rauminhalt von Quadern als Term schreiben', passt: (v) => v === 'figur-raum' },
   { id: 'tv-5-4-umfang', eltern: 'tv-5-4', name: 'Den Umfang einer Figur als Term schreiben', passt: (v) => v === 'figur-umfang' },
   { id: 'tv-6-4-quadrat', eltern: 'tv-6-4', name: 'Flächen mit n² zusammensetzen und ein Loch abziehen', passt: (v) => v === 'flaeche-zusammen' || v === 'flaeche-loch' || v === 'flaeche-pruefen' },
+  { id: 'tv-7-1-zahlen', eltern: 'tv-7-1', name: 'Gerade, ungerade und benachbarte Zahlen als Term schreiben', passt: (v) => v === 'begruenden-paare' || v === 'begruenden-nachbar' },
+  { id: 'tv-7-1-gerade', eltern: 'tv-7-1', name: 'Mit einem Term zeigen, ob eine Summe gerade oder ungerade ist', passt: (v) => v === 'begruenden-gerade' || v === 'begruenden-summe' },
+  { id: 'tv-7-1-ziffern', eltern: 'tv-7-1', name: 'Zahlen mit getauschten Ziffern als Term untersuchen', passt: (v) => v === 'begruenden-ziffern' || v === 'begruenden-tausch' },
+  { id: 'tv-7-1-quadrat', eltern: 'tv-7-1', name: 'Den Unterschied von zwei Quadratzahlen mit einem Term erklären', passt: (v) => v === 'begruenden-quadrat' || v === 'begruenden-rand' },
+  /* Die Lektion der 1. Sek übt nur die Beweise, nicht die Aufgaben der 3. Sek */
+  { id: 'tv-7-1', eltern: 'tv-7-1', name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', passt: (v) => !v?.startsWith('begruenden-') },
   { id: 'tv-6-4-kreis', eltern: 'tv-6-4', name: 'Flächen mit Kreisen und Halbkreisen als Term schreiben', passt: (v) => !!v?.startsWith('kreis-') },
   { id: 'tv-7-5-raum', eltern: 'tv-7-5', name: 'Den Rauminhalt von Prisma und Zylinder als Term schreiben', passt: (v) => !!v?.startsWith('raum-') },
   { id: 'tv-7-5-doppelt', eltern: 'tv-7-5', name: 'Mit einem Term erklären, wie Fläche und Rauminhalt wachsen', passt: (v) => !!v?.startsWith('doppelt-') },

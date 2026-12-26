@@ -9,6 +9,10 @@ import { alsFehler, formelTeil } from './lernenSek3L3'
 import { kontrolleDoppelt, STATIONEN_DOPPELT, ZIEL_DOPPELT, type DoppeltDaten } from './lernenSek3L4Doppelt'
 import { kontrolleKreis, STATIONEN_KREIS, ZIEL_KREIS, type KreisDaten } from './lernenSek3L4Kreis'
 import { kontrolleRaumL4, STATIONEN_RAUM_L4, ZIEL_RAUM_L4, type TurmDaten } from './lernenSek3L4Raum'
+import type { PaarDaten } from './lernenSek3L5'
+import type { RandDaten } from './lernenSek3L5Quadrat'
+import type { SummenDaten } from './lernenSek3L5Summe'
+import type { ZiffernDaten } from './lernenSek3L5Ziffern'
 import { hash, zufall } from './plaettchen'
 
 /* ---------- Bilder: Formen und Texte auf einer Fläche ---------- */
@@ -40,6 +44,8 @@ export type RaumAufgabe = Grund & (
 export interface RaumStation {
   rede: string; bildText: string; aufgaben: RaumAufgabe[]; lob: string
   garten?: GartenDaten; kreis?: KreisDaten; turm?: TurmDaten; doppelt?: DoppeltDaten
+  /** Lektion «Begründen mit Termen» */
+  paar?: PaarDaten; summe?: SummenDaten; ziffern?: ZiffernDaten; rand?: RandDaten
 }
 interface TermMehr { bild: RaumBilder; geloest?: RaumBilder; text: string; tipp: string; hinweise: string[]; danach: string; rede?: string }
 /** Term zum Eintippen. Falsche Terme, die gleichwertig sind, fallen weg */

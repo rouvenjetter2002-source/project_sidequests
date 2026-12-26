@@ -22,6 +22,7 @@ import { ergebnis, MERKSATZ_ZUSAMMEN, nennerVon, paarBild, summeText, teilText a
 import { MERKSATZ_NENNER, type FrankenBild } from './lernenSek3L2Nenner'
 import type { FormelBilderL3 } from './lernenSek3L3'
 import type { RaumBilder } from './lernenSek3L4'
+import { paareLegen, randUmQuadrat, ziffernTauschen, zweiUngeradeZahlen } from './lernenTheorieBegruenden'
 import { gartenTeich, kreisFuellen, schichten, vergroessern } from './lernenTheorieRaum'
 import { hinUndZurueck, korbWaage, taxiPreis, veloTour } from './lernenTheorieUmstellen'
 import { bruchText, bruchWert, MERKSATZ_EINSETZEN, rechenweg, type BandBild, type BruchStation, type BruchTerm } from './lernenSek3L2'
@@ -1822,6 +1823,12 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Wie steht der Buchstabe allein?', erarbeiten: 2, bauen: (s) => korbWaage(s.umstellen!.korb!) },
     'schritt-3': { titel: 'Wie lang ist ein einziges Stück?', erarbeiten: 2, bauen: (s) => veloTour(s.umstellen!.velo!) },
     'schritt-4': { titel: 'Wie kommst du zurück?', erarbeiten: 2, bauen: (s) => hinUndZurueck(s.umstellen!.kette!) },
+  },
+  'm6-16-begruenden': {
+    'schritt-1': { titel: 'Was haben alle ungeraden Zahlen gemeinsam?', erarbeiten: 2, bauen: (s) => paareLegen(s.raum!.paar!) },
+    'schritt-2': { titel: 'Was ergeben zwei ungerade Zahlen?', erarbeiten: 2, bauen: (s) => zweiUngeradeZahlen(s.raum!.summe!) },
+    'schritt-3': { titel: 'Was passiert, wenn die Ziffern tauschen?', erarbeiten: 2, bauen: (s) => ziffernTauschen(s.raum!.ziffern!) },
+    'schritt-4': { titel: 'Um wie viel ist die nächste Quadratzahl grösser?', erarbeiten: 2, bauen: (s) => randUmQuadrat(s.raum!.rand!) },
   },
   'm6-15-flaechen-koerper': {
     'schritt-1': { titel: 'Wie gross ist der Garten?', erarbeiten: 2, bauen: (s) => gartenTeich(s.raum!.garten!) },
