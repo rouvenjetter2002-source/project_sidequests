@@ -55,12 +55,12 @@ export function zweiTerme(L: string, M: string, e1: 0 | 1, e2: 0 | 1, zusammen: 
 }
 /** Reihen mit k Plättchen: k ⋅ Anzahl Reihen und ein Rest. L: allgemein (n Reihen) */
 export function reihenBild(k: number, rest: number, reihen: number | string, mehr: Rahmen = {}): PlanBild {
-  const formen: PlanForm[] = [], allgemein = typeof reihen === 'string', ys = allgemein ? [0, 1, 2.7] : Array.from({ length: reihen }, (_, i) => i), x0 = 116, y0 = 24
+  const formen: PlanForm[] = [], allgemein = typeof reihen === 'string', ys = allgemein ? [0, 1, 2.7] : Array.from({ length: reihen }, (_, i) => i), x0 = 132, y0 = 24
   for (const y of ys) for (let i = 0; i < k; i++) formen.push(punkt(x0 + i * E, y0 + y * E, 'a'))
   if (allgemein) for (const y of [1.6, 1.85, 2.1]) formen.push(klein(x0 + ((k - 1) * E) / 2, y0 + y * E))
   const r = y0 + (ys[ys.length - 1] + 1) * E
   for (let i = 0; i < rest; i++) formen.push(punkt(x0 + i * E, r, 'b'))
-  return { art: 'plan', w: x0 + k * E + 90, h: (rest ? r : r - E) + 24, formen, texte: [mass(50, y0 + (ys[ys.length - 1] * E) / 2, reihen === 1 ? '1 Reihe' : `${reihen} Reihen`)], ...rahmen(mehr) }
+  return { art: 'plan', w: x0 + k * E + 90, h: (rest ? r : r - E) + 24, formen, texte: [mass(56, y0 + (ys[ys.length - 1] * E) / 2, reihen === 1 ? '1 Reihe' : `${reihen} Reihen`)], ...rahmen(mehr) }
 }
 /** Zahlen nebeneinander in Feldern. Ein leerer Text ist ein Platz für eine Karte */
 export function feldBild(namen: string[], mehr: Rahmen & { bogen?: string[] } = {}): PlanBild {

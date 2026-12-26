@@ -42,7 +42,7 @@ export function eingabe(k: Kopf, etikett: string, richtig: string, falsch: Paar[
 }
 export function zahl(k: Kopf, etikett: string, wert: number, falsch: [number, string][], weg: string): Aufgabe {
   const a = schwerZahl({ id: `${k.vorlage}-${k.s}-${k.id}`, vorlage: k.vorlage, schw: k.s, themaId: k.themaId, stufe: k.stufe, frage: k.frage, etikett, wert, fehler: falsch.filter(([x], i) => x !== wert && x > 0 && Number.isInteger(x) && falsch.findIndex(([y]) => y === x) === i).map(([x, text]) => ({ wert: x, text })), weg, hinweise: k.hinweise, erklaerung: erkl(k.vorlage)! })
-  return { ...a, zahl: { ...a.zahl!, stellen: 4 } }
+  return { ...a, ...(k.bild ? { bild: k.bild } : {}), zahl: { ...a.zahl!, stellen: 4 } }
 }
 export type Bau = (themaId: string, stufe: Stufe) => Aufgabe[]
 const LETTERN = ['a', 'x', 's', 'k', 'b', 'm', 'c']

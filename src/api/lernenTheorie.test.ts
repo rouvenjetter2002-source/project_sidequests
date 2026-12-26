@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formelStimmt } from './formelUmstellen'
 import { lektionSchritte, lektionSeedsFuerPlatz } from './lektionSchritte'
 import { anzahlSchritte, LEKTIONEN as ALLE } from './lektionen'
 import { leitStation, type Theorie, type TheorieBild } from './lernenTheorie'
@@ -37,7 +38,8 @@ describe('Jeder Schritt läuft Theorie → Erarbeiten → Üben', () => {
         for (const x of fragen) {
           const f = x.frage!
           if (f.art === 'zahl') expect(f.richtig).toMatch(/^\d+$/)
-          else expect((f.richtig.includes('n') ? termGleich : termStimmt)(f.richtig, f.richtig)).toBe(true)
+          /* wie in TheorieStation.vue */
+          else expect((f.formel ? formelStimmt : f.richtig.includes('n') ? termGleich : termStimmt)(f.richtig, f.richtig)).toBe(true)
           /* Tipp, Satz und Tafel verraten die Antwort nicht als Ergebnis */
           expect(`${x.text} ${f.tipp} ${(x.tafel ?? []).join(' ')}`).not.toContain(`= ${f.richtig}`+'.')
           if (f.art === 'term') expect(f.tipp + x.text).not.toContain(f.richtig)
