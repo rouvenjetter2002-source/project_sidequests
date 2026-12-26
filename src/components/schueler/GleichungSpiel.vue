@@ -1,0 +1,78 @@
+<script setup lang="ts">
+/* Handlungen zu «Gleichungen»: Zahl eintippen, Gewichte auf die Waage legen oder verschieben. Die Regeln stehen in gleichungSpiel.ts. */
+import { computed } from 'vue'
+import type { GleichungSpiel, SpielMarke } from '../../api'
+import { ANZAHL_G, nurZiffernG, summe, waageStand } from '../../api/gleichungSpiel'
+import GleichungBand from './GleichungBand.vue'
+import GleichungMurmeln from './GleichungMurmeln.vue'
+import GleichungWaage, { type WaageDing } from './GleichungWaage.vue'
+
+const props = defineProps<{ spiel: GleichungSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
+const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
+const s = computed(() => props.spiel)
+const geprueft = computed(() => props.marken.some(Boolean))
+const marke = computed(() => (props.marken[0] ? `gl-${props.marken[0]}` : ''))
+/** Erst wenn die Aufgabe gelöst ist, steht der Wert auch im Bild */
+const geloest = computed(() => s.value.art === 'gZahl' && (props.marken[0] === 'richtig' || props.marken[0] === 'loesung'))
+const teile = computed(() => (s.value.art === 'gZahl' && s.value.rechnung ? s.value.rechnung.split('□') : null))
+function zahl(e: Event) { const el = e.target as HTMLInputElement; el.value = nurZiffernG(el.value); if (!props.gesperrt) emit('aendern', [el.value]) }
+function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
+
+/* ---------- Waage ---------- */
+const dinge = computed((): WaageDing[] => {
+  const x = s.value, ein = props.ein
+  const fest = (l: number[], seite: 'l' | 'r') => l.map((g, i): WaageDing => ({ id: `${seite}${i}`, text: String(g), seite }))
+  if (x.art === 'gZahl') return x.waage ? [...fest(x.waage.links, 'l'), ...fest(x.waage.rechts, 'r'), { id: 'x', text: ein[0] || '?', seite: 'r', gesucht: true, marke: props.marken[0] }] : []
+  if (x.art === 'gLegen') return [...fest(x.links, 'l'), ...fest(x.rechts, 'r'), ...x.auswahl.map((g, i): WaageDing => ({ id: String(i), text: String(g), seite: ein[i] ? 'r' : 'regal', wahl: true, marke: props.marken[i] }))]
+  return [...fest(x.rechts, 'r'), ...x.links.map((g, i): WaageDing => ({ id: String(i), text: String(g), seite: ein[i] ? 'r' : 'l', wahl: true, marke: props.marken[i] }))]
+})
+const neigung = computed(() => {
+  const x = s.value
+  if (!geprueft.value) return null
+  if (x.art === 'gZahl') return x.waage ? summe(x.waage.links) - summe(x.waage.rechts) - Number(props.ein[0] || 0) : null
+  const w = waageStand(x, props.ein)
+  return summe(w.links) - summe(w.rechts)
+})
+function tippe(id: string) {
+  const x = s.value, i = Number(id)
+  if (props.gesperrt || x.art === 'gZahl') return
+  if (x.art === 'gSchieben') emit('aendern', props.ein.map((e, k) => (k === i && !e ? 'x' : '')))
+  else if (props.ein[i] || props.ein.filter(Boolean).length < ANZAHL_G.gLegen) emit('aendern', props.ein.map((e, k) => (k === i ? (e ? '' : 'x') : e)))
+}
+</script>
+
+<template>
+  <div class="gl" @keydown="taste">
+    <template v-if="s.art === 'gZahl'">
+      <GleichungWaage v-if="s.waage" :dinge="dinge" :neigung="neigung" gesperrt />
+      <GleichungMurmeln v-else-if="s.murmeln" :reihen="[{ k: s.murmeln.k, lose: 0 }]" :ganz="s.murmeln.ganz" :offen="s.wert" :los="geloest" />
+      <GleichungBand v-else-if="s.band" :zeilen="s.band.zeilen" :zusammen="s.band.zusammen" :wert="geloest ? s.wert : undefined" />
+      <p v-if="teile" class="gl-rechnung"><span>{{ teile[0] }}</span><input type="text" inputmode="numeric" autocomplete="off" :aria-label="s.name" :value="ein[0]" :disabled="gesperrt" :class="marke" @input="zahl" /><span>{{ teile[1] }}</span></p>
+      <div v-else class="gl-antwort">
+        <label for="gl-zahl">{{ s.name }}:</label>
+        <input id="gl-zahl" type="text" inputmode="numeric" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke" @input="zahl" />
+        <span v-if="s.einheit">{{ s.einheit }}</span>
+      </div>
+    </template>
+    <template v-else>
+      <GleichungWaage :dinge="dinge" :neigung="neigung" :regal="s.art === 'gLegen'" :gesperrt="gesperrt" @tippe="tippe" />
+      <p class="gl-klein" :class="{ 'gl-weg': gesperrt }">{{ s.art === 'gLegen' ? 'Tippe zwei Gewichte an oder ziehe sie auf die Waage. Nochmals antippen nimmt sie weg.' : 'Tippe links ein Gewicht an oder ziehe es nach rechts. Nochmals antippen legt es zurück.' }}</p>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.gl { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); width: 100%; container-type: inline-size; color: var(--aufg-frage-text); font-size: var(--spiel-geschichte); }
+.gl p { margin: 0; }
+.gl-klein { text-align: center; font-size: var(--text-normal); }
+.gl-weg { visibility: hidden; }
+.gl-rechnung { display: flex; align-items: center; justify-content: center; gap: 0.3em; font-size: clamp(20px, 6.2cqw, 36px); font-weight: var(--gewicht-fett); white-space: pre; }
+.gl-antwort { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); }
+input { box-sizing: border-box; width: 5em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.gl-rechnung input { width: 2.7em; height: 1.8em; }
+input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
+input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+.gl-richtig { border-color: var(--aufg-richtig); }
+.gl-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
+.gl-loesung { border-color: var(--aufg-richtig); border-style: dashed; }
+</style>

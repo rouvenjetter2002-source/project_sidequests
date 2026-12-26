@@ -390,6 +390,7 @@ export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grund
 export type { WinkelSpiel } from './winkelSpiel'
 export type { FlaechenSpiel } from './flaechenSpiel'
 export type { TeilerSpiel } from './teilerSpiel'
+export type { GleichungSpiel } from './gleichungSpiel'
 export type { DezimalSpiel } from './dezimalSpiel'
 export type { WurzelSpiel } from './wurzelSpiel'
 export type { NegativSpiel } from './negativSpiel'
