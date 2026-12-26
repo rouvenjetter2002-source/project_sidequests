@@ -1,19 +1,21 @@
 /*
   Thema «Dezimalzahlen»: pro Level 2 Lernziele mit je 2 Aufgabentypen, bis 40 Aufgaben pro Schwierigkeit.
-  Die Aufgaben stehen in dezimalStufe1.ts und dezimalStufe2.ts, die Regeln in dezimalSpiel.ts.
+  Die Aufgaben stehen in dezimalStufe1.ts bis dezimalStufe3.ts, die Regeln in dezimalSpiel.ts.
 */
 import type { ErkKarte } from './erklaerungKarte'
 import type { DErzeuger, DRoh } from './dezimalBau'
-import { dez, spielLoesungD, spielTextD } from './dezimalSpiel'
+import { dezMind, spielLoesungD, spielTextD } from './dezimalSpiel'
 import { DEZIMAL1 } from './dezimalStufe1'
 import { DEZIMAL2 } from './dezimalStufe2'
+import { DEZIMAL3 } from './dezimalStufe3'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 
-const ERZEUGER: Record<string, DErzeuger> = { ...DEZIMAL1, ...DEZIMAL2 }
+const ERZEUGER: Record<string, DErzeuger> = { ...DEZIMAL1, ...DEZIMAL2, ...DEZIMAL3 }
 export const DEZIMAL_VORLAGEN = Object.keys(ERZEUGER)
 export const DEZIMAL_NAMEN: Record<string, string> = {
   'dezimal1-schokolade': 'Schokolade brechen', 'dezimal1-plaettchen': 'Plättchen wandern', 'dezimal1-zeiger': 'Zeiger ablesen', 'dezimal1-funk': 'Funkspruch',
   'dezimal2-podest': 'Siegerpodest', 'dezimal2-karten': 'Zahlen legen', 'dezimal2-zwischen': 'Es hat immer noch Platz', 'dezimal2-zaehler': 'Zähler läuft',
+  'dezimal3-kugel': 'Wohin rollt die Kugel?', 'dezimal3-rueckwaerts': 'Runden rückwärts', 'dezimal3-feld': 'Hunderterfeld färben', 'dezimal3-kleider': 'Drei Kleider, eine Zahl',
 }
 const rohe = new Map<string, DRoh>()
 /** Alle Aufgaben einer Vorlage */
@@ -48,6 +50,6 @@ export function dezimalAuswahl(): Aufgabe[] {
     if (s?.art !== 'dZahl' || s.schoko || s.skala) return []
     const falsch = [...new Set([...s.fehler.map((x) => x.wert), s.wert * 10, s.wert / 10, s.wert * 100])].filter((x) => x !== s.wert && Number.isInteger(x)).slice(0, 3)
     if (falsch.length < 3) return []
-    return [{ ...rest, id: `${a.id}-wahl`, richtig: 0, mischen: true, antworten: [s.wert, ...falsch].map((x, i) => ({ text: dez(x), feedback: i ? s.fehler.find((q) => q.wert === x)?.text ?? s.tipp : a.antworten[0].feedback })) }]
+    return [{ ...rest, id: `${a.id}-wahl`, richtig: 0, mischen: true, antworten: [s.wert, ...falsch].map((x, i) => ({ text: dezMind(x, s.stellen), feedback: i ? s.fehler.find((q) => q.wert === x)?.text ?? s.tipp : a.antworten[0].feedback })) }]
   })
 }

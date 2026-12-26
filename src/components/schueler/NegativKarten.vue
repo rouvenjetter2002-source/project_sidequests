@@ -2,6 +2,8 @@
 /* Karten auf Plätze legen: Temperaturen ordnen oder eine Zahl aus Minus und Ziffern bauen.
    Antippen legt eine Karte auf den nächsten freien Platz, eine gelegte Karte kommt wieder zurück. Ziehen geht auch. */
 import { computed } from 'vue'
+import { vorlesen } from '../../api/dezimalSpiel'
+import BruchText from './BruchText.vue'
 import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ karten: string[]; einheit?: string; /** Kleine Karten nebeneinander, auch ohne Einheit */ reihe?: boolean; /** Text unter jedem Platz */ plaetze: string[]; ein: string[]; marken: string[]; gesperrt?: boolean; /** Auf den ersten Platz passt nur die Minuskarte */ vorzeichen?: boolean; /** Rechenzeichen zwischen den Plätzen */ op?: string; hilfe: string }>()
@@ -26,18 +28,18 @@ function tippe(k: string) { const i = props.ein.findIndex((x, j) => !x && passt(
 <template>
   <div class="nk2" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <div class="nk2-vorrat" role="group" aria-label="Karten">
-      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : text(k)" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))">{{ text(k) }}</button>
+      <button v-for="k in karten" :key="k" type="button" class="nk2-karte" :class="{ 'nk2-unsichtbar': liegt.has(k) || (zug?.aktiv && zug.teil === k), 'nk2-karte--klein': klein, 'nk2-karte--schmal': klein && !einheit }" :disabled="gesperrt || liegt.has(k)" :aria-label="k === '−' ? 'Minuskarte' : vorlesen(text(k))" @pointerdown="greif($event, k)" @click="getippt(() => tippe(k))"><BruchText v-if="k.includes('{')" :text="k" /><template v-else>{{ text(k) }}</template></button>
     </div>
     <ol class="nk2-plaetze" :class="{ 'nk2-plaetze--reihe': klein, 'nk2-plaetze--op': op }" :style="{ '--n': plaetze.length }">
       <li v-for="(p, i) in plaetze" :key="i" :data-ziel="i" class="nk2-platz" :class="{ 'nk2-platz--ueber': zug?.aktiv && zug.ueber === String(i) && passt(zug.teil, i) }">
         <span v-if="op && i" class="nk2-op">{{ op }}</span>
-        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': klein, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : text(ein[i])} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))">{{ imPlatz(ein[i], i) }}</button>
+        <button v-if="ein[i]" type="button" class="nk2-karte" :class="[marken[i], { 'nk2-karte--klein': klein, 'nk2-blass': zug?.aktiv && zug.teil === ein[i] }]" :disabled="gesperrt" :aria-label="`${ein[i] === '−' ? 'Minus' : vorlesen(text(ein[i]))} auf Platz ${i + 1}, wegnehmen`" @pointerdown="greif($event, ein[i])" @click="getippt(() => weg(ein[i]))"><BruchText v-if="ein[i].includes('{')" :text="ein[i]" /><template v-else>{{ imPlatz(ein[i], i) }}</template></button>
         <span v-else class="nk2-leer" :class="marken[i]" aria-label="Leerer Platz" role="img" />
         <span v-if="!op" class="nk2-name">{{ p }}</span>
       </li>
     </ol>
     <p class="nk2-hilfe" :class="{ 'nk2-unsichtbar': gesperrt }">{{ hilfe }}</p>
-    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': klein }" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true">{{ text(zug.teil) }}</div></Teleport>
+    <Teleport to="body"><div v-if="zug?.aktiv" data-thema="schueler" class="nk2-karte nk2-geist" :class="{ 'nk2-karte--klein': klein }" :style="{ ...handStil(zug, 0), width: `${zug.breite}px` }" aria-hidden="true"><BruchText v-if="zug.teil.includes('{')" :text="zug.teil" /><template v-else>{{ text(zug.teil) }}</template></div></Teleport>
   </div>
 </template>
 

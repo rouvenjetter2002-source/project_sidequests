@@ -49,6 +49,8 @@ export const genauGleich = gemerkt(genauSpeicher, (a) => {
     case 'dLegen': return `${k}${s.wert}`
     case 'dOrdnen': return `${k}${zahlen(s.zahlen)}`
     case 'dFleck': case 'dKarten': case 'dZwischen': return k
+    case 'dWaehle': return `${k}${a.frage}|${[...s.karten].sort().join()}`
+    case 'dFeld': case 'dProzent': return `${k}${a.frage}`
     case 'dFolge': return `${k}${s.da.join()}`
     case 'dSchieben': case 'dVerteilen': return `${k}${a.frage}`
     case 'tTippen': return `${k}${s.teiler}|${zahlen(s.zahlen)}`
