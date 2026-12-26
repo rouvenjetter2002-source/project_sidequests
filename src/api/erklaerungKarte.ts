@@ -14,6 +14,7 @@ import type { RechteckBild } from './erklaerungRechteck'
 import type { HeftBild } from './erklaerungHeft'
 import type { FBild } from './flaechenBau'
 import type { DBild } from './dezimalBau'
+import type { PBild } from './wurzelBau'
 import type { TBild } from './teilerBau'
 import type { NBild } from './negativBau'
 import type { HoelzchenForm } from './hoelzchen'
@@ -59,6 +60,8 @@ export type ErkBild =
   | { art: 'teiler'; t: TBild }
   /** Dezimalzahlen: Schokolade, Stellentafel, Lupe auf einer Skala */
   | { art: 'dezimal'; d: DBild }
+  /** Potenzen und Wurzeln: Quadrate aus Plättchen, Winkel, Reihe umlegen */
+  | { art: 'wurzel'; p: PBild }
   /** Kopfrechnen: Punktefeld und Schachteln */
   | { art: 'kopf'; k: KopfBild }
   /** Wortarten: Die Wortkarte gleitet in den Testsatz. form: so steht das Wort im Satz. wortart null: Es passt nicht. still: nur die Lücke zeigen */

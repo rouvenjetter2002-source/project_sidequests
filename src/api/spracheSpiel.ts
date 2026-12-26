@@ -71,9 +71,12 @@ const ohneZeichen = (t: string) => t.replace(/[.,;:!?«»"„“]/g, ' ').replac
 const stuecke = (woerter: string[], ein: string[]) => woerter.reduce<string[]>((l, w, i) => { if (i && !ein[i - 1]) l.push(`${l.pop()} ${w}`); else l.push(w); return l }, [])
 /** Mia hat ein Komma zu viel gesetzt. Der Tipp verrät nicht, welches */
 function pruefeMiaKomma(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: string[]): SpielPruefung {
-  const da = s.komma!.vorgabe!, neu = ein.findIndex((x, i) => x && !da.includes(i)), fehlt = s.richtig.some((r) => !ein[r])
+  const da = s.komma!.vorgabe!, neu = ein.findIndex((x, i) => x && !da.includes(i) && !s.richtig.includes(i)), fehlt = s.richtig.some((r) => !ein[r] && da.includes(r))
+  const zuViel = ein.findIndex((x, i) => x && da.includes(i) && !s.richtig.includes(i)), offen = s.richtig.some((r) => !ein[r])
   if (neu >= 0) return { richtig: false, rueck: `Hier hast du ein Komma dazugesetzt. ${s.komma!.fallen[neu]}`, marken: ein.map((_, i): SpielMarke => (i === neu ? 'fast' : '')) }
   if (fehlt) return { richtig: false, rueck: 'Ein Komma, das du weggenommen hast, war richtig. Es trennt zwei Teile, zwischen denen kein Bindewort steht.', marken: ein.map((): SpielMarke => '') }
+  if (zuViel >= 0) return { richtig: false, rueck: 'Ein Komma von Mia ist noch zu viel. Lies jeden Satz einzeln.', marken: ein.map((): SpielMarke => '') }
+  if (offen) return { richtig: false, rueck: 'Mias falsches Komma ist weg. Aber es fehlt noch eines an einem anderen Ort.', marken: ein.map((): SpielMarke => '') }
   return { richtig: true, rueck: '', marken: ein.map((x): SpielMarke => (x ? 'richtig' : '')) }
 }
 /** Striche: zuerst die falschen, dann die fehlenden */
@@ -251,11 +254,11 @@ function paarTipp({ vorn, paar }: Umstellung, ein: string): string {
 }
 /** Einen Satz mit Kommas aufschreiben: zuerst die Wörter, dann die Kommas. Das Zeichen am Schluss zählt nicht */
 function abschriftTipp(soll: string, ein: string): string {
-  const rein = (t: string) => wortSchluessel(t.replace(/[«»"„“]/g, '').replace(/[.!?\s]+$/, '')).replace(/\s*,\s*/g, ', ').trim(), ohne = (t: string) => t.replace(/,/g, '').split(' ').filter(Boolean)
+  const rein = (t: string) => wortSchluessel(t.replace(/[«»"„“]/g, '').replace(/[.!?\s]+$/, '')).replace(/\s*,\s*/g, ', ').replace(/\banstatt\b/g, 'statt').trim(), ohne = (t: string) => t.replace(/,/g, '').split(' ').filter(Boolean)
   const a = rein(soll), e = rein(ein)
   if (a === e) return ''
   const da = ohne(e), alle = ohne(a), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
-  if (fremd.length) return `Prüfe «${fremd[0]}». Dieses Wort steht so nicht in der Aufgabe.`
+  if (fremd.length) return `Prüfe «${fremd[0]}». Dieses Wort gehört nicht in den Satz.`
   if (fehlt.length) return 'Es fehlt noch ein Wort. Vergleiche mit der Aufgabe.'
   if (da.join(' ') !== alle.join(' ')) return 'Alle Wörter sind da. Aber prüfe ihre Reihenfolge.'
   const kommas = (t: string) => t.split(' ').flatMap((w, i) => (w.endsWith(',') ? [i] : [])), ist = kommas(e), gut = kommas(a), falsch = ist.find((i) => !gut.includes(i))
