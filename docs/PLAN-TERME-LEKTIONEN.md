@@ -34,4 +34,6 @@ Lektion 2 ist beschrieben und freigegeben. Alle vier Schritte sind gebaut (leich
 Lektion 3 (`m6-14-formeln-umstellen`) ist gebaut, alle vier Schritte (leicht drei, ohne «In mehreren Schritten»). Am 26.12.2026 von der Lehrperson für die Kinder freigegeben.
 Lektion 4 (`m6-15-flaechen-koerper`) ist gebaut, alle vier Schritte «Flächen mit n²», «Kreis und Halbkreis», «Prisma und Zylinder» und «Alles doppelt so lang» (leicht drei, ohne den letzten), dazu 252 neue Übungsaufgaben zu Kreis, Prisma, Zylinder und längeren Seiten (Lernziele tv-6-4 und tv-7-5, nur in «Lernen» in Teilziele geteilt). Am 26.12.2026 von der Lehrperson für die Kinder freigegeben.
 
+Lektion 5 (`m6-16-begruenden`) ist gebaut, alle vier Schritte «Zahlen als Term», «Gerade und ungerade», «Ziffern tauschen» und «Quadratzahlen vergleichen» (leicht drei, ohne den letzten), dazu 336 neue Übungsaufgaben (Lernziel tv-7-1, nur für «Lernen» in Teilziele getrennt; die Sidequests-Runden behalten gleich viele Lernziele). Von der Lehrperson am 26.12.2026 für die Kinder freigegeben. Damit ist die 3. Sek komplett.
+
 Hinweis: Alle Titel in eigenen Worten (Copyright des Lehrmittels). Keine magischen Quadrate.

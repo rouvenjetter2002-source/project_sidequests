@@ -30,6 +30,11 @@ import { kettenBild, MERKSATZ_SCHRITTE } from '../../api/lernenSek3L3Schritte'
 import { MERKSATZ_STRICH, plusBild } from '../../api/lernenSek3L3Strich'
 import { figurN, MERKSATZ_QUADRAT, type PlanBild } from '../../api/lernenSek3L4'
 import { MERKSATZ_DOPPELT, rasterFlaeche, rasterWuerfel } from '../../api/lernenSek3L4Doppelt'
+import { MERKSATZ_ZAHL5 } from '../../api/lernenSek3L5'
+import { randBild, vielePaare, zweiTerme } from '../../api/lernenSek3L5Bilder'
+import { MERKSATZ_QUADRAT5 } from '../../api/lernenSek3L5Quadrat'
+import { MERKSATZ_SUMME5 } from '../../api/lernenSek3L5Summe'
+import { MERKSATZ_ZIFFERN5, tauschBild } from '../../api/lernenSek3L5Ziffern'
 import { imQuadrat, kreisBild, MERKSATZ_KREIS } from '../../api/lernenSek3L4Kreis'
 import { koerperBild, MERKSATZ_RAUM_L4 } from '../../api/lernenSek3L4Raum'
 import { MERKSATZ_ZUSAMMEN, type PaarBild } from '../../api/lernenSek3L2Zusammen'
@@ -372,6 +377,74 @@ const INHALT: Record<string, Inhalt> = {
     fehler: [
       { nein: 'Für n ⋅ n schreiben: 2n.', ja: '2n ist n + n. Richtig ist n².' },
       { nein: 'Von der Figur nur 2 abziehen.', ja: '2 ist die Seite vom Loch. Seine Fläche ist 4.' },
+    ],
+  },
+  'tv-7-1-zahlen': {
+    titel: 'Zahlen als Term',
+    satz: MERKSATZ_ZAHL5,
+    chips: [],
+    bild: 'plan',
+    plan: [vielePaare('n', 0, { titel: 'gerade: 2n' }), vielePaare('n', 1, { titel: 'ungerade: 2n+1' })],
+    schritte: [
+      { text: 'Gerade Zahlen sind lauter Paare.', rechnung: '12 = 2 ⋅ 6, allgemein 2n' },
+      { text: 'Bei ungeraden Zahlen bleibt eines übrig.', rechnung: '13 = 2 ⋅ 6 + 1, allgemein 2n+1' },
+      { text: 'Zahlen, die direkt aufeinander folgen:', rechnung: 'n, n+1, n+2' },
+      { text: 'Durch 5 teilbar oder mit dem Rest 2:', rechnung: '5n oder 5n+2' },
+    ],
+    fehler: [
+      { nein: 'Für eine ungerade Zahl n+1 schreiben.', ja: 'Bei n = 3 gibt das 4. Richtig ist 2n+1.' },
+      { nein: 'Für die nächste gerade Zahl 3n schreiben.', ja: 'Es kommt immer 2 dazu: 2n+2.' },
+    ],
+  },
+  'tv-7-1-gerade': {
+    titel: 'Gerade und ungerade',
+    satz: MERKSATZ_SUMME5,
+    chips: [],
+    bild: 'plan',
+    plan: [zweiTerme('n', 'm', 1, 1, true, { titel: '2n+2m+2 = 2(n+m+1)' })],
+    schritte: [
+      { text: 'Schreibe beide Zahlen als Term, mit zwei Buchstaben.', rechnung: '2n+1 und 2m+1' },
+      { text: 'Zähle zusammen.', rechnung: '2n+2m+2' },
+      { text: 'Schreibe die 2 vor die Klammer.', rechnung: '2(n+m+1)' },
+      { text: 'Es sind lauter Paare. Die Summe ist immer gerade.' },
+    ],
+    fehler: [
+      { nein: '«5 + 7 = 12, also stimmt es immer.»', ja: 'Ein Beispiel ist kein Beweis. Der Term gilt für alle Zahlen.' },
+      { nein: 'Für beide Zahlen 2n+1 schreiben.', ja: 'Dann wären sie gleich gross. Nimm für die zweite 2m+1.' },
+    ],
+  },
+  'tv-7-1-ziffern': {
+    titel: 'Ziffern tauschen',
+    satz: MERKSATZ_ZIFFERN5,
+    chips: [],
+    bild: 'plan',
+    plan: [tauschBild('a', 'b', { titel: 'Summe: 11(a+b)' })],
+    schritte: [
+      { text: 'Schreibe die Zahl mit Zehnern und Einern.', rechnung: '47 = 10 ⋅ 4 + 7, allgemein 10a+b' },
+      { text: 'Tausche die Ziffern.', rechnung: '10b+a' },
+      { text: 'Zähle zusammen.', rechnung: '11a+11b = 11(a+b)' },
+      { text: 'Ziehst du ab, ist der Unterschied durch 9 teilbar.', rechnung: '9a−9b = 9(a−b)' },
+    ],
+    fehler: [
+      { nein: 'Für 47 schreiben: a+b.', ja: 'a+b ist nur 11. a zählt Zehner, also 10a+b.' },
+      { nein: 'Für die Zahl ab schreiben.', ja: 'ab bedeutet a ⋅ b, bei 47 also 28.' },
+    ],
+  },
+  'tv-7-1-quadrat': {
+    titel: 'Quadratzahlen vergleichen',
+    satz: MERKSATZ_QUADRAT5,
+    chips: [],
+    bild: 'plan',
+    plan: [randBild('n', 1, ['n²', 'n', 'n', '1'], { titel: '(n+1)² − n² = 2n+1' }), randBild('n', 2, ['n²', '2n', '2n', '4'], { titel: '(n+2)² − n² = 4n+4' })],
+    schritte: [
+      { text: 'Zeichne das alte Quadrat und den neuen Rand.', rechnung: 'n² und der Rand' },
+      { text: 'Der Rand hat zwei Streifen und eine Ecke.', rechnung: '2n und 1' },
+      { text: 'Der Unterschied ist der ganze Rand.', rechnung: '2n+1' },
+      { text: 'So rechnest du im Kopf.', rechnung: '21² = 400 + 40 + 1 = 441' },
+    ],
+    fehler: [
+      { nein: '(n+1)² = n²+1', ja: 'Es fehlen die beiden Streifen. Richtig ist n²+2n+1.' },
+      { nein: 'Bei einem Rand mit der Breite 2 hat die Ecke 2 Felder.', ja: 'Die Ecke ist 2 lang und 2 breit, also 4 Felder.' },
     ],
   },
   'tv-6-4-kreis': {
