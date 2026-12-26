@@ -159,6 +159,8 @@ export const LERNZIELE_NEGATIV: Lernziel[] = [
 export const LERNZIELE_WURZELN: Lernziel[] = [
   { id: 'pw1-quadratzahlen', stufe: 1, name: 'Quadratzahlen verstehen und kennen', vorlagen: ['wurzel1-legen', 'wurzel1-karten'] },
   { id: 'pw1-muster', stufe: 1, name: 'Muster bei Quadratzahlen nutzen', vorlagen: ['wurzel1-winkel', 'wurzel1-umlegen'] },
+  { id: 'pw2-potenzen', stufe: 2, name: 'Potenzen schreiben und ausrechnen', vorlagen: ['wurzel2-schachteln', 'wurzel2-kette'] },
+  { id: 'pw2-wachstum', stufe: 2, name: 'Potenzen vergleichen und schnelles Wachstum verstehen', vorlagen: ['wurzel2-waage', 'wurzel2-reis'] },
 ]
 
 /* Thema «Gleichungen» (Mathe, docs/STUFENPLAN-GLEICHUNGEN.md). Die weiteren Level kommen einzeln dazu */

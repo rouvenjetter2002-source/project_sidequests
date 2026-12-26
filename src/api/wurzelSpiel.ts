@@ -1,17 +1,24 @@
 /*
   Spielregeln zu «Potenzen und Wurzeln»: Start, Lösung, Text und Prüfung der Handlungen
-  (Quadrat aufziehen, Karten verbinden und ordnen, Winkel anlegen, Reihe umlegen).
+  (Quadrat aufziehen, Karten verbinden und ordnen, Winkel anlegen, Reihe umlegen, Potenz schreiben, Waage).
   Die Eingaben sind immer eine Liste von Texten («ein»). Gezeichnet wird in WurzelSpiel.vue, die Aufgaben stehen in wurzelStufe1.ts.
   Antippen von Zahlen und Zahlen ohne Bild kommen aus «Teilbarkeit» (tWaehlen, tZahlen).
 */
 import type { SpielMarke, SpielPruefung } from './grundStufe1'
 import { pruefeSpielT, type TFehler, type TFeld } from './teilerSpiel'
 
-/** Karte mit einem Text und ihrem Wert. «n»: Es ist die kurze Form n² */
-export interface PKarte { text: string; wert: number; n?: number }
+/** Kleine Hochzahl aus gewöhnlichen Ziffern */
+export const hoch = (n: number): string => [...String(n)].map((z) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(z)]).join('')
+/** Karte mit einem Text und ihrem Wert. «n»: Es ist die kurze Form n². «potenz»: Es ist eine Potenz mit beliebiger Hochzahl */
+export interface PKarte { text: string; wert: number; n?: number; potenz?: boolean }
+/** Reihe von Feldern, auf denen immer mehr liegt: Reiskörner, Lagen Papier, Personen */
+export interface PBrett { form: 'korn' | 'lage' | 'person'; werte: number[]; namen: string[]; /** So viele Felder sind schon zu sehen */ da: number }
 /** «winkel»: Quadrat mit n pro Reihe, danach wächst es um einen Winkel (oder verliert ihn bei «weg»).
     «umlegen»: Quadrat mit n pro Reihe, die rechte Spalte wird zur Reihe (bei «quer» die unterste Reihe zur Spalte) */
 export type PFigur = { art: 'winkel'; n: number; weg?: boolean } | { art: 'umlegen'; n: number; quer?: boolean }
+  /** n Behälter mit je n Dingen, sie gehen beim Antippen auf */
+  | { art: 'kisten'; n: number; ding: string }
+  | ({ art: 'brett' } & PBrett)
 export type WurzelSpiel =
   /** Ein Quadrat aus Plättchen aufziehen. «plaettchen»: Gegeben ist die Anzahl, gesucht die Länge einer Reihe. Sonst umgekehrt. Eingaben: Plättchen pro Reihe, Anzahl Reihen, Zahl */
   | { art: 'pQuadrat'; seite: number; plaettchen?: boolean; fehler: TFehler[] }
@@ -19,7 +26,11 @@ export type WurzelSpiel =
   | { art: 'pPaare'; karten: PKarte[] }
   /** Karten der Grösse nach legen. Eingaben: die Texte der Karten in der gelegten Reihenfolge */
   | { art: 'pOrdnen'; karten: PKarte[] }
-  /** Eine Zahl eintippen, darüber ein Bild aus Plättchen */
+  /** Potenz schreiben: Grundzahl unten, Hochzahl oben. «kette»: Genau diese Kette ist gemeint. Mit «zahl» zuerst die Anzahl. Eingaben: (Zahl), Grundzahl, Hochzahl */
+  | { art: 'pPotenz'; basis: number; hoch: number; kette?: boolean; zahl?: TFeld; tipp: string }
+  /** Waage: Welche Karte ist mehr wert? Eingabe: «a», «b» oder «gleich» */
+  | { art: 'pWaage'; a: PKarte; b: PKarte; tippA: string; tippB: string; tippGleich: string }
+  /** Eine Zahl eintippen, darüber ein Bild */
   | { art: 'pZahl'; feld: TFeld; tipp: string; figur: PFigur }
 
 /** Grösstes Quadrat, das man aufziehen kann */
@@ -32,7 +43,8 @@ export function spielStartP(s: WurzelSpiel): string[] {
   switch (s.art) {
     case 'pQuadrat': return ['', '', '']
     case 'pPaare': case 'pOrdnen': return s.karten.map(() => '')
-    case 'pZahl': return ['']
+    case 'pZahl': case 'pWaage': return ['']
+    case 'pPotenz': return s.zahl ? ['', '', ''] : ['', '']
   }
 }
 export function spielLoesungP(s: WurzelSpiel): string[] {
@@ -41,15 +53,19 @@ export function spielLoesungP(s: WurzelSpiel): string[] {
     case 'pPaare': { const l = [...new Set(s.karten.map((k) => k.wert))]; return s.karten.map((k) => String(l.indexOf(k.wert) + 1)) }
     case 'pOrdnen': return [...s.karten].sort((a, b) => a.wert - b.wert).map((k) => k.text)
     case 'pZahl': return [String(s.feld.wert)]
+    case 'pPotenz': return [...(s.zahl ? [String(s.zahl.wert)] : []), String(s.basis), String(s.hoch)]
+    case 'pWaage': return [s.a.wert > s.b.wert ? 'a' : s.a.wert < s.b.wert ? 'b' : 'gleich']
   }
 }
 export const spielBereitP = (s: WurzelSpiel, ein: string[]): boolean =>
-  s.art === 'pPaare' || s.art === 'pOrdnen' ? ein.length === s.karten.length && ein.every(Boolean) : ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
+  s.art === 'pWaage' ? !!ein[0] : s.art === 'pPaare' || s.art === 'pOrdnen' ? ein.length === s.karten.length && ein.every(Boolean) : ein.length > 0 && ein.every((x) => !Number.isNaN(zahl(x)))
 export function spielTextP(s: WurzelSpiel, ein: string[]): string {
   switch (s.art) {
     case 'pQuadrat': return ein[2] ?? ''
     case 'pPaare': return [...new Set(ein.filter(Boolean))].map((nr) => s.karten.filter((_, i) => ein[i] === nr).map((k) => k.text).join(' = ')).join(', ')
     case 'pOrdnen': return ein.join(', ')
+    case 'pPotenz': { const [b, h] = ein.slice(-2); return `${s.zahl ? `${ein[0]} = ` : ''}${b}${hoch(Number(h))}` }
+    case 'pWaage': return ein[0] === 'a' ? s.a.text : ein[0] === 'b' ? s.b.text : 'beide gleich viel'
     case 'pZahl': return `${ein[0]}${s.feld.einheit ? ` ${s.feld.einheit}` : ''}`
   }
 }
@@ -81,6 +97,7 @@ function pruefePaare(s: Extract<WurzelSpiel, { art: 'pPaare' }>, ein: string[]):
 }
 /** Zwei Karten liegen verkehrt: Was soll das Kind vergleichen? */
 export function ordnenTipp(a: PKarte, b: PKarte): string {
+  if (a.potenz && b.potenz) return `Die Grundzahl allein reicht nicht. Rechne ${a.text} und ${b.text} aus.`
   if (a.n !== undefined && b.n !== undefined) return `${b.n} ist kleiner als ${a.n}. Also ist auch ${b.n}² kleiner als ${a.n}².`
   if (a.n === undefined && b.n === undefined) return `${b.text} ist kleiner als ${a.text}.`
   const [kurz, lang] = a.n !== undefined ? [a, b] : [b, a]
@@ -90,13 +107,34 @@ function pruefeOrdnen(s: Extract<WurzelSpiel, { art: 'pOrdnen' }>, ein: string[]
   const l = spielLoesungP(s), marken = l.map((x, i): SpielMarke => (!ein[i] ? '' : x === ein[i] ? 'richtig' : 'fast'))
   if (l.every((x, i) => x === ein[i])) return { richtig: true, rueck: '', marken }
   const k = ein.map((x) => s.karten.find((q) => q.text === x)), i = k.findIndex((x, j) => x && k[j + 1] && x.wert > k[j + 1]!.wert)
-  return { richtig: false, rueck: i < 0 ? 'Rechne zuerst alle Quadratzahlen aus.' : ordnenTipp(k[i]!, k[i + 1]!), marken }
+  return { richtig: false, rueck: i < 0 ? (s.karten[0].potenz ? 'Rechne zuerst alle Potenzen aus.' : 'Rechne zuerst alle Quadratzahlen aus.') : ordnenTipp(k[i]!, k[i + 1]!), marken }
+}
+function pruefePotenz(s: Extract<WurzelSpiel, { art: 'pPotenz' }>, ein: string[]): SpielPruefung {
+  const [b, h] = ein.slice(-2).map(zahl), wert = s.basis ** s.hoch, w = s.zahl ? zahl(ein[0]) : NaN, zahlGut = !s.zahl || w === s.zahl.wert
+  /* Ausser bei einer Kette zählt jede Potenz mit dem gleichen Wert, zum Beispiel 4² für 2⁴ */
+  const gut = b === s.basis && h === s.hoch, potenzGut = gut || (!s.kette && h > 1 && b ** h === wert)
+  const marken: SpielMarke[] = [...(s.zahl ? [zahlGut ? 'richtig' : 'fast'] as SpielMarke[] : []), ...(potenzGut ? ['richtig', 'richtig'] : [b === s.basis ? 'richtig' : 'fast', h === s.hoch ? 'richtig' : 'fast']) as SpielMarke[]]
+  if (zahlGut && potenzGut) return { richtig: true, rueck: '', marken }
+  const nein = (rueck: string): SpielPruefung => ({ richtig: false, rueck, marken })
+  if (!zahlGut) return nein(s.zahl!.fehler.find((f) => f.wert === w)?.text ?? s.tipp)
+  if (b === s.hoch && h === s.basis) return nein('Unten steht die Zahl, die multipliziert wird. Schau, wo sie bei dir steht.')
+  if (s.kette) {
+    if (b === s.basis) return nein(h === s.hoch - 1 ? 'Zähle die Zahlen in der Kette, nicht die Malzeichen.' : `Zähle noch einmal, wie oft die ${b} in der Kette steht.`)
+    return nein(b ** h === wert ? 'Das ist gleich viel wert. In der Kette steht aber eine andere Zahl.' : 'Unten steht die Zahl, die in der Kette immer wieder vorkommt.')
+  }
+  return nein(b === s.basis ? `Die Anzahl stimmt. ${s.tipp}` : 'Die Anzahl stimmt. Unten steht die Zahl, mit der du immer wieder multiplizierst.')
+}
+function pruefeWaage(s: Extract<WurzelSpiel, { art: 'pWaage' }>, ein: string[]): SpielPruefung {
+  if (ein[0] === spielLoesungP(s)[0]) return { richtig: true, rueck: '', marken: ['richtig'] }
+  return { richtig: false, rueck: ein[0] === 'a' ? s.tippA : ein[0] === 'b' ? s.tippB : s.tippGleich, marken: ['fast'] }
 }
 export function pruefeSpielP(s: WurzelSpiel, ein: string[]): SpielPruefung {
   switch (s.art) {
     case 'pQuadrat': return pruefeQuadrat(s, ein)
     case 'pPaare': return pruefePaare(s, ein)
     case 'pOrdnen': return pruefeOrdnen(s, ein)
+    case 'pPotenz': return pruefePotenz(s, ein)
+    case 'pWaage': return pruefeWaage(s, ein)
     case 'pZahl': return pruefeSpielT(alsZahlen(s), ein)
   }
 }
