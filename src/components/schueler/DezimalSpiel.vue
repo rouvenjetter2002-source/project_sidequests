@@ -1,14 +1,17 @@
 <script setup lang="ts">
 /* Handlungen zu «Dezimalzahlen»: Zahl eintippen, Schokolade legen, Plättchen schieben und verteilen, Zahlen ordnen und mit Ziffernkarten legen. Die Regeln stehen in dezimalSpiel.ts. */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { DezimalSpiel, SpielMarke } from '../../api'
 import { dez, LEGEN_MAX, liesT, nurDezimal } from '../../api/dezimalSpiel'
+import DezimalFeld from './DezimalFeld.vue'
 import DezimalFleck from './DezimalFleck.vue'
 import DezimalFolge from './DezimalFolge.vue'
+import DezimalHuegel from './DezimalHuegel.vue'
 import DezimalLegen from './DezimalLegen.vue'
 import DezimalSchoko from './DezimalSchoko.vue'
 import DezimalSkala from './DezimalSkala.vue'
 import DezimalTafel from './DezimalTafel.vue'
+import DezimalWaehle from './DezimalWaehle.vue'
 import DezimalZoom from './DezimalZoom.vue'
 import NegativKarten from './NegativKarten.vue'
 import TeilerZiffern from './TeilerZiffern.vue'
@@ -20,9 +23,21 @@ const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `dz-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => { if (!props.gesperrt) emit('aendern', props.ein.map((x, k) => (k === i ? wert : x))) }
 /** In diesem Feld steht die Zahl */
-const feld = computed(() => (s.value.art === 'dZahl' || s.value.art === 'dZwischen' ? 0 : s.value.art === 'dSchieben' ? 3 : -1))
+const feld = computed(() => (s.value.art === 'dZahl' || s.value.art === 'dZwischen' ? 0 : s.value.art === 'dSchieben' ? 3 : s.value.art === 'dFeld' && s.value.teile ? 1 : -1))
 function zahl(e: Event) { const el = e.target as HTMLInputElement; el.value = nurDezimal(el.value); setze(feld.value, el.value) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
+/* Die Kugel rollt los, sobald die Aufgabe fertig ist */
+const roll = ref(props.gesperrt ? 1 : 0)
+let uhr = 0
+watch(() => props.gesperrt, (fertig) => {
+  cancelAnimationFrame(uhr)
+  if (!fertig || s.value.art !== 'dZahl' || !s.value.huegel || matchMedia('(prefers-reduced-motion: reduce)').matches) { roll.value = fertig ? 1 : 0; return }
+  let t0 = 0
+  const schritt = (t: number) => { t0 ||= t; roll.value = Math.min(1, (t - t0) / 1100); if (roll.value < 1) uhr = requestAnimationFrame(schritt) }
+  uhr = requestAnimationFrame(schritt)
+})
+onBeforeUnmount(() => cancelAnimationFrame(uhr))
+function doppelt(e: Event, i: number) { const el = e.target as HTMLInputElement; el.value = nurDezimal(el.value); setze(i, el.value) }
 /** Funkspruch: Die Stellentafel schreibt mit, was eingetippt ist */
 const mit = computed(() => { const [ganz, rest = ''] = (props.ein[0] ?? '').split(/[.,]/); return [ganz, rest[0] ?? '', rest[1] ?? ''] })
 
@@ -38,6 +53,7 @@ const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () =>
     <template v-if="s.art === 'dZahl'">
       <DezimalSchoko v-if="s.schoko" :schoko="s.schoko" />
       <p v-else-if="s.ziffer" class="dz-gross" :aria-label="s.ziffer.text"><span v-for="(z, i) in s.ziffer.text" :key="i" :class="{ 'dz-farbig': i === s.ziffer.stelle }">{{ z }}</span></p>
+      <DezimalHuegel v-else-if="s.huegel" v-bind="s.huegel" :zu="s.wert" :lauf="roll" />
       <DezimalSkala v-else-if="s.skala" :skala="s.skala" />
       <template v-else-if="s.funk">
         <svg viewBox="0 0 200 92" class="dz-funk" aria-hidden="true">
@@ -64,16 +80,26 @@ const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () =>
       <Teleport to="body"><div v-if="zug?.aktiv" class="dz-hand" data-thema="schueler" :style="handStil(zug)" aria-hidden="true"><i :style="{ width: `${TEILE[zug.teil].b}px`, height: `${TEILE[zug.teil].h}px` }" /></div></Teleport>
     </div>
 
-    <NegativKarten v-else-if="s.art === 'dOrdnen'" :karten="s.zahlen.map(dez)" reihe :plaetze="s.zahlen.map((_, i) => (i ? (i === ein.length - 1 ? 'die grösste' : '') : 'die kleinste'))" :ein="ein" :marken="marken.map((m) => (m ? `ns-${m}` : ''))" :gesperrt="gesperrt" hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', e)" />
+    <NegativKarten v-else-if="s.art === 'dOrdnen'" :karten="s.texte ?? s.zahlen.map(dez)" reihe :plaetze="s.zahlen.map((_, i) => (i ? (i === ein.length - 1 ? 'die grösste' : '') : 'die kleinste'))" :ein="ein" :marken="marken.map((m) => (m ? `ns-${m}` : ''))" :gesperrt="gesperrt" hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', e)" />
     <DezimalFleck v-else-if="s.art === 'dFleck'" :spiel="s" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
     <TeilerZiffern v-else-if="s.art === 'dKarten'" :karten="s.ziffern" punkt :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
     <DezimalZoom v-else-if="s.art === 'dZwischen'" :a="s.a" :b="s.b" :marke="gesperrt ? liesT(ein[0]) : NaN" />
     <DezimalFolge v-else-if="s.art === 'dFolge'" :spiel="s" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
 
+    <DezimalWaehle v-else-if="s.art === 'dWaehle'" :karten="s.karten" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <template v-else-if="s.art === 'dFeld'">
+      <DezimalFeld :farbe="ein[0]" :marke="marken[0]" :malbar="!gesperrt" @malen="(f) => setze(0, f)" />
+      <p class="dz-klein" :class="{ 'dz-weg': gesperrt }">Tippe Kästchen an oder fahre darüber.</p>
+    </template>
+    <div v-else-if="s.art === 'dProzent'" class="dz-doppelt">
+      <div class="dz-antwort"><label for="dz-dezimal">Dezimalzahl:</label><input id="dz-dezimal" type="text" inputmode="decimal" autocomplete="off" :value="ein[0]" :disabled="gesperrt" :class="marke(0)" @input="doppelt($event, 0)" /><span aria-hidden="true" /></div>
+      <div class="dz-antwort"><label for="dz-prozent">Prozent:</label><input id="dz-prozent" type="text" inputmode="decimal" autocomplete="off" :value="ein[1]" :disabled="gesperrt" :class="marke(1)" @input="doppelt($event, 1)" /><span>%</span></div>
+    </div>
+
     <DezimalLegen v-else :ein="ein" :marken="marken" :vorrat="s.art === 'dVerteilen' ? s.k : undefined" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
 
     <div v-if="feld >= 0" class="dz-antwort">
-      <label for="dz-zahl">{{ s.art === 'dSchieben' ? 'Neue Zahl:' : 'Zahl:' }}</label>
+      <label for="dz-zahl">{{ s.art === 'dSchieben' ? 'Neue Zahl:' : s.art === 'dFeld' ? 'Dezimalzahl:' : 'Zahl:' }}</label>
       <input id="dz-zahl" type="text" inputmode="decimal" autocomplete="off" :value="ein[feld]" :disabled="gesperrt" :class="marke(feld)" @input="zahl" />
       <span v-if="s.art === 'dZahl' && s.einheit">{{ s.einheit }}</span>
     </div>
@@ -111,6 +137,9 @@ button { font: inherit; color: inherit; }
 .dz-hand { position: fixed; left: 0; top: 0; z-index: 50; display: grid; place-items: center; width: 110px; height: 80px; pointer-events: none; }
 .dz-hand i { display: block; background: var(--aufg-bild-schoko); border: 1px solid var(--aufg-bild-schoko-kante); }
 .dz-antwort { display: flex; align-items: center; justify-content: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); }
+.dz-doppelt { display: grid; gap: var(--abstand-3); }
+.dz-doppelt .dz-antwort { display: grid; grid-template-columns: 7em auto 1em; }
+.dz-doppelt label { text-align: right; }
 input { box-sizing: border-box; width: 5em; height: 2.3em; padding: 0; text-align: center; font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }

@@ -14,7 +14,7 @@ export interface DSchoko { t: number; r: number; s: number }
 export interface DSkala { art: 'waage' | 'becher' | 'band'; von: number; gross: number; teile: number; wert: number }
 export type DezimalSpiel =
   /** Eine Dezimalzahl eintippen. «ziffer»: grosse Zahl, die Ziffer an dieser Stelle des Textes ist farbig. «funk»: Funkgerät und Stellentafel, die mitschreibt */
-  | { art: 'dZahl'; wert: number; einheit: string; fehler: DFehler[]; tipp: string; schoko?: DSchoko; ziffer?: { text: string; stelle: number }; skala?: DSkala; funk?: true }
+  | { art: 'dZahl'; wert: number; einheit: string; fehler: DFehler[]; tipp: string; /** So viele Ziffern nach dem Punkt zeigt die Lösung mindestens (8.0) */ stellen?: number; /** Kugel auf dem Hügel zwischen a und b, am Schluss rollt sie zur Lösung */ huegel?: { a: number; b: number; x: number }; schoko?: DSchoko; ziffer?: { text: string; stelle: number }; skala?: DSkala; funk?: true }
   /** Schokolade für diese Zahl legen. Eingaben: Tafeln, Reihen, Stückchen */
   | { art: 'dLegen'; wert: number }
   /** Plättchen in der Stellentafel verschieben und die neue Zahl eintippen. Eingaben: Einer, Zehntel, Hundertstel, Zahl */
@@ -22,7 +22,7 @@ export type DezimalSpiel =
   /** Alle k Plättchen verteilen: die kleinste Zahl über der Grenze oder die grösste darunter. Eingaben: Einer, Zehntel, Hundertstel */
   | { art: 'dVerteilen'; k: number; ziel: 'kleinste' | 'groesste'; grenze: number }
   /** Zahlen von der kleinsten zur grössten legen */
-  | { art: 'dOrdnen'; zahlen: number[] }
+  | { art: 'dOrdnen'; zahlen: number[]; /** Gleiche Reihenfolge: So stehen sie auf den Karten, zum Beispiel {5|8} oder 58% */ texte?: string[] }
   /** Resultatblatt: Auf Platz 2 ist die Zehntelziffer verschmiert (vor + □ + nach). Alle möglichen Ziffern antippen. Eingaben: pro Ziffer 0 bis 9 «1» oder leer */
   | { art: 'dFleck'; oben: number; unten: number; vor: string; nach: string }
   /** Ziffernkarten auf □.□□ legen: grösste, kleinste oder die Zahl, die am nächsten bei «ziel» liegt */
@@ -31,6 +31,12 @@ export type DezimalSpiel =
   | { art: 'dZwischen'; a: number; b: number }
   /** Zähler: die nächsten Zahlen eintippen. «fehler»: zur ersten fehlenden Zahl. «rollt»: Der Zähler ist im Bild zu sehen */
   | { art: 'dFolge'; da: number[]; fehlt: number[]; fehler: DFehler[]; tipp: string; rollt?: true }
+  /** Alle passenden Karten antippen. «rueck»: Tipp zu jeder Karte, die nicht passt, sonst leer. Eingaben: pro Karte «1» oder leer */
+  | { art: 'dWaehle'; karten: string[]; rueck: string[]; fehlt: string }
+  /** n Kästchen im Hunderterfeld färben. Mit «teile» (z von n) kommt die Dezimalzahl dazu. Eingaben: 100 Zeichen 0 oder 1 (leer: nichts gefärbt), Zahl */
+  | { art: 'dFeld'; n: number; teile?: { z: number; n: number } }
+  /** Dezimalzahl und Prozent eintippen */
+  | { art: 'dProzent'; wert: number; fehler: DFehler[]; tipp: string }
 
 export const STELLEN = ['Einer', 'Zehntel', 'Hundertstel', 'Tausendstel']
 /** Wert der Stellen in Tausendsteln */
@@ -66,6 +72,12 @@ export function kartenZahlen(s: { ziffern: number[]; ziel: number | 'groesste' |
   const gut = (w: number) => (s.ziel === 'groesste' ? -w : s.ziel === 'kleinste' ? w : Math.abs(w - s.ziel))
   return alle(s.ziffern).map(kartenWert).sort((a, b) => gut(a) - gut(b))
 }
+/** Mindestens so viele Ziffern nach dem Punkt: 8 → «8.0» */
+export const dezMind = (t: number, stellen = 0): string => (nachPunkt(t) >= stellen ? dez(t) : dezMit(t, stellen))
+export const gefaerbt = (x: string): number => x.split('1').length - 1
+/** Karten mit einem Bruch zum Vorlesen: {5|8} → «5 durch 8» */
+export const vorlesen = (x: string): string => x.replace(/\{(\d+)\|(\d+)\}/g, '$1 durch $2')
+const kartenText = (s: { zahlen: number[]; texte?: string[] }, w: number): string => s.texte?.[s.zahlen.indexOf(w)] ?? dez(w)
 export const fleckWert = (s: { vor: string; nach: string }, z: number): number => liesT(`${s.vor}${z}${s.nach}`)
 const fleckPasst = (s: { oben: number; unten: number; vor: string; nach: string }, z: number) => fleckWert(s, z) < s.oben && fleckWert(s, z) > s.unten
 const ZIFFERN = Array.from({ length: 10 }, (_, i) => i)
@@ -83,27 +95,34 @@ export function spielStartD(s: DezimalSpiel): string[] {
     case 'dKarten': return s.ziffern.map(() => '')
     case 'dZwischen': return ['']
     case 'dFolge': return s.fehlt.map(() => '')
+    case 'dWaehle': return s.karten.map(() => '')
+    case 'dFeld': return s.teile ? ['', ''] : ['']
+    case 'dProzent': return ['', '']
   }
 }
 export function spielLoesungD(s: DezimalSpiel): string[] {
   const text = (l: number[]) => l.map((n) => String(n || ''))
   switch (s.art) {
-    case 'dZahl': return [dez(s.wert)]
+    case 'dZahl': return [dezMind(s.wert, s.stellen)]
     case 'dLegen': return text([Math.floor(s.wert / 1000), Math.floor(s.wert / 100) % 10, Math.floor(s.wert / 10) % 10])
     case 'dSchieben': return [...text(geschoben(s)), dez(stellenWert(geschoben(s)))]
     case 'dVerteilen': return text(besteVerteilung(s) ?? [])
-    case 'dOrdnen': return [...s.zahlen].sort((a, b) => a - b).map(dez)
+    case 'dOrdnen': return [...s.zahlen].sort((a, b) => a - b).map((w) => kartenText(s, w))
     case 'dFleck': return ZIFFERN.map((z) => (fleckPasst(s, z) ? '1' : ''))
     case 'dKarten': return dezMit(kartenZahlen(s)[0], s.ziffern.length - 1).replace('.', '').split('')
     case 'dZwischen': return [dez((s.a + s.b) / 2)]
     case 'dFolge': return s.fehlt.map(dez)
+    case 'dWaehle': return s.rueck.map((r) => (r ? '' : '1'))
+    case 'dFeld': return ['1'.repeat(s.n).padEnd(100, '0'), ...(s.teile ? [dez(s.n * 10)] : [])]
+    case 'dProzent': return [dez(s.wert), dez(s.wert * 100)]
   }
 }
 export function spielBereitD(s: DezimalSpiel, ein: string[]): boolean {
   if (s.art === 'dZahl') return !Number.isNaN(liesT(ein[0]))
   if (s.art === 'dSchieben') return !Number.isNaN(liesT(ein[3]))
-  if (s.art === 'dZwischen' || s.art === 'dFolge') return ein.every((x) => !Number.isNaN(liesT(x)))
+  if (s.art === 'dZwischen' || s.art === 'dFolge' || s.art === 'dProzent') return ein.every((x) => !Number.isNaN(liesT(x)))
   if (s.art === 'dOrdnen' || s.art === 'dKarten') return ein.every(Boolean)
+  if (s.art === 'dFeld') return gefaerbt(ein[0]) > 0 && (!s.teile || !Number.isNaN(liesT(ein[1])))
   return ein.some(Boolean)
 }
 export function spielTextD(s: DezimalSpiel, ein: string[]): string {
@@ -117,6 +136,9 @@ export function spielTextD(s: DezimalSpiel, ein: string[]): string {
     case 'dKarten': return `${ein[0]}.${ein.slice(1).join('')}`
     case 'dZwischen': return ein[0]
     case 'dFolge': return undListe(ein)
+    case 'dWaehle': return undListe(s.karten.filter((_, i) => ein[i]))
+    case 'dFeld': return `${gefaerbt(ein[0])} Kästchen${s.teile ? `, ${ein[1]}` : ''}`
+    case 'dProzent': return `${ein[0]} und ${ein[1]}%`
   }
 }
 
@@ -128,10 +150,24 @@ export function pruefeSpielD(s: DezimalSpiel, ein: string[]): SpielPruefung {
     return antwort(gut, s.fehler.find((f) => f.wert === w)?.text ?? s.tipp, ['', '', '', gut ? 'richtig' : 'fast'])
   }
   if (s.art === 'dOrdnen') {
-    const soll = spielLoesungD(s), w = ein.map(liesT), marken = ein.map((x, i) => (x === soll[i] ? 'richtig' as const : 'fast' as const)), i = w.findIndex((x, k) => k > 0 && w[k - 1] > x)
+    const soll = spielLoesungD(s), w = ein.map((x) => (s.texte ? s.zahlen[s.texte.indexOf(x)] : liesT(x))), marken = ein.map((x, i) => (x === soll[i] ? 'richtig' as const : 'fast' as const)), i = w.findIndex((x, k) => k > 0 && w[k - 1] > x)
     if (i < 0) return antwort(true, '', marken)
+    if (s.texte) return antwort(false, `${ein[i - 1]} liegt vor ${ein[i]}, ist aber grösser. Schreibe beide als Dezimalzahl.`, marken)
     const [a, b] = [w[i - 1], w[i]], gleich = (n: number) => Math.floor(a / n) === Math.floor(b / n)
     return antwort(false, `${dez(a)} liegt vor ${dez(b)}, ist aber grösser. ${!gleich(100) ? 'Vergleiche die Zehntel.' : nachPunkt(a) !== nachPunkt(b) ? `Schreibe beide mit ${Math.max(nachPunkt(a), nachPunkt(b)) === 3 ? 'drei' : 'zwei'} Ziffern nach dem Punkt.` : 'Vergleiche die Hundertstel.'}`, marken)
+  }
+  if (s.art === 'dWaehle') {
+    const marken = ein.map((x, i) => (x ? (s.rueck[i] ? 'fast' as const : 'richtig' as const) : '' as const)), falsch = marken.indexOf('fast')
+    return antwort(falsch < 0 && s.rueck.every((r, i) => !!ein[i] === !r), falsch < 0 ? s.fehlt : s.rueck[falsch], marken)
+  }
+  if (s.art === 'dFeld') {
+    const k = gefaerbt(ein[0]), feld = k === s.n, zahl = !s.teile || liesT(ein[1]) === s.n * 10, t = s.teile
+    return antwort(feld && zahl, feld ? 'Das Feld stimmt. Zähle die Kästchen: Wie viele Hundertstel sind es?' : t && k === t.z ? `${k} Kästchen sind ${k} von 100. Gesucht sind ${k} von ${t.n}.` : `Du hast ${k} Kästchen gefärbt. Das ${k === 1 ? 'ist' : 'sind'} ${k < s.n ? 'erst' : 'schon'} ${dez(k * 10)}.`,
+      [feld ? 'richtig' : 'fast', ...(t ? [zahl ? 'richtig' as const : 'fast' as const] : [])])
+  }
+  if (s.art === 'dProzent') {
+    const w = liesT(ein[0]), a = w === s.wert, b = liesT(ein[1]) === s.wert * 100
+    return antwort(a && b, a ? 'Die Dezimalzahl stimmt. Prozent heisst: Wie viele von 100?' : b ? 'Die Prozentzahl stimmt. Wie viele Hundertstel sind das?' : s.fehler.find((f) => f.wert === w)?.text ?? s.tipp, [a ? 'richtig' : 'fast', b ? 'richtig' : 'fast'])
   }
   if (s.art === 'dFleck') {
     const marken = ein.map((x, z) => (x ? (fleckPasst(s, z) ? 'richtig' as const : 'fast' as const) : '' as const)), falsch = marken.indexOf('fast')

@@ -11,7 +11,7 @@ export type DBild =
   /** Schokolade und Stellentafel. Danach stehen die Ziffern in den Spalten. «hell»: nach dieser Spalte ist gefragt */
   | { art: 'einordnen'; schoko: DSchoko; hell: number }
   /** Stellentafel mit Ziffern ab den Einern. «neu»: Diese Spalten sind bis dahin verdeckt. «hell»: Diese Spalte leuchtet danach */
-  | { art: 'ziffern'; ziffern: string[]; neu: number[]; hell?: number }
+  | { art: 'ziffern'; ziffern: string[]; neu: number[]; hell?: number; /** Danach fallen die Ziffern rechts von «hell» weg */ weg?: true }
   /** Stellentafel mit Plättchen. Danach wandern k Plättchen, oder die Spalte «hell» leuchtet */
   | { art: 'tafel'; stellen: number[]; wandern?: { von: number; zu: number; k: number }; hell?: number }
   /** Zwei Zahlen stehen in der Stellentafel untereinander. Danach leuchtet die Spalte «hell», leere Stellen am Schluss bekommen eine 0 */
@@ -20,6 +20,12 @@ export type DBild =
   | { art: 'naehe'; ziel: number; zahlen: [number, number] }
   /** Der Zähler rollt danach von einer Zahl zur nächsten */
   | { art: 'zaehler'; von: number; nach: number; stellen: number }
+  /** Hügel zwischen zwei Zahlen. Danach steht oben die Mitte, und die Kugel rollt zur Zahl «zu» */
+  | { art: 'huegel'; a: number; b: number; kugel?: { x: number; zu: number } }
+  /** Zahlenstrahl: Danach leuchtet alles, was auf «ziel» gerundet wird («schritt»: Abstand zur Nachbarzahl) */
+  | { art: 'bereich'; ziel: number; schritt: number }
+  /** Hunderterfeld mit n gefärbten Kästchen, danach leer oder in einer zweiten Farbe «dazu». «teil»: So gross ist ein Teil. «namen»: Das steht danach unter dem Feld */
+  | { art: 'feld'; n: number; dazu?: number; teil?: number; namen: string[] }
   /** Die Lupe zeigt einen Abschnitt gross. «teile»: Danach zählen sich die Teile. «strich»: Danach steht am ersten Strich seine Zahl. Bei «ohne» fehlt die Marke */
   | { art: 'lupe'; skala: DSkala; zeig: 'teile' | 'strich'; ohne?: true }
 
