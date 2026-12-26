@@ -39,6 +39,7 @@ import { faelleAufgaben, FAELLE_VORLAGEN } from './faelle'
 import { verbenAufgaben, VERBEN_VORLAGEN } from './verben'
 import { satzgliederAufgaben, SATZGLIEDER_VORLAGEN } from './satzglieder'
 import { kommaAufgaben, KOMMA_VORLAGEN } from './kommas'
+import { saetzeAufgaben, SAETZE_VORLAGEN } from './saetze1'
 import { nebensatzAufgaben, NEBENSATZ_VORLAGEN } from './nebensaetze'
 import { wortschatzAufgaben, WORTSCHATZ_VORLAGEN } from './wortschatz'
 import { wortartenAufgaben, WORTARTEN_VORLAGEN } from './wortarten'
@@ -59,6 +60,7 @@ const pools: [string, Aufgabe[]][] = [
   ...WORTSCHATZ_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortschatzAufgaben(v)]),
   ...SATZGLIEDER_VORLAGEN.map((v): [string, Aufgabe[]] => [v, satzgliederAufgaben(v)]),
   ...KOMMA_VORLAGEN.map((v): [string, Aufgabe[]] => [v, kommaAufgaben(v)]),
+  ...SAETZE_VORLAGEN.map((v): [string, Aufgabe[]] => [v, saetzeAufgaben(v)]),
   ...NEBENSATZ_VORLAGEN.map((v): [string, Aufgabe[]] => [v, nebensatzAufgaben(v)]),
   ...WORTARTEN_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wortartenAufgaben(v)]),
   ...WINKEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, winkelAufgaben(v)]),

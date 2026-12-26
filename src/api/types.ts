@@ -79,6 +79,8 @@ export interface Thema {
   id: Id
   fachId: Id
   name: string
+  /** Dieses Thema gibt es nur bei «Lernen», nie bei Sidequests (kein Rang, keine Sterne) */
+  nurLernen?: boolean
 }
 
 /** Stufe 1 (Bronze) bis 7 (Champion) */
