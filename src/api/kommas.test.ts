@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { kommaAufgaben, KOMMA_VORLAGEN } from './kommas'
+import { kommaAufgaben, KOMMA_VORLAGEN as ALLE } from './kommas'
 import { pruefeSpielS, spielBereitS, spielLoesungS, spielStartS, spielTextS, type SpracheSpiel } from './spracheSpiel'
 import { wortartenWeg } from './wortarten'
 import type { Aufgabe } from './types'
 
+const KOMMA_VORLAGEN = ALLE.filter((v) => v.startsWith('komma1'))
 const w = (t: string) => t.split(' ')
 /** Von Hand aufgeschrieben, nicht aus dem Code übernommen: das Wort vor jedem Komma */
 const VOR_KOMMA: Record<string, string[]> = {

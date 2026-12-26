@@ -1,11 +1,12 @@
 /* Deutsch, Thema «Kommasetzung» (d7). Level 1: Kommas in Aufzählungen setzen, und wissen, wo keines steht (vor «und», «oder», «sowie»).
    Wie die Sätze geschrieben sind: siehe kommaSatz.ts. */
+import { ERZEUGER2, NAMEN2 } from './kommas2'
 import type { Aufgabe, Schwierigkeit } from './types'
 import type { ErkKarte } from './erklaerungKarte'
 import { wortSchluessel, type SpracheSpiel } from './spracheSpiel'
 import { sprachAufgaben, type Roh } from './wortarten'
 import { wahlKarte, zeilen } from './faelle2'
-import { falscheOrte, kommaTipp, liesReihe, mitKommas, ohneKommas, reihe, reihenBild, reihenKarten, reihenZahl, type Reihensatz } from './kommaSatz'
+import { falscheOrte, kommaSpiel, kommaTipp, liesReihe, mitKommas, ohneKommas, reihe, reihenBild, reihenKarten, reihenZahl, wegText, type Reihensatz } from './kommaSatz'
 
 /* ---------- 1. Kommas setzen ---------- */
 const SETZEN = [`
@@ -82,17 +83,6 @@ Emma schreibt +Briefe +Karten und +Gedichte an +Freunde +Tanten und +Cousins
 im Lager lernen wir +kochen +klettern und +funken bei +Sonne +Wind und +Regen
 der Drache mit +Flügeln +Krallen und +Hörnern ist +grün +alt und +weise`]
 const SETZEN_HINWEISE: Roh['hinweise'] = ['Was wird in diesem Satz aufgezählt? Suche die Wörter, die nebeneinander stehen.', 'Zwischen zwei Teilen einer Aufzählung steht ein Komma. Steht dort schon ein «und» oder «oder», braucht es keines.', 'Ein Beispiel: «Im Stall stehen Esel, Ziegen und Schafe.» Zwischen «Esel» und «Ziegen» steht kein Bindewort, darum steht dort das Komma.']
-/** Ein oder mehrere Sätze, in die das Kind Kommas setzt */
-function kommaSpiel(saetze: Reihensatz[], vorgabe?: number[]): SpracheSpiel {
-  let ab = 0
-  const start = saetze.map((s) => { const a = ab; ab += s.w.length; return a })
-  return {
-    art: 'sStriche', verb: '', woerter: saetze.flatMap((s) => s.w.map((x, i) => (i === s.w.length - 1 ? `${x.t}.` : x.t))), richtig: saetze.flatMap((s, k) => s.kommas.map((i) => i + start[k])),
-    komma: { fallen: saetze.flatMap((s) => s.w.map((_, i) => kommaTipp(s, i))), ...(vorgabe ? { vorgabe } : {}) }, ...(saetze.length > 1 ? { neu: start.slice(1) } : {}),
-  }
-}
-const und = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0])
-const wegText = (s: Reihensatz) => (s.kommas.length === 1 ? `Das Komma steht nach «${s.w[s.kommas[0]].t}».` : `Die Kommas stehen nach ${und(s.kommas.map((k) => `«${s.w[k].t}»`))}.`)
 const setzen = (s: Schwierigkeit): Roh[] => zeilen(SETZEN[s - 1]).map(liesReihe).map((x): Roh => ({
   art: `s${s}`, frage: s === 1 ? 'Setze das fehlende Komma.' : 'Setze alle fehlenden Kommas.', weg: `${wegText(x)} Dort ${x.kommas.length > 1 ? 'stehen jeweils' : 'stehen'} zwei Teile direkt nebeneinander.`,
   spiel: kommaSpiel([x]), hinweise: SETZEN_HINWEISE, schritte: () => reihenKarten(x),
@@ -406,8 +396,8 @@ function schreiben(s: Schwierigkeit): Roh[] {
   })
 }
 
-const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'komma1-setzen': setzen, 'komma1-anzahl': anzahl, 'komma1-und': vorUnd, 'komma1-schreiben': schreiben }
+const ERZEUGER: Record<string, (s: Schwierigkeit) => Roh[]> = { 'komma1-setzen': setzen, 'komma1-anzahl': anzahl, 'komma1-und': vorUnd, 'komma1-schreiben': schreiben, ...ERZEUGER2 }
 export const KOMMA_VORLAGEN = Object.keys(ERZEUGER)
-export const KOMMA_NAMEN: Record<string, string> = { 'komma1-setzen': 'Kommas in Aufzählungen setzen', 'komma1-anzahl': 'Wie viele Kommas fehlen?', 'komma1-und': 'Komma vor «und»?', 'komma1-schreiben': 'Eine Aufzählung schreiben' }
+export const KOMMA_NAMEN: Record<string, string> = { 'komma1-setzen': 'Kommas in Aufzählungen setzen', 'komma1-anzahl': 'Wie viele Kommas fehlen?', 'komma1-und': 'Komma vor «und»?', 'komma1-schreiben': 'Eine Aufzählung schreiben', ...NAMEN2 }
 /** Alle Aufgaben einer Vorlage */
 export const kommaAufgaben = (vorlage: string): Aufgabe[] => sprachAufgaben(vorlage, 'd7', Number(vorlage[5]) as Aufgabe['stufe'], ERZEUGER[vorlage])
