@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { SpielMarke } from '../../api'
 import { handStil, useZiehen } from './ziehen'
 
-const props = defineProps<{ karten: number[]; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
+const props = defineProps<{ karten: number[]; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Nach dem ersten Platz steht ein Dezimalpunkt */ punkt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]] }>()
 const liegt = computed(() => new Set(props.ein.filter(Boolean)))
 /** Die Karte auf einen Platz legen. Liegt sie schon, tauschen die zwei */
@@ -21,7 +21,7 @@ const inHand = (k: string) => !!k && !!zug.value?.aktiv && zug.value.teil === k
 <template>
   <div class="tz" @pointermove="schieb" @pointerup="lassLos" @pointercancel="lassLos">
     <div class="tz-reihe" role="group" aria-label="Deine Zahl">
-      <div v-for="(x, i) in ein" :key="i" class="tz-platz" :class="{ 'tz-platz--ueber': zug?.aktiv && zug.ueber === String(i) }" :data-ziel="i">
+      <div v-for="(x, i) in ein" :key="i" class="tz-platz" :class="{ 'tz-platz--ueber': zug?.aktiv && zug.ueber === String(i), 'tz-platz--punkt': punkt && !i }" :data-ziel="i">
         <button v-if="x" type="button" class="tz-karte" :class="[marken[i] ? `tz-${marken[i]}` : '', { 'tz-weg': inHand(x) }]" :disabled="gesperrt" :aria-label="`Ziffer ${x} wieder wegnehmen`" @pointerdown="greif($event, x)" @click="getippt(() => lege(x, null))">{{ x }}</button>
       </div>
     </div>
@@ -36,6 +36,8 @@ const inHand = (k: string) => !!k && !!zug.value?.aktiv && zug.value.teil === k
 .tz { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-5); width: 100%; }
 .tz-reihe { display: flex; justify-content: center; gap: var(--abstand-3); }
 .tz-platz { box-sizing: content-box; width: 60px; height: 72px; border: var(--linie-mittel) dashed var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.tz-platz--punkt { position: relative; margin-right: var(--abstand-4); }
+.tz-platz--punkt::after { content: '.'; position: absolute; left: 100%; bottom: 0; width: calc(var(--abstand-4) + var(--abstand-3)); text-align: center; font-size: 44px; line-height: 1; font-weight: var(--gewicht-fett); }
 .tz-platz--ueber { border-color: var(--aufg-gold-1); border-style: solid; }
 .tz-karte { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 60px; height: 72px; padding: 0; font: inherit; font-size: 30px; font-weight: var(--gewicht-fett); color: var(--aufg-frage-text); background: var(--aufg-antwort-a-kante); border: var(--linie-mittel) solid var(--aufg-antwort-a-1); border-radius: var(--radius-klein); touch-action: none; user-select: none; -webkit-user-select: none; }
 .tz-karte:disabled { opacity: 1; }

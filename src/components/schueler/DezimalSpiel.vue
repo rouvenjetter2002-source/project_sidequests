@@ -1,12 +1,17 @@
 <script setup lang="ts">
-/* Handlungen zu «Dezimalzahlen»: Zahl eintippen, Schokolade legen, Plättchen schieben und verteilen. Die Regeln stehen in dezimalSpiel.ts. */
+/* Handlungen zu «Dezimalzahlen»: Zahl eintippen, Schokolade legen, Plättchen schieben und verteilen, Zahlen ordnen und mit Ziffernkarten legen. Die Regeln stehen in dezimalSpiel.ts. */
 import { computed } from 'vue'
 import type { DezimalSpiel, SpielMarke } from '../../api'
-import { LEGEN_MAX, nurDezimal } from '../../api/dezimalSpiel'
+import { dez, LEGEN_MAX, liesT, nurDezimal } from '../../api/dezimalSpiel'
+import DezimalFleck from './DezimalFleck.vue'
+import DezimalFolge from './DezimalFolge.vue'
 import DezimalLegen from './DezimalLegen.vue'
 import DezimalSchoko from './DezimalSchoko.vue'
 import DezimalSkala from './DezimalSkala.vue'
 import DezimalTafel from './DezimalTafel.vue'
+import DezimalZoom from './DezimalZoom.vue'
+import NegativKarten from './NegativKarten.vue'
+import TeilerZiffern from './TeilerZiffern.vue'
 import { handStil, useZiehen } from './ziehen'
 
 const props = defineProps<{ spiel: DezimalSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -15,7 +20,7 @@ const s = computed(() => props.spiel)
 const marke = (i: number) => (props.marken[i] ? `dz-${props.marken[i]}` : '')
 const setze = (i: number, wert: string) => { if (!props.gesperrt) emit('aendern', props.ein.map((x, k) => (k === i ? wert : x))) }
 /** In diesem Feld steht die Zahl */
-const feld = computed(() => (s.value.art === 'dZahl' ? 0 : s.value.art === 'dSchieben' ? 3 : -1))
+const feld = computed(() => (s.value.art === 'dZahl' || s.value.art === 'dZwischen' ? 0 : s.value.art === 'dSchieben' ? 3 : -1))
 function zahl(e: Event) { const el = e.target as HTMLInputElement; el.value = nurDezimal(el.value); setze(feld.value, el.value) }
 function taste(e: KeyboardEvent) { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); emit('pruefen') } }
 /** Funkspruch: Die Stellentafel schreibt mit, was eingetippt ist */
@@ -58,6 +63,12 @@ const { zug, greif, schieb, lassLos, getippt } = useZiehen<number>({ darf: () =>
       <p class="dz-klein" :class="{ 'dz-weg': gesperrt }">Tippe ein Teil an oder ziehe es hinein. Mit − nimmst du eines weg.</p>
       <Teleport to="body"><div v-if="zug?.aktiv" class="dz-hand" data-thema="schueler" :style="handStil(zug)" aria-hidden="true"><i :style="{ width: `${TEILE[zug.teil].b}px`, height: `${TEILE[zug.teil].h}px` }" /></div></Teleport>
     </div>
+
+    <NegativKarten v-else-if="s.art === 'dOrdnen'" :karten="s.zahlen.map(dez)" reihe :plaetze="s.zahlen.map((_, i) => (i ? (i === ein.length - 1 ? 'die grösste' : '') : 'die kleinste'))" :ein="ein" :marken="marken.map((m) => (m ? `ns-${m}` : ''))" :gesperrt="gesperrt" hilfe="Tippe die Karten der Reihe nach an oder ziehe sie an ihren Platz." @aendern="(e) => emit('aendern', e)" />
+    <DezimalFleck v-else-if="s.art === 'dFleck'" :spiel="s" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <TeilerZiffern v-else-if="s.art === 'dKarten'" :karten="s.ziffern" punkt :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
+    <DezimalZoom v-else-if="s.art === 'dZwischen'" :a="s.a" :b="s.b" :marke="gesperrt ? liesT(ein[0]) : NaN" />
+    <DezimalFolge v-else-if="s.art === 'dFolge'" :spiel="s" :ein="ein" :marken="marken" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
 
     <DezimalLegen v-else :ein="ein" :marken="marken" :vorrat="s.art === 'dVerteilen' ? s.k : undefined" :gesperrt="gesperrt" @aendern="(e) => emit('aendern', e)" />
 

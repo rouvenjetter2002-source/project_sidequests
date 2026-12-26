@@ -5,9 +5,9 @@ import { fehler, sammle, wk, zk, type DErzeuger, type Zufall } from './dezimalBa
 import { besteVerteilung, dez, geschoben, STELLEN, STELLENWERT, stellenWert, type DezimalSpiel, type DFehler, type DSchoko, type DSkala, schokoText } from './dezimalSpiel'
 import { waehle } from './teilerBau'
 
-const DREI = STELLEN.slice(0, 3)
+export const DREI = STELLEN.slice(0, 3)
 /** Die Spalte im dritten Fall: «bei den Zehnteln» */
-const DEN = ['Einern', 'Zehnteln', 'Hundertsteln', 'Tausendsteln']
+export const DEN = ['Einern', 'Zehnteln', 'Hundertsteln', 'Tausendsteln']
 const ziffernVon = (t: number, bis = 3): string[] => STELLENWERT.slice(0, bis).map((w, i) => String(i ? Math.floor(t / w) % 10 : Math.floor(t / w)))
 const stueck = (n: number) => `${n} Stückchen`
 const reihen = (n: number) => `${n} ${n === 1 ? 'Reihe' : 'Reihen'}`
