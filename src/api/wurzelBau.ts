@@ -4,7 +4,7 @@ import { sammle as wuerfle } from './grundStufe1'
 import type { TWahl, Zufall } from './teilerBau'
 import type { TeilerSpiel } from './teilerSpiel'
 import type { Schwierigkeit } from './types'
-import type { WurzelSpiel } from './wurzelSpiel'
+import type { PBrett, WurzelSpiel } from './wurzelSpiel'
 
 /** Bilder der Mitmach-Erklärungen (WurzelBild.vue). Alles bewegt sich erst, wenn die Karte gelöst ist */
 export type PBild =
@@ -32,6 +32,14 @@ export type PBild =
   | { art: 'spalten'; n: number; k: number }
   /** Zahlenstrahl mit n − k, n und n + k. Danach leuchtet die Mitte */
   | { art: 'mitte'; n: number; k: number }
+  /** n Behälter, danach gehen sie auf. In jedem liegen n Dinge */
+  | { art: 'kisten'; n: number; ding: string; /** So viele gehen auf, sonst alle */ offen?: number }
+  /** Kette aus h gleichen Zahlen. Danach rückt sie zur Potenz zusammen, bei «auf» wird umgekehrt die Potenz zur Kette */
+  | { art: 'kette'; b: string; h: number; auf?: boolean }
+  /** Karten hintereinander mit Pfeilen. Danach erscheint die letzte. «namen» steht darunter */
+  | { art: 'schritte'; op: string; karten: string[]; namen?: string[] }
+  /** Danach kommt ein weiteres Feld dazu */
+  | ({ art: 'brett' } & PBrett)
 
 export interface PRoh { wahl?: TWahl; /** Aufgaben mit der gleichen Situation (für «Jetzt du») */ sorte?: string; spiel?: WurzelSpiel | TeilerSpiel; frage: string; weg: string; hinweise: [string, string, string]; schritte: () => ErkKarte[] }
 export type PErzeuger = (s: Schwierigkeit) => PRoh[]

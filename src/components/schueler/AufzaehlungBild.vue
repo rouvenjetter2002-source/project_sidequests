@@ -17,13 +17,13 @@ const wort = (i: number, key: string, einzeln: boolean): Stueck => {
   const w = p.bild.woerter, x = w[i], s = stand.value, erst = w[i - 1]?.g !== x.g, letzt = w[i + 1]?.g !== x.g, rahmen = x.g >= 0 && s.reihen.includes(x.r)
   const reihe = x.binde ? (w.slice(i).find((y) => y.r >= 0)?.r ?? -1) : -1
   return {
-    key, t: x.t, ende: einzeln || i === w.length - 1 ? (p.bild.ende ?? '.') : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: p.bild.name !== '' && rahmen && (rechts(x.r) ? w.map((y) => y.r).lastIndexOf(x.r) : w.findIndex((y) => y.r === x.r)) === i ? namen(x.r) : '', rechts: rechts(x.r), oben: oben(x.r),
+    key, t: x.t, ende: einzeln || i === (s.ohne ? w.map((y) => y.g < 0).lastIndexOf(true) : w.length - 1) ? (p.bild.ende ?? '.') : '', komma: s.kommas.includes(i) ? 'da' : 'fehlt', name: p.bild.name !== '' && rahmen && (rechts(x.r) ? w.map((y) => y.r).lastIndexOf(x.r) : w.findIndex((y) => y.r === x.r)) === i ? namen(x.r) : '', rechts: rechts(x.r), oben: oben(x.r),
     klassen: { ab__wort: true, 'ab__wort--rahmen': rahmen, [`ab__wort--reihe${x.r}`]: x.r >= 0, 'ab__wort--erst': rahmen && erst, 'ab__wort--letzt': rahmen && letzt, 'ab__wort--binde': x.binde && s.binde.includes(reihe), 'ab__wort--ganz': s.ganz },
   }
 }
 const liste = computed<Stueck[]>(() => {
   const w = p.bild.woerter, erste = w.findIndex((x) => x.g >= 0), letzte = w.length - 1 - [...w].reverse().findIndex((x) => x.g >= 0)
-  if (!stand.value.einzeln) return w.map((_, i) => wort(i, i > letzte && letzte < w.length ? `h${w[letzte]?.g}-${i}` : i < erste ? `v0-${i}` : `m${i}`, false))
+  if (!stand.value.einzeln) return w.flatMap((x, i) => (stand.value.ohne && x.g >= 0 ? [] : [wort(i, i > letzte && letzte < w.length ? `h${w[letzte]?.g}-${i}` : i < erste ? `v0-${i}` : `m${i}`, false)]))
   const zahl = w[letzte].g + 1
   return Array.from({ length: zahl }, (_, g) => {
     /* «sowohl» kommt erst im einen Satz dazu, «nicht» gilt nur für den ersten Teil */
@@ -37,7 +37,7 @@ const liste = computed<Stueck[]>(() => {
 </script>
 
 <template>
-  <TransitionGroup tag="p" name="ab" class="ab" :class="{ 'ab--hoch': bild.vor.einzeln }">
+  <TransitionGroup tag="p" name="ab" class="ab" :class="{ 'ab--hoch': bild.vor.einzeln, 'ab--platz': bild.vor.ohne }">
     <span v-for="x in liste" :key="x.key" :class="x.klassen"><template v-if="x.t"><span class="ab__text">{{ x.t }}</span><b v-if="x.komma && !x.ende" class="ab__komma" :class="{ 'ab__komma--fehlt': x.komma === 'fehlt' }">,</b><span v-if="x.ende" class="ab__ende">{{ x.ende }}</span><small v-if="x.name" class="ab__name" :class="{ 'ab__name--rechts': x.rechts, 'ab__name--oben': x.oben }">{{ x.name }}</small></template></span>
   </TransitionGroup>
 </template>
@@ -46,6 +46,8 @@ const liste = computed<Stueck[]>(() => {
 /* Rahmen, Komma und Name haben immer Platz, darum springt nichts, wenn sie erscheinen */
 .ab { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 1.5em; align-self: center; width: 100%; min-height: 150px; margin: 0; padding: var(--abstand-1) var(--abstand-4) 1.5em; color: var(--aufg-frage-text); font-size: clamp(16px, 4.4vw, 21px); line-height: 1.35; }
 .ab--hoch { row-gap: 0.55em; min-height: 215px; }
+/* Der Einschub kommt erst dazu: Sein Platz ist schon da, damit nichts springt */
+.ab--platz { min-height: 215px; }
 .ab__umbruch { flex-basis: 100%; height: 0; }
 .ab__wort { --band: var(--komma-reihe); position: relative; padding: 3px 0; white-space: nowrap; }
 .ab__wort--reihe1 { --band: var(--komma-reihe-2); }
@@ -75,6 +77,9 @@ const liste = computed<Stueck[]>(() => {
 .ab-move { transition: transform 0.8s ease-in-out; }
 .ab-enter-active { transition: opacity 0.6s ease 0.3s; }
 .ab-enter-from { opacity: 0; }
+/* Ein weggelassener Einschub fliegt nach oben weg, der Rest rückt zusammen */
+.ab-leave-active { position: absolute; transition: transform 0.6s ease, opacity 0.6s ease; }
+.ab-leave-to { opacity: 0; transform: translateY(-2.5em); }
 @keyframes ab-da { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ab__text, .ab__komma, .ab__wort--ganz, .ab-move, .ab-enter-active { transition: none; } .ab__name { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ab__text, .ab__komma, .ab__wort--ganz, .ab-move, .ab-enter-active, .ab-leave-active { transition: none; } .ab__name { animation: none; } }
 </style>
