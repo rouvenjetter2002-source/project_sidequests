@@ -3,9 +3,12 @@
    «fertig»: Die Karte ist gelöst. Erst dann bewegt sich etwas. */
 import { computed } from 'vue'
 import type { GDing, GlBild } from '../../api/gleichungBau'
-import { einsetzen } from '../../api/gleichungSpiel'
+import { einsetzen, gegen, zeigZahl } from '../../api/gleichungSpiel'
 import GleichungBand from './GleichungBand.vue'
+import GleichungKette, { type KettenPfeil } from './GleichungKette.vue'
+import GleichungMaschine from './GleichungMaschine.vue'
 import GleichungMurmeln from './GleichungMurmeln.vue'
+import GleichungSchuhe from './GleichungSchuhe.vue'
 import GleichungStrahl from './GleichungStrahl.vue'
 import GleichungTabelle, { type TabellenZeile } from './GleichungTabelle.vue'
 import GleichungTerm from './GleichungTerm.vue'
@@ -32,6 +35,16 @@ const zeilen = computed((): TabellenZeile[] => {
     return { x: String(x), l: zelle(0), r: zelle(1), ...(b.unterschied ? { d: String(Math.abs(w[0] - w[1])) } : {}), neu }
   })
 })
+/** Pfeilkette: Was nach der Antwort dazukommt, ist vorher unsichtbar */
+const kette = computed(() => {
+  const b = props.bild
+  if (b.art !== 'kette') return null
+  const n = b.hin.length, weit = b.stand === 'zurueck' ? b.k + (props.fertig ? 1 : 0) : 0, pfeile = b.stand === 'zurueck' ? b.k + 1 : b.stand === 'zuerst' && props.fertig ? 1 : 0
+  return {
+    werte: ['x', ...b.werte.map((w, i) => (i >= n - 1 - weit ? zeigZahl(w) : ''))], neu: b.stand === 'zurueck' && props.fertig ? n - 1 - b.k : undefined,
+    oben: b.hin.map((text): KettenPfeil => ({ text, zu: b.stand === 'hin' && !props.fertig })), unten: b.hin.map((op, i): KettenPfeil => ({ text: gegen(op), zu: i < n - pfeile })),
+  }
+})
 </script>
 
 <template>
@@ -41,5 +54,11 @@ const zeilen = computed((): TabellenZeile[] => {
   <GleichungTerm v-else-if="bild.art === 'mal'" :mal="bild.k" :los="fertig" />
   <GleichungStrahl v-else-if="bild.art === 'strahl'" :ziel="bild.ziel" :von="bild.von" :nach="bild.nach" :x="bild.x" :x2="bild.x2" :los="fertig" />
   <GleichungTabelle v-else-if="bild.art === 'tabelle'" :terme="bild.terme" :zeilen="zeilen" :unterschied="bild.unterschied" :schritt="bild.unterschied && fertig" />
-  <GleichungBand v-else :zeilen="bild.zeilen" :zusammen="bild.zusammen" :ohne="bild.ohne" :teilen="bild.teilen" :wert="bild.wert" :los="fertig" />
+  <GleichungMaschine v-else-if="bild.art === 'maschine'" :op="bild.op" :ziel="bild.ziel" :zurueck="bild.zurueck" :los="fertig" />
+  <div v-else-if="bild.art === 'kette'" class="gleichung-kette"><GleichungSchuhe v-if="bild.stand === 'zuerst'" /><GleichungKette v-if="kette" v-bind="kette" /></div>
+  <GleichungBand v-else :zeilen="bild.zeilen" :zusammen="bild.zusammen" :ohne="bild.ohne" :teilen="bild.teilen" :wert="bild.wert" :zahlen="bild.zahlen" :los="fertig" />
 </template>
+
+<style scoped>
+.gleichung-kette { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); width: 100%; }
+</style>

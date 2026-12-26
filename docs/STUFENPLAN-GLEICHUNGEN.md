@@ -8,7 +8,7 @@ Jedes Level wird zuerst beschrieben, dann gebaut, auf einer Probeseite geprüft 
 |---|---|---|
 | 1 | Gleich schwer, gleich viel | gebaut |
 | 2 | Einsetzen und ausprobieren | gebaut |
-| 3 | Rückwärts rechnen | geplant |
+| 3 | Rückwärts rechnen | gebaut |
 | 4 | Auf beiden Seiten das Gleiche tun | geplant |
 | 5 | Unbekannte auf beiden Seiten und Klammern | geplant |
 | 6 | Vom Text zur Gleichung | geplant |
@@ -42,15 +42,28 @@ Jedes Level wird zuerst beschrieben, dann gebaut, auf einer Probeseite geprüft 
 - Terme stehen ohne Malzeichen, auch x(x + 3). Das Malzeichen erscheint erst beim Einsetzen.
 - Die Erklärungen setzen nie die gesuchte Zahl ein (`gleichung.test.ts` prüft das).
 
+## Level 3: Rückwärts rechnen
+
+| Typ | leicht | mittel | schwer |
+|---|---|---|---|
+| Rückwärtstaste (`gleichung3-taste`) | Taste wählen und x eintippen | nur die Gleichung | x steht hinten: 50 − x, 48 ÷ x |
+| Gleichungs-Domino (`gleichung3-domino`) | passende Umkehrung wählen | zu drei Gleichungen die Lösung legen | zwei Gleichungen mit Dezimalzahlen |
+| Pfeilkette (`gleichung3-kette`) | Rückweg legen | Hinweg bauen | drei Schritte, ohne Bild |
+| Socken und Schuhe (`gleichung3-socken`) | zuletzt gemachten Schritt wählen, mit Bild | Schritte ordnen | falscher Rückweg ist vorgegeben |
+
+- Ein Spiel `gWeg` für alle Aufgaben mit Schritten: Das Kind legt Karten und tippt x ein. Die Tipps zu falschen Karten stehen in `falsch` («Platz|Karte»).
+- Bei anderen falschen Zahlen setzt der Tipp die Zahl ein (`einsetzText`).
+- Alle Lösungen sind positiv. Bei «Grundoperationen», Level 6, gibt es schon eine «Rechenmaschine rückwärts»: Hier geht jede Aufgabe von einer Gleichung mit x aus.
+
 ## Technik
 
 | Datei | Inhalt |
 |---|---|
-| `src/api/gleichungStufe1.ts`, `gleichungStufe2.ts` | Aufgaben und Karten der Erklärungen |
+| `src/api/gleichungStufe1.ts` bis `gleichungStufe3.ts` | Aufgaben und Karten der Erklärungen |
 | `src/api/gleichungBau.ts` | gemeinsame Helfer, Bilder der Erklärungen (`GlBild`) |
-| `src/api/gleichungSpiel.ts` | Regeln: `gZahl`, `gLegen`, `gSchieben`, `gSchloss`, `gKreuz`, `gProbe`; Terme mit x ausrechnen |
+| `src/api/gleichungSpiel.ts` | Regeln: `gZahl`, `gLegen`, `gSchieben`, `gSchloss`, `gKreuz`, `gProbe`, `gWeg`, `gDomino`, `gZahlen`; Terme mit x ausrechnen |
 | `src/api/gleichungAufgaben.ts` | Liste der Vorlagen, Aufgaben, Quizfragen |
 | `src/api/gleichung.test.ts` | rechnet alle Lösungen aus dem Fragetext nach |
-| `src/components/schueler/Gleichung*.vue` | Waage, Murmelschachteln, Streifen, Schloss, Tabellen, Strahl, Eingabe |
+| `src/components/schueler/Gleichung*.vue` | Waage, Murmelschachteln, Streifen, Schloss, Tabellen, Strahl, Maschine, Pfeilkette, Socken und Schuhe, Domino, Eingabe |
 
 Ein neues Level: `gleichungStufeN.ts` schreiben, in `ERZEUGER` und `GLEICHUNG_NAMEN` (`gleichungAufgaben.ts`) und in `LERNZIELE_GLEICHUNG` (`lernziele.ts`) eintragen, in `gleicheAufgabe.test.ts` ergänzen.

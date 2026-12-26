@@ -171,6 +171,8 @@ export const LERNZIELE_GLEICHUNG: Lernziel[] = [
   { id: 'gl1-unbekannt', stufe: 1, name: 'Den Wert einer unbekannten Grösse herausfinden', vorlagen: ['gleichung1-murmeln', 'gleichung1-streifen'] },
   { id: 'gl2-einsetzen', stufe: 2, name: 'Durch Einsetzen prüfen, ob eine Zahl die Lösung ist', vorlagen: ['gleichung2-schloss', 'gleichung2-gesucht'] },
   { id: 'gl2-probieren', stufe: 2, name: 'Gleichungen durch gezieltes Ausprobieren lösen', vorlagen: ['gleichung2-probe', 'gleichung2-treffen'] },
+  { id: 'gl3-eine', stufe: 3, name: 'Gleichungen mit einer Umkehroperation lösen', vorlagen: ['gleichung3-taste', 'gleichung3-domino'] },
+  { id: 'gl3-mehrere', stufe: 3, name: 'Gleichungen mit mehreren Umkehroperationen lösen', vorlagen: ['gleichung3-kette', 'gleichung3-socken'] },
 ]
 
 /* Thema «Dezimalzahlen» (Mathe, docs/STUFENPLAN-DEZIMALZAHLEN.md). Die weiteren Level kommen einzeln dazu */
