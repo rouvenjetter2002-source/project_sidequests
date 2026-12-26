@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string; /** Die Wörter stehen in der Aufgabe, das Verb in dieser Grundform */ grundform?: string }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -205,13 +205,15 @@ function relativTipp(s: FallSpiel, nr: number, ein: string): string {
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
   if (umstellungen(s)[nr].ganz) return ganzTipp(s, nr, ein)
   if (umstellungen(s)[nr].relativ) return relativTipp(s, nr, ein)
-  const { vorn, verb, schluss, neben, haupt } = umstellungen(s)[nr], k = wortSchluessel(ohneZeichen(ein)), v = wortSchluessel(ohneZeichen(vorn)), konj = neben || haupt ? v.split(' ').at(-1)! : v
+  const { vorn, verb, schluss, neben, haupt, hinten, grundform } = umstellungen(s)[nr], h = wortSchluessel(hinten ?? ''), roh = wortSchluessel(ohneZeichen(ein)), k = h && roh.endsWith(` ${h}`) ? roh.slice(0, -h.length - 1) : roh, v = wortSchluessel(ohneZeichen(vorn)), konj = neben || haupt ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */
   const e = v && k.startsWith(`${v} `) ? k.slice(v.length + 1) : (neben || haupt) && k.startsWith(`${konj} `) ? k.slice(konj.length + 1) : k, soll = [s.richtig[nr], ...(s.mehr?.[nr] ?? [])].map(wortSchluessel)
   if (soll.includes(e)) return ''
   const da = e.split(' '), alle = soll[0].split(' '), fehlt = [...alle], fremd = da.filter((w) => { const i = fehlt.indexOf(w); if (i >= 0) fehlt.splice(i, 1); return i < 0 })
+  if (grundform && fremd.includes(wortSchluessel(grundform))) return `«${grundform}» ist die Grundform. Passe das Verb an: Wer oder was steht im Nebensatz zuerst?`
+  if (grundform && fremd.length) return 'Brauche genau die Wörter aus der Aufgabe. Prüfe auch die Form des Verbs.'
   if (fremd.length) return 'Brauche genau die Wörter aus dem alten Satz. Prüfe jedes Wort.'
-  if (neben) return fehlt.length ? 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.' : da.at(-1) !== wortSchluessel(verb) ? `Alle Wörter sind da. Aber wo steht im Nebensatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
+  if (neben) return fehlt.length ? `Es fehlt noch etwas. Vergleiche mit ${grundform ? 'den Wörtern in der Aufgabe' : 'dem alten Satz'}.` : da.at(-1) !== wortSchluessel(verb) ? `Alle Wörter sind da. Aber wo steht im Nebensatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
   if (haupt) {
     const wo = da.indexOf(wortSchluessel(verb)), wort = vorn.split(' ').at(-1)
     return fehlt.length ? 'Es fehlt noch etwas. Vergleiche mit dem alten Satz.' : wo === da.length - 1 ? `Nach «${wort}» kommt ein Hauptsatz. Steht «${verb}» dort am Schluss?` : wo === 0 ? `«${wort}» zählt nicht als Stelle. Was steht im Hauptsatz vor «${verb}»?` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'

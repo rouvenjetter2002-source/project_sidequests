@@ -52,6 +52,8 @@ const svg = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,$
 .wp-art--24 { --farbe-art: var(--glied-adverbiale); }
 .wp-art--25 { --farbe-art: var(--glied-praepositionalobjekt); }
 .wp-art--14 { --farbe-art: var(--zeit-perfekt); }
+.wp-art--27 { --farbe-art: var(--satz-haupt); }
+.wp-art--28 { --farbe-art: var(--satz-neben); }
 .wp-nein { --farbe-art: var(--aufg-falsch); }
 @media (prefers-reduced-motion: reduce) { .wp * { transition: none; } }
 </style>
