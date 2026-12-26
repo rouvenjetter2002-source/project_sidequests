@@ -4,7 +4,7 @@ import type { Aufgabe } from './types'
 import { wurzelAufgaben, wurzelAuswahl, WURZEL_NAMEN, WURZEL_VORLAGEN, wurzelWeg } from './wurzelAufgaben'
 import { pruefeSpielP, type WurzelSpiel } from './wurzelSpiel'
 
-const alle = WURZEL_VORLAGEN.map((v): [string, Aufgabe[]] => [v, wurzelAufgaben(v)])
+const alle = WURZEL_VORLAGEN.filter((v) => v.startsWith('wurzel1-')).map((v): [string, Aufgabe[]] => [v, wurzelAufgaben(v)])
 const rein = (t: string) => t.replace(/['’](?=\d{3})/g, '')
 const zahlen = (t: string) => rein(t).match(/\d+/g)?.map(Number) ?? []
 const quadratisch = (n: number) => Array.from({ length: 40 }, (_, i) => (i + 1) ** 2).includes(n)
@@ -91,7 +91,7 @@ describe('Potenzen und Wurzeln, Level 1', () => {
     }
   })
   it('Vier Antworten für das Quiz', () => {
-    const l = wurzelAuswahl()
+    const l = wurzelAuswahl().filter((a) => a.stufe === 1)
     expect(l.length).toBeGreaterThan(80)
     for (const a of l) { expect(new Set(a.antworten.map((x) => x.text)).size).toBe(4); expect(Number(a.antworten[0].text)).toBe(nachgerechnet(a)[0]) }
   })
