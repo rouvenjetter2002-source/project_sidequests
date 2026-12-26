@@ -13,7 +13,7 @@ export const FALLFRAGE = ['Wer oder was', 'Wen oder was', 'Wem', 'Wessen'] as co
 export const FALLSATZ = ['… ist da', 'Ich sehe …', 'Ich helfe …', 'Das ist der Name …'] as const
 /** Der Buchstabe auf der Wortkarte. Pronomen und Partikel beginnen beide mit P, darum haben sie zwei. Zeitformen haben vier (Präs., Prät.) */
 export const wortBuchstabe = (f: number) => f > 14 ? ['Plusq.', 'Fut.', 'Vors.', 'Stamm', 'Nachs.', 'Präd.', 'Subj.', 'Akk.', 'Dat.', 'Adv.', 'Präp.', 'Attr.', 'Haupts.', 'Nebens.'][f - 15] : f > 5 ? `${WORTFARBEN[f].slice(0, f > 11 ? 4 : 3)}.` : WORTFARBEN[f].slice(0, f === 3 || f === 5 ? 2 : 1)
-export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string; /** Die Wörter stehen in der Aufgabe, das Verb in dieser Grundform */ grundform?: string; /** Nach hinten geht der Satz im zweiten Feld weiter: Komma statt Punkt */ weiter?: boolean }
+export interface Umstellung { vorn: string; verb: string; schluss?: string; /** Nebensatz: vorn endet mit der Konjunktion, und die Personalform (verb) gehört an den Schluss */ neben?: boolean; /** Der ganze Satz mit dem Nebensatz vorne, auch das Komma zählt. So heisst der Nebensatz */ ganz?: string; /** Nach dem letzten Wort von vorn («denn») kommt ein ganzer Hauptsatz */ haupt?: boolean; /** Relativsatz: Dieses Wort aus dem zweiten Satz ersetzt das Relativpronomen, es steht für dieses Nomen */ relativ?: { ersetzt: string; nomen: string }; /** So geht der Satz nach dem Feld weiter */ hinten?: string; /** Die Wörter stehen in der Aufgabe, das Verb in dieser Grundform */ grundform?: string; /** Nach hinten geht der Satz im zweiten Feld weiter: Komma statt Punkt */ weiter?: boolean; /** Aufzählung: Diese Teile in beliebiger Reihenfolge, das letzte mit diesem Bindewort. Auch die Kommas zählen */ aufzaehlung?: { teile: string[]; binde: string } }
 export type SpracheSpiel =
   /** farbig: Die Körbe sind die Wortarten und tragen ihre Farbe */
   | { art: 'sKoerbe'; koerbe: string[]; karten: string[]; richtig: number[]; farbig?: boolean; /** Die Körbe tragen die Farben ab dieser Nummer (12: Präsens, Präteritum, Perfekt) */ farbeAb?: number; tipp: string;
@@ -35,7 +35,7 @@ export type SpracheSpiel =
       /** Die Grundform steht nicht über dem Satz */ ohneGrund?: boolean; /** Das steht schon in den Feldern, Falsches verbessert das Kind */ vorgabe?: string[]; /** Nur einzelne Felder sind falsch: Der Tipp geht zuerst auf das ein, was das Kind geändert hat */ einzeln?: boolean; /** Nur Endungen: Die Lücke hängt direkt am Wort («ein□») */ endung?: boolean; /** Verbformen: Tipp zu jeder falschen Form pro Lücke (Schlüssel aus wortSchluessel), sonst gilt eigen */ verb?: Record<string, string>[]; /** Tipp, wenn das Wort bis auf ein oder zwei Buchstaben stimmt */ tippfehler?: string; /** Weitere richtige Wörter pro Lücke */ mehr?: string[][]; /** Gross und klein zählt */ genau?: boolean; /** Gesucht ist eine Zahl */ zahl?: boolean;
       /** Satz umstellen: Die Lücke ist ein grosses Feld für mehrere Wörter. vorn: Damit beginnt der neue Satz (leer: Ja-Nein-Frage). Satzzeichen zählen nicht */ umstellen?: Umstellung; /** Zweiter Satz zum Umstellen, mit einem eigenen Feld */ zweite?: Umstellung }
   /** Striche zwischen die Satzglieder setzen. richtig: Nach diesen Wörtern steht ein Strich. lang: eigener Tipp, wenn dieses lange Satzglied zerschnitten ist */
-  | { art: 'sStriche'; woerter: string[]; richtig: number[]; verb: string; lang?: { teil: string; tipp: string }; /** Statt Strichen setzt das Kind Kommas. fallen: Tipp nach jedem Wort, wenn dort keines hingehört */ komma?: { fallen: string[]; /** Hier darf ein Komma stehen, muss aber nicht (vor «und») */ frei?: number[] }; /** Mehrere Sätze: Mit diesen Wörtern beginnt ein neuer */ neu?: number[] }
+  | { art: 'sStriche'; woerter: string[]; richtig: number[]; verb: string; lang?: { teil: string; tipp: string }; /** Statt Strichen setzt das Kind Kommas. fallen: Tipp nach jedem Wort, wenn dort keines hingehört */ komma?: { fallen: string[]; /** Hier darf ein Komma stehen, muss aber nicht (vor «und») */ frei?: number[]; /** Mia: Diese Kommas stehen schon da, eines ist zu viel */ vorgabe?: number[] }; /** Mehrere Sätze: Mit diesen Wörtern beginnt ein neuer */ neu?: number[] }
   /** Zuerst die Stelle im Satz antippen, die ein unbekanntes Wort verrät, dann die Bedeutung wählen. wort: Nummer des unbekannten Worts (nicht antippbar), richtig: Nummer der Stelle */
   | { art: 'sStelle'; teile: string[]; wort: number; richtig: number; wahl: string[]; gut: string; tippStelle: string; tippWahl: string }
   | { art: 'sFamilie'; felder: { art: number; wort?: string; richtig?: string[]; tipp?: string }[] }
@@ -69,8 +69,16 @@ export const umstellungen = (s: FallSpiel): Umstellung[] => [s.umstellen, s.zwei
 const ohneZeichen = (t: string) => t.replace(/[.,;:!?«»"„“]/g, ' ').replace(/\s+/g, ' ').trim()
 /** Die Stücke zwischen den gesetzten Strichen */
 const stuecke = (woerter: string[], ein: string[]) => woerter.reduce<string[]>((l, w, i) => { if (i && !ein[i - 1]) l.push(`${l.pop()} ${w}`); else l.push(w); return l }, [])
+/** Mia hat ein Komma zu viel gesetzt. Der Tipp verrät nicht, welches */
+function pruefeMiaKomma(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: string[]): SpielPruefung {
+  const da = s.komma!.vorgabe!, neu = ein.findIndex((x, i) => x && !da.includes(i)), fehlt = s.richtig.some((r) => !ein[r])
+  if (neu >= 0) return { richtig: false, rueck: `Hier hast du ein Komma dazugesetzt. ${s.komma!.fallen[neu]}`, marken: ein.map((_, i): SpielMarke => (i === neu ? 'fast' : '')) }
+  if (fehlt) return { richtig: false, rueck: 'Ein Komma, das du weggenommen hast, war richtig. Es trennt zwei Teile, zwischen denen kein Bindewort steht.', marken: ein.map((): SpielMarke => '') }
+  return { richtig: true, rueck: '', marken: ein.map((x): SpielMarke => (x ? 'richtig' : '')) }
+}
 /** Striche: zuerst die falschen, dann die fehlenden */
 function pruefeStriche(s: Extract<SpracheSpiel, { art: 'sStriche' }>, ein: string[]): SpielPruefung {
+  if (s.komma?.vorgabe) return pruefeMiaKomma(s, ein)
   if (s.komma) {
     const falsch = ein.findIndex((x, i) => x && !s.richtig.includes(i) && !s.komma!.frei?.includes(i)), fehlt = s.richtig.filter((r) => !ein[r]).length
     return { richtig: falsch < 0 && !fehlt, rueck: falsch >= 0 ? s.komma.fallen[falsch] : fehlt ? 'Bis hier stimmt es. Es fehlt noch ein Komma.' : '', marken: ein.map((x, i): SpielMarke => (!x ? '' : s.richtig.includes(i) || s.komma!.frei?.includes(i) ? 'richtig' : 'fast')) }
@@ -92,7 +100,7 @@ export function spielStartS(s: SpracheSpiel): string[] {
   if (s.art === 'sFall') return [...(s.vorgabe ?? s.richtig.map(() => '')), ...(s.fall === undefined ? [] : [''])]
   if (s.art === 'sLuecken') return s.zeilen.map(() => '')
   if (s.art === 'sStelle') return ['', '']
-  if (s.art === 'sStriche') return s.woerter.slice(1).map(() => '')
+  if (s.art === 'sStriche') return s.woerter.slice(1).map((_, i) => (s.komma?.vorgabe?.includes(i) ? '1' : ''))
   if (s.art === 'sFamilie') return luecken(s).map(() => '')
   if (s.art === 'sSatz') return s.mia && !s.einzeln ? [...s.mia] : s.woerter.map((_, i) => s.fest?.[i] ?? '')
   return s.art === 'sKoerbe' || s.art === 'sPlan' ? s.karten.map(() => '') : ['']
@@ -107,11 +115,11 @@ export function spielLoesungS(s: SpracheSpiel): string[] {
   if (s.art === 'sPlan') return s.karten.map((_, k) => { const f = s.loesungen[0].indexOf(k); return f < 0 ? '' : String(f) })
   return s.art === 'sKoerbe' ? s.richtig.map(String) : [s.richtig[0]]
 }
-export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStriche' ? ein.some(Boolean) : s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
+export const spielBereitS = (s: SpracheSpiel, ein: string[]) => (s.art === 'sStriche' ? (s.komma?.vorgabe ? ein.join('|') !== spielStartS(s).join('|') : ein.some(Boolean)) : s.art === 'sSatz' ? ein.join('|') !== spielStartS(s).join('|') : (s.art === 'sFall' && s.vorgabe && ein.join('|') === s.vorgabe.join('|')) ? false : s.art === 'sPlan' ? aufFeld(s, ein).every((k) => k >= 0) : ein.every((x) => x.trim() !== ''))
 export function spielTextS(s: SpracheSpiel, ein: string[]): string {
   if (s.art === 'sKoerbe') return s.koerbe.map((k, i) => `${k}: ${s.karten.filter((_, j) => ein[j] === String(i)).join(', ') || '–'}`).join(' | ')
   if (s.art === 'sStriche') return s.komma ? s.woerter.map((w, i) => (ein[i] ? `${w},` : w)).join(' ') : stuecke(s.woerter, ein).join(' | ')
-  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}${u.hinten ? `, ${u.hinten}` : ''}${u.weiter ? ',' : '.'}` : `${t || '–'}?` }).join(' ')
+  if (s.art === 'sFall' && s.umstellen) return umstellungen(s).map((u, i) => { if (u.ganz) return mitGross(ein[i].trim() || '–'); if (u.aufzaehlung) return `${u.vorn} ${ein[i].trim().replace(/\.$/, '') || '–'}${u.hinten ? ` ${u.hinten}` : ''}.`; const t = ohneZeichen(ein[i]); return u.vorn ? `${u.vorn} ${t || '–'}${u.hinten ? `, ${u.hinten}` : ''}${u.weiter ? ',' : '.'}` : `${t || '–'}?` }).join(' ')
   if (s.art === 'sFall') return `${fuelle(s.satz, ein)}${s.fall === undefined ? '' : ` (${FALLNAMEN[Number(ein.at(-1))] ?? '–'})`}`
   if (s.art === 'sLuecken') return s.zeilen.map((z, i) => (z.richtig[0].includes(' ') ? ein[i].trim() : z.text.replace('□', ein[i].trim() || '–'))).join(', ')
   if (s.art === 'sStelle') return `${s.teile[Number(ein[0] || -1)] ?? '–'} → ${s.wahl[Number(ein[1] || -1)] ?? '–'}`
@@ -201,9 +209,32 @@ function relativTipp(s: FallSpiel, nr: number, ein: string): string {
   if (fehlt.length) return 'Es fehlt noch etwas. Vergleiche mit dem zweiten Satz.'
   return rest.at(-1) !== pf ? `Alle Wörter sind da. Aber wo steht im Relativsatz die Personalform? Prüfe «${verb}».` : 'Lies deinen Satz laut. Steht alles beisammen, was zusammengehört?'
 }
+/** Eine Aufzählung schreiben: zuerst die Wörter, dann das Bindewort, zuletzt die Kommas */
+function aufzaehlungTipp({ vorn, hinten, aufzaehlung }: Umstellung, ein: string): string {
+  const { teile, binde } = aufzaehlung!, v = wortSchluessel(vorn), h = wortSchluessel(hinten ?? '')
+  let k = wortSchluessel(ein.replace(/[.!]\s*$/, '')).replace(/\s*,\s*/g, ', ').trim()
+  /* Wer den ganzen Satz schreibt, darf das */
+  if (k.startsWith(`${v} `)) k = k.slice(v.length + 1)
+  if (h && k.endsWith(` ${h}`)) k = k.slice(0, -h.length - 1)
+  const zahl = teile.map(() => 0)
+  teile.map((t, i) => ({ t: wortSchluessel(t), i })).sort((a, b) => b.t.length - a.t.length).forEach(({ t, i }) => { k = k.replace(new RegExp(`(?<![a-z])${t}(?![a-z])`, 'g'), () => { zahl[i] += 1; return `#${i}#` }) })
+  const rest = k.replace(/#\d#/g, ' ').replace(/,/g, ' ').split(/\s+/).filter((w) => w && w !== binde)
+  if (rest.length) return `«${rest[0]}» passt hier nicht. Prüfe, ob du nur die Wörter aus der Aufgabe und «${binde}» geschrieben hast.`
+  if (zahl.includes(0)) return 'Es fehlt noch etwas. Zähle alles auf, was in der Aufgabe steht.'
+  if (zahl.some((n) => n > 1)) return 'Ein Wort steht doppelt da. Schreibe jedes nur einmal.'
+  const [anfang, ...dann] = k.split(/#\d#/), schluss = dann.pop()!, zwischen = dann, letzt = zwischen.pop()!
+  if (anfang.trim()) return 'Beginne gleich mit dem ersten Wort der Aufzählung.'
+  if (schluss.includes(',')) return 'Nach dem letzten Wort der Aufzählung steht kein Komma.'
+  if (schluss.trim()) return `Nach «${binde}» fehlt noch ein Wort.`
+  if (!letzt.includes(binde)) return `Verbinde die letzten zwei Wörter mit «${binde}».`
+  if (zwischen.some((x) => x.includes(binde))) return `Schreibe «${binde}» nur einmal, vor dem letzten Wort.`
+  if (letzt.includes(',')) return `Bei «${binde}» steht ein Komma zu viel.`
+  return zwischen.some((x) => !x.includes(',')) ? 'Zwischen zwei Wörtern steht noch gar nichts. Was trennt sie?' : ''
+}
 /** Umgestellter Satz: leer, wenn er stimmt, sonst der Tipp zum ersten Fehler */
 function umstellTipp(s: FallSpiel, nr: number, ein: string): string {
   if (umstellungen(s)[nr].ganz) return ganzTipp(s, nr, ein)
+  if (umstellungen(s)[nr].aufzaehlung) return aufzaehlungTipp(umstellungen(s)[nr], ein)
   if (umstellungen(s)[nr].relativ) return relativTipp(s, nr, ein)
   const { vorn, verb, schluss, neben, haupt, hinten, grundform } = umstellungen(s)[nr], h = wortSchluessel(hinten ?? ''), roh = wortSchluessel(ohneZeichen(ein)), k = h && roh.endsWith(` ${h}`) ? roh.slice(0, -h.length - 1) : roh, v = wortSchluessel(ohneZeichen(vorn)), konj = neben || haupt ? v.split(' ').at(-1)! : v
   /* Wer den ganzen Satz schreibt, darf das */

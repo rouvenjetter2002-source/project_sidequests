@@ -46,6 +46,7 @@ import BedeutungBild from './BedeutungBild.vue'
 import OrdnenBild from './OrdnenBild.vue'
 import ZweiBild from './ZweiBild.vue'
 import GliederBild from './GliederBild.vue'
+import AufzaehlungBild from './AufzaehlungBild.vue'
 import TeilsatzBild from './TeilsatzBild.vue'
 import WortBauBild from './WortBauBild.vue'
 import WortteileBild from './WortteileBild.vue'
@@ -173,7 +174,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'negativ', 'teiler', 'wortprobe', 'wortteile', 'wortbau', 'bausteine', 'familie', 'bedeutung', 'dach', 'treppe', 'merkmale', 'zweige', 'zweisatz', 'wende', 'decke', 'glieder', 'teilsaetze', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'tausch', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= (karte.value?.bild?.art === 'negativ' && karte.value.wahl!.length > 2 ? 7 : 10)))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'flaechen', 'negativ', 'teiler', 'wortprobe', 'wortteile', 'wortbau', 'bausteine', 'familie', 'bedeutung', 'dach', 'treppe', 'merkmale', 'zweige', 'zweisatz', 'wende', 'decke', 'glieder', 'teilsaetze', 'aufzaehlung', 'satz', 'umdrehen', 'bruecke', 'zusammen', 'tausch', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= (karte.value?.bild?.art === 'negativ' && karte.value.wahl!.length > 2 ? 7 : 10) && (karte.value?.bild?.art !== 'aufzaehlung' || w.split(' ').every((t) => t.length <= 8))))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -302,6 +303,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <WortprobeBild v-else-if="bild.art === 'wortprobe'" :bild="bild" :fertig="fertigeKarte" />
         <WortBauBild v-else-if="bild.art === 'wortbau'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <FamilieBild v-else-if="bild.art === 'familie'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
+        <AufzaehlungBild v-else-if="bild.art === 'aufzaehlung'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <TeilsatzBild v-else-if="bild.art === 'teilsaetze'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <GliederBild v-else-if="bild.art === 'glieder'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
         <ZweiBild v-else-if="bild.art === 'zweige' || bild.art === 'zweisatz' || bild.art === 'wende' || bild.art === 'decke'" :key="nr" :bild="bild" :fertig="fertigeKarte" />
