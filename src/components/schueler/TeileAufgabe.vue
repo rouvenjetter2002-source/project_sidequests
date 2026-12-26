@@ -54,7 +54,8 @@ const zusatzPunkte = (m: number, z: number) => Array.from({ length: m * z }, (_,
 const NEU = ['luecke', 'regler', 'antippen', 'karten', 'worte']
 /** Deutsch: Das Kind schreibt ein Wort oder einen ganzen Teilsatz */
 const langesWort = (t: AufgabeTeil) => t.art === 'wort' && t.richtig.includes(' ')
-const worteText = (t: AufgabeTeil, l: string) => l.split(',').filter(Boolean).map((k) => (t.worte ?? [])[Number(k)].replace(/[.,]$/, '')).join(' ')
+/** Angetippte Wörter: Was im Satz nebeneinander steht, bleibt zusammen, der Rest ist mit Komma getrennt */
+const worteText = (t: AufgabeTeil, l: string) => l.split(',').filter(Boolean).map(Number).map((k, i, alle) => `${i ? (alle[i - 1] === k - 1 && !/[.,]$/.test(t.worte![k - 1]) ? ' ' : ', ') : ''}${t.worte![k].replace(/[.,]$/, '')}`).join('')
 const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])

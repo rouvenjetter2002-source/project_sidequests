@@ -1256,6 +1256,9 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__satz b { color: #7a4b00; }
 .lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
 /* Beete: Felder mit dunklem Rand, damit man sie auch in Schwarzweiss sieht */
+/* Teilsätze: dunkle Rahmen und Namen, Personalform und Einleitewort weiss auf dunkel (auch in Grau gut lesbar) */
+.lp--druck :deep(.tb) { --satz-haupt: #0e6b5d; --satz-neben: #6a3fa8; --verb-personalform: #a8420c; --aufg-gold-1: #7a4b00; --aufg-gold-text: #7a4b00; }
+.lp--druck :deep(:is(.tb__wort--verb, .tb__wort--konj) .tb__text) { color: #fff; }
 .lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
 .lp__plan { justify-items: center; gap: 14px; --rf-hoch: 200px; --rf-mass: 1.05px; }
 .lp--druck :deep(:is(.fk__stueck--a, .fk__stueck--c):not(.fk__stueck--weg)) { color: #fff; }

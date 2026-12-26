@@ -7,8 +7,8 @@ import { GRUND, grundSatz, EINFACHE, NEBENSAETZE, PERSONEN, personSatz } from '.
 import { geloest, mitVerb, pfVon } from './saetze1'
 
 const bild = (g: Gefuege, stand: Partial<TeilsatzStand> = {}): TheorieBild => { const b = satzBild(g, stand, stand); return { art: 'erk', bild: b.art === 'teilsaetze' ? { ...b, ohneName: true } : b } }
-const wort = (vor: string, richtig: string, tipp: string, danach: string): TheorieFrage => ({ vor, nach: '', art: 'wort', richtig, tipp, danach })
-const zahl = (vor: string, richtig: number, tipp: string, danach: string): TheorieFrage => ({ vor, nach: '', art: 'zahl', richtig: String(richtig), tipp, danach })
+const wort = (vor: string, richtig: string, tipp: string, danach: string): TheorieFrage => ({ vor: `${vor}\u00a0`, nach: '', art: 'wort', richtig, tipp, danach })
+const zahl = (vor: string, richtig: number, tipp: string, danach: string): TheorieFrage => ({ vor: `${vor}\u00a0`, nach: '', art: 'zahl', richtig: String(richtig), tipp, danach })
 
 export function theoriePersonalform({ g }: SatzStation): Theorie {
   const [a, b] = g!.teile, name = a.w[0], eins: Partial<TeilsatzStand> = { verben: [0], schild: 'name' }, zwei: Partial<TeilsatzStand> = { verben: [0, 1], schild: 'name' }, ende = { ...zwei, auf: [1], rahmen: [0, 1] }
@@ -69,7 +69,7 @@ export function theorieBauplan({ paar }: SatzStation): Theorie {
     bildText: 'Derselbe Grund, einmal mit «denn» und einmal mit «weil»',
     schritte: [
       { text: 'Vor dem Komma steht ein Hauptsatz. Nach dem Komma kommt der Grund.', bild: bild(denn, da) },
-      { text: 'Suche die Personalform nach «denn».', bild: bild(denn, da), frage: wort('Die Personalform heisst:', v, 'Setze nach «denn» eine andere Person ein. Welches Wort ändert sich?', '«denn» zählt nicht als Stelle, sie steht also an zweiter Stelle.'), geloest: { bild: bild(denn, { ...da, verben: [0, 1] }) } },
+      { text: 'Suche die Personalform nach «denn».', bild: bild(denn, da), frage: wort('Die Personalform heisst:', v, 'Setze nach «denn» eine andere Person ein. Welches Wort ändert sich?', '«denn» zählt nicht mit. Darum steht sie an zweiter Stelle.'), geloest: { bild: bild(denn, { ...da, verben: [0, 1] }) } },
       { text: 'Der Teil nach «denn» kann allein stehen. Der Satz besteht aus zwei Hauptsätzen.', bild: bild(denn, { ...da, verben: [0, 1], namen: { 0: HAUPT, 1: HAUPT } }) },
       { text: 'Hier steht derselbe Grund mit «weil». Vergleiche die beiden Sätze Wort für Wort.', bild: bild(weil, da), frage: wort('Ganz am Schluss steht jetzt:', v, 'Vergleiche mit dem Satz von vorhin. Welches Wort steht nun zuletzt?', 'Es ist wieder die Personalform.'), geloest: { bild: bild(weil, { ...da, verben: [0, 1] }) } },
       { text: 'Die Personalform steht am Schluss. Nach «weil» kommt also ein Nebensatz.', bild: bild(weil, { ...da, verben: [0, 1], namen: { 0: HAUPT, 1: NEBEN } }) },

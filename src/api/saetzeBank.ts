@@ -54,22 +54,22 @@ mit neuen Ideen, etwas Mut und der Hilfe ihres Lehrers *gründeten vier Jugendli
 const MIT_NEBEN = [`
 Jan *fehlt heute|weil er krank *ist
 wir *warten draussen|bis der Bus *kommt
-ich *weiss|dass du viel *trainierst
+ich *weiss genau|dass du viel *trainierst
 Elif *bleibt ruhig|obwohl alle *reden
 der Chef *freut sich|wenn wir pünktlich *sind
-Nora *wartet|bis der Regen *aufhört
+Nora *wartet drinnen|bis der Regen *aufhört
 wir *sparen Geld|damit wir ~reisen *können
-Luca *fragt|ob der Laden offen *ist
+Luca *fragt die Chefin|ob der Laden offen *ist
 ich *lerne jetzt|damit ich morgen frei *habe
-die Fans *jubelten|als das Tor *fiel
+die Fans *jubelten laut|als das Tor *fiel
 Mia *schreibt langsam|weil ihre Hand *schmerzt
-Papa *glaubt|dass der Zug Verspätung *hat
+Papa *glaubt fest|dass der Zug Verspätung *hat
 wir *spielen weiter|obwohl es stark *regnet
 ich *helfe dir|wenn du mich *brauchst
-das Licht *brennt|weil jemand zu Hause *ist
+das Licht *brennt noch|weil jemand zu Hause *ist
 Tim *liest den Plan|bevor er *losfährt
-Sara *merkt|dass ihr Handy *fehlt
-der Hund *bellt|sobald es *klingelt
+Sara *merkt erst jetzt|dass ihr Handy *fehlt
+der Hund *bellt laut|sobald es *klingelt
 wenn es *schneit|*fahren wir Ski
 weil ich müde *bin|*gehe ich heim
 als der Film *begann|*wurde es still
@@ -101,13 +101,13 @@ das Publikum *blieb ruhig ~sitzen|als auf der Bühne plötzlich das Licht *ausgi
 damit alle rechtzeitig am Flughafen *sind|*fährt der Bus schon um vier Uhr
 Elif *hat das Angebot ~angenommen|nachdem sie eine Nacht darüber ~geschlafen *hatte`, `
 als wir am Bahnhof *ankamen|*merkten wir|dass der letzte Zug schon ~abgefahren *war
-Dario *hofft|dass er die Stelle *bekommt|obwohl seine Noten nicht überall gut *sind
+Dario *hofft fest|dass er die Stelle *bekommt|obwohl seine Noten nicht überall gut *sind
 weil der Arzt ~gesagt *hatte|dass die Verletzung harmlos *ist|*spielte Amira schon am Sonntag wieder
-die Lehrerin *fragte|ob wir die Arbeit ~abgeben *können|bevor die Ferien *beginnen
+die Lehrerin *fragte uns|ob wir die Arbeit ~abgeben *können|bevor die Ferien *beginnen
 wenn du *willst|dass man dir *zuhört|*musst du deutlich ~sprechen
 ich *habe den Vertrag nicht ~unterschrieben|weil ich nicht sicher *war|ob er fair *ist
 obwohl alle *wussten|dass ein Gewitter *kommt|*stieg die Gruppe zum Gipfel ~auf
-der Reporter *berichtet|dass viele Leute *protestierten|als der Park ~geschlossen *wurde
+der Reporter *berichtet live|dass viele Leute *protestierten|als der Park ~geschlossen *wurde
 Samira *notiert jede Idee|damit sie nichts *vergisst|wenn sie am Abend den Text *schreibt
 bevor das Stück *beginnt|*erklärt der Regisseur|dass zwei Rollen neu ~besetzt *sind
 sobald der Regen *nachlässt|*prüfen die Helfer|ob die Brücke noch sicher *ist
@@ -121,7 +121,7 @@ weil niemand *wusste|ob das Eis *trägt|*blieben wir am Ufer ~stehen
 wenn die Umfrage *zeigt|dass alle ~mitmachen *wollen|*beginnt das Projekt im Mai
 Nora *hat ~versprochen|dass sie sofort *schreibt|sobald sie in Lissabon ~gelandet *ist
 obwohl Valeria *ahnte|dass der Weg gefährlich *ist|*ging sie allein ~los
-die Forscherin *bezweifelt|dass das Mittel *wirkt|weil die Versuche zu kurz *dauerten
+die Forscherin *bezweifelt stark|dass das Mittel *wirkt|weil die Versuche zu kurz *dauerten
 falls du *merkst|dass dir schlecht *wird|*setzt du dich sofort ~hin
 der Museumswärter *schaute ~weg|als er *merkte|dass ihn jemand ~erkannt *hatte`]
 
@@ -129,19 +129,19 @@ der Museumswärter *schaute ~weg|als er *merkte|dass ihn jemand ~erkannt *hatte`
 const NUR_HAUPT = [`
 ich *beeile mich|denn ich *bin spät
 Jan *trainiert viel|aber er *verliert oft
-es *regnet|trotzdem *gehen wir ~baden
+es *regnet stark|trotzdem *gehen wir ~baden
 Elif *hat Durst|deshalb *kauft sie Wasser
-der Zug *hält|dann *steigen alle ~ein
-Mia *zeichnet|Ben *schaut ~zu
+der Zug *hält kurz|dann *steigen alle ~ein
+Mia *zeichnet ein Pferd|Ben *schaut ~zu
 wir *bleiben hier|denn das Wetter *ist schlecht
 Luca *sucht sein Heft|doch er *findet es nicht
 ich *bin müde|darum *schlafe ich früh
-der Chef *ruft|aber niemand *kommt
+der Chef *ruft laut|aber niemand *hört ihn
 Sara *liest gern|ihr Bruder *spielt lieber
 wir *essen zuerst|danach *räumen wir ~auf
 das Velo *ist alt|trotzdem *fährt es gut
 Tim *lernt wenig|denn er *hat keine Lust
-die Bahn *streikt|also *nehmen wir das Auto
+die Bahn *streikt heute|also *nehmen wir das Auto
 Papa *kocht heute|denn Mama *arbeitet lange`, `
 Amira *hat die Stelle ~bekommen|denn sie *war sehr gut ~vorbereitet
 der Bus *hatte Verspätung|deshalb *verpasste Dario das Gespräch
@@ -158,11 +158,11 @@ der Film *dauert fast drei Stunden|trotzdem *wird er nie langweilig
 die Gemeinde *baut keinen Parkplatz|stattdessen *pflanzt sie dort Bäume
 Samira *hat das Rezept genau ~befolgt|doch der Kuchen *ist ~zusammengefallen`, `
 der Bus *hatte Verspätung|deshalb *kam Dario zu spät|obwohl er früh ~losgefahren *war
-Amira *hat viel ~geübt|denn sie *wusste|dass die Prüfung schwierig *wird
+Amira *hat viel ~geübt|denn sie *wusste schon lange|dass die Prüfung schwierig *wird
 ich *wollte dich ~anrufen|aber mein Akku *war leer|weil ich das Ladekabel ~vergessen *hatte
 das Konzert *war ausverkauft|trotzdem *warteten viele Leute|bis die Kasse *schloss
-die Firma *sucht Lernende|denn zwei Angestellte *gehen|sobald das Jahr zu Ende *ist
-Levin *wollte ~aufhören|doch der Trainer *sagte|dass er Talent *habe
+die Firma *sucht Lernende|denn zwei Angestellte *gehen in Pension|sobald das Jahr zu Ende *ist
+Levin *wollte ~aufhören|doch der Trainer *sagte ihm|dass er Talent *habe
 wenn der Schnee *schmilzt|*steigt der Fluss|deshalb *kontrolliert die Feuerwehr die Brücken
 als die Musik *begann|*tanzten alle|nur Nora *blieb am Rand ~stehen
 weil das Geld *fehlte|*blieb der Platz leer|jetzt *wachsen dort Blumen
@@ -228,14 +228,14 @@ ich beeile mich|ich|bin|spät
 wir bleiben hier|das Wetter|ist|schlecht
 Tim lernt wenig|er|hat|keine Lust
 Papa kocht heute|Mama|arbeitet|lange
-Mia lacht|der Film|ist|lustig
-Jan fehlt|er|hat|Fieber
-wir rennen|der Zug|fährt|gleich
-Nora jubelt|ihr Team|gewinnt|das Spiel
-ich flüstere|das Baby|schläft|noch
-Elif friert|die Heizung|ist|kaputt
-Luca spart|er|braucht|ein Velo
-der Hund bellt|jemand|steht|vor der Tür`, `
+Mia lacht laut|der Film|ist|lustig
+Jan fehlt heute|er|hat|Fieber
+wir rennen zum Bahnhof|der Zug|fährt|gleich
+Nora jubelt laut|ihr Team|gewinnt|das Spiel
+ich flüstere nur|das Baby|schläft|noch
+Elif friert im Büro|die Heizung|ist|kaputt
+Luca spart sein Geld|er|braucht|ein Velo
+der Hund bellt laut|jemand|steht|vor der Tür`, `
 Amira bekam die Stelle|sie|hatte|sich gut vorbereitet
 der Platz ist gesperrt|die Arbeiter|haben|den Boden aufgerissen
 Dario kam zu spät|sein Bus|hatte|eine Panne
@@ -246,14 +246,14 @@ Levin geht früh ins Bett|seine Schicht|beginnt|schon um fünf Uhr
 ich schreibe alles auf|ich|vergesse|sonst die Hälfte
 Samira ist stolz|ihr Artikel|wurde|in der Zeitung abgedruckt
 die Fans sind enttäuscht|ihre Mannschaft|hat|schon wieder verloren
-der Laden schliesst|immer mehr Leute|kaufen|ihre Kleider im Internet
+der Laden schliesst für immer|immer mehr Leute|kaufen|ihre Kleider im Internet
 Nora lernt Italienisch|sie|will|im Tessin arbeiten
 das Museum ist leer|fast niemand|kennt|die neue Ausstellung`, `
 die Gemeinde sperrt den Weg|mehrere Bäume|könnten|beim nächsten Sturm umfallen
 Samira zweifelt an der Quelle|der Autor|hat|seinen Namen nicht angegeben
 einige Lernende wechseln den Beruf|sie|haben|sich die Arbeit anders vorgestellt
 der Trainer verzichtet auf Amira|sie|konnte|seit zwei Wochen nicht trainieren
-das ganze Dorf feiert|der Kanton|hat|den neuen Tunnel bewilligt
+das ganze Dorf feiert auf dem Platz|der Kanton|hat|den neuen Tunnel bewilligt
 Levin kündigt die Wohnung|er|will|näher bei seinem Lehrbetrieb wohnen
 die Premiere wird verschoben|der Hauptdarsteller|hat|sich am Fuss verletzt
 wir drucken nur noch wenig|die Firma|möchte|bis im Herbst Papier sparen

@@ -114,6 +114,8 @@ const einleitewort = (s: Schwierigkeit): Roh[] => jedes(NEBENSAETZE[s - 1], 1).m
 const PLAN_HINWEISE: Roh['hinweise'] = ['Nimm jeden Teilsatz einzeln. Kann er allein stehen?', 'Steht die Personalform am Schluss, ist es ein Nebensatz. «denn», «aber» und «doch» zählen nicht als Stelle.', 'Ein Beispiel: «Papa lacht, denn Oma singt laut.» Nach «singt» kommt noch «laut». Also sind es zwei Hauptsätze.']
 export const plan = (g: Gefuege) => g.teile.map((x) => (x.neben ? 'Nebensatz' : 'Hauptsatz'))
 export const ZWEI = { HH: 'zwei Hauptsätze', HN: 'zuerst ein Hauptsatz, dann ein Nebensatz', NH: 'zuerst ein Nebensatz, dann ein Hauptsatz', H: 'nur ein einziger Hauptsatz' } as const
+/** Der Bauplan als ganzer Satz */
+export const zweiSatz = (k: keyof typeof ZWEI) => (k === 'HN' ? 'Zuerst kommt ein Hauptsatz, dann ein Nebensatz.' : k === 'NH' ? 'Zuerst kommt ein Nebensatz, dann ein Hauptsatz.' : k === 'HH' ? 'Es sind zwei Hauptsätze.' : 'Es ist ein einziger Hauptsatz.')
 export const planKurz = (g: Gefuege) => g.teile.map((x) => (x.neben ? 'N' : 'H')).join('')
 export const planText = (k: string) => k.split('').map((x) => (x === 'N' ? 'Nebensatz' : 'Hauptsatz')).join(' + ')
 const MUSTER3 = ['HHN', 'HNN', 'NHH', 'NHN', 'NNH', 'HHH', 'HNH']
@@ -129,7 +131,7 @@ const bauplan = (s: Schwierigkeit): Roh[] => {
     /* Der Weg endet bei der Frage der Aufgabe: dem ganzen Bauplan */
     const planKarte = wahlKarte('Der Bauplan', 'Lies die Namen von vorne nach hinten. Welcher Bauplan ist es?', fertig, s === 3 ? planWahl(g).map((x) => x.text).sort() : Object.values(ZWEI), ganz, 'Nimm die Namen in der Reihenfolge, in der sie im Satz stehen.', `So ist der Satz gebaut: ${ganz}.`)
     return {
-      art: `b${s}${k}`, frage: `«${g.text}» Wie ist dieser Satz gebaut?`, weg: s === 3 ? `Der Bauplan heisst: ${planText(k)}.` : `Es sind ${ZWEI[k]}. ${warum(g.teile[1])}`, hinweise: PLAN_HINWEISE, schritte: () => [...namenKarten(g), planKarte],
+      art: `b${s}${k}`, frage: `«${g.text}» Wie ist dieser Satz gebaut?`, weg: s === 3 ? `Der Bauplan heisst: ${planText(k)}.` : `${zweiSatz(k)} ${warum(g.teile[1])}`, hinweise: PLAN_HINWEISE, schritte: () => [...namenKarten(g), planKarte],
       wahl: s === 3 ? planWahl(g) : [{ text: ZWEI[k], feedback: '' }, ...(Object.keys(ZWEI) as (keyof typeof ZWEI)[]).filter((x) => x !== k).map((x) => ({ text: ZWEI[x], feedback: x === 'H' ? 'Zähle die Personalformen. Zu jeder gehört ein eigener Teilsatz.' : x === 'HH' ? 'Lies jeden Teilsatz allein vor. Klingen wirklich beide fertig?' : k === 'HH' ? 'Prüfe, ob in einem Teilsatz die Personalform am Schluss steht.' : 'Welcher Teilsatz kann allein stehen, der erste oder der zweite?' }))],
     }
   })

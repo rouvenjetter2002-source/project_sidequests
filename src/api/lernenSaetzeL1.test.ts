@@ -81,6 +81,10 @@ describe('Deutsch, Lektion «Einfache und zusammengesetzte Sätze»', () => {
       }
     })
   }
+  it('im Hauptsatz steht (ausser um einen eingeschobenen Nebensatz herum) nie die Personalform am Schluss, im Nebensatz immer: Sonst passt die Regel nicht zum Satz', () => {
+    const falsch = alleSaetze.filter((g) => !MITTE.includes(g)).flatMap((g) => g.teile.filter((x) => x.v >= 0 && !(x.neben ? x.v === x.w.length - 1 : x.v < x.w.length - 1)).map((x) => x.text))
+    expect([...new Set(falsch)]).toEqual([])
+  })
   it('geschriebene Antworten: Grossschreibung, Punkt und Abstände zählen nicht', () => {
     expect(wortStimmt(' Er  krank ist. ', 'er krank ist')).toBe(true)
     expect(wortStimmt('er ist krank', 'er krank ist')).toBe(false)
