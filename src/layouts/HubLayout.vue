@@ -25,6 +25,7 @@ const hilfeOffen = ref(false)
 const HILFE = {
   klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Unten auf der Karte kommst du direkt zu Fortschritt, Aktivität und Whiteboard.', 'Über «⋯» lädst du Schüler ein oder bearbeitest eine Klasse.'],
   klasse: ['Klicke oben auf den Namen der Klasse, um in eine andere Klasse zu wechseln. Du bleibst im gleichen Reiter.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. Die «Rangliste» zählt Sterne.', 'Beim «Fortschritt» wählst du mit «Themen wählen», was du siehst. Bei «Lernen» öffnet ein Klick auf den Namen der Lektion die einzelnen Teile. Fahre mit der Maus über ein Kästchen für Einzelheiten. Ein Klick öffnet die Seite des Kindes, bei Orange und Rot gleich die nicht gelösten Aufgaben.', 'Mit «Schüler einladen» zeigst du den Klassen-Code und den Anmelde-Link. In den «Klassenwerkzeugen» findest du Gruppen, Zufallsauswahl, Whiteboard und Aktuelles.', 'Unter «Aktuelles» gibst du Aufträge: ein Level bei Sidequests oder eine Lektion bei Lernen. Du siehst, wer fertig ist. Beim «Fortschritt» kannst du Kinder anwählen und ihnen direkt einen Auftrag geben.'],
+  pruefungen: ['Mit «Neue Prüfung» startest du eine Prüfung am Gerät. Vorher sehen die Schüler nichts davon.', 'Während der Prüfung siehst du, wer schreibt und wer abgegeben hat. Mit «Beenden» geben alle ab.', 'Die Seite schlägt die Punkte vor. Du kannst sie ändern und Kommentare schreiben. Erst mit «Allen zurückgeben» sehen die Schüler ihr Ergebnis.', 'Noten werden nicht gespeichert. Jede Prüfung wird nach 90 Tagen von selbst gelöscht.'],
   kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
   kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
   thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
@@ -37,6 +38,7 @@ const hilfeText = computed(() => {
   const pfad = route.path
   if (pfad.includes('/thema/')) return HILFE.thema
   if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
+  if (pfad.endsWith('/pruefungen')) return HILFE.pruefungen
   if (pfad.includes('/klasse/')) return HILFE.klasse
   const m = route.meta.menu
   return m === 'kurse' ? HILFE.kurse : m === 'testen' ? HILFE.testen : m === 'live-quiz' ? HILFE['live-quiz'] : m === 'abo' ? HILFE.abo : HILFE.klassen

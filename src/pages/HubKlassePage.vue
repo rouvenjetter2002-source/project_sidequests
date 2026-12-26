@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
 import HubLaden from '../components/hub/HubLaden.vue'
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -17,6 +17,9 @@ import HubRangliste from '../components/hub/HubRangliste.vue'
 import HubAufgabenReiter from '../components/hub/HubAufgabenReiter.vue'
 import HubAktivitaetReiter from '../components/hub/HubAktivitaetReiter.vue'
 import { fortschrittVorladen, hubKlasseLaden, hubKlassenAktivLaden, type HubKlasse, type KlasseAktiv } from '../api'
+
+/* Erst beim Öffnen laden: Darin stecken alle Prüfungsfragen */
+const HubPruefungenReiter = defineAsyncComponent(() => import('../components/hub/HubPruefungenReiter.vue'))
 
 const route = useRoute()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
@@ -75,6 +78,7 @@ const reiter = computed<Reiter[]>(() => {
     { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
     { id: 'fortschritt', label: 'Fortschritt', to: `${basis}/fortschritt` },
     { id: 'aufgaben', label: 'Aufgaben', to: `${basis}/aufgaben` },
+    { id: 'pruefungen', label: 'Prüfungen', to: `${basis}/pruefungen` },
     { id: 'aktivitaet', label: 'Aktivität', to: `${basis}/aktivitaet` },
     { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
     { id: 'einstellungen', label: 'Einstellungen', to: `${basis}/einstellungen` },
@@ -135,6 +139,7 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
         <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
         <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
         <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
+        <HubPruefungenReiter v-else-if="aktiverReiter === 'pruefungen'" :klasse="klasse" />
         <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
         <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
         <HubRangliste v-else :klasse="klasse" />

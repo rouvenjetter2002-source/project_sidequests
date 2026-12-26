@@ -398,8 +398,8 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>
-        <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
-        <ChatKnopf v-else-if="chatProbe" @click="chatTest = true" />
+        <ChatPost v-if="!route.meta.pruefung && !chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
+        <ChatKnopf v-else-if="chatProbe && !route.meta.pruefung" @click="chatTest = true" />
         <KontoMenue v-if="start" :name="start.schueler.spielername" :figur="start.schueler.figur" :ende-text="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @konto="kontoOffen = true" @klasse="klasseOffen = true" @hilfe="hilfeOffen = true" @ende="abmelden" />
       </div>
     </header>
@@ -423,7 +423,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       </div>
     </main>
 
-    <LiveDuellFenster v-if="kind && !route.meta.vorschau" />
+    <LiveDuellFenster v-if="kind && !route.meta.vorschau && !route.meta.pruefung" />
     <StartFigurWahl v-if="startfigurOffen" v-show="startfigurJetzt" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">

@@ -16,9 +16,9 @@ export const gesperrt = (bereich: SperrBereich) => computed(() => sperreGilt(spe
 
 interface Ort { path: string; query: Record<string, unknown> }
 
-/** Welchen Bereich betrifft dieser Pfad? Startbildschirm und Live-Quiz sind immer offen. */
+/** Welchen Bereich betrifft dieser Pfad? Startbildschirm, Live-Quiz und Prüfung sind immer offen. */
 export function bereichVonPfad(pfad: string, query: Ort['query'] = {}): SperrBereich | null {
-  if (pfad === '/schueler' || pfad === '/schueler/' || pfad.startsWith('/schueler/quiz')) return null
+  if (pfad === '/schueler' || pfad === '/schueler/' || pfad.startsWith('/schueler/quiz') || pfad.startsWith('/schueler/pruefung')) return null
   if (pfad.startsWith('/schueler/lernen') || pfad.startsWith('/schueler/lektion')) return 'lernen'
   /* «Vertiefen» nutzt dieselbe Aufgabenseite, gehört aber zu Lernen */
   if (pfad.startsWith('/schueler/aufgabe') && query.vertiefen === '1') return 'lernen'

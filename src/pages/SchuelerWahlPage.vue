@@ -16,6 +16,7 @@ import { ersteSeite, hatLernen } from '../composables/hauptseite'
 import { useNachrichten } from '../composables/nachrichten'
 import AuftragKarte from '../components/schueler/AuftragKarte.vue'
 import QuizBanner from '../components/schueler/QuizBanner.vue'
+import PruefungBanner from '../components/schueler/PruefungBanner.vue'
 import BuchBild from '../components/schueler/BuchBild.vue'
 import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
 import PruefungStreifen from '../components/schueler/PruefungStreifen.vue'
@@ -78,6 +79,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
         <PruefungStreifen v-for="e in nachrichten.pruefungen" :key="e.id" :pruefung="e" :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" />
       </div>
     </div>
+    <PruefungBanner />
     <QuizBanner />
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 

@@ -5,9 +5,9 @@
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
-import { bereinigeFormelFeld, FERTIG_TIPP, formelFertig, formelStimmt } from '../../api/formelUmstellen'
+import { bereinigeFormelFeld, FERTIG_TIPP, formelStimmt } from '../../api/formelUmstellen'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
-import { istKurzerTerm, klammerFaktor, termGleich, termWert } from '../../api/termPruefen'
+import { teilNochNicht, teilStimmt, zahlNorm } from '../../api/teilPruefen'
 import BeetFigur from './BeetFigur.vue'
 import GraphFeld from './GraphFeld.vue'
 import TreppenFigur from './TreppenFigur.vue'
@@ -16,7 +16,7 @@ import PlaettchenFigur from './PlaettchenFigur.vue'
 import TabelleAnzeige from './TabelleAnzeige.vue'
 import TermText from './TermText.vue'
 import BruchEingabe from './BruchEingabe.vue'
-import { bruchTermStatus, gleicherBruch } from '../../api/bruchTerm'
+import { gleicherBruch } from '../../api/bruchTerm'
 import StationFortschritt from './StationFortschritt.vue'
 import { tausenderImText } from '../../api/zahlAnzeige'
 
@@ -84,7 +84,6 @@ watch(() => props.teile, () => {
 function hinweis() {
   if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1; if (!props.kontrolle) meldeStand() }
 }
-const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 function erlaubteRechnungen(t: AufgabeTeil): string[] {
   const alle = [t.richtig, ...(t.auch ?? [])]
   const nrDavor = t.andersAls
@@ -97,15 +96,8 @@ function stimmt(): boolean {
   if (!t) return false
   if (t.art === 'karten') { const an = (s: string) => s.split(',').map((k) => (t.karten ?? [])[Number(k)] ?? '#').join('|'); return an(antwort.value) === an(t.richtig) }
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
-  if (t.art === 'wahl') return wahl.value === Number(t.richtig)
-  if (t.bruch) return bruchTermStatus(eingabe.value, t.richtig) === 'richtig'
-  if (t.formel) return formelStimmt(eingabe.value, t.richtig) && (!t.fertig || formelFertig(eingabe.value, t.richtig))
-  if (t.klammer) return termGleich(eingabe.value, t.richtig) && klammerFaktor(eingabe.value) === klammerFaktor(t.richtig)
-  if (t.art === 'term') return termStimmt(eingabe.value, t.richtig) || ((t.kurz || t.gleichwertig || !!t.anders) && termGleich(eingabe.value, t.richtig))
-  if (t.gegenbeispiel) { const [a, b] = t.gegenbeispiel.map((x) => termWert(x, Number(norm(eingabe.value)))); return /^\d+(\.\d+)?$/.test(norm(eingabe.value)) && a !== b }
-  if (t.nichtTeilbar) { const w = /^\d+$/.test(norm(eingabe.value)) ? termWert(t.nichtTeilbar[0], Number(norm(eingabe.value))) : null; return w !== null && w % t.nichtTeilbar[1] !== 0 }
   if (t.art === 'rechnung') return erlaubteRechnungen(t).some(r => rechnungStimmt(eingabe.value, r))
-  return norm(eingabe.value) === norm(t.richtig)
+  return teilStimmt(t, t.art === 'wahl' ? String(wahl.value) : eingabe.value)
 }
 function anzeigeRichtig(i: number): string {
   const t = props.teile.teile[i]
@@ -132,7 +124,7 @@ function fehlerText(): string {
     && [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))) return 'Dieser Rechenweg steht schon oben. Setze andere Rechenzeichen ein.'
   const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
   if (t.formel && t.fertig && formelStimmt(g, t.richtig)) return FERTIG_TIPP
-  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.formel ? formelStimmt(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
+  const f = t.fehler?.find((x) => (t.bruch ? gleicherBruch(g, x.antwort) : t.formel ? formelStimmt(g, x.antwort) : t.art === 'term' ? termStimmt(g, x.antwort) : zahlNorm(g) === zahlNorm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 /** Beim Üben: nach jedem Fehler, Hinweis und Teil melden, wo das Kind steht */
@@ -151,19 +143,9 @@ function weiterZumNaechsten() {
   if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.map((t, i) => ({ frage: t.frage, gegeben: gegeben.value[i], richtig: beispiel(t) && ausgang.value[i] === 'richtig' ? gegeben.value[i] : `${beispiel(t)}${anzeigeRichtig(i)}`, ok: ausgang.value[i] === 'richtig' })))
   else nextTick(() => feld.value?.focus())
 }
-/** Stimmt, aber noch nicht so geschrieben wie verlangt: Das ist kein Fehler, das Kind darf nochmals schreiben */
-function nochNicht(): string {
-  const t = teil.value
-  if (t.art !== 'term') return ''
-  if (t.bruch) return bruchTermStatus(eingabe.value, t.richtig) === 'ungekuerzt' ? 'Das ist gleich viel, aber du kannst noch weiter kürzen.' : ''
-  if (t.anders && norm(eingabe.value) === norm(t.anders)) return 'Das ist genau derselbe Term. Schreibe ihn anders auf.'
-  if (t.klammer && !stimmt() && termGleich(eingabe.value, t.richtig)) return 'Der Wert stimmt. Schreibe ihn als Zahl mal Klammer, mit der grössten Zahl vor der Klammer.'
-  if (t.kurz && stimmt() && !istKurzerTerm(eingabe.value)) return eingabe.value.includes('(') ? 'Das stimmt, aber die Klammer soll weg.' : 'Das stimmt, aber es geht noch kürzer.'
-  return ''
-}
 function pruefen() {
   if (props.gesperrt || alle.value || !bereit.value || ausgang.value[nr.value] !== 'offen') return
-  tipp.value = nochNicht()
+  tipp.value = teilNochNicht(teil.value, eingabe.value)
   if (tipp.value) return
   gegeben.value[nr.value] = geschrieben()
   if (stimmt()) {
