@@ -4,12 +4,18 @@ import type { AufgabeTeil } from './types'
 import { bruchTermStatus } from './bruchTerm'
 import { formelFertig, formelStimmt } from './formelUmstellen'
 import { termStimmt } from './termEingabe'
+import { wortSchluessel } from './spracheSpiel'
 import { istKurzerTerm, klammerFaktor, termGleich, termWert } from './termPruefen'
 
 export const zahlNorm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 
+/** Deutsch: Gross und klein, Satzzeichen und Abstände zählen nicht */
+const wortNorm = (s: string) => wortSchluessel(s.replace(/[.,;:!?«»"„“]/g, ' '))
+export const wortStimmt = (eingabe: string, richtig: string): boolean => wortNorm(eingabe) === wortNorm(richtig)
+
 export function teilStimmt(t: AufgabeTeil, eingabe: string): boolean {
   if (t.art === 'wahl') return eingabe !== '' && Number(eingabe) === Number(t.richtig)
+  if (t.art === 'wort') return [t.richtig, ...(t.auch ?? [])].some((r) => wortStimmt(eingabe, r))
   if (t.bruch) return bruchTermStatus(eingabe, t.richtig) === 'richtig'
   if (t.formel) return formelStimmt(eingabe, t.richtig) && (!t.fertig || formelFertig(eingabe, t.richtig))
   if (t.klammer) return termGleich(eingabe, t.richtig) && klammerFaktor(eingabe) === klammerFaktor(t.richtig)

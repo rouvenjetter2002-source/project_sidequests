@@ -1,5 +1,6 @@
 /* Die Theorie am Anfang jedes Schritts (Lektion 1 bis 4): Die Lehrperson erklärt an EINEM Bild, ein Satz pro «Weiter», dazwischen denkt das Kind mit.
    Regeln (docs/STATIONS-STANDARD.md): Jeder Schritt läuft Theorie → Erarbeiten → Üben. Die Theorie zeigt dieselbe Reihe, dieselbe Ware oder dieselben Bretter wie die erste Station danach. */
+import { theorieBauplan, theorieEinfach, theorieHauptNeben, theoriePersonalform } from './lernenSaetzeTheorie'
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 import type { ErkBild } from './erklaerungKarte'
 import { summeVon, zahlenReihe } from './lernenL5Beweis'
@@ -93,7 +94,7 @@ export type TheorieBild =
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
-export interface TheorieFrage { vor: string; nach: string; art: 'zahl' | 'term'; /** Bei «term»: eine Formel mit mehreren Buchstaben, auch mit : */ formel?: boolean; richtig: string; tipp: string; danach: string }
+export interface TheorieFrage { vor: string; nach: string; art: 'zahl' | 'term' | 'wort'; /** Bei «term»: eine Formel mit mehreren Buchstaben, auch mit : */ formel?: boolean; richtig: string; tipp: string; danach: string }
 export interface TheorieSchritt {
   text: string
   bild: TheorieBild
@@ -1823,6 +1824,12 @@ const PLAN: Record<string, Record<string, Plan>> = {
     'schritt-2': { titel: 'Wie steht der Buchstabe allein?', erarbeiten: 2, bauen: (s) => korbWaage(s.umstellen!.korb!) },
     'schritt-3': { titel: 'Wie lang ist ein einziges Stück?', erarbeiten: 2, bauen: (s) => veloTour(s.umstellen!.velo!) },
     'schritt-4': { titel: 'Wie kommst du zurück?', erarbeiten: 2, bauen: (s) => hinUndZurueck(s.umstellen!.kette!) },
+  },
+  'd15-1-einfach-zusammengesetzt': {
+    'schritt-1': { titel: 'Welches Wort richtet sich nach der Person?', erarbeiten: 2, bauen: (s) => theoriePersonalform(s.satz!) },
+    'schritt-2': { titel: 'Wie viele Teilsätze hat ein Satz?', erarbeiten: 2, bauen: (s) => theorieEinfach(s.satz!) },
+    'schritt-3': { titel: 'Kann jeder Teilsatz allein stehen?', erarbeiten: 2, bauen: (s) => theorieHauptNeben(s.satz!) },
+    'schritt-4': { titel: 'Was ist bei «denn» anders als bei «weil»?', erarbeiten: 2, bauen: (s) => theorieBauplan(s.satz!) },
   },
   'm6-16-begruenden': {
     'schritt-1': { titel: 'Was haben alle ungeraden Zahlen gemeinsam?', erarbeiten: 2, bauen: (s) => paareLegen(s.raum!.paar!) },

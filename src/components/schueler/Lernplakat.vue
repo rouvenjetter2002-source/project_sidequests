@@ -60,6 +60,7 @@ import type { RechteckBild } from '../../api/erklaerungRechteck'
 import type { UmformBild } from '../../api/erklaerungUmform'
 import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
 import type { Theorie } from '../../api/lernenTheorie'
+import { plakatSaetze } from '../../api/lernenSaetzeTheorie'
 import type { ErkBild } from '../../api/erklaerungKarte'
 
 const props = defineProps<{ lernziel?: string; druck?: boolean; /** In den Lektionen ist die Theorie das Plakat: gleiche Reihe, gleiche Zahlen */ theorie?: Theorie; /** Steht am Schluss der Theorie: ohne das, was erst in den Übungen kommt */ schluss?: boolean }>()
@@ -1103,8 +1104,10 @@ const INHALT: Record<string, Inhalt> = {
 }
 /** Eine Rechnung im Satz wird nie getrennt */
 const fest = (x: string) => x.replace(/ ([⋅+−÷=]) (?=\d)/g, '\u00a0$1\u00a0')
+/** Deutsch: Ohne Lektion zeigt das Plakat dieselbe Theorie an einem festen Beispiel */
+const theorieBild = computed(() => props.theorie ?? plakatSaetze(props.lernziel ?? ''))
 const inhalt = computed<Inhalt>(() => {
-  const t = props.theorie
+  const t = theorieBild.value
   if (t) return { titel: t.titel ?? '', satz: t.merke, chips: [], bild: 'theorie', schritte: [...t.plakat.schritte, ...(props.schluss ? [] : t.plakat.spaeter ?? [])], fehler: t.plakat.fehler }
   return INHALT[props.lernziel ?? ''] ?? INHALT['tv-2-4']
 })
@@ -1121,8 +1124,8 @@ const inhalt = computed<Inhalt>(() => {
     <section class="lp__teil" aria-label="So geht es">
       <h4 class="lp__h">So geht es</h4>
       <div class="lp__bild">
-        <div v-if="theorie" class="lp__theorie" :class="{ 'lp__theorie--zwei': theorie.plakat.bilder.length === 2 && ['latten', 'plan'].includes(theorie.plakat.bilder[0].bild.art) }" role="group" :aria-label="theorie.bildText">
-          <div v-for="(x, i) in theorie.plakat.bilder" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><TheorieBildAnsicht :bild="x.bild" still /></div>
+        <div v-if="theorieBild" class="lp__theorie" :class="{ 'lp__theorie--zwei': theorieBild.plakat.bilder.length === 2 && ['latten', 'plan'].includes(theorieBild.plakat.bilder[0].bild.art) }" role="group" :aria-label="theorieBild.bildText">
+          <div v-for="(x, i) in theorieBild.plakat.bilder" :key="i"><p v-if="x.name" class="lp__kname">{{ x.name }}</p><TheorieBildAnsicht :bild="x.bild" still /></div>
         </div>
         <HoelzchenReihe v-else-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
         <HoelzchenReihe v-else-if="inhalt.bild === 'gruppen'" :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
@@ -1253,6 +1256,9 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck .lp__satz b { color: #7a4b00; }
 .lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
 /* Beete: Felder mit dunklem Rand, damit man sie auch in Schwarzweiss sieht */
+/* Teilsätze: dunkle Rahmen und Namen, Personalform und Einleitewort weiss auf dunkel (auch in Grau gut lesbar) */
+.lp--druck :deep(.tb) { --satz-haupt: #0e6b5d; --satz-neben: #6a3fa8; --verb-personalform: #a8420c; --aufg-gold-1: #7a4b00; --aufg-gold-text: #7a4b00; }
+.lp--druck :deep(:is(.tb__wort--verb, .tb__wort--konj) .tb__text) { color: #fff; }
 .lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
 .lp__plan { justify-items: center; gap: 14px; --rf-hoch: 200px; --rf-mass: 1.05px; }
 .lp--druck :deep(:is(.fk__stueck--a, .fk__stueck--c):not(.fk__stueck--weg)) { color: #fff; }

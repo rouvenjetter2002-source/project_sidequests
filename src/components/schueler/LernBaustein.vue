@@ -46,6 +46,14 @@ function antippen(i: number) {
   emit('update:modelValue', g.join(','))
   emit('bereit', g.length > 0)
 }
+/* Wörter in einem Satz: antippen oder darüberwischen */
+let wischt: boolean | null = null
+function wort(k: number, an: boolean) { if (getippt.value.includes(k) !== an) antippen(k) }
+function wischStart(k: number) { wischt = !getippt.value.includes(k); wort(k, wischt) }
+function wisch(e: PointerEvent) {
+  const k = wischt === null ? undefined : document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-wort]')?.dataset.wort
+  if (k !== undefined && wischt !== null) wort(Number(k), wischt)
+}
 
 /* ---------- Karten legen: Karte antippen, dann Lücke antippen ---------- */
 const kartenZeilen = computed(() => (props.teil.text ?? '').split('\n')
@@ -118,6 +126,11 @@ function lueckeFuellen(i: number) {
       <div class="lb__name">{{ getippt.length === 0 ? 'Tippe auf die Plättchen, die zu viel sind.' : getippt.length === 1 ? '1 Plättchen angetippt' : `${getippt.length} Plättchen angetippt` }}</div>
     </div>
 
+    <!-- Wörter eines Satzes antippen -->
+    <div v-else-if="teil.art === 'worte'" class="lb__worte" @pointermove="wisch" @pointerup="wischt = null" @pointercancel="wischt = null" @pointerleave="wischt = null">
+      <button v-for="(w, k) in teil.worte" :key="k" type="button" class="lb__wort" :class="{ 'lb__wort--an': getippt.includes(k) }" :data-wort="k" :aria-pressed="getippt.includes(k)" :disabled="gesperrt" @pointerdown="wischStart(k)" @click="$event.detail === 0 && antippen(k)">{{ w }}</button>
+    </div>
+
     <!-- Karten legen -->
     <div v-else-if="teil.art === 'karten'" class="lb__karten">
       <div v-for="(zeile, j) in kartenZeilen" :key="j" class="lb__satz">
@@ -144,6 +157,9 @@ function lueckeFuellen(i: number) {
 .lb__satz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; line-height: 1.6; }
 .lb__luecke { width: 78px; height: 46px; box-sizing: border-box; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 10px; outline: none; padding: 0; }
 .lb__luecke:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.lb__worte { display: flex; flex-wrap: wrap; gap: 8px 4px; }
+.lb__wort { min-height: 42px; padding: 4px 8px; border: 2px solid var(--aufg-chip-rand); border-radius: 9px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 600; touch-action: none; user-select: none; }
+.lb__wort--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-1); color: var(--aufg-knopf-text); }
 .lb__wahlgruppe { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 4px 0; }
 /* Antworten stehen ausgeschrieben untereinander (kein Aufklappmenü, nichts zum Schieben) */
 .lb__option { min-height: 50px; padding: 8px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 700; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }

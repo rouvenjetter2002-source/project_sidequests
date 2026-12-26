@@ -5,6 +5,7 @@ import type { TheorieBild } from '../../api/lernenTheorie'
 import { hoelzchenZuwachs } from '../../api/hoelzchen'
 import type { ErkBild } from '../../api/erklaerungKarte'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
+import TeilsatzBild from './TeilsatzBild.vue'
 import ReihenFigur from './ReihenFigur.vue'
 import TrickFigur from './TrickFigur.vue'
 import BeetFigur from './BeetFigur.vue'
@@ -136,6 +137,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
   <TrickFigur v-else-if="b.art === 'trick'" :schritte="b.schritte" :werte="b.werte" :bilder="b.bilder" :terme="b.terme" :hell="b.hell" mit-bild />
 
   <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
+  <!-- Derselbe Satz bleibt stehen und seine Teile gleiten, ein neuer Satz kommt frisch -->
+  <TeilsatzBild v-else-if="b.bild.art === 'teilsaetze'" :key="b.bild.teile.map((t) => t.w.join(' ')).join()" :bild="b.bild" :fertig="!!b.fertig" />
   <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
 </template>
 

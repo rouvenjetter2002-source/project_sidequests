@@ -89,6 +89,7 @@ export function aufgabenBild(a: Aufgabe): ErkBild | null {
 export function antwortDer(a: Aufgabe): { art: ErkKarte['art']; richtig: string } {
   if (a.spiel && UMFORM_ERKLAERT.includes(a.vorlage ?? '')) return { art: 'spiel', richtig: spielTextU(a.spiel as UmformSpiel, spielLoesungU(a.spiel as UmformSpiel)) }
   if (a.spiel && RECHTECK_ERKLAERT.includes(a.vorlage ?? '')) return { art: 'spiel', richtig: spielTextR(a.spiel as RechteckSpiel, spielLoesungR(a.spiel as RechteckSpiel)) }
+  if (a.spiel && hatWortartenErklaerung(a)) return { art: 'spiel', richtig: a.antworten[a.richtig].text }
   if (a.spiel) return { art: 'spiel', richtig: spielTextA(a.spiel as AlltagSpiel, spielLoesungA(a.spiel as AlltagSpiel)) }
   if (a.legen) return { art: 'zahl', richtig: String(H(a.legen.form, a.legen.n)) }
   if (a.zahl?.term) return { art: 'term', richtig: a.zahl.term.richtig }

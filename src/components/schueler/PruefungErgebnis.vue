@@ -56,7 +56,7 @@ h2 { font-size: 22px; color: var(--aufg-gold-text); }
 .pe__urteil { font-size: 19px; font-weight: 700; }
 .pe__urteil span, .pe__ziele li > span { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 50%; color: var(--aufg-frage-text); background: var(--aufg-falsch); }
 .pe__urteil--ganz span, .pe__ziele .pe__urteil--ganz > span { background: var(--aufg-richtig); }
-.pe__urteil--halb span, .pe__ziele .pe__urteil--halb > span { color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
+.pe__urteil--halb span, .pe__ziele .pe__urteil--halb > span { font-size: 14px; color: var(--aufg-knopf-text); background: var(--aufg-gold-1); }
 .pe__loesung { font-size: 20px; }
 .pe__kommentar { padding: 10px 14px; border-radius: 12px; border: var(--st-rand) solid var(--st-hinweis-rand); background: var(--st-hinweis-flaeche); color: var(--st-hinweis-text); font-size: 19px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .pe__frage { padding: 14px; } h1 { font-size: 25px; } }

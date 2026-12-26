@@ -7,7 +7,7 @@ import { rechnungenStimmen } from './rechnungTest'
 import { termStimmt } from './termEingabe'
 import { termGleich } from './termPruefen'
 
-const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen', 'm6-13-brueche', 'm6-14-formeln-umstellen', 'm6-15-flaechen-koerper', 'm6-16-begruenden']
+const LEKTIONEN = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern', 'm6-6-rechtecke-zahlentricks', 'm6-7-folgen-darstellen', 'm6-8-besondere-folgen', 'm6-9-mehrere-buchstaben', 'm6-10-flaechen-volumen', 'm6-11-klammern-formeln', 'm6-12-potenzen', 'm6-13-brueche', 'm6-14-formeln-umstellen', 'm6-15-flaechen-koerper', 'm6-16-begruenden', 'd15-1-einfach-zusammengesetzt']
 /* Neue Lektion? Hier eintragen, dann prüft der Test sie mit */
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const alle = (id: string, n: (typeof NIVEAUS)[number], platz: number) => lektionSchritte(id, n, 'klasse-t', 1, platz, 't', lektionSeedsFuerPlatz(id, n, 't', platz))
@@ -38,6 +38,7 @@ describe('Jeder Schritt läuft Theorie → Erarbeiten → Üben', () => {
         for (const x of fragen) {
           const f = x.frage!
           if (f.art === 'zahl') expect(f.richtig).toMatch(/^\d+$/)
+          else if (f.art === 'wort') { expect(f.richtig).toMatch(/^[a-zäöü]+$/); expect(`${x.text} ${f.vor} ${f.tipp}`.toLowerCase().split(/[^a-zäöü]+/)).not.toContain(f.richtig) }
           /* wie in TheorieStation.vue */
           else expect((f.formel ? formelStimmt : f.richtig.includes('n') ? termGleich : termStimmt)(f.richtig, f.richtig)).toBe(true)
           /* Tipp, Satz und Tafel verraten die Antwort nicht als Ergebnis */

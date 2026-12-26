@@ -79,7 +79,7 @@ function eintippen(e: Event) {
       <input v-else :id="id" class="st-eingabe st-eingabe--breit pt__feld" :class="{ 'pt__feld--term': aufgabe.art === 'term' }" type="text" :inputmode="aufgabe.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" :aria-describedby="`${id}-f`" :value="antwort" @input="eintippen" />
     </div>
     <p v-if="aufgabe.beispiel && !nurLesen" class="pt__klein pt__klein--mitte">Beispiel für die Eingabe: {{ aufgabe.beispiel }}</p>
-    <p v-if="aufgabe.rechenweg && !nurLesen" class="pt__rechenweg"><b>Mit Rechenweg:</b> Schreibe ihn auf dein Prüfungsblatt. Ohne Rechenweg gibt es nur ½ Punkt.</p>
+    <p v-if="aufgabe.rechenweg && !nurLesen" class="pt__rechenweg"><b>Mit Rechenweg:</b> Schreibe ihn auf dein Prüfungsblatt. Ohne Rechenweg gibt es nur 0.5 Punkte.</p>
     <slot />
   </div>
 </template>

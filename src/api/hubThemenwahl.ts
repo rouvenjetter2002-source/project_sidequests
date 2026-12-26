@@ -15,7 +15,8 @@ export interface ThemaWahl {
   inhalt: Record<ThemaBereich, boolean>
 }
 
-const mitAufgaben = new Set(aufgabenPool.map((a) => a.themaId))
+/* Aufgaben ohne Level gehören nur zu «Lernen» */
+const mitAufgaben = new Set(aufgabenPool.filter((a) => !a.ohneLevel).map((a) => a.themaId))
 const mitLektion = new Set(LEKTIONEN.filter((l) => !l.inArbeit && !l.ersetzt).map((l) => l.themaId))
 
 /** Inhalt eines festen Themas. «material» = Themen, zu denen die Lehrperson eigenes Material hat */

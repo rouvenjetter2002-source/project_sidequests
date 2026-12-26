@@ -75,6 +75,7 @@ const themen: Thema[] = [
   { id: 'd4', fachId: 'deutsch', name: 'Satzglieder' },
   { id: 'd11', fachId: 'deutsch', name: 'Haupt- und Nebensätze' },
   { id: 'd7', fachId: 'deutsch', name: 'Kommasetzung' },
+  { id: 'd15', fachId: 'deutsch', name: 'Sätze', nurLernen: true },
   { id: 'd12', fachId: 'deutsch', name: 'Satzzeichen und direkte Rede' },
   { id: 'd2', fachId: 'deutsch', name: 'Gross- und Kleinschreibung' },
   { id: 'd8', fachId: 'deutsch', name: 'Wortstammregel' },
@@ -132,6 +133,9 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 
 const hatRang = (rang: Rang | null, nummer: number): boolean => rang !== null && RAENGE.indexOf(rang) + 1 >= nummer
 
+/** Dieses Thema gibt es nur bei «Lernen» */
+const nurLernen = (themaId: string): boolean => themen.some((t) => t.id === themaId && t.nurLernen)
+
 /** Themen, in denen es Aufgaben gibt. Mit «kindId» ohne die Aufgaben, die für dieses Kind ausgeblendet sind. */
 function themenMitAufgaben(kindId?: string, bereich: ThemaBereich = 'sidequests'): Set<string> {
   const ids = new Set<string>()
@@ -162,7 +166,7 @@ export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string, bereich: ThemaBereich = 'sidequests'): ThemaStand[] {
   const mitAufgaben = themenMitAufgaben(s.id, bereich)
-  return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId, undefined, bereich)).map((t) => {
+  return themenStandBasis(s, fachId).filter((t) => (bereich === 'lernen' || !nurLernen(t.themaId)) && !fuerKindAusgeblendet(s.id, t.themaId, undefined, bereich)).map((t) => {
     const stand = ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t
     /* Weniger Sterne für diese Klasse. Schon geholte Sterne bleiben immer, darum mindestens so viele, wie das Kind hat. */
     const grenze = s.id === ECHTES_KIND_ID ? (sterneProThema.get(t.themaId) ?? sterneProThema.get('*') ?? MAX_STERNE) : MAX_STERNE
@@ -526,7 +530,7 @@ function erzeugeFach(s: Schueler, fachId: string, bereich: ThemaBereich = 'sideq
 }
 
 function kursProzent(s: Schueler, fachId: string): number {
-  const fachThemen = themen.filter((t) => t.fachId === fachId)
+  const fachThemen = themen.filter((t) => t.fachId === fachId && !t.nurLernen)
   if (fachThemen.length === 0) return 0
   const summe = fachThemen.reduce((a, t) => a + erzeugeFortschritt(s, t).prozent, 0)
   return Math.round(summe / fachThemen.length)
@@ -1133,7 +1137,7 @@ export const dummyApi: Api = {
   startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe, nurLernziele, nurBisStufe, vertiefenNiveau) => {
     const s = schueler.find((x) => x.id === schuelerId)
     /* «Vertiefen» gehört zu «Lernen» und bleibt offen, auch wenn das Thema bei Sidequests aus ist */
-    const bereich: ThemaBereich = vertiefenNiveau ? 'lernen' : 'sidequests'
+    const bereich: ThemaBereich = vertiefenNiveau || nurLernen(themaId) ? 'lernen' : 'sidequests'
     const fach = s ? erzeugeFach(s, fachId, bereich) : null
     if (!s || !fach) return kopie(null)
     const gewaehlt = fach.themen.find((t) => t.themaId === themaId)
