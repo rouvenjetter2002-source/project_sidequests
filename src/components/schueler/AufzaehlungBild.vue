@@ -49,6 +49,7 @@ const liste = computed<Stueck[]>(() => {
 .ab__umbruch { flex-basis: 100%; height: 0; }
 .ab__wort { --band: var(--komma-reihe); position: relative; padding: 3px 0; white-space: nowrap; }
 .ab__wort--reihe1 { --band: var(--komma-reihe-2); }
+.ab__wort--reihe2 { --band: var(--satz-neben); }
 .ab__text { display: inline-block; padding: 2px 5px; border: 2px solid transparent; border-inline-width: 0; margin-inline: 2px; transition: border-color 0.4s ease, color 0.4s ease, background 0.4s ease; }
 .ab__wort--rahmen .ab__text { border-color: var(--band); }
 .ab__wort--rahmen:not(.ab__wort--erst) .ab__text { margin-left: 0; }
