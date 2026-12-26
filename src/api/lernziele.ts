@@ -305,6 +305,8 @@ export const LERNZIELE_KOMMA: Lernziel[] = [
   { id: 'ko4-als', stufe: 4, name: 'Bei «als» und «wie» entscheiden: Vergleich oder Nebensatz?', vorlagen: ['komma4-vergleich', 'komma4-umbau'] },
   { id: 'ko5-um', stufe: 5, name: 'Das Komma bei «um … zu», «ohne … zu» und «statt … zu» setzen', vorlagen: ['komma5-um', 'komma5-bauen'] },
   { id: 'ko5-zu', stufe: 5, name: 'Das Komma bei anderen Gruppen mit «zu» setzen', vorlagen: ['komma5-gruppe', 'komma5-oder'] },
+  { id: 'ko6-einschub', stufe: 6, name: 'Einen Einschub finden und mit Kommas abtrennen', vorlagen: ['komma6-finden', 'komma6-trennen'] },
+  { id: 'ko6-zusatz', stufe: 6, name: 'Zusätze mit «vor allem», «zum Beispiel» oder «und zwar» abtrennen', vorlagen: ['komma6-zusatz', 'komma6-schreiben'] },
 ]
 
 /* Thema «Nomen und die 4 Fälle» (Deutsch, docs/STUFENPLAN-FAELLE.md) */
