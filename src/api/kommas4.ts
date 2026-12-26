@@ -24,7 +24,7 @@ const spiel = (l: Satz[], vorgabe?: number[][]): SpracheSpiel => stellenSpiel(l,
 const mitte = (s: Satz) => s.stellen[0].von > 0 && s.stellen[0].bis < s.w.length - 1
 const weg = (s: Satz) => (s.stellen[0].art === 'Vergleich' ? `«${s.stellen[0].t}» ist nur ein Vergleich ohne Verb. Darum braucht es kein Komma.` : `Der Nebensatz «${s.stellen[0].t}» wird mit ${mitte(s) ? 'zwei Kommas' : 'einem Komma'} abgetrennt.`)
 /** Drei verschiedene Wörter in der Reihenfolge des Satzes */
-const dreiWoerter = (s: Satz, gut: string, andere: string[]) => { const l = [gut, ...new Set(andere.filter((t) => t !== gut))].slice(0, 3); return s.w.map((x) => x.t).filter((t, i, a) => l.includes(t) && a.indexOf(t) === i) }
+export const dreiWoerter = (s: Rufsatz<string>, gut: string, andere: string[]) => { const l = [gut, ...new Set(andere.filter((t) => t !== gut))].slice(0, 3); return s.w.map((x) => x.t).filter((t, i, a) => l.includes(t) && a.indexOf(t) === i) }
 const bild = (s: Satz, vor: ReihenStand, nach: ReihenStand): ErkKarte['bild'] => ({ art: 'aufzaehlung', name: NAMEN, ende: s.ende, woerter: s.w, vor, nach })
 
 /** Erstes Wort suchen, letztes Wort suchen, dann das Komma setzen */
@@ -210,7 +210,8 @@ function wwort(s: Schwierigkeit): Roh[] {
     return { art: 'w3', frage: `Mache aus der Frage einen Nebensatz: «${frage}» Schreibe den ganzen Satz. Er beginnt mit «${anfang}».`, weg: `Richtig ist: «${x.text}» Das Verb steht am Schluss.`, hinweise: W_HINWEISE, schritte: () => nebenKarten(x), spiel: aufschreiben(x) }
   })
 }
-const aufschreiben = (x: Satz): SpracheSpiel => ({ art: 'sFall', satz: '□', grund: [''], ohneGrund: true, richtig: [x.text], umstellen: { vorn: '', verb: '', abschrift: x.text } })
+/** Den ganzen Satz mit Kommas eintippen */
+export const aufschreiben = (x: Rufsatz<string>): SpracheSpiel => ({ art: 'sFall', satz: '□', grund: [''], ohneGrund: true, richtig: [x.text], umstellen: { vorn: '', verb: '', abschrift: x.text } })
 
 /* ---------- 3. und 4. «als» und «wie» ---------- */
 /** Anfang | nur ein Vergleich | mit Verb */
