@@ -211,7 +211,7 @@ function term(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTei
   const hw = ['Was bleibt gleich, und was wächst von Figur zu Figur?', 'Zuerst kommt der Zuwachs mit dem n, danach das Startstück.', 'Das Startstück steht hinten und hat kein n.']
   let erst: AufgabeTeil
   if (leicht) {
-    const alt = [T, `${s}n+${k}`, `${k}n`, `${s + k}n`]
+    const alt = [T, `${s === 1 ? '' : s}n+${k}`, `${k}n`, `${s + k}n`]
     erst = { ...wahlTeil(`Figur 1 hat ${H(s, k, 1)}, Figur 2 hat ${H(s, k, 2)} und Figur 3 hat ${H(s, k, 3)} Plättchen. Welcher Term gehört zu dieser Reihe? Dabei ist n die Figurnummer.`, ra.mischen(alt), T, hw), streifen: { s, k, n: 3 } }
   } else if (niveau === 'mittel') {
     erst = termTeil(`Eine Reihe hat ein Startstück mit ${s} Plättchen. Bei jeder neuen Figur kommen ${k} Plättchen dazu. Schreibe den Term für Figur n.`, T, hw)

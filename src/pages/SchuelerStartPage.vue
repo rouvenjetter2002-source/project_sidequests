@@ -18,6 +18,7 @@ import KursKachel from '../components/schueler/KursKachel.vue'
 import VonDerLehrperson from '../components/schueler/VonDerLehrperson.vue'
 import { hatLernen } from '../composables/hauptseite'
 import QuizBanner from '../components/schueler/QuizBanner.vue'
+import PruefungBanner from '../components/schueler/PruefungBanner.vue'
 import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
@@ -105,6 +106,7 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <!-- Zuerst spielen (Live-Quiz, Weiterspielen, Belohnungen, Kurse), dann sammeln (Flamme, Quests) -->
+    <PruefungBanner />
     <QuizBanner />
     <VonDerLehrperson v-if="!hatLernen" />
     <LiveTafel v-if="!hatLernen && testSchuelerId === ECHTES_KIND_ID" />

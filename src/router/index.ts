@@ -10,7 +10,7 @@ declare module 'vue-router' {
     /** Welcher Punkt im Hauptmenü aktiv ist */
     menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
-    reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
+    reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'pruefungen' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
     fokus?: boolean
     /** Füllt beim Kind den ganzen Bildschirm, ohne Kopfzeile und Menü (Live-Quiz) */
@@ -69,6 +69,11 @@ export const router = createRouter({
           path: 'klasse/:klasseId/aufgaben',
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'aufgaben' },
+        },
+        {
+          path: 'klasse/:klasseId/pruefungen',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'pruefungen' },
         },
         {
           path: 'klasse/:klasseId/aktivitaet',
@@ -146,6 +151,8 @@ export const router = createRouter({
         { path: '', component: () => import('../pages/SchuelerWahlPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true, schlicht: true } },
         { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'start', scrollt: true } },
         { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true, vollbild: true } },
+        /* Prüfung am Gerät. «probe» = Lehrperson probiert sie selbst aus */
+        { path: 'pruefung/:pruefungId', component: () => import('../pages/SchuelerPruefungPage.vue'), meta: { titel: 'Prüfung', menu: 'start', fokus: true, schlicht: true, pruefung: true } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse', scrollt: true } },
         /* Vorschau im Editor der Lehrperson (im Fenster rechts neben dem Formular) */
         { path: 'vorschau', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Vorschau', menu: 'kurse', fokus: true, vorschau: true } },
